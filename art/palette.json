@@ -1,0 +1,81 @@
+{
+  "id": "warm16",
+  "name": "暖垫 16",
+  "locked": true,
+  "project": "loaf-line",
+  "card": "palette-warm16.png",
+  "accent_rule": "新角色只能用少量点缀色，不另开一套调色板。",
+  "unit_canvas": {
+    "width": 64,
+    "height": 64,
+    "unified_across_project": true
+  },
+  "fps": 8,
+  "stroke": {
+    "width_px": 1,
+    "hex": "#3B2A28",
+    "forbid_mixed_widths": true
+  },
+  "foot_anchor": {
+    "x": 32,
+    "y": 60,
+    "note": "画布底边中点向上 4 像素"
+  },
+  "lighting": {
+    "from": "左上",
+    "shadow": "右下"
+  },
+  "required_states": ["idle", "attack", "skill", "hit", "faint"],
+  "default_frames": {
+    "longer_skill_note": "技能明确需要更长时在动画表写明",
+    "idle": {
+      "frames": 4,
+      "loop": true
+    },
+    "attack": {
+      "frames": 4,
+      "includes_recovery": true,
+      "rule": "含恢复，禁止攻击末帧直接跳回 idle 第 1 帧"
+    },
+    "skill": {
+      "frames_min": 4,
+      "frames_max": 6,
+      "phases": ["进入", "关键", "恢复"]
+    },
+    "hit": {
+      "frames": 2,
+      "rule": "禁止 1 帧闪"
+    },
+    "faint": {
+      "frames": 3,
+      "loop": false,
+      "hold_last_frame": true
+    }
+  },
+  "onomatopoeia": {
+    "placement": "写在对应帧旁",
+    "not_spoken_language": true,
+    "attack": ["yi-ha", "yahu"],
+    "hit": ["uwa"],
+    "faint": ["puu"],
+    "cute_skill": ["fuwa", "nyah", "poyo"]
+  },
+  "colors": [
+    {"order": 1, "name": "描边", "hex": "#3B2A28"},
+    {"order": 2, "name": "深阴影", "hex": "#6A4338"},
+    {"order": 3, "name": "中褐毛", "hex": "#B5784E"},
+    {"order": 4, "name": "浅褐毛", "hex": "#E8B889"},
+    {"order": 5, "name": "高光毛", "hex": "#FFF3DC"},
+    {"order": 6, "name": "肚皮", "hex": "#F6C7B0"},
+    {"order": 7, "name": "腮红", "hex": "#F29AA8"},
+    {"order": 8, "name": "深粉", "hex": "#C85A6A"},
+    {"order": 9, "name": "哈欠黄", "hex": "#F5D15A"},
+    {"order": 10, "name": "竹叶", "hex": "#7DAF5A"},
+    {"order": 11, "name": "深绿", "hex": "#3F6F3A"},
+    {"order": 12, "name": "水洼青", "hex": "#7EC8C4"},
+    {"order": 13, "name": "水深", "hex": "#3A7A8C"},
+    {"order": 14, "name": "鱼干橙", "hex": "#EE8640"},
+    {"order": 15, "name": "纸箱", "hex": "#C4A06A"},
+    {"order": 16, "name": "暖灰", "hex": "#9A8378"}
+  ]
+}
