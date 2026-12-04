@@ -1,0 +1,40 @@
+# Godot 4
+.import/
+.godot/
+export.cfg
+export_presets.cfg
+*.translation
+
+# Local exports / builds
+dist/
+build/
+out/
+*.apk
+*.aab
+*.ipa
+*.xcarchive
+*.dmg
+*.app
+*.x86_64
+*.x86_32
+*.exe
+*.pck
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
+.vscode/
+.idea/
+*.tmp
+
+# Python / lint tooling (local venv, not part of game)
+.venv/
+__pycache__/
+*.pyc
+
+# Test / CI artifacts
+.gut_editor_config.json
+test_results.xml
+*.log

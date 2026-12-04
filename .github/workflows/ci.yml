@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**", "fix/**", "test/**", "art/**"]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Lint (gdformat + gdlint)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install gdtoolkit
+        run: pip install "gdtoolkit==4.*"
+
+      - name: gdformat --check
+        run: |
+          mapfile -t FILES < <(find sim view platform tests -name '*.gd' -type f | sort)
+          gdformat --check "${FILES[@]}"
+
+      - name: gdlint
+        run: |
+          mapfile -t FILES < <(find sim view platform tests -name '*.gd' -type f | sort)
+          gdlint "${FILES[@]}"
+
+  test:
+    name: Test (GUT headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-4.7.2-linux-x86_64
+
+      - name: Download Godot 4.7.2
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p godot
+          curl -sL -o godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          unzip -o godot.zip -d godot
+          chmod +x godot/Godot_v4.7.2-stable_linux.x86_64
+
+      - name: Import project
+        run: |
+          GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --import
+
+      - name: Run GUT
+        run: |
+          GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" \
+            -s addons/gut/gut_cmdln.gd -gexit
