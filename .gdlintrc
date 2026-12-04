@@ -1,0 +1,24 @@
+class-definitions-order:
+  - tools
+  - classnames
+  - extends
+  - docstrings
+  - signals
+  - enums
+  - consts
+  - staticvars
+  - exports
+  - pubvars
+  - prvvars
+  - onreadyvars
+  - others
+
+max-line-length: 120
+max-file-lines: 1000
+
+excluded_directories:
+  - .git
+  - .godot
+  - addons
+
+check_arguments_order: false
