@@ -1,0 +1,228 @@
+{
+  "id": "otter_towel",
+  "name": "水獭毛巾",
+  "canvas": {
+    "w": 64,
+    "h": 64
+  },
+  "fps": 8,
+  "pivot": {
+    "x": 32,
+    "y": 60
+  },
+  "hitbox": {
+    "x": 14,
+    "y": 18,
+    "w": 36,
+    "h": 40
+  },
+  "palette": "warm16",
+  "stroke": {
+    "w": 1,
+    "hex": "#3B2A28"
+  },
+  "lighting": "top-left",
+  "skill_readable": "甩湿毛巾：肩上矩形青巾甩出弧线（非鱼形），脚下留水洼青/水深",
+  "states": {
+    "idle": {
+      "file": "idle.png",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frame_count": 4,
+      "fps": 8,
+      "loop": true,
+      "hold_last": false,
+      "pivot": {
+        "x": 32,
+        "y": 60
+      },
+      "hitbox": {
+        "x": 14,
+        "y": 18,
+        "w": 36,
+        "h": 40
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2
+        },
+        {
+          "index": 3
+        }
+      ],
+      "cancel_frames": []
+    },
+    "attack": {
+      "file": "attack.png",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frame_count": 4,
+      "fps": 8,
+      "loop": false,
+      "hold_last": false,
+      "pivot": {
+        "x": 32,
+        "y": 60
+      },
+      "hitbox": {
+        "x": 14,
+        "y": 18,
+        "w": 36,
+        "h": 40
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1
+        },
+        {
+          "index": 2,
+          "sfx": "yi-ha",
+          "hitbox_live": true
+        },
+        {
+          "index": 3
+        }
+      ],
+      "cancel_frames": [
+        0,
+        1
+      ]
+    },
+    "skill": {
+      "file": "skill.png",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frame_count": 6,
+      "fps": 8,
+      "loop": false,
+      "hold_last": false,
+      "pivot": {
+        "x": 32,
+        "y": 60
+      },
+      "hitbox": {
+        "x": 14,
+        "y": 18,
+        "w": 36,
+        "h": 40
+      },
+      "frames": [
+        {
+          "index": 0,
+          "phase": "enter"
+        },
+        {
+          "index": 1,
+          "phase": "key"
+        },
+        {
+          "index": 2,
+          "sfx": "poyo",
+          "phase": "key"
+        },
+        {
+          "index": 3,
+          "sfx": "fuwa",
+          "phase": "key"
+        },
+        {
+          "index": 4,
+          "phase": "key"
+        },
+        {
+          "index": 5,
+          "phase": "recover"
+        }
+      ],
+      "cancel_frames": [
+        0,
+        1
+      ]
+    },
+    "hit": {
+      "file": "hit.png",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frame_count": 2,
+      "fps": 8,
+      "loop": false,
+      "hold_last": false,
+      "pivot": {
+        "x": 32,
+        "y": 60
+      },
+      "hitbox": {
+        "x": 14,
+        "y": 18,
+        "w": 36,
+        "h": 40
+      },
+      "frames": [
+        {
+          "index": 0,
+          "sfx": "uwa"
+        },
+        {
+          "index": 1
+        }
+      ],
+      "cancel_frames": []
+    },
+    "faint": {
+      "file": "faint.png",
+      "frame_w": 64,
+      "frame_h": 64,
+      "frame_count": 3,
+      "fps": 8,
+      "loop": false,
+      "hold_last": true,
+      "pivot": {
+        "x": 32,
+        "y": 60
+      },
+      "hitbox": {
+        "x": 14,
+        "y": 18,
+        "w": 36,
+        "h": 40
+      },
+      "frames": [
+        {
+          "index": 0
+        },
+        {
+          "index": 1,
+          "sfx": "puu"
+        },
+        {
+          "index": 2,
+          "hold": true
+        }
+      ],
+      "cancel_frames": []
+    }
+  },
+  "transitions": {
+    "rule": "同一时间只播一个动作；hit 可在 cancel_frames 打断 attack/skill；faint 不停在半截 skill 上硬叠，需收招或切 faint 起手；attack/skill 经恢复帧回 idle；faint 停末帧不循环。",
+    "recover_to": "idle",
+    "faint_hold_last": true
+  },
+  "onomatopoeia_bank": [
+    "yi-ha",
+    "yahu",
+    "uwa",
+    "puu",
+    "fuwa",
+    "nyah",
+    "poyo"
+  ]
+}

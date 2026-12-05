@@ -4,7 +4,7 @@ extends RefCounted
 ## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
 ## 经济 / 爱心数值对齐玩法策划；表现层只消费本状态，不改规则。
 
-enum Phase { SHOP, BATTLE, SETTLE, RUN_CLEAR, RUN_OVER }
+enum Phase { SHOP, LINEUP, BATTLE, SETTLE, RUN_CLEAR, RUN_OVER }
 
 const STARTING_GOLD := RunEconomy.STARTING_GOLD
 const GOLD_PER_ROUND := RunEconomy.GOLD_PER_ROUND
@@ -103,6 +103,9 @@ var _battle: Battle = null
 var _last_battle_won: bool = false
 var _had_fainted_allies: bool = false
 var _settle_note: String = ""
+var _event_catalog: ShopEventCatalog
+var _shop_event: Dictionary = {}
+var _accepted_effect: String = ""
 
 
 static func lean_unit_ids() -> Array:
@@ -111,6 +114,8 @@ static func lean_unit_ids() -> Array:
 
 func _init(catalog: UnitCatalog) -> void:
 	_catalog = catalog
+	_event_catalog = ShopEventCatalog.new()
+	_event_catalog.load_all()
 	_rng = RandomNumberGenerator.new()
 	_field = [null, null, null, null, null]
 
@@ -128,6 +133,8 @@ func start_run(seed_value: int = 1) -> void:
 	_last_battle_won = false
 	_had_fainted_allies = false
 	_settle_note = ""
+	_shop_event = {}
+	_accepted_effect = ""
 	_roll_shop()
 
 
@@ -138,11 +145,63 @@ func snapshot() -> Dictionary:
 		"hearts": _hearts,
 		"wins": _wins,
 		"round_index": _round_index,
+		"interest": RunEconomy.interest_for_gold(_gold),
+		"event_applied": _shop_event.get("state", "") == "accepted",
 	}
 
 
 func shop_offers() -> Array:
 	return _shop.duplicate(true)
+
+
+func shop_event() -> Dictionary:
+	return _shop_event.duplicate(true)
+
+
+func accept_shop_event() -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if _shop_event.is_empty() or str(_shop_event.get("state", "")) != "pending":
+		return false
+	var cost := int(_shop_event.get("accept_cost", ShopEventCatalog.ACCEPT_COST))
+	if _gold < cost:
+		return false
+	_gold -= cost
+	_shop_event["state"] = "accepted"
+	_accepted_effect = str(_shop_event.get("effect", ""))
+	return true
+
+
+func skip_shop_event() -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if _shop_event.is_empty() or str(_shop_event.get("state", "")) != "pending":
+		return false
+	_shop_event["state"] = "skipped"
+	return true
+
+
+func go_to_lineup() -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	_phase = Phase.LINEUP
+	return true
+
+
+func return_to_shop_from_lineup() -> bool:
+	if _phase != Phase.LINEUP:
+		return false
+	_phase = Phase.SHOP
+	return true
+
+
+func field_piece(slot: int) -> Dictionary:
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return {}
+	var piece: Variant = _field[slot]
+	if piece == null:
+		return {}
+	return (piece as Dictionary).duplicate(true)
 
 
 func bench_count() -> int:
@@ -227,7 +286,7 @@ func reroll_shop() -> bool:
 
 
 func place_from_bench(bench_index: int, slot: int) -> bool:
-	if _phase != Phase.SHOP:
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
 	if bench_index < 0 or bench_index >= _bench.size():
 		return false
@@ -248,7 +307,7 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 
 
 func sell_field(slot: int) -> bool:
-	if _phase != Phase.SHOP:
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
 	if slot < 0 or slot >= Board.SLOT_COUNT:
 		return false
@@ -268,7 +327,7 @@ func try_merge() -> void:
 
 
 func begin_battle() -> bool:
-	if _phase != Phase.SHOP:
+	if _phase != Phase.LINEUP:
 		return false
 	if not _has_any_field_unit():
 		return false
@@ -280,6 +339,7 @@ func begin_battle() -> bool:
 		_place_starred(_battle, Battle.Side.PLAYER, slot, piece as Dictionary)
 	_place_enemy_lineup(_battle)
 	_battle.start()
+	_apply_accepted_event_to_battle()
 	_phase = Phase.BATTLE
 	_last_battle_won = false
 	_had_fainted_allies = false
@@ -300,6 +360,16 @@ func step_battle() -> bool:
 	return cont
 
 
+func forfeit_battle() -> bool:
+	## 暂停「放弃本场」：掉 1 心，走既有落败结算，不可跳过商店。
+	if _phase != Phase.BATTLE:
+		return false
+	_last_battle_won = false
+	_had_fainted_allies = _any_player_fainted_or_missing() or _has_any_field_unit()
+	_apply_settle_outcome()
+	return true
+
+
 func return_to_shop() -> bool:
 	if _phase != Phase.SETTLE:
 		return false
@@ -310,6 +380,8 @@ func return_to_shop() -> bool:
 	_phase = Phase.SHOP
 	_battle = null
 	_settle_note = ""
+	_shop_event = {}
+	_accepted_effect = ""
 	_roll_shop()
 	return true
 
@@ -324,6 +396,8 @@ func debug(op: String, args: Dictionary = {}) -> Variant:
 		"finish_battle":
 			_debug_finish_battle(bool(args.get("won", false)))
 			return true
+		"force_shop_event":
+			return _debug_force_shop_event(str(args.get("id", "")))
 		_:
 			return false
 
@@ -387,8 +461,46 @@ func _apply_round_payout() -> void:
 	_gold += GOLD_PER_ROUND
 
 
+func _debug_force_shop_event(event_id: String) -> bool:
+	var ev := _event_catalog.get_event(event_id)
+	if ev.is_empty():
+		return false
+	ev["state"] = "pending"
+	ev["accept_cost"] = int(ev.get("accept_cost", ShopEventCatalog.ACCEPT_COST))
+	_shop_event = ev
+	_accepted_effect = ""
+	return true
+
+
+func _apply_accepted_event_to_battle() -> void:
+	if _battle == null:
+		return
+	if _accepted_effect != "open_wet_all":
+		return
+	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
+		for slot in Board.SLOT_COUNT:
+			var unit: Combatant = _battle.get_combatant(side, slot)
+			if unit == null or not unit.is_alive():
+				continue
+			unit.apply_status("wet", 2)
+
+
+func _roll_shop_event() -> void:
+	## 每回合最多一条；精益环每回合都出，便于契约演示。状态 pending，未默认生效。
+	var ev := _event_catalog.pick_random(_rng)
+	if ev.is_empty():
+		_shop_event = {}
+		return
+	ev["state"] = "pending"
+	ev["accept_cost"] = int(ev.get("accept_cost", ShopEventCatalog.ACCEPT_COST))
+	_shop_event = ev
+
+
 func _roll_shop() -> void:
 	_shop.clear()
+	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
+	if _shop_event.is_empty():
+		_roll_shop_event()
 	for _i in SHOP_SLOT_COUNT:
 		var unit_id: String = _LEAN_UNIT_IDS[_rng.randi_range(0, _LEAN_UNIT_IDS.size() - 1)]
 		var def := _catalog.get_unit(unit_id)
