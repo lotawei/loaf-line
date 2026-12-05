@@ -360,6 +360,16 @@ func step_battle() -> bool:
 	return cont
 
 
+func forfeit_battle() -> bool:
+	## 暂停「放弃本场」：掉 1 心，走既有落败结算，不可跳过商店。
+	if _phase != Phase.BATTLE:
+		return false
+	_last_battle_won = false
+	_had_fainted_allies = _any_player_fainted_or_missing() or _has_any_field_unit()
+	_apply_settle_outcome()
+	return true
+
+
 func return_to_shop() -> bool:
 	if _phase != Phase.SETTLE:
 		return false

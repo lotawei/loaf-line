@@ -23,3 +23,7 @@ static func enemy_row_order() -> Array:
 static func player_front_is_toward_enemy() -> bool:
 	var rows: Array = player_row_order()
 	return rows[0].has(Board.Slot.FRONT_LEFT) and rows[0].has(Board.Slot.FRONT_RIGHT)
+
+
+static func enemy_deploying_label() -> String:
+	return "布阵中"

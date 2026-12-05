@@ -73,6 +73,8 @@ var _settle_panel: VBoxContainer
 var _settle_title: Label
 var _settle_note: Label
 var _settle_btn: Button
+var _pause_panel: VBoxContainer
+var _paused: bool = false
 var _board_wrap: Control
 var _board_block: VBoxContainer
 var _highlight: Dictionary = {}
@@ -306,6 +308,25 @@ func _build_ui() -> void:
 	_settle_btn.pressed.connect(_on_settle_pressed)
 	_settle_panel.add_child(_settle_btn)
 
+	_pause_panel = VBoxContainer.new()
+	_pause_panel.add_theme_constant_override("separation", 10)
+	_pause_panel.visible = false
+	_root.add_child(_pause_panel)
+	var pause_title := Label.new()
+	pause_title.text = "暂停"
+	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pause_title.add_theme_font_size_override("font_size", 22)
+	pause_title.add_theme_color_override("font_color", COL_PAPER)
+	_pause_panel.add_child(pause_title)
+	var btn_resume := Button.new()
+	btn_resume.text = "继续"
+	btn_resume.pressed.connect(_on_resume_from_pause)
+	_pause_panel.add_child(btn_resume)
+	var btn_forfeit := Button.new()
+	btn_forfeit.text = "放弃本场（掉 1 心）"
+	btn_forfeit.pressed.connect(_on_forfeit_battle)
+	_pause_panel.add_child(btn_forfeit)
+
 	_board_wrap = _board_block
 
 
@@ -398,7 +419,11 @@ func _refresh_phase() -> void:
 	_shop_panel.visible = phase == RunLoop.Phase.SHOP
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_board_block.visible = phase == RunLoop.Phase.LINEUP or phase == RunLoop.Phase.BATTLE
-	_battle_bar.visible = phase == RunLoop.Phase.BATTLE
+	if phase != RunLoop.Phase.BATTLE:
+		_paused = false
+		_pause_panel.visible = false
+	_battle_bar.visible = phase == RunLoop.Phase.BATTLE and not _paused
+	_pause_panel.visible = phase == RunLoop.Phase.BATTLE and _paused
 	_settle_panel.visible = (
 		phase == RunLoop.Phase.SETTLE
 		or phase == RunLoop.Phase.RUN_CLEAR
@@ -417,7 +442,7 @@ func _refresh_phase() -> void:
 	elif phase == RunLoop.Phase.BATTLE:
 		_event_cursor = 0
 		_beat_timer = 0.0
-		_playing = true
+		_playing = not _paused
 		_btn_pause.text = "暂停"
 		_highlight.clear()
 		_status_overlay.clear()
@@ -521,7 +546,25 @@ func _refresh_lineup_field_cards() -> void:
 
 func _clear_enemy_cards() -> void:
 	for slot in Board.SLOT_COUNT:
-		_paint_idle_card(_enemy_slots[slot], "", 0, 1, 1)
+		_paint_deploying_enemy_card(_enemy_slots[slot])
+
+
+func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
+	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
+	var name_l: Label = panel.get_node("VBoxContainer/Name")
+	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
+	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
+	var st: Label = panel.get_node("VBoxContainer/Status")
+	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
+	var flo: Label = panel.get_node("VBoxContainer/Float")
+	sprite.texture = null
+	name_l.text = BoardViewLayout.enemy_deploying_label()
+	name_l.add_theme_color_override("font_color", COL_PINK)
+	hp_l.text = ""
+	bar.value = 0
+	st.text = ""
+	bubble.text = ""
+	flo.text = ""
 
 
 func _paint_idle_card(
@@ -749,8 +792,35 @@ func _on_settle_pressed() -> void:
 
 
 func _toggle_pause() -> void:
-	_playing = not _playing
-	_btn_pause.text = "继续" if not _playing else "暂停"
+	if int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
+		return
+	_paused = true
+	_playing = false
+	_battle_bar.visible = false
+	_pause_panel.visible = true
+	_append_log("暂停")
+
+
+func _on_resume_from_pause() -> void:
+	if int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
+		return
+	_paused = false
+	_playing = true
+	_pause_panel.visible = false
+	_battle_bar.visible = true
+	_btn_pause.text = "暂停"
+	_append_log("继续")
+
+
+func _on_forfeit_battle() -> void:
+	if not _run.forfeit_battle():
+		_append_log("[color=#F29AA8]无法放弃本场[/color]")
+		return
+	_paused = false
+	_playing = false
+	_pause_panel.visible = false
+	_append_log("[color=#F29AA8]放弃本场[/color]")
+	_refresh_phase()
 
 
 func _on_speed_pressed() -> void:
