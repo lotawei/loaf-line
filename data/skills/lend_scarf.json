@@ -1,0 +1,14 @@
+{
+  "id": "lend_scarf",
+  "name": "借围巾",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "lend_shield",
+      "target": "adjacent_needy",
+      "amount": 1,
+      "friendly_lick": true,
+      "pass_among_lively": true
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "panda_dumpling",
+  "name": "熊猫团子",
+  "rarity": "rare",
+  "habits": [
+    "glutton",
+    "fluffy"
+  ],
+  "preferred_row": "front",
+  "atk": 4,
+  "hp": 8,
+  "skill_id": "roll_dumpling"
+}

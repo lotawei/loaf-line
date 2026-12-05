@@ -8,7 +8,10 @@ enum Side { PLAYER, ENEMY }
 var _catalog: UnitCatalog
 var _board: Board
 var _habits: HabitRuntime
+var _skills: SkillRuntime
+var _combos: ComboRuntime
 var _lines: Array = []
+var _focus: Array = [{}, {}]
 var _events: Array = []
 var _action_queue: Array = []
 var _queue_index: int = 0
@@ -23,11 +26,15 @@ func _init(catalog: UnitCatalog) -> void:
 	_board = Board.new()
 	_lines = [[null, null, null, null, null], [null, null, null, null, null]]
 	_habits = HabitRuntime.new()
+	_skills = SkillRuntime.new()
+	_combos = ComboRuntime.new()
 	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
+	_skills.setup(self)
+	_combos.setup(self)
 	_rebuild_queue()
 
 
-func place(side: int, slot: int, unit_id: String) -> void:
+func place(side: int, slot: int, unit_id: String, hp_override: int = -1) -> void:
 	assert(side == Side.PLAYER or side == Side.ENEMY)
 	assert(slot >= 0 and slot < Board.SLOT_COUNT)
 	var def := _catalog.get_unit(unit_id)
@@ -35,6 +42,8 @@ func place(side: int, slot: int, unit_id: String) -> void:
 	var skill_def := _catalog.get_skill(str(def.get("skill_id", "")))
 	var unit := Combatant.new()
 	unit.setup(def, side, slot, skill_def)
+	if hp_override > 0:
+		unit.hp = mini(hp_override, unit.max_hp)
 	_lines[side][slot] = unit
 	_habits.recompute()
 
@@ -57,11 +66,17 @@ func start() -> void:
 	_queue_index = 0
 	_started = true
 	_rebuild_queue()
+	_focus = [{}, {}]
 	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
+	_skills.setup(self)
+	_combos.setup(self)
 	_habits.recompute()
 	_emit({"type": "battle_start"})
 	_habits.on_battle_start()
+	_skills.on_battle_start()
 	_trigger_battle_start_heals()
+	_combos.on_battle_start()
+	_notify_wets()
 	_check_finished()
 
 
@@ -93,46 +108,61 @@ func step() -> bool:
 				"unit_id": actor.unit_id,
 			}
 		)
-		if actor.is_play_dead():
-			_emit(
-				{
-					"type": "skip",
-					"side": side,
-					"slot": slot,
-					"reason": "play_dead",
-					"unit_id": actor.unit_id,
-				}
-			)
-			if actor.tick_play_dead():
-				_emit(
-					{
-						"type": "revive",
-						"side": side,
-						"slot": slot,
-						"hp": actor.hp,
-						"unit_id": actor.unit_id,
-					}
-				)
-			_check_finished()
-			return not _finished
-		var skip_reason := actor.consume_status_for_action()
-		if skip_reason != "":
-			_emit(
-				{
-					"type": "skip",
-					"side": side,
-					"slot": slot,
-					"reason": skip_reason,
-					"unit_id": actor.unit_id,
-				}
-			)
-			_check_finished()
-			return not _finished
-		_perform_action(actor)
-		_habits.after_action(actor)
+		_resolve_actor_turn(actor)
 		_check_finished()
 		return not _finished
 	return false
+
+
+func _resolve_actor_turn(actor: Combatant) -> void:
+	if actor.is_play_dead():
+		_skip(actor, "play_dead")
+		if actor.tick_play_dead():
+			_emit(
+				{
+					"type": "revive",
+					"side": actor.side,
+					"slot": actor.slot,
+					"hp": actor.hp,
+					"unit_id": actor.unit_id,
+				}
+			)
+			_skills.on_revive(actor)
+		return
+	if actor._is_hidden():
+		_skip(actor, "hide")
+		if actor._tick_hide():
+			_skills.try_pounce(actor)
+		return
+	if actor._is_slipper():
+		_skip(actor, "slipper")
+		actor._tick_slipper()
+		return
+	if actor._is_bathing() and not actor._bath_skipped:
+		_skip(actor, "bath")
+		actor._mark_bath_skipped()
+		return
+	if actor._is_bathing() and actor._bath_skipped:
+		actor._end_bath()
+	var skip_reason := actor.consume_status_for_action()
+	if skip_reason != "":
+		_skip(actor, skip_reason)
+		return
+	_perform_action(actor)
+	_habits.after_action(actor)
+	_notify_wets()
+
+
+func _skip(actor: Combatant, reason: String) -> void:
+	_emit(
+		{
+			"type": "skip",
+			"side": actor.side,
+			"slot": actor.slot,
+			"reason": reason,
+			"unit_id": actor.unit_id,
+		}
+	)
 
 
 func run_until_end(max_beats: int = 100) -> StringName:
@@ -191,7 +221,7 @@ func _perform_action(actor: Combatant) -> void:
 
 
 func _perform_basic_attack(actor: Combatant) -> void:
-	var target := _select_attack_target(actor.side)
+	var target := _select_attack_target(actor.side, actor)
 	if target == null:
 		_emit(
 			{
@@ -219,40 +249,11 @@ func _perform_basic_attack(actor: Combatant) -> void:
 	_habits.note_target_hit(actor, target, _beat)
 	_trigger_lively_join(actor, target)
 	_trigger_after_basic_attack(actor, target)
+	_combos.after_attack_statuses(target)
 
 
 func _perform_as_action_skill(actor: Combatant) -> void:
-	var effects: Array = actor.skill.get("effects", [])
-	_emit(
-		{
-			"type": "skill",
-			"side": actor.side,
-			"slot": actor.slot,
-			"skill_id": actor.skill_id,
-			"unit_id": actor.unit_id,
-		}
-	)
-	var skill_target: Combatant = null
-	for effect in effects:
-		var etype := str(effect.get("type", ""))
-		if etype == "damage_enemy_front":
-			var target := _select_enemy_front(actor.side)
-			if target == null:
-				continue
-			skill_target = target
-			var amount := actor.atk + actor.consume_stretch_bonus()
-			if str(effect.get("amount_from", "")) != "atk":
-				amount = int(effect.get("amount", actor.atk))
-			_apply_damage(actor, target, amount)
-			_habits.note_target_hit(actor, target, _beat)
-		elif etype == "leave_puddle":
-			var puddle_target := _select_enemy_front(actor.side)
-			if puddle_target != null:
-				_habits.register_puddle(
-					puddle_target.side, puddle_target.slot, actor.side, actor.slot
-				)
-	if skill_target != null:
-		_trigger_lively_join(actor, skill_target)
+	_skills.perform_as_action(actor)
 
 
 func _trigger_lively_join(actor: Combatant, target: Combatant) -> void:
@@ -287,44 +288,7 @@ func _trigger_lively_join(actor: Combatant, target: Combatant) -> void:
 
 
 func _trigger_after_basic_attack(actor: Combatant, target: Combatant) -> void:
-	if str(actor.skill.get("trigger", "")) != "after_basic_attack":
-		return
-	_emit(
-		{
-			"type": "skill",
-			"side": actor.side,
-			"slot": actor.slot,
-			"skill_id": actor.skill_id,
-			"unit_id": actor.unit_id,
-		}
-	)
-	for effect in actor.skill.get("effects", []):
-		var etype := str(effect.get("type", ""))
-		if etype == "delay_action":
-			var delayed := _select_enemy_front_same_column(actor)
-			if delayed != null:
-				delayed.apply_status("drowsy", int(effect.get("beats", 1)))
-				_emit(
-					{
-						"type": "status_applied",
-						"status": "drowsy",
-						"side": delayed.side,
-						"slot": delayed.slot,
-						"beats": int(effect.get("beats", 1)),
-					}
-				)
-		elif etype == "miss_prone":
-			if target != null and target.is_alive() and not target.is_play_dead():
-				target.apply_status("miss_prone", int(effect.get("beats", 1)))
-				_emit(
-					{
-						"type": "status_applied",
-						"status": "miss_prone",
-						"side": target.side,
-						"slot": target.slot,
-						"beats": int(effect.get("beats", 1)),
-					}
-				)
+	_skills.after_basic_attack(actor, target)
 
 
 func _trigger_battle_start_heals() -> void:
@@ -371,9 +335,12 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 	if target == null or not target.is_alive() or target.is_untargetable():
 		return
 	var remaining := amount
+	remaining = _skills.reduce_incoming(target, attacker, remaining)
 	remaining = _habits.before_damage(target, remaining, attacker)
 	if remaining <= 0:
 		_habits.on_hit_resolved(attacker, target, 0)
+		_combos.on_fur_block(target, attacker)
+		_notify_wets()
 		return
 	if _is_front(target.slot):
 		var guard := _find_tail_guard(target.side)
@@ -398,6 +365,7 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 					_deal_direct(attacker, guard, guard_dmg)
 				else:
 					_habits.on_hit_resolved(attacker, guard, 0)
+			_combos.on_tail_guard(guard, target)
 			return
 	_deal_direct(attacker, target, remaining)
 
@@ -405,8 +373,15 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 	if target == null or amount <= 0 or target.is_untargetable():
 		return
+	if attacker != null:
+		target._set_last_attacker(attacker.side, attacker.slot)
+	if target._is_bathing() and target._does_bath_spill():
+		_spill_bath(target)
 	var before := target.hp
 	var new_hp := before - amount
+	if new_hp > 0 and target._is_hanging():
+		# 先结算本次伤害，再由命中后逻辑装死挂着
+		pass
 	if new_hp <= 0 and target.can_trigger_play_dead():
 		target.enter_play_dead()
 		_emit(
@@ -429,7 +404,9 @@ func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 		)
 		_emit({"type": "cancel", "side": target.side, "slot": target.slot, "reason": &"play_dead"})
 		_habits.on_hit_resolved(attacker, target, before)
+		_combos.on_play_dead(target)
 		_on_ally_hurt(target.side, target)
+		_notify_wets()
 		return
 	if new_hp <= 0:
 		target.mark_fainted()
@@ -467,7 +444,10 @@ func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 		}
 	)
 	_habits.on_hit_resolved(attacker, target, amount)
+	if target._is_hanging():
+		_skills.maybe_hang_play_dead(target)
 	_on_ally_hurt(target.side, target)
+	_notify_wets()
 
 
 func _on_ally_hurt(side: int, hurt: Combatant) -> void:
@@ -494,8 +474,17 @@ func _is_front(slot: int) -> bool:
 	return slot == Board.Slot.FRONT_LEFT or slot == Board.Slot.FRONT_RIGHT
 
 
-func _select_attack_target(attacker_side: int) -> Combatant:
+func _select_attack_target(attacker_side: int, attacker: Combatant = null) -> Combatant:
 	var enemy_side := _other_side(attacker_side)
+	var focused := _focus_target(attacker_side)
+	if focused != null:
+		return focused
+	if attacker != null and attacker.has_status("lured"):
+		attacker.clear_status("lured")
+		for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
+			var lured_at: Combatant = _lines[enemy_side][slot]
+			if lured_at != null and lured_at.is_alive() and not lured_at.is_untargetable():
+				return lured_at
 	for slot in _board.turn_order():
 		var unit: Combatant = _lines[enemy_side][slot]
 		if unit != null and unit.is_alive() and not unit.is_untargetable():
@@ -503,16 +492,23 @@ func _select_attack_target(attacker_side: int) -> Combatant:
 	return null
 
 
-func _select_enemy_front(attacker_side: int) -> Combatant:
+func _select_enemy_front(attacker_side: int, include_play_dead: bool = false) -> Combatant:
 	var enemy_side := _other_side(attacker_side)
 	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
 		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
+		if _is_selectable(unit, false):
 			return unit
+	if include_play_dead:
+		for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+			var pd: Combatant = _lines[enemy_side][slot]
+			if _is_selectable(pd, true):
+				return pd
 	return _select_attack_target(attacker_side)
 
 
-func _select_enemy_front_same_column(actor: Combatant) -> Combatant:
+func _select_enemy_front_same_column(
+	actor: Combatant, include_play_dead: bool = false
+) -> Combatant:
 	var enemy_side := _other_side(actor.side)
 	var preferred: Array[int] = []
 	match actor.slot:
@@ -524,9 +520,14 @@ func _select_enemy_front_same_column(actor: Combatant) -> Combatant:
 			preferred = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]
 	for slot in preferred:
 		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
+		if _is_selectable(unit, false):
 			return unit
-	return _select_enemy_front(actor.side)
+	if include_play_dead:
+		for slot in preferred:
+			var pd: Combatant = _lines[enemy_side][slot]
+			if _is_selectable(pd, true):
+				return pd
+	return _select_enemy_front(actor.side, include_play_dead)
 
 
 func _other_side(side: int) -> int:
@@ -563,3 +564,89 @@ func _finish(who: StringName) -> void:
 
 func _emit(event: Dictionary) -> void:
 	_events.append(event)
+
+
+func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> void:
+	_apply_damage(actor, target, amount)
+	if target != null:
+		_habits.note_target_hit(actor, target, _beat)
+
+
+func _join_one(mate: Combatant, target: Combatant, source_slot: int) -> void:
+	if mate == null or target == null or not target.is_alive():
+		return
+	_emit(
+		{
+			"type": "habit_join",
+			"side": mate.side,
+			"slot": mate.slot,
+			"target_side": target.side,
+			"target_slot": target.slot,
+			"unit_id": mate.unit_id,
+			"source_slot": source_slot,
+		}
+	)
+	_apply_damage(mate, target, mate.atk)
+	_habits.note_target_hit(mate, target, _beat)
+
+
+func _select_enemy_back(attacker_side: int) -> Combatant:
+	var enemy_side := _other_side(attacker_side)
+	for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
+		var unit: Combatant = _lines[enemy_side][slot]
+		if _is_selectable(unit, false):
+			return unit
+	return _select_attack_target(attacker_side)
+
+
+func _select_ally_front(side: int) -> Combatant:
+	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.is_alive() and not unit.is_play_dead() and not unit._is_hidden():
+			return unit
+	for slot in range(Board.SLOT_COUNT):
+		var any_ally: Combatant = _lines[side][slot]
+		if any_ally != null and any_ally.is_alive() and not any_ally.is_play_dead():
+			return any_ally
+	return null
+
+
+func _set_focus(side: int, target_side: int, target_slot: int, _beats: int) -> void:
+	_focus[side] = {"side": target_side, "slot": target_slot}
+
+
+func _focus_target(side: int) -> Combatant:
+	var info: Dictionary = _focus[side]
+	if info.is_empty():
+		return null
+	var unit: Combatant = get_combatant(int(info.get("side", -1)), int(info.get("slot", -1)))
+	if unit != null and unit.is_alive() and not unit.is_untargetable():
+		return unit
+	return null
+
+
+func _is_selectable(unit: Combatant, include_play_dead: bool) -> bool:
+	if unit == null or unit.is_fainted() or not unit.is_alive():
+		return false
+	if unit._is_hidden() or unit._is_slipper():
+		return false
+	if unit.is_play_dead():
+		return include_play_dead
+	if unit.is_untargetable():
+		return false
+	return true
+
+
+func _spill_bath(bather: Combatant) -> void:
+	var enemy_side := _other_side(bather.side)
+	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+		_habits.register_puddle(enemy_side, slot, bather.side, bather.slot)
+	bather._end_bath()
+
+
+func _notify_wets() -> void:
+	for side in [Side.PLAYER, Side.ENEMY]:
+		for slot in range(Board.SLOT_COUNT):
+			var unit: Combatant = _lines[side][slot]
+			if unit != null and unit.has_status("wet"):
+				_combos.on_unit_wet(unit)

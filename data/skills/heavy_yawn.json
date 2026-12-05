@@ -1,0 +1,24 @@
+{
+  "id": "heavy_yawn",
+  "name": "慢工哈欠",
+  "trigger": "as_action",
+  "act_interval": 2,
+  "effects": [
+    {
+      "type": "yawn",
+      "target": "enemy_front_same_column",
+      "beats": 1,
+      "when": "before"
+    },
+    {
+      "type": "damage_attack_target",
+      "amount_from": "atk"
+    },
+    {
+      "type": "yawn",
+      "target": "enemy_front_same_column",
+      "beats": 1,
+      "when": "after"
+    }
+  ]
+}

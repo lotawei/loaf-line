@@ -16,11 +16,27 @@ var habits: Array = []
 var _statuses: Dictionary = {}
 var _play_dead_used: bool = false
 var _play_dead: bool = false
+var _play_dead_beats: int = 0
+var _revive_hp: int = 1
 var _fainted: bool = false
 var _habit_play_dead: bool = false
 var _shield: int = 0
 var _stretch_ready: bool = false
 var _acted: bool = false
+var _just_yawned: bool = false
+var _hidden: bool = false
+var _hidden_beats: int = 0
+var _squeezed: bool = false
+var _bathing: bool = false
+var _bath_skipped: bool = false
+var _bath_damage_reduce: int = 0
+var _bath_spill: bool = false
+var _slipper: bool = false
+var _slipper_used: bool = false
+var _hanging: bool = false
+var _charged: bool = false
+var _last_attacker_side: int = -1
+var _last_attacker_slot: int = -1
 
 
 func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> void:
@@ -38,11 +54,27 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_statuses.clear()
 	_play_dead_used = false
 	_play_dead = false
+	_play_dead_beats = 0
+	_revive_hp = 1
 	_fainted = false
 	_habit_play_dead = false
 	_shield = 0
 	_stretch_ready = false
 	_acted = false
+	_just_yawned = false
+	_hidden = false
+	_hidden_beats = 0
+	_squeezed = false
+	_bathing = false
+	_bath_skipped = false
+	_bath_damage_reduce = 0
+	_bath_spill = false
+	_slipper = false
+	_slipper_used = false
+	_hanging = false
+	_charged = false
+	_last_attacker_side = -1
+	_last_attacker_slot = -1
 
 
 func has_habit(habit_id: String) -> bool:
@@ -61,12 +93,30 @@ func is_play_dead() -> bool:
 	return _play_dead
 
 
+func _is_hidden() -> bool:
+	return _hidden
+
+
+func _is_bathing() -> bool:
+	return _bathing
+
+
+func _is_slipper() -> bool:
+	return _slipper
+
+
+func _is_hanging() -> bool:
+	return _hanging
+
+
 func is_untargetable() -> bool:
-	return _play_dead or _fainted
+	return _play_dead or _fainted or _hidden or _slipper
 
 
 func can_act() -> bool:
-	return is_alive() and not _play_dead and not has_status("drowsy")
+	return (
+		is_alive() and not _play_dead and not has_status("drowsy") and not _hidden and not _slipper
+	)
 
 
 func has_status(status: String) -> bool:
@@ -91,6 +141,12 @@ func consume_status_for_action() -> String:
 	## 行动开始时消费会跳过行动的状态。返回跳过原因；空串表示可行动。
 	if _play_dead:
 		return "play_dead"
+	if _hidden:
+		return "hide"
+	if _slipper:
+		return "slipper"
+	if _bathing and not _bath_skipped:
+		return "bath"
 	if has_status("drowsy"):
 		_statuses["drowsy"] = int(_statuses["drowsy"]) - 1
 		if int(_statuses["drowsy"]) <= 0:
@@ -100,12 +156,20 @@ func consume_status_for_action() -> String:
 
 
 func tick_play_dead() -> bool:
-	## 装死拍结束：若仍在装死则爬起。返回是否刚复活。
+	## 装死拍结束：剩余拍数耗尽则爬起。返回是否刚复活。
 	if not _play_dead:
 		return false
+	_play_dead_beats -= 1
+	if _play_dead_beats > 0:
+		return false
 	_play_dead = false
-	hp = 1
+	hp = _revive_hp
 	return true
+
+
+func _extend_play_dead(extra_beats: int) -> void:
+	if _play_dead and extra_beats > 0:
+		_play_dead_beats += extra_beats
 
 
 func can_trigger_play_dead() -> bool:
@@ -122,10 +186,21 @@ func _enable_habit_play_dead() -> void:
 	_habit_play_dead = true
 
 
-func enter_play_dead() -> void:
+func enter_play_dead(beats: int = 1, p_revive_hp: int = 1) -> void:
 	_play_dead_used = true
 	_play_dead = true
 	hp = 0
+	_play_dead_beats = maxi(1, beats)
+	_revive_hp = maxi(1, p_revive_hp)
+
+
+func _force_wake(p_hp: int = -1) -> void:
+	_play_dead = false
+	_play_dead_beats = 0
+	if p_hp > 0:
+		hp = p_hp
+	elif hp <= 0:
+		hp = _revive_hp
 
 
 func heal(amount: int) -> int:
@@ -167,11 +242,109 @@ func consume_stretch_bonus() -> int:
 
 func _mark_acted() -> void:
 	_acted = true
+	_just_yawned = false
+
+
+func _mark_just_yawned() -> void:
+	_just_yawned = true
+
+
+func _has_just_yawned() -> bool:
+	return _just_yawned
+
+
+func _set_last_attacker(p_side: int, p_slot: int) -> void:
+	_last_attacker_side = p_side
+	_last_attacker_slot = p_slot
+
+
+func _enter_hide(beats: int) -> void:
+	_hidden = true
+	_hidden_beats = maxi(1, beats)
+	_squeezed = false
+
+
+func _mark_squeezed(burst_beats: int) -> void:
+	_squeezed = true
+	_hidden_beats = maxi(1, burst_beats)
+
+
+func _is_squeezed() -> bool:
+	return _squeezed
+
+
+func _tick_hide() -> bool:
+	## 隐藏拍结束；耗尽则现身并应立即扑出。
+	if not _hidden:
+		return false
+	_hidden_beats -= 1
+	if _hidden_beats > 0:
+		return false
+	_hidden = false
+	return true
+
+
+func _enter_bath(p_reduce: int, spill: bool) -> void:
+	_bathing = true
+	_bath_skipped = false
+	_bath_damage_reduce = maxi(0, p_reduce)
+	_bath_spill = spill
+
+
+func _mark_bath_skipped() -> void:
+	_bath_skipped = true
+
+
+func _end_bath() -> void:
+	_bathing = false
+	_bath_damage_reduce = 0
+	_bath_spill = false
+
+
+func _does_bath_spill() -> bool:
+	return _bath_spill
+
+
+func _damage_reduce() -> int:
+	var n := 0
+	if _bathing:
+		n += _bath_damage_reduce
+	return n
+
+
+func _enter_slipper(beats: int) -> void:
+	_slipper_used = true
+	_slipper = true
+	apply_status("slipper", maxi(1, beats))
+
+
+func _can_enter_slipper() -> bool:
+	return not _slipper_used and not _play_dead and not _fainted
+
+
+func _tick_slipper() -> void:
+	_slipper = false
+	clear_status("slipper")
+
+
+func _set_hanging(on: bool) -> void:
+	_hanging = on
+
+
+func _is_charged() -> bool:
+	return _charged
+
+
+func _set_charged(on: bool) -> void:
+	_charged = on
 
 
 func mark_fainted() -> void:
 	_fainted = true
 	_play_dead = false
+	_hidden = false
+	_slipper = false
+	_bathing = false
 	hp = 0
 	_statuses.clear()
 	_shield = 0

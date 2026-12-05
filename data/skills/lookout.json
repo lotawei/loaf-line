@@ -1,0 +1,12 @@
+{
+  "id": "lookout",
+  "name": "望风",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "mark_focus",
+      "selector": "lowest_hp_or_front",
+      "beats": 1
+    }
+  ]
+}

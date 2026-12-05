@@ -1,0 +1,24 @@
+{
+  "id": "belly_burp",
+  "name": "装死饱嗝",
+  "trigger": "on_lethal",
+  "effects": [
+    {
+      "type": "play_dead",
+      "beats": 1,
+      "revive_hp": 1,
+      "once": true
+    }
+  ],
+  "revive_effects": [
+    {
+      "type": "damage_enemy_front",
+      "amount_from": "atk"
+    },
+    {
+      "type": "apply_wet",
+      "target": "enemy_front",
+      "beats": 2
+    }
+  ]
+}

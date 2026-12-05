@@ -1,0 +1,20 @@
+{
+  "id": "yarn_tangle",
+  "name": "毛线球",
+  "trigger": "as_action",
+  "start_effects": [
+    {
+      "type": "spawn_yarn",
+      "at": "self",
+      "size": 1
+    }
+  ],
+  "effects": [
+    {
+      "type": "throw_yarn",
+      "target": "enemy_back",
+      "amount_from": "atk",
+      "tangle_beats": 1
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "tail_cover",
+  "name": "摇尾巴掩护翻肚皮",
+  "requires": [
+    {
+      "front_ally_play_dead": true
+    },
+    {
+      "skill": "tail_guard"
+    }
+  ],
+  "emit_when": "tail_guard_while_front_play_dead"
+}

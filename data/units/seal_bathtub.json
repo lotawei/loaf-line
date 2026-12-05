@@ -1,0 +1,13 @@
+{
+  "id": "seal_bathtub",
+  "name": "海豹浴缸",
+  "rarity": "rare",
+  "habits": [
+    "soggy",
+    "nap"
+  ],
+  "preferred_row": "front",
+  "atk": 3,
+  "hp": 9,
+  "skill_id": "bathtub_soak"
+}

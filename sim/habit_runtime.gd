@@ -10,6 +10,8 @@ var _active_tiers: Array = [{}, {}]
 var _fur_balls: Array = []
 var _puddles: Array = []
 var _target_hits: Dictionary = {}
+var _tokens: Array = []
+var _shake_dry_done: Array = [false, false]
 var _emit: Callable
 
 
@@ -21,7 +23,9 @@ func setup(catalog: UnitCatalog, lines: Array, emit_cb: Callable) -> void:
 	_active_tiers = [{}, {}]
 	_fur_balls.clear()
 	_puddles.clear()
+	_tokens.clear()
 	_target_hits.clear()
+	_shake_dry_done = [false, false]
 
 
 func recompute() -> void:
@@ -152,6 +156,9 @@ func before_damage(target: Combatant, amount: int, attacker: Combatant) -> int:
 	):
 		var reduce := int(effect_param(target.side, "wet_fur_cushion", "damage_reduce", 1))
 		remaining = maxi(0, remaining - reduce)
+	var bath_reduce := target._damage_reduce()
+	if bath_reduce > 0:
+		remaining = maxi(0, remaining - bath_reduce)
 	# 午睡被护盾
 	remaining = target._absorb_with_shield(remaining)
 	# 毛团替相邻挡一次
@@ -299,6 +306,7 @@ func _steal_snack(side: int) -> void:
 
 
 func _shake_dry_spray(side: int) -> void:
+	_shake_dry_done[side] = true
 	var enemy_side := 1 if side == 0 else 0
 	var wet_beats := int(effect_param(side, "shake_dry_spray", "wet_beats", 2))
 	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
@@ -319,6 +327,8 @@ func _nap_yawn(actor: Combatant) -> void:
 	if target == null:
 		return
 	target.apply_status("drowsy", beats)
+	target._mark_just_yawned()
+	actor._mark_just_yawned()
 	_emit_habit(
 		"yawn_after_action",
 		{
@@ -373,6 +383,10 @@ func register_puddle(side: int, slot: int, source_side: int = -1, source_slot: i
 			}
 		)
 	)
+	if _any_soggy_synergy():
+		var occupant: Combatant = _lines[side][slot]
+		if occupant != null and occupant.is_alive() and not occupant.is_play_dead():
+			occupant.apply_status("wet", 2)
 
 
 func _leave_puddle(side: int, slot: int, source: Combatant) -> void:
@@ -397,6 +411,12 @@ func _try_puddle_slip_on_actor(actor: Combatant) -> void:
 
 func _apply_slip(who: Combatant, at_cell_of: Combatant) -> void:
 	if who == null:
+		return
+	if who.has_status("raincoat"):
+		who.clear_status("raincoat")
+		_emit.call(
+			{"type": "status_cleared", "status": "raincoat", "side": who.side, "slot": who.slot}
+		)
 		return
 	who.apply_status("drowsy", 1)
 	who.apply_status("wet", 2)
@@ -551,3 +571,73 @@ func _emit_habit(effect_type: String, extra: Dictionary = {}) -> void:
 	for k in extra.keys():
 		ev[k] = extra[k]
 	_emit.call(ev)
+
+
+func _is_shake_dry_done(side: int) -> bool:
+	return bool(_shake_dry_done[side])
+
+
+func _register_token(kind: String, side: int, slot: int, size: int = 1) -> void:
+	_tokens.append({"kind": kind, "side": side, "slot": slot, "size": size})
+	_emit.call({"type": kind, "side": side, "slot": slot, "size": size})
+
+
+func _has_token(kind: String, side: int = -1, slot: int = -1) -> bool:
+	for token in _tokens:
+		if str(token.get("kind", "")) != kind:
+			continue
+		if side >= 0 and int(token.get("side", -1)) != side:
+			continue
+		if slot >= 0 and int(token.get("slot", -1)) != slot:
+			continue
+		return true
+	return false
+
+
+func _token_max_size(kind: String) -> int:
+	var best := 0
+	for token in _tokens:
+		if str(token.get("kind", "")) == kind:
+			best = maxi(best, int(token.get("size", 1)))
+	return best
+
+
+func _grow_token(kind: String, inc: int = 1) -> int:
+	var grown := 0
+	for token in _tokens:
+		if str(token.get("kind", "")) != kind:
+			continue
+		token["size"] = int(token.get("size", 1)) + inc
+		grown = int(token["size"])
+		(
+			_emit
+			. call(
+				{
+					"type": kind,
+					"side": int(token.get("side", 0)),
+					"slot": int(token.get("slot", 0)),
+					"size": grown,
+					"grown": true,
+				}
+			)
+		)
+		break
+	return grown
+
+
+func _consume_tokens(kinds: Array, side: int) -> int:
+	var eaten := 0
+	var kept: Array = []
+	for token in _tokens:
+		var kind := str(token.get("kind", ""))
+		if kind in kinds and int(token.get("side", -1)) == side:
+			eaten += 1
+		else:
+			kept.append(token)
+	_tokens = kept
+	return eaten
+
+
+func _slip_attacker(attacker: Combatant, at_cell: Combatant) -> void:
+	if attacker != null:
+		_apply_slip(attacker, at_cell)

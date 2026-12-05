@@ -1,0 +1,13 @@
+{
+  "id": "bathtub_soak",
+  "name": "泡澡",
+  "trigger": "on_battle_start",
+  "effects": [
+    {
+      "type": "bath",
+      "beats": 1,
+      "damage_reduce": 2,
+      "on_hit_puddle_enemy_row": true
+    }
+  ]
+}

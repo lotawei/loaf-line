@@ -1,0 +1,17 @@
+{
+  "id": "roll_dumpling",
+  "name": "团子滚撞",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "roll_and_eat",
+      "amount_from": "atk",
+      "eat_kinds": [
+        "fur",
+        "treat",
+        "crumbs"
+      ],
+      "bonus_per_eat": 1
+    }
+  ]
+}

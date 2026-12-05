@@ -1,0 +1,11 @@
+{
+  "id": "cloud_fleece",
+  "name": "云朵毛",
+  "trigger": "on_hit_taken",
+  "effects": [
+    {
+      "type": "drop_fur",
+      "blocks": 1
+    }
+  ]
+}

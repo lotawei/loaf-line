@@ -1,0 +1,13 @@
+{
+  "id": "bunny_slipper",
+  "name": "兔兔拖鞋",
+  "rarity": "uncommon",
+  "habits": [
+    "playdead",
+    "fluffy"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "slipper_flop"
+}

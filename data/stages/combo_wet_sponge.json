@@ -1,0 +1,37 @@
+{
+  "id": "combo_wet_sponge",
+  "name": "湿毛海绵",
+  "combo_id": "wet_sponge",
+  "player": [
+    {
+      "slot": "front_left",
+      "unit_id": "sheep_cloud"
+    },
+    {
+      "slot": "front_right",
+      "unit_id": "otter_towel"
+    },
+    {
+      "slot": "back_left",
+      "unit_id": "frog_raincoat"
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "duck_boots"
+    },
+    {
+      "slot": "back_right",
+      "unit_id": "corgi_wiggle"
+    }
+  ],
+  "enemy": [
+    {
+      "slot": "front_left",
+      "unit_id": "otter_towel"
+    },
+    {
+      "slot": "front_right",
+      "unit_id": "hamster_cheek"
+    }
+  ]
+}

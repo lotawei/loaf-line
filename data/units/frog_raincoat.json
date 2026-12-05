@@ -1,0 +1,12 @@
+{
+  "id": "frog_raincoat",
+  "name": "青蛙雨衣",
+  "rarity": "common",
+  "habits": [
+    "soggy"
+  ],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 4,
+  "skill_id": "raincoat"
+}

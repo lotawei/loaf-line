@@ -1,0 +1,13 @@
+{
+  "id": "redpanda_bamboo",
+  "name": "小熊猫竹筒",
+  "rarity": "uncommon",
+  "habits": [
+    "glutton",
+    "nap"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 6,
+  "skill_id": "gnaw_bamboo"
+}

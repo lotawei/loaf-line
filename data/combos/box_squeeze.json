@@ -1,0 +1,13 @@
+{
+  "id": "box_squeeze",
+  "name": "纸箱挤挤乐",
+  "requires": [
+    {
+      "skill": "box_hide"
+    },
+    {
+      "adjacent_habit": "lively"
+    }
+  ],
+  "emit_when": "box_squeezed"
+}

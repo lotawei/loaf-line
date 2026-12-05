@@ -1,0 +1,13 @@
+{
+  "id": "duck_boots",
+  "name": "鸭鸭雨靴",
+  "rarity": "uncommon",
+  "habits": [
+    "soggy",
+    "lively"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "puddle_stomp"
+}

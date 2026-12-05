@@ -1,0 +1,25 @@
+{
+  "id": "combo_box_squeeze",
+  "name": "纸箱挤挤乐",
+  "combo_id": "box_squeeze",
+  "player": [
+    {
+      "slot": "back_left",
+      "unit_id": "cat_box"
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "sparrow_chorus"
+    }
+  ],
+  "enemy": [
+    {
+      "slot": "front_left",
+      "unit_id": "hamster_cheek"
+    },
+    {
+      "slot": "front_right",
+      "unit_id": "hamster_cheek"
+    }
+  ]
+}
