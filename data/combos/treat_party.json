@@ -1,0 +1,20 @@
+{
+  "id": "treat_party",
+  "name": "小鱼干派对",
+  "requires": [
+    {
+      "treat_share": true
+    },
+    {
+      "habit": "lively",
+      "min_count": 1
+    }
+  ],
+  "emit_when": "treat_share",
+  "effects": [
+    {
+      "type": "party_share_heal",
+      "amount": 1
+    }
+  ]
+}

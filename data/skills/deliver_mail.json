@@ -1,0 +1,14 @@
+{
+  "id": "deliver_mail",
+  "name": "送信",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "deliver_mail",
+      "target": "ally_front",
+      "shield": 1,
+      "hang": true,
+      "on_hit_play_dead_beats": 1
+    }
+  ]
+}

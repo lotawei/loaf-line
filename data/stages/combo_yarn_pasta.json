@@ -1,0 +1,25 @@
+{
+  "id": "combo_yarn_pasta",
+  "name": "毛线意面",
+  "combo_id": "yarn_pasta",
+  "player": [
+    {
+      "slot": "back_middle",
+      "unit_id": "hedgehog_yarn"
+    },
+    {
+      "slot": "back_left",
+      "unit_id": "hamster_cheek"
+    }
+  ],
+  "enemy": [
+    {
+      "slot": "front_left",
+      "unit_id": "otter_towel"
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "sparrow_chorus"
+    }
+  ]
+}

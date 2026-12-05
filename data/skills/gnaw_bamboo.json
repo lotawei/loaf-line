@@ -1,0 +1,15 @@
+{
+  "id": "gnaw_bamboo",
+  "name": "啃竹子",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "heal_self",
+      "amount": 1
+    },
+    {
+      "type": "nap_blanket_if_drowsy_or_yawned",
+      "shield": 1
+    }
+  ]
+}

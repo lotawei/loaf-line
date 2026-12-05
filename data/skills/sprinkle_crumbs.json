@@ -1,0 +1,24 @@
+{
+  "id": "sprinkle_crumbs",
+  "name": "撒面包屑",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "spawn_crumbs",
+      "at": "self"
+    },
+    {
+      "type": "heal_allies_with_habits",
+      "habits": [
+        "glutton",
+        "lively"
+      ],
+      "amount": 1
+    },
+    {
+      "type": "lure_enemies_with_habit",
+      "habit": "glutton",
+      "beats": 1
+    }
+  ]
+}

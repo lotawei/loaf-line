@@ -2,6 +2,37 @@
 
 棋子属性、站位偏好、稀有度、技能引用放于此目录（JSON），不写死在模拟逻辑里。
 
-字段：`id` / `name` / `rarity` / `habits` / `preferred_row`（`front`|`back`）/ `atk` / `hp` / `skill_id`。
+字段：`id` / `name` / `rarity` / `habits` / `preferred_row`（`front`|`mid`|`back`）/ `atk` / `hp` / `skill_id`。
 
-MVP 瘦循环六只：`snore_cotton` 呼噜棉棉、`possum_flop` 负鼠翻车、`hamster_cheek` 仓鼠腮帮、`corgi_wiggle` 柯基摇摇、`otter_towel` 水獭毛巾、`sparrow_chorus` 麻雀合唱。
+- `rarity`：`common`（常见）/ `uncommon`（少见）/ `rare`（稀有），与策划售价 1 / 2 / 3 对应；本目录只存稀有度，不含商店。
+- `preferred_row` 的 `mid` 对应策划表「中」：中排偏衔接与控场。棋盘仍是前 2 后 3，没有第三排；`mid` 只是布阵偏好，测试关把中位棋子放在后排中或相邻衔接格。
+- 攻血是策划 1 星起点草案。三星改模不在本批数据范围。
+
+MVP 24 只（常见 8、少见 8、稀有 8），名称与数值对齐玩法策划「MVP 棋子表」：
+
+| id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
+| --- | --- | --- | --- | --- | --- | --- |
+| snore_cotton | 呼噜棉棉 | 常见 | 午睡、毛茸茸 | 前 | 2 / 5 | yawn |
+| possum_flop | 负鼠翻车 | 常见 | 装死 | 前 | 2 / 4 | play_dead |
+| hamster_cheek | 仓鼠腮帮 | 常见 | 贪吃 | 后 | 2 / 3 | share_treat |
+| sheep_cloud | 绵羊云朵 | 常见 | 毛茸茸 | 前 | 1 / 6 | cloud_fleece |
+| otter_towel | 水獭毛巾 | 常见 | 湿漉漉 | 前 | 2 / 5 | wet_towel |
+| sparrow_chorus | 麻雀合唱 | 常见 | 爱凑热闹 | 后 | 3 / 3 | chorus_distract |
+| corgi_wiggle | 柯基摇摇 | 常见 | 毛茸茸、爱凑热闹 | 后 | 2 / 4 | tail_guard |
+| frog_raincoat | 青蛙雨衣 | 常见 | 湿漉漉 | 后 | 2 / 4 | raincoat |
+| sloth_mochi | 树懒年糕 | 少见 | 午睡 | 前 | 4 / 7 | heavy_yawn |
+| redpanda_bamboo | 小熊猫竹筒 | 少见 | 贪吃、午睡 | 中 | 3 / 6 | gnaw_bamboo |
+| hedgehog_yarn | 刺猬线团 | 少见 | 毛茸茸 | 中 | 3 / 5 | yarn_tangle |
+| duck_boots | 鸭鸭雨靴 | 少见 | 湿漉漉、爱凑热闹 | 中 | 3 / 5 | puddle_stomp |
+| meerkat_sentry | 狐獴哨兵 | 少见 | 爱凑热闹 | 后 | 3 / 4 | lookout |
+| bunny_slipper | 兔兔拖鞋 | 少见 | 装死、毛茸茸 | 中 | 3 / 5 | slipper_flop |
+| pigeon_bread | 鸽子面包 | 少见 | 贪吃、爱凑热闹 | 后 | 2 / 5 | sprinkle_crumbs |
+| lizard_sun | 蜥蜴日光 | 少见 | 午睡、湿漉漉 | 前 | 3 / 6 | sunbathe |
+| koala_pillow | 考拉抱枕 | 稀有 | 午睡、毛茸茸 | 中 | 3 / 8 | pillow_hug |
+| tanuki_teahouse | 狸猫茶屋 | 稀有 | 贪吃、装死 | 前 | 4 / 7 | belly_burp |
+| alpaca_scarf | 羊驼围巾 | 稀有 | 毛茸茸、爱凑热闹 | 中 | 3 / 7 | lend_scarf |
+| seal_bathtub | 海豹浴缸 | 稀有 | 湿漉漉、午睡 | 前 | 3 / 9 | bathtub_soak |
+| penguin_slide | 企鹅滑梯 | 稀有 | 爱凑热闹、湿漉漉 | 中 | 4 / 6 | slide_bump |
+| cat_box | 猫猫纸箱 | 稀有 | 装死、午睡 | 后 | 4 / 5 | box_hide |
+| panda_dumpling | 熊猫团子 | 稀有 | 贪吃、毛茸茸 | 前 | 4 / 8 | roll_dumpling |
+| sugar_glider_mail | 蜜袋鼯邮差 | 稀有 | 爱凑热闹、装死 | 后 | 3 / 5 | deliver_mail |

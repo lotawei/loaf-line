@@ -1,0 +1,14 @@
+{
+  "id": "box_hide",
+  "name": "钻纸箱",
+  "trigger": "on_battle_start",
+  "effects": [
+    {
+      "type": "hide_in_box",
+      "beats": 2,
+      "pounce_target": "enemy_back",
+      "squeeze_pounce_target": "enemy_front",
+      "squeeze_burst_beats": 1
+    }
+  ]
+}

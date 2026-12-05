@@ -1,0 +1,12 @@
+{
+  "id": "meerkat_sentry",
+  "name": "狐獴哨兵",
+  "rarity": "uncommon",
+  "habits": [
+    "lively"
+  ],
+  "preferred_row": "back",
+  "atk": 3,
+  "hp": 4,
+  "skill_id": "lookout"
+}

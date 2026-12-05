@@ -1,0 +1,13 @@
+{
+  "id": "cat_box",
+  "name": "猫猫纸箱",
+  "rarity": "rare",
+  "habits": [
+    "playdead",
+    "nap"
+  ],
+  "preferred_row": "back",
+  "atk": 4,
+  "hp": 5,
+  "skill_id": "box_hide"
+}

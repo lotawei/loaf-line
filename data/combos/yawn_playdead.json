@@ -1,0 +1,23 @@
+{
+  "id": "yawn_playdead",
+  "name": "哈欠装死",
+  "requires": [
+    {
+      "habit": "playdead",
+      "min_tier": 2
+    },
+    {
+      "play_dead_while": [
+        "drowsy",
+        "just_yawned"
+      ]
+    }
+  ],
+  "emit_when": "play_dead_drowsy",
+  "effects": [
+    {
+      "type": "extend_play_dead",
+      "extra_beats": 1
+    }
+  ]
+}

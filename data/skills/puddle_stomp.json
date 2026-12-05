@@ -1,0 +1,18 @@
+{
+  "id": "puddle_stomp",
+  "name": "踩水坑",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "damage_enemy_front",
+      "amount_from": "atk"
+    },
+    {
+      "type": "leave_puddle",
+      "target": "enemy_front"
+    },
+    {
+      "type": "invite_lively_neighbor"
+    }
+  ]
+}

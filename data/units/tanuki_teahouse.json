@@ -1,0 +1,13 @@
+{
+  "id": "tanuki_teahouse",
+  "name": "狸猫茶屋",
+  "rarity": "rare",
+  "habits": [
+    "glutton",
+    "playdead"
+  ],
+  "preferred_row": "front",
+  "atk": 4,
+  "hp": 7,
+  "skill_id": "belly_burp"
+}

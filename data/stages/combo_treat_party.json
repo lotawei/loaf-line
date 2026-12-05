@@ -1,0 +1,31 @@
+{
+  "id": "combo_treat_party",
+  "name": "小鱼干派对",
+  "combo_id": "treat_party",
+  "player": [
+    {
+      "slot": "front_left",
+      "unit_id": "possum_flop",
+      "hp": 2
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "hamster_cheek"
+    },
+    {
+      "slot": "back_right",
+      "unit_id": "sparrow_chorus",
+      "hp": 2
+    },
+    {
+      "slot": "back_left",
+      "unit_id": "corgi_wiggle"
+    }
+  ],
+  "enemy": [
+    {
+      "slot": "front_left",
+      "unit_id": "otter_towel"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "id": "combo_group_nap",
+  "name": "集体午睡会",
+  "combo_id": "group_nap",
+  "player": [
+    {
+      "slot": "front_left",
+      "unit_id": "snore_cotton"
+    },
+    {
+      "slot": "front_right",
+      "unit_id": "sloth_mochi"
+    },
+    {
+      "slot": "back_left",
+      "unit_id": "redpanda_bamboo"
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "lizard_sun"
+    }
+  ],
+  "enemy": [
+    {
+      "slot": "front_left",
+      "unit_id": "hamster_cheek"
+    },
+    {
+      "slot": "front_right",
+      "unit_id": "hamster_cheek"
+    },
+    {
+      "slot": "back_middle",
+      "unit_id": "sparrow_chorus"
+    }
+  ]
+}

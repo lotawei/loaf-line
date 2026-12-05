@@ -1,0 +1,12 @@
+{
+  "id": "hedgehog_yarn",
+  "name": "刺猬线团",
+  "rarity": "uncommon",
+  "habits": [
+    "fluffy"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "yarn_tangle"
+}

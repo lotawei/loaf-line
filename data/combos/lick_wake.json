@@ -1,0 +1,10 @@
+{
+  "id": "lick_wake",
+  "name": "舔醒反击",
+  "requires": [
+    {
+      "event": "friendly_wake_counter"
+    }
+  ],
+  "emit_when": "friendly_wake"
+}

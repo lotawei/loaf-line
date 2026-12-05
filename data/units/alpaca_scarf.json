@@ -1,0 +1,13 @@
+{
+  "id": "alpaca_scarf",
+  "name": "羊驼围巾",
+  "rarity": "rare",
+  "habits": [
+    "fluffy",
+    "lively"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 7,
+  "skill_id": "lend_scarf"
+}

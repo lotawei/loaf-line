@@ -1,0 +1,13 @@
+{
+  "id": "sunbathe",
+  "name": "晒太阳",
+  "trigger": "on_battle_start",
+  "effects": [
+    {
+      "type": "sunbathe",
+      "heal": 1,
+      "wet_heal": 0,
+      "nearby_nap_shield": 1
+    }
+  ]
+}

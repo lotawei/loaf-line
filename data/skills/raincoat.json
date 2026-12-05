@@ -1,0 +1,13 @@
+{
+  "id": "raincoat",
+  "name": "雨衣",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "grant_raincoat",
+      "target": "ally_front",
+      "slip_immunity": 1,
+      "splash_wet_beats": 2
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "id": "slipper_flop",
+  "name": "拖鞋躺平",
+  "trigger": "on_hit_taken",
+  "effects": [
+    {
+      "type": "slipper_flop",
+      "damage_reduce": 1,
+      "beats": 1
+    }
+  ]
+}

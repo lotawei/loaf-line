@@ -1,0 +1,13 @@
+{
+  "id": "pigeon_bread",
+  "name": "鸽子面包",
+  "rarity": "uncommon",
+  "habits": [
+    "glutton",
+    "lively"
+  ],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "sprinkle_crumbs"
+}

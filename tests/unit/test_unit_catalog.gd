@@ -1,30 +1,46 @@
 extends GutTest
 
-## 六只瘦循环棋子数据字段定齐，从 data/ 加载，不写死在系统里。
+## 24 只棋子数据字段定齐，从 data/ 加载，名称与 1 星草案对齐策划表。
 
 
-func test_lean_loop_roster_has_six_named_units_with_stats_and_skills() -> void:
+func test_roster_has_twenty_four_named_units_with_stats_and_skills() -> void:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
-	var expected := [
-		"snore_cotton",
-		"possum_flop",
-		"hamster_cheek",
-		"corgi_wiggle",
-		"otter_towel",
-		"sparrow_chorus",
-	]
-	assert_eq(catalog.unit_ids().size(), 6, "瘦循环恰好六只棋子")
-	for unit_id in expected:
+	var expected := _expected_roster()
+	assert_eq(catalog.unit_ids().size(), 24, "应有 24 只棋子")
+	assert_eq(catalog.unit_ids(), _sorted_ids(expected), "棋子 id 应与策划名单一致")
+	for row in expected:
+		var unit_id: String = row["id"]
 		assert_true(catalog.has_unit(unit_id), "缺少棋子 %s" % unit_id)
 		var unit: Dictionary = catalog.get_unit(unit_id)
-		assert_true(unit.has("name"), "%s 要有中文名" % unit_id)
-		assert_true(unit.has("atk"), "%s 要有攻" % unit_id)
-		assert_true(unit.has("hp"), "%s 要有血" % unit_id)
-		assert_true(unit.has("preferred_row"), "%s 要有站位偏好" % unit_id)
-		assert_true(unit.has("habits"), "%s 要有习性标签" % unit_id)
-		assert_true(unit.has("skill_id"), "%s 要有技能引用" % unit_id)
-		assert_true(catalog.has_skill(unit["skill_id"]), "%s 技能数据缺失" % unit_id)
+		assert_eq(str(unit.get("name", "")), row["name"], "%s 中文名应对齐策划" % unit_id)
+		assert_eq(str(unit.get("rarity", "")), row["rarity"])
+		assert_eq(unit.get("habits", []), row["habits"])
+		assert_eq(str(unit.get("preferred_row", "")), row["row"])
+		assert_eq(int(unit.get("atk", -1)), row["atk"])
+		assert_eq(int(unit.get("hp", -1)), row["hp"])
+		assert_eq(str(unit.get("skill_id", "")), row["skill_id"])
+		assert_true(catalog.has_skill(str(unit["skill_id"])), "%s 技能数据缺失" % unit_id)
+
+
+func test_rarity_counts_and_mid_row_are_preferences_only() -> void:
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	var counts := {"common": 0, "uncommon": 0, "rare": 0}
+	var mid_count := 0
+	for unit_id in catalog.unit_ids():
+		var unit: Dictionary = catalog.get_unit(unit_id)
+		var rarity := str(unit.get("rarity", ""))
+		assert_true(counts.has(rarity), "%s 稀有度非法" % unit_id)
+		counts[rarity] = int(counts[rarity]) + 1
+		var row := str(unit.get("preferred_row", ""))
+		assert_true(row in ["front", "mid", "back"], "%s 站位偏好非法" % unit_id)
+		if row == "mid":
+			mid_count += 1
+	assert_eq(int(counts["common"]), 8)
+	assert_eq(int(counts["uncommon"]), 8)
+	assert_eq(int(counts["rare"]), 8)
+	assert_eq(mid_count, 7, "策划表七只「中」位，不是第三排")
 
 
 func test_lean_loop_stats_match_design_draft() -> void:
@@ -43,3 +59,82 @@ func test_lean_loop_stats_match_design_draft() -> void:
 	assert_eq(catalog.get_unit("otter_towel")["hp"], 5)
 	assert_eq(catalog.get_unit("sparrow_chorus")["atk"], 3)
 	assert_eq(catalog.get_unit("sparrow_chorus")["hp"], 3)
+
+
+func _sorted_ids(expected: Array) -> Array[String]:
+	var ids: Array[String] = []
+	for row in expected:
+		ids.append(str(row["id"]))
+	ids.sort()
+	return ids
+
+
+func _expected_roster() -> Array:
+	return [
+		_u("snore_cotton", "呼噜棉棉", "common", ["nap", "fluffy"], "front", 2, 5, "yawn"),
+		_u("possum_flop", "负鼠翻车", "common", ["playdead"], "front", 2, 4, "play_dead"),
+		_u("hamster_cheek", "仓鼠腮帮", "common", ["glutton"], "back", 2, 3, "share_treat"),
+		_u("sheep_cloud", "绵羊云朵", "common", ["fluffy"], "front", 1, 6, "cloud_fleece"),
+		_u("otter_towel", "水獭毛巾", "common", ["soggy"], "front", 2, 5, "wet_towel"),
+		_u("sparrow_chorus", "麻雀合唱", "common", ["lively"], "back", 3, 3, "chorus_distract"),
+		_u("corgi_wiggle", "柯基摇摇", "common", ["fluffy", "lively"], "back", 2, 4, "tail_guard"),
+		_u("frog_raincoat", "青蛙雨衣", "common", ["soggy"], "back", 2, 4, "raincoat"),
+		_u("sloth_mochi", "树懒年糕", "uncommon", ["nap"], "front", 4, 7, "heavy_yawn"),
+		_u("redpanda_bamboo", "小熊猫竹筒", "uncommon", ["glutton", "nap"], "mid", 3, 6, "gnaw_bamboo"),
+		_u("hedgehog_yarn", "刺猬线团", "uncommon", ["fluffy"], "mid", 3, 5, "yarn_tangle"),
+		_u("duck_boots", "鸭鸭雨靴", "uncommon", ["soggy", "lively"], "mid", 3, 5, "puddle_stomp"),
+		_u("meerkat_sentry", "狐獴哨兵", "uncommon", ["lively"], "back", 3, 4, "lookout"),
+		_u(
+			"bunny_slipper", "兔兔拖鞋", "uncommon", ["playdead", "fluffy"], "mid", 3, 5, "slipper_flop"
+		),
+		_u(
+			"pigeon_bread",
+			"鸽子面包",
+			"uncommon",
+			["glutton", "lively"],
+			"back",
+			2,
+			5,
+			"sprinkle_crumbs"
+		),
+		_u("lizard_sun", "蜥蜴日光", "uncommon", ["nap", "soggy"], "front", 3, 6, "sunbathe"),
+		_u("koala_pillow", "考拉抱枕", "rare", ["nap", "fluffy"], "mid", 3, 8, "pillow_hug"),
+		_u("tanuki_teahouse", "狸猫茶屋", "rare", ["glutton", "playdead"], "front", 4, 7, "belly_burp"),
+		_u("alpaca_scarf", "羊驼围巾", "rare", ["fluffy", "lively"], "mid", 3, 7, "lend_scarf"),
+		_u("seal_bathtub", "海豹浴缸", "rare", ["soggy", "nap"], "front", 3, 9, "bathtub_soak"),
+		_u("penguin_slide", "企鹅滑梯", "rare", ["lively", "soggy"], "mid", 4, 6, "slide_bump"),
+		_u("cat_box", "猫猫纸箱", "rare", ["playdead", "nap"], "back", 4, 5, "box_hide"),
+		_u("panda_dumpling", "熊猫团子", "rare", ["glutton", "fluffy"], "front", 4, 8, "roll_dumpling"),
+		_u(
+			"sugar_glider_mail",
+			"蜜袋鼯邮差",
+			"rare",
+			["lively", "playdead"],
+			"back",
+			3,
+			5,
+			"deliver_mail"
+		),
+	]
+
+
+func _u(
+	id: String,
+	name: String,
+	rarity: String,
+	habits: Array,
+	row: String,
+	atk: int,
+	hp: int,
+	skill_id: String
+) -> Dictionary:
+	return {
+		"id": id,
+		"name": name,
+		"rarity": rarity,
+		"habits": habits,
+		"row": row,
+		"atk": atk,
+		"hp": hp,
+		"skill_id": skill_id,
+	}

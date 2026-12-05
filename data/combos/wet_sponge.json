@@ -1,0 +1,16 @@
+{
+  "id": "wet_sponge",
+  "name": "湿毛海绵",
+  "requires": [
+    {
+      "habit": "soggy",
+      "min_tier": 3,
+      "flag": "shake_dry_done"
+    },
+    {
+      "habit": "fluffy",
+      "status": "wet"
+    }
+  ],
+  "emit_when": "fluffy_wet_after_shake_dry"
+}

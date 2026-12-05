@@ -1,0 +1,13 @@
+{
+  "id": "penguin_slide",
+  "name": "企鹅滑梯",
+  "rarity": "rare",
+  "habits": [
+    "lively",
+    "soggy"
+  ],
+  "preferred_row": "mid",
+  "atk": 4,
+  "hp": 6,
+  "skill_id": "slide_bump"
+}

@@ -1,0 +1,13 @@
+{
+  "id": "koala_pillow",
+  "name": "考拉抱枕",
+  "rarity": "rare",
+  "habits": [
+    "nap",
+    "fluffy"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 8,
+  "skill_id": "pillow_hug"
+}

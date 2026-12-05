@@ -1,0 +1,17 @@
+{
+  "id": "group_nap",
+  "name": "集体午睡会",
+  "requires": [
+    {
+      "habit": "nap",
+      "min_tier": 4
+    },
+    {
+      "skill_id_any": [
+        "yawn",
+        "heavy_yawn"
+      ]
+    }
+  ],
+  "emit_when": "battle_start"
+}

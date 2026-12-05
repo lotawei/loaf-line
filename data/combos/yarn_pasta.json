@@ -1,0 +1,14 @@
+{
+  "id": "yarn_pasta",
+  "name": "毛线意面",
+  "requires": [
+    {
+      "field": "yarn"
+    },
+    {
+      "habit": "glutton",
+      "eats_yarn": true
+    }
+  ],
+  "emit_when": "yarn_eaten"
+}

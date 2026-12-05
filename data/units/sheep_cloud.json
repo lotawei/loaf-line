@@ -1,0 +1,12 @@
+{
+  "id": "sheep_cloud",
+  "name": "绵羊云朵",
+  "rarity": "common",
+  "habits": [
+    "fluffy"
+  ],
+  "preferred_row": "front",
+  "atk": 1,
+  "hp": 6,
+  "skill_id": "cloud_fleece"
+}
