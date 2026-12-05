@@ -1,12 +1,13 @@
 class_name Battle
 extends RefCounted
 
-## 拍子制自动战斗。确定性；事件单向交给表现层（tick / hit / cancel 及技能事件）。
+## 拍子制自动战斗。确定性；事件单向交给表现层（tick / hit / cancel 及技能/系伤事件）。
 
 enum Side { PLAYER, ENEMY }
 
 var _catalog: UnitCatalog
 var _board: Board
+var _habits: HabitRuntime
 var _lines: Array = []
 var _events: Array = []
 var _action_queue: Array = []
@@ -21,6 +22,8 @@ func _init(catalog: UnitCatalog) -> void:
 	_catalog = catalog
 	_board = Board.new()
 	_lines = [[null, null, null, null, null], [null, null, null, null, null]]
+	_habits = HabitRuntime.new()
+	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
 	_rebuild_queue()
 
 
@@ -33,6 +36,17 @@ func place(side: int, slot: int, unit_id: String) -> void:
 	var unit := Combatant.new()
 	unit.setup(def, side, slot, skill_def)
 	_lines[side][slot] = unit
+	_habits.recompute()
+
+
+func habit_count(side: int, habit_id: String) -> int:
+	_habits.recompute()
+	return _habits.habit_count(side, habit_id)
+
+
+func active_habit_tier(side: int, habit_id: String) -> int:
+	_habits.recompute()
+	return _habits.active_tier(side, habit_id)
 
 
 func start() -> void:
@@ -43,7 +57,10 @@ func start() -> void:
 	_queue_index = 0
 	_started = true
 	_rebuild_queue()
+	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
+	_habits.recompute()
 	_emit({"type": "battle_start"})
+	_habits.on_battle_start()
 	_trigger_battle_start_heals()
 	_check_finished()
 
@@ -112,6 +129,7 @@ func step() -> bool:
 			_check_finished()
 			return not _finished
 		_perform_action(actor)
+		_habits.after_action(actor)
 		_check_finished()
 		return not _finished
 	return false
@@ -185,6 +203,7 @@ func _perform_basic_attack(actor: Combatant) -> void:
 			}
 		)
 		return
+	var damage := actor.atk + actor.consume_stretch_bonus()
 	_emit(
 		{
 			"type": "basic_attack",
@@ -192,11 +211,13 @@ func _perform_basic_attack(actor: Combatant) -> void:
 			"slot": actor.slot,
 			"target_side": target.side,
 			"target_slot": target.slot,
-			"damage": actor.atk,
+			"damage": damage,
 			"unit_id": actor.unit_id,
 		}
 	)
-	_apply_damage(actor, target, actor.atk)
+	_apply_damage(actor, target, damage)
+	_habits.note_target_hit(actor, target, _beat)
+	_trigger_lively_join(actor, target)
 	_trigger_after_basic_attack(actor, target)
 
 
@@ -211,28 +232,58 @@ func _perform_as_action_skill(actor: Combatant) -> void:
 			"unit_id": actor.unit_id,
 		}
 	)
+	var skill_target: Combatant = null
 	for effect in effects:
 		var etype := str(effect.get("type", ""))
 		if etype == "damage_enemy_front":
 			var target := _select_enemy_front(actor.side)
 			if target == null:
 				continue
-			var amount := actor.atk
+			skill_target = target
+			var amount := actor.atk + actor.consume_stretch_bonus()
 			if str(effect.get("amount_from", "")) != "atk":
 				amount = int(effect.get("amount", actor.atk))
 			_apply_damage(actor, target, amount)
+			_habits.note_target_hit(actor, target, _beat)
 		elif etype == "leave_puddle":
 			var puddle_target := _select_enemy_front(actor.side)
 			if puddle_target != null:
-				_emit(
-					{
-						"type": "puddle",
-						"side": puddle_target.side,
-						"slot": puddle_target.slot,
-						"source_side": actor.side,
-						"source_slot": actor.slot,
-					}
+				_habits.register_puddle(
+					puddle_target.side, puddle_target.slot, actor.side, actor.slot
 				)
+	if skill_target != null:
+		_trigger_lively_join(actor, skill_target)
+
+
+func _trigger_lively_join(actor: Combatant, target: Combatant) -> void:
+	if target == null or not target.is_alive():
+		return
+	var joiners: Array = _habits.try_join_attack(actor, target)
+	for joiner in joiners:
+		var mate: Combatant = joiner
+		if mate == null or not mate.is_alive():
+			continue
+		_emit(
+			{
+				"type": "habit_join",
+				"side": mate.side,
+				"slot": mate.slot,
+				"target_side": target.side,
+				"target_slot": target.slot,
+				"unit_id": mate.unit_id,
+				"source_slot": actor.slot,
+			}
+		)
+		_emit(
+			{
+				"type": "habit",
+				"effect": "join_single_target_action",
+				"side": mate.side,
+				"slot": mate.slot,
+			}
+		)
+		_apply_damage(mate, target, mate.atk)
+		_habits.note_target_hit(mate, target, _beat)
 
 
 func _trigger_after_basic_attack(actor: Combatant, target: Combatant) -> void:
@@ -320,6 +371,10 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 	if target == null or not target.is_alive() or target.is_untargetable():
 		return
 	var remaining := amount
+	remaining = _habits.before_damage(target, remaining, attacker)
+	if remaining <= 0:
+		_habits.on_hit_resolved(attacker, target, 0)
+		return
 	if _is_front(target.slot):
 		var guard := _find_tail_guard(target.side)
 		if guard != null and guard != target:
@@ -338,12 +393,16 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 			if front_part > 0:
 				_deal_direct(attacker, target, front_part)
 			if absorbed > 0:
-				_deal_direct(attacker, guard, absorbed)
+				var guard_dmg := _habits.before_damage(guard, absorbed, attacker)
+				if guard_dmg > 0:
+					_deal_direct(attacker, guard, guard_dmg)
+				else:
+					_habits.on_hit_resolved(attacker, guard, 0)
 			return
 	_deal_direct(attacker, target, remaining)
 
 
-func _deal_direct(_attacker: Combatant, target: Combatant, amount: int) -> void:
+func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 	if target == null or amount <= 0 or target.is_untargetable():
 		return
 	var before := target.hp
@@ -369,6 +428,7 @@ func _deal_direct(_attacker: Combatant, target: Combatant, amount: int) -> void:
 			}
 		)
 		_emit({"type": "cancel", "side": target.side, "slot": target.slot, "reason": &"play_dead"})
+		_habits.on_hit_resolved(attacker, target, before)
 		_on_ally_hurt(target.side, target)
 		return
 	if new_hp <= 0:
@@ -391,6 +451,8 @@ func _deal_direct(_attacker: Combatant, target: Combatant, amount: int) -> void:
 				"unit_id": target.unit_id,
 			}
 		)
+		_habits.on_hit_resolved(attacker, target, amount)
+		_habits.on_faint(target)
 		_on_ally_hurt(target.side, target)
 		return
 	target.hp = new_hp
@@ -404,6 +466,7 @@ func _deal_direct(_attacker: Combatant, target: Combatant, amount: int) -> void:
 			"unit_id": target.unit_id,
 		}
 	)
+	_habits.on_hit_resolved(attacker, target, amount)
 	_on_ally_hurt(target.side, target)
 
 

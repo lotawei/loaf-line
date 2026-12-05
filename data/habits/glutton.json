@@ -1,0 +1,25 @@
+{
+  "id": "glutton",
+  "name": "贪吃鬼",
+  "habit": "glutton",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "share_treat_on_faint",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "effects": [
+        {
+          "type": "steal_snack_at_start",
+          "amount": 1
+        }
+      ]
+    }
+  ]
+}

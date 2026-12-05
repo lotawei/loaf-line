@@ -1,0 +1,26 @@
+{
+  "id": "lively",
+  "name": "爱凑热闹",
+  "habit": "lively",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "join_single_target_action"
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "effects": [
+        {
+          "type": "improv_party",
+          "threshold_hits": 3,
+          "window_beats": 3,
+          "stun_beats": 1
+        }
+      ]
+    }
+  ]
+}
