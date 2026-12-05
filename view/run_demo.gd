@@ -550,17 +550,8 @@ func _refresh_live_card(battle: Battle, side: int, slot: int, panel: PanelContai
 
 
 func _show_settle() -> void:
-	var snap: Dictionary = _run.snapshot()
-	var phase := int(snap["phase"])
 	var info: Dictionary = _run.settle_info()
-	if phase == RunLoop.Phase.RUN_CLEAR:
-		_settle_title.text = "通关！8 胜"
-	elif phase == RunLoop.Phase.RUN_OVER:
-		_settle_title.text = "本趟结束 · 爱心归零"
-	elif bool(info["won"]):
-		_settle_title.text = "单场胜利"
-	else:
-		_settle_title.text = "单场失败"
+	_settle_title.text = str(info.get("title", ""))
 	var note := str(info.get("consequence", ""))
 	_settle_note.visible = note != ""
 	_settle_note.text = note
@@ -574,7 +565,7 @@ func _on_settle_pressed() -> void:
 	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
 		_run.start_run(int(_run.snapshot()["round_index"]) + 1)
 		_log.clear()
-		_append_log("[color=#7EC8C4]新的一趟[/color]")
+		_append_log("[color=#7EC8C4]再来一局[/color]")
 		_refresh_phase()
 		return
 	if _run.return_to_shop():

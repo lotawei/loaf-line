@@ -138,7 +138,8 @@ func test_settle_win_increments_wins_and_only_return_to_shop() -> void:
 	assert_eq(int(run.snapshot()["wins"]), 1)
 	assert_eq(int(run.snapshot()["hearts"]), 5)
 	assert_true(bool(run.settle_info()["won"]))
-	assert_eq(run.settle_actions(), ["回商店"], "跑刀中单场结算主按钮只有回商店")
+	assert_eq(run.settle_actions(), ["回商店"], "跑刀中本场结算主按钮只有回商店")
+	assert_eq(str(run.settle_info()["title"]), "本场胜利")
 	assert_false(bool(run.settle_info()["can_skip_shop"]), "不能跳过商店直接下一场")
 	assert_true(run.return_to_shop())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP)
@@ -154,7 +155,8 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	assert_eq(int(run.snapshot()["wins"]), 0)
 	assert_false(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"])
-	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。", "单场失败官方句")
+	assert_eq(str(run.settle_info()["title"]), "本场落败")
+	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。", "本场落败官方句")
 	assert_false(bool(run.settle_info()["bandage_rules_applied"]), "本 PR 不在 sim 打创可贴特例")
 
 
@@ -168,7 +170,8 @@ func test_eight_wins_clears_run() -> void:
 		else:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_CLEAR)
 			assert_eq(int(run.snapshot()["wins"]), 8)
-			assert_eq(run.settle_actions(), ["再来一趟"])
+			assert_eq(str(run.settle_info()["title"]), "本趟通关")
+			assert_eq(run.settle_actions(), ["再来一局"])
 			assert_false(run.return_to_shop(), "通关后不能回商店继续")
 
 
@@ -182,7 +185,8 @@ func test_zero_hearts_ends_run() -> void:
 		else:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_OVER)
 			assert_eq(int(run.snapshot()["hearts"]), 0)
-			assert_eq(run.settle_actions(), ["再来一趟"])
+			assert_eq(str(run.settle_info()["title"]), "冒险失败")
+			assert_eq(run.settle_actions(), ["再来一局"])
 			assert_false(run.return_to_shop())
 
 

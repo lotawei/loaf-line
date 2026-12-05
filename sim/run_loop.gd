@@ -169,6 +169,7 @@ func battle() -> Battle:
 func settle_info() -> Dictionary:
 	return {
 		"won": _last_battle_won,
+		"title": _settle_title(),
 		"consequence": _settle_note,
 		"bandage_rules_applied": false,
 		"can_skip_shop": false,
@@ -177,10 +178,20 @@ func settle_info() -> Dictionary:
 
 func settle_actions() -> Array:
 	if _phase == Phase.RUN_CLEAR or _phase == Phase.RUN_OVER:
-		return ["再来一趟"]
+		return ["再来一局"]
 	if _phase == Phase.SETTLE:
 		return ["回商店"]
 	return []
+
+
+func _settle_title() -> String:
+	if _phase == Phase.RUN_CLEAR:
+		return "本趟通关"
+	if _phase == Phase.RUN_OVER:
+		return "冒险失败"
+	if _phase == Phase.SETTLE:
+		return "本场胜利" if _last_battle_won else "本场落败"
+	return ""
 
 
 func buy_shop_slot(index: int) -> bool:
