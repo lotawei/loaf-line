@@ -1,0 +1,7 @@
+{
+  "id": "box_delivery",
+  "name": "纸箱到货",
+  "summary": "商店出现旧纸箱；装死和猫猫纸箱本回合省 1 金。",
+  "accept_cost": 1,
+  "effect": "box_discount_1"
+}

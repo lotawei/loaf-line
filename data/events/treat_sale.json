@@ -1,0 +1,7 @@
+{
+  "id": "treat_sale",
+  "name": "小鱼干打折",
+  "summary": "贪吃单位本回合购买省 1 金。",
+  "accept_cost": 1,
+  "effect": "glutton_discount_1"
+}
