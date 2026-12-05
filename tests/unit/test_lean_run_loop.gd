@@ -1,0 +1,237 @@
+extends GutTest
+
+## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
+## 经济与爱心数值对齐玩法策划；不为单角色改 sim 出手规则。
+
+const LEAN_IDS := [
+	"snore_cotton",
+	"possum_flop",
+	"hamster_cheek",
+	"corgi_wiggle",
+	"otter_towel",
+	"sparrow_chorus",
+]
+
+
+func _catalog() -> UnitCatalog:
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	return catalog
+
+
+func _loop() -> RunLoop:
+	var run := RunLoop.new(_catalog())
+	run.start_run(1)
+	return run
+
+
+func test_lean_roster_uses_official_six_names() -> void:
+	var catalog := _catalog()
+	var expected := {
+		"snore_cotton": "呼噜棉棉",
+		"possum_flop": "负鼠翻车",
+		"hamster_cheek": "仓鼠腮帮",
+		"corgi_wiggle": "柯基摇摇",
+		"otter_towel": "水獭毛巾",
+		"sparrow_chorus": "麻雀合唱",
+	}
+	for unit_id in expected.keys():
+		var def := catalog.get_unit(unit_id)
+		assert_eq(str(def.get("name", "")), str(expected[unit_id]), "正式名必须一字不改：%s" % unit_id)
+	var lean := RunLoop.lean_unit_ids()
+	lean.sort()
+	var want := LEAN_IDS.duplicate()
+	want.sort()
+	assert_eq(lean, want, "精益环只用这六只")
+
+
+func test_economy_constants_match_design() -> void:
+	assert_eq(RunEconomy.STARTING_GOLD, 10, "开局金钱 10")
+	assert_eq(RunEconomy.GOLD_PER_ROUND, 10, "每回合发金 10")
+	assert_eq(RunEconomy.INTEREST_PER_STACK, 5, "每 5 金计 1 利息")
+	assert_eq(RunEconomy.INTEREST_CAP, 5, "利息上限 +5")
+	assert_eq(RunEconomy.REROLL_COST, 1, "刷新 1 金")
+	assert_eq(RunEconomy.SELL_REFUND, 1, "卖出统一回 1 金")
+	assert_eq(RunEconomy.STARTING_HEARTS, 5, "开局 5 心")
+	assert_eq(RunEconomy.WINS_TO_CLEAR, 8, "满 8 胜通关")
+	assert_eq(RunEconomy.SHOP_SLOT_COUNT, 5, "货架 5 格")
+	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 6, "备战席 6 格")
+	assert_eq(RunEconomy.price_for_rarity("common"), 1)
+	assert_eq(RunEconomy.price_for_rarity("uncommon"), 2)
+	assert_eq(RunEconomy.price_for_rarity("rare"), 3)
+
+
+func test_interest_formula() -> void:
+	assert_eq(RunEconomy.interest_for_gold(0), 0)
+	assert_eq(RunEconomy.interest_for_gold(4), 0)
+	assert_eq(RunEconomy.interest_for_gold(5), 1)
+	assert_eq(RunEconomy.interest_for_gold(24), 4)
+	assert_eq(RunEconomy.interest_for_gold(25), 5)
+	assert_eq(RunEconomy.interest_for_gold(99), 5, "利息上限 +5")
+
+
+func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
+	var run := _loop()
+	var snap: Dictionary = run.snapshot()
+	assert_eq(int(snap["phase"]), RunLoop.Phase.SHOP)
+	assert_eq(int(snap["gold"]), 10)
+	assert_eq(int(snap["hearts"]), 5)
+	assert_eq(int(snap["wins"]), 0)
+	assert_eq(int(snap["round_index"]), 1)
+	assert_eq(run.shop_offers().size(), 5)
+	for offer in run.shop_offers():
+		assert_true(str(offer.get("unit_id", "")) in LEAN_IDS, "货架只出精益六只")
+		assert_eq(int(offer.get("price", -1)), 1, "常见售价 1")
+		assert_eq(int(offer.get("star", 0)), 1)
+
+
+func test_buy_place_and_sell_update_gold_and_roster() -> void:
+	var run := _loop()
+	var offer0: Dictionary = run.shop_offers()[0]
+	var unit_id := str(offer0["unit_id"])
+	var price := int(offer0["price"])
+	assert_true(run.buy_shop_slot(0), "应能购买货架 0")
+	assert_eq(int(run.snapshot()["gold"]), 10 - price)
+	assert_eq(run.bench_count(), 1)
+	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT), "备战席可上阵")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), unit_id)
+	assert_eq(run.bench_count(), 0)
+	assert_true(run.sell_field(Board.Slot.FRONT_LEFT), "可卖出场上棋子")
+	assert_eq(int(run.snapshot()["gold"]), 10 - price + 1, "卖出统一回 1 金")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "")
+
+
+func test_reroll_costs_one_gold() -> void:
+	var run := _loop()
+	assert_true(run.reroll_shop())
+	assert_eq(int(run.snapshot()["gold"]), 9)
+	assert_eq(run.shop_offers().size(), 5)
+
+
+func test_three_same_merge_to_next_star() -> void:
+	var run := _loop()
+	## debug add_bench 会自动 try_merge；为测显式合并，先关自动路径：连续加三只后应已合成。
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_eq(run.bench_count(), 1)
+	var piece: Dictionary = run.bench_piece(0)
+	assert_eq(str(piece.get("unit_id", "")), "otter_towel")
+	assert_eq(int(piece.get("star", 0)), 2)
+
+
+func test_begin_battle_requires_at_least_one_field_unit() -> void:
+	var run := _loop()
+	assert_false(run.begin_battle(), "空场不能开战")
+	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.begin_battle())
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE)
+	assert_true(run.battle() != null)
+	assert_false(run.battle().is_finished())
+
+
+func test_settle_win_increments_wins_and_only_return_to_shop() -> void:
+	var run := _loop()
+	_force_win_battle(run)
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+	assert_eq(int(run.snapshot()["wins"]), 1)
+	assert_eq(int(run.snapshot()["hearts"]), 5)
+	assert_true(bool(run.settle_info()["won"]))
+	assert_eq(run.settle_actions(), ["回商店"], "跑刀中单场结算主按钮只有回商店")
+	assert_false(bool(run.settle_info()["can_skip_shop"]), "不能跳过商店直接下一场")
+	assert_true(run.return_to_shop())
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP)
+	assert_eq(int(run.snapshot()["round_index"]), 2)
+	assert_gte(int(run.snapshot()["gold"]), 10, "进下一场商店至少拿到回合发金")
+
+
+func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
+	var run := _loop()
+	_force_loss_battle(run)
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+	assert_eq(int(run.snapshot()["hearts"]), 4)
+	assert_eq(int(run.snapshot()["wins"]), 0)
+	assert_false(bool(run.settle_info()["won"]))
+	assert_eq(run.settle_actions(), ["回商店"])
+	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。", "单场失败官方句")
+	assert_false(bool(run.settle_info()["bandage_rules_applied"]), "本 PR 不在 sim 打创可贴特例")
+
+
+func test_eight_wins_clears_run() -> void:
+	var run := _loop()
+	for i in 8:
+		_force_win_battle(run)
+		if i < 7:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+			assert_true(run.return_to_shop())
+		else:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_CLEAR)
+			assert_eq(int(run.snapshot()["wins"]), 8)
+			assert_eq(run.settle_actions(), ["再来一趟"])
+			assert_false(run.return_to_shop(), "通关后不能回商店继续")
+
+
+func test_zero_hearts_ends_run() -> void:
+	var run := _loop()
+	for i in 5:
+		_force_loss_battle(run)
+		if i < 4:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+			assert_true(run.return_to_shop())
+		else:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_OVER)
+			assert_eq(int(run.snapshot()["hearts"]), 0)
+			assert_eq(run.settle_actions(), ["再来一趟"])
+			assert_false(run.return_to_shop())
+
+
+func test_payout_applies_interest_then_round_gold() -> void:
+	var run := _loop()
+	run.debug("set_gold", {"amount": 23})
+	_force_win_battle(run)
+	assert_true(run.return_to_shop())
+	## 结算时 23 金 → 利息 4；再发回合金 10 → 37
+	assert_eq(int(run.snapshot()["gold"]), 37)
+
+
+func _force_win_battle(run: RunLoop) -> void:
+	if int(run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+		if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+			run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+			run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
+		assert_true(run.begin_battle())
+	run.debug("finish_battle", {"won": true})
+
+
+func _force_loss_battle(run: RunLoop) -> void:
+	if int(run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+		if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+			run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
+			run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
+		assert_true(run.begin_battle())
+	run.debug("finish_battle", {"won": false})
+
+
+func test_real_battle_steps_into_settle() -> void:
+	var run := _loop()
+	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.begin_battle())
+	var finished := false
+	for _i in 200:
+		if int(run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
+			finished = true
+			break
+		run.step_battle()
+	assert_true(finished, "真实战斗应在限制拍数内进入结算或终局")
+	var phase := int(run.snapshot()["phase"])
+	assert_true(
+		(
+			phase == RunLoop.Phase.SETTLE
+			or phase == RunLoop.Phase.RUN_CLEAR
+			or phase == RunLoop.Phase.RUN_OVER
+		)
+	)
+	if phase == RunLoop.Phase.SETTLE:
+		assert_eq(run.settle_actions(), ["回商店"])

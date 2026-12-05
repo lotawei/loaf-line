@@ -1,0 +1,513 @@
+class_name RunLoop
+extends RefCounted
+
+## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
+## 经济 / 爱心数值对齐玩法策划；表现层只消费本状态，不改规则。
+
+enum Phase { SHOP, BATTLE, SETTLE, RUN_CLEAR, RUN_OVER }
+
+const STARTING_GOLD := RunEconomy.STARTING_GOLD
+const GOLD_PER_ROUND := RunEconomy.GOLD_PER_ROUND
+const INTEREST_PER_STACK := RunEconomy.INTEREST_PER_STACK
+const INTEREST_CAP := RunEconomy.INTEREST_CAP
+const REROLL_COST := RunEconomy.REROLL_COST
+const SELL_REFUND := RunEconomy.SELL_REFUND
+const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
+const WINS_TO_CLEAR := RunEconomy.WINS_TO_CLEAR
+const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
+const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
+const MAX_STAR := 3
+const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
+
+const _LEAN_UNIT_IDS := [
+	"snore_cotton",
+	"possum_flop",
+	"hamster_cheek",
+	"corgi_wiggle",
+	"otter_towel",
+	"sparrow_chorus",
+]
+
+## round → [{slot, unit_id, star}, ...]；只用精益六只。
+const _ENEMY_PLANS := {
+	1:
+	[
+		{"slot": 0, "unit_id": "possum_flop", "star": 1},
+		{"slot": 3, "unit_id": "hamster_cheek", "star": 1}
+	],
+	2:
+	[
+		{"slot": 0, "unit_id": "snore_cotton", "star": 1},
+		{"slot": 1, "unit_id": "possum_flop", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+	],
+	3:
+	[
+		{"slot": 0, "unit_id": "otter_towel", "star": 1},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
+	],
+	4:
+	[
+		{"slot": 0, "unit_id": "possum_flop", "star": 2},
+		{"slot": 1, "unit_id": "otter_towel", "star": 1},
+		{"slot": 2, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 3, "unit_id": "hamster_cheek", "star": 1},
+	],
+	5:
+	[
+		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 1, "unit_id": "possum_flop", "star": 1},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
+	],
+	6:
+	[
+		{"slot": 0, "unit_id": "otter_towel", "star": 2},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
+	],
+	7:
+	[
+		{"slot": 0, "unit_id": "possum_flop", "star": 2},
+		{"slot": 1, "unit_id": "otter_towel", "star": 2},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
+		{"slot": 4, "unit_id": "snore_cotton", "star": 1},
+	],
+	8:
+	[
+		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 1, "unit_id": "otter_towel", "star": 2},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 2},
+	],
+}
+
+var _catalog: UnitCatalog
+var _rng: RandomNumberGenerator
+var _phase: int = Phase.SHOP
+var _gold: int = 0
+var _hearts: int = 0
+var _wins: int = 0
+var _round_index: int = 0
+var _shop: Array = []
+var _bench: Array = []
+var _field: Array = []
+var _battle: Battle = null
+var _last_battle_won: bool = false
+var _had_fainted_allies: bool = false
+var _settle_note: String = ""
+
+
+static func lean_unit_ids() -> Array:
+	return _LEAN_UNIT_IDS.duplicate()
+
+
+func _init(catalog: UnitCatalog) -> void:
+	_catalog = catalog
+	_rng = RandomNumberGenerator.new()
+	_field = [null, null, null, null, null]
+
+
+func start_run(seed_value: int = 1) -> void:
+	_rng.seed = seed_value
+	_phase = Phase.SHOP
+	_gold = STARTING_GOLD
+	_hearts = STARTING_HEARTS
+	_wins = 0
+	_round_index = 1
+	_bench.clear()
+	_field = [null, null, null, null, null]
+	_battle = null
+	_last_battle_won = false
+	_had_fainted_allies = false
+	_settle_note = ""
+	_roll_shop()
+
+
+func snapshot() -> Dictionary:
+	return {
+		"phase": _phase,
+		"gold": _gold,
+		"hearts": _hearts,
+		"wins": _wins,
+		"round_index": _round_index,
+	}
+
+
+func shop_offers() -> Array:
+	return _shop.duplicate(true)
+
+
+func bench_count() -> int:
+	return _bench.size()
+
+
+func bench_piece(index: int) -> Dictionary:
+	if index < 0 or index >= _bench.size():
+		return {}
+	return (_bench[index] as Dictionary).duplicate(true)
+
+
+func field_unit_id(slot: int) -> String:
+	var piece: Variant = _field[slot]
+	if piece == null:
+		return ""
+	return str((piece as Dictionary).get("unit_id", ""))
+
+
+func battle() -> Battle:
+	return _battle
+
+
+func settle_info() -> Dictionary:
+	return {
+		"won": _last_battle_won,
+		"consequence": _settle_note,
+		"bandage_rules_applied": false,
+		"can_skip_shop": false,
+	}
+
+
+func settle_actions() -> Array:
+	if _phase == Phase.RUN_CLEAR or _phase == Phase.RUN_OVER:
+		return ["再来一趟"]
+	if _phase == Phase.SETTLE:
+		return ["回商店"]
+	return []
+
+
+func buy_shop_slot(index: int) -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if index < 0 or index >= _shop.size():
+		return false
+	var offer: Dictionary = _shop[index]
+	if offer.is_empty() or bool(offer.get("sold", false)):
+		return false
+	if _bench.size() >= BENCH_SLOT_COUNT and not _has_open_field_slot():
+		return false
+	var price := int(offer.get("price", 0))
+	if _gold < price:
+		return false
+	_gold -= price
+	var piece := _make_piece(str(offer.get("unit_id", "")), int(offer.get("star", 1)))
+	offer["sold"] = true
+	_shop[index] = offer
+	_receive_piece(piece)
+	try_merge()
+	return true
+
+
+func reroll_shop() -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if _gold < REROLL_COST:
+		return false
+	_gold -= REROLL_COST
+	_roll_shop()
+	return true
+
+
+func place_from_bench(bench_index: int, slot: int) -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if bench_index < 0 or bench_index >= _bench.size():
+		return false
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return false
+	var piece: Dictionary = _bench[bench_index]
+	_bench.remove_at(bench_index)
+	var displaced: Variant = _field[slot]
+	_field[slot] = piece
+	if displaced != null:
+		if _bench.size() >= BENCH_SLOT_COUNT:
+			_field[slot] = displaced
+			_bench.insert(bench_index, piece)
+			return false
+		_bench.append(displaced)
+	try_merge()
+	return true
+
+
+func sell_field(slot: int) -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return false
+	if _field[slot] == null:
+		return false
+	_field[slot] = null
+	_gold += SELL_REFUND
+	return true
+
+
+func try_merge() -> void:
+	var safety := 0
+	while safety < 32:
+		safety += 1
+		if not _merge_once():
+			return
+
+
+func begin_battle() -> bool:
+	if _phase != Phase.SHOP:
+		return false
+	if not _has_any_field_unit():
+		return false
+	_battle = Battle.new(_catalog)
+	for slot in Board.SLOT_COUNT:
+		var piece: Variant = _field[slot]
+		if piece == null:
+			continue
+		_place_starred(_battle, Battle.Side.PLAYER, slot, piece as Dictionary)
+	_place_enemy_lineup(_battle)
+	_battle.start()
+	_phase = Phase.BATTLE
+	_last_battle_won = false
+	_had_fainted_allies = false
+	_settle_note = ""
+	return true
+
+
+func step_battle() -> bool:
+	if _phase != Phase.BATTLE or _battle == null:
+		return false
+	if _battle.is_finished():
+		_settle_from_battle()
+		return false
+	var cont := _battle.step()
+	if _battle.is_finished():
+		_settle_from_battle()
+		return false
+	return cont
+
+
+func return_to_shop() -> bool:
+	if _phase != Phase.SETTLE:
+		return false
+	if _wins >= WINS_TO_CLEAR or _hearts <= 0:
+		return false
+	_apply_round_payout()
+	_round_index += 1
+	_phase = Phase.SHOP
+	_battle = null
+	_settle_note = ""
+	_roll_shop()
+	return true
+
+
+func debug(op: String, args: Dictionary = {}) -> Variant:
+	match op:
+		"add_bench":
+			return _debug_add_bench(str(args.get("unit_id", "")), int(args.get("star", 1)))
+		"set_gold":
+			_gold = maxi(int(args.get("amount", 0)), 0)
+			return true
+		"finish_battle":
+			_debug_finish_battle(bool(args.get("won", false)))
+			return true
+		_:
+			return false
+
+
+func _debug_add_bench(unit_id: String, star: int) -> bool:
+	if _bench.size() >= BENCH_SLOT_COUNT:
+		return false
+	if unit_id not in _LEAN_UNIT_IDS:
+		return false
+	_bench.append(_make_piece(unit_id, star))
+	try_merge()
+	return true
+
+
+func _debug_finish_battle(player_won: bool) -> void:
+	if _phase != Phase.BATTLE:
+		return
+	_last_battle_won = player_won
+	_had_fainted_allies = not player_won
+	_apply_settle_outcome()
+
+
+func _apply_settle_outcome() -> void:
+	if _last_battle_won:
+		_wins += 1
+		_settle_note = ""
+		if _wins >= WINS_TO_CLEAR:
+			_phase = Phase.RUN_CLEAR
+			return
+	else:
+		_hearts = maxi(_hearts - 1, 0)
+		_settle_note = BANDAGE_COPY if _had_fainted_allies else ""
+		if _hearts <= 0:
+			_phase = Phase.RUN_OVER
+			return
+	_phase = Phase.SETTLE
+
+
+func _settle_from_battle() -> void:
+	if _battle == null:
+		return
+	_last_battle_won = _battle.winner() == &"player"
+	_had_fainted_allies = _any_player_fainted_or_missing()
+	_apply_settle_outcome()
+
+
+func _any_player_fainted_or_missing() -> bool:
+	if _battle == null:
+		return false
+	for slot in Board.SLOT_COUNT:
+		if _field[slot] == null:
+			continue
+		var living := _battle.get_combatant(Battle.Side.PLAYER, slot)
+		if living == null or living.is_fainted() or not living.is_alive():
+			return true
+	return false
+
+
+func _apply_round_payout() -> void:
+	_gold += RunEconomy.interest_for_gold(_gold)
+	_gold += GOLD_PER_ROUND
+
+
+func _roll_shop() -> void:
+	_shop.clear()
+	for _i in SHOP_SLOT_COUNT:
+		var unit_id: String = _LEAN_UNIT_IDS[_rng.randi_range(0, _LEAN_UNIT_IDS.size() - 1)]
+		var def := _catalog.get_unit(unit_id)
+		var rarity := str(def.get("rarity", "common"))
+		(
+			_shop
+			. append(
+				{
+					"unit_id": unit_id,
+					"name": str(def.get("name", unit_id)),
+					"star": 1,
+					"price": RunEconomy.price_for_rarity(rarity),
+					"sold": false,
+				}
+			)
+		)
+
+
+func _make_piece(unit_id: String, star: int) -> Dictionary:
+	return {"unit_id": unit_id, "star": clampi(star, 1, MAX_STAR)}
+
+
+func _receive_piece(piece: Dictionary) -> void:
+	if _bench.size() < BENCH_SLOT_COUNT:
+		_bench.append(piece)
+		return
+	for slot in Board.SLOT_COUNT:
+		if _field[slot] == null:
+			_field[slot] = piece
+			return
+
+
+func _has_open_field_slot() -> bool:
+	for slot in Board.SLOT_COUNT:
+		if _field[slot] == null:
+			return true
+	return false
+
+
+func _has_any_field_unit() -> bool:
+	for slot in Board.SLOT_COUNT:
+		if _field[slot] != null:
+			return true
+	return false
+
+
+func _merge_once() -> bool:
+	var groups: Dictionary = {}
+	for i in _bench.size():
+		var piece: Dictionary = _bench[i]
+		var key := "%s#%d" % [str(piece.get("unit_id", "")), int(piece.get("star", 1))]
+		if not groups.has(key):
+			groups[key] = {"bench": [], "field": []}
+		groups[key]["bench"].append(i)
+	for slot in Board.SLOT_COUNT:
+		var piece: Variant = _field[slot]
+		if piece == null:
+			continue
+		var d: Dictionary = piece
+		var key2 := "%s#%d" % [str(d.get("unit_id", "")), int(d.get("star", 1))]
+		if not groups.has(key2):
+			groups[key2] = {"bench": [], "field": []}
+		groups[key2]["field"].append(slot)
+	for key in groups.keys():
+		var g: Dictionary = groups[key]
+		var bench_idxs: Array = g["bench"]
+		var field_slots: Array = g["field"]
+		if bench_idxs.size() + field_slots.size() < 3:
+			continue
+		var parts := str(key).split("#")
+		var unit_id := parts[0]
+		var star := int(parts[1])
+		if star >= MAX_STAR:
+			continue
+		var take_bench: Array = []
+		var take_field: Array = []
+		for idx in bench_idxs:
+			if take_bench.size() + take_field.size() >= 3:
+				break
+			take_bench.append(idx)
+		for slot in field_slots:
+			if take_bench.size() + take_field.size() >= 3:
+				break
+			take_field.append(slot)
+		if take_bench.size() + take_field.size() < 3:
+			continue
+		take_bench.sort()
+		for i in range(take_bench.size() - 1, -1, -1):
+			_bench.remove_at(int(take_bench[i]))
+		for slot in take_field:
+			_field[int(slot)] = null
+		var merged := _make_piece(unit_id, star + 1)
+		if not take_field.is_empty():
+			_field[int(take_field[0])] = merged
+		elif _bench.size() < BENCH_SLOT_COUNT:
+			_bench.append(merged)
+		else:
+			_receive_piece(merged)
+		return true
+	return false
+
+
+func _star_multiplier(star: int) -> float:
+	match clampi(star, 1, MAX_STAR):
+		1:
+			return 1.0
+		2:
+			return 2.0
+		_:
+			return 4.0
+
+
+func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> void:
+	var unit_id := str(piece.get("unit_id", ""))
+	var star := int(piece.get("star", 1))
+	var def := _catalog.get_unit(unit_id)
+	var mult := _star_multiplier(star)
+	var scaled_hp := maxi(1, int(round(float(int(def.get("hp", 1))) * mult)))
+	battle.place(side, slot, unit_id, scaled_hp)
+	var unit := battle.get_combatant(side, slot)
+	if unit != null:
+		unit.atk = maxi(1, int(round(float(int(def.get("atk", 1))) * mult)))
+		unit.max_hp = scaled_hp
+		unit.hp = scaled_hp
+
+
+func _place_enemy_lineup(battle: Battle) -> void:
+	var plan: Array = _ENEMY_PLANS.get(clampi(_round_index, 1, 8), _ENEMY_PLANS[8])
+	for entry in plan:
+		var slot := int(entry["slot"])
+		var unit_id := str(entry["unit_id"])
+		var star := int(entry.get("star", 1))
+		_place_starred(battle, Battle.Side.ENEMY, slot, _make_piece(unit_id, star))
