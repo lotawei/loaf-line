@@ -1,20 +1,24 @@
 class_name UnitCatalog
 extends RefCounted
 
-## 从 data/units 与 data/skills 加载棋子与技能定义。纯数据，无节点依赖。
+## 从 data/units、data/skills、data/habits 加载定义。纯数据，无节点依赖。
 
 const UNITS_DIR := "res://data/units"
 const SKILLS_DIR := "res://data/skills"
+const HABITS_DIR := "res://data/habits"
 
 var _units: Dictionary = {}
 var _skills: Dictionary = {}
+var _habits: Dictionary = {}
 
 
 func load_all() -> void:
 	_units.clear()
 	_skills.clear()
+	_habits.clear()
 	_load_json_dir(UNITS_DIR, _units)
 	_load_json_dir(SKILLS_DIR, _skills)
+	_load_json_dir(HABITS_DIR, _habits)
 
 
 func unit_ids() -> Array[String]:
@@ -39,6 +43,22 @@ func has_skill(skill_id: String) -> bool:
 
 func get_skill(skill_id: String) -> Dictionary:
 	return _skills.get(skill_id, {}).duplicate(true)
+
+
+func habit_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in _habits.keys():
+		ids.append(str(key))
+	ids.sort()
+	return ids
+
+
+func has_habit(habit_id: String) -> bool:
+	return _habits.has(habit_id)
+
+
+func get_habit(habit_id: String) -> Dictionary:
+	return _habits.get(habit_id, {}).duplicate(true)
 
 
 func _load_json_dir(dir_path: String, into: Dictionary) -> void:

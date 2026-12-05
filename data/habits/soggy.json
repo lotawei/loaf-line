@@ -1,0 +1,36 @@
+{
+  "id": "soggy",
+  "name": "湿漉漉",
+  "habit": "soggy",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "leave_puddle_on_act_or_hit"
+        },
+        {
+          "type": "puddle_slip",
+          "status_delay": "drowsy",
+          "delay_beats": 1,
+          "wet_status": "wet",
+          "wet_beats": 2
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "effects": [
+        {
+          "type": "shake_dry_spray",
+          "target": "enemy_front",
+          "wet_beats": 2
+        },
+        {
+          "type": "wet_fur_cushion",
+          "damage_reduce": 1
+        }
+      ]
+    }
+  ]
+}

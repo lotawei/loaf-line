@@ -1,0 +1,35 @@
+{
+  "id": "nap",
+  "name": "午睡俱乐部",
+  "habit": "nap",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "yawn_after_action",
+          "target": "enemy_adjacent",
+          "status": "drowsy",
+          "beats": 1
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "effects": [
+        {
+          "type": "team_nap_blanket",
+          "shield": 1
+        },
+        {
+          "type": "stretch_smash",
+          "bonus_damage": 1
+        },
+        {
+          "type": "yawn_deep_sleep",
+          "extra_beats": 1
+        }
+      ]
+    }
+  ]
+}

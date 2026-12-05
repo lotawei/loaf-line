@@ -1,0 +1,30 @@
+{
+  "id": "fluffy",
+  "name": "毛茸茸",
+  "habit": "fluffy",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "drop_fur_on_hit",
+          "blocks": 1
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "effects": [
+        {
+          "type": "wool_wall_share",
+          "share_ratio": 0.5
+        },
+        {
+          "type": "attacker_sneeze",
+          "status": "miss_prone",
+          "beats": 1
+        }
+      ]
+    }
+  ]
+}

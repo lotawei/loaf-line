@@ -1,0 +1,28 @@
+{
+  "id": "playdead",
+  "name": "装死专家",
+  "habit": "playdead",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "grant_play_dead",
+          "beats": 1,
+          "revive_hp": 1
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "effects": [
+        {
+          "type": "neighbor_may_flop"
+        },
+        {
+          "type": "friendly_wake_counter"
+        }
+      ]
+    }
+  ]
+}

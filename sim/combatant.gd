@@ -11,11 +11,16 @@ var max_hp: int = 0
 var hp: int = 0
 var skill_id: String = ""
 var skill: Dictionary = {}
+var habits: Array = []
 
 var _statuses: Dictionary = {}
 var _play_dead_used: bool = false
 var _play_dead: bool = false
 var _fainted: bool = false
+var _habit_play_dead: bool = false
+var _shield: int = 0
+var _stretch_ready: bool = false
+var _acted: bool = false
 
 
 func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> void:
@@ -27,10 +32,21 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	hp = max_hp
 	skill_id = str(def.get("skill_id", ""))
 	skill = skill_def.duplicate(true)
+	habits = []
+	for h in def.get("habits", []):
+		habits.append(str(h))
 	_statuses.clear()
 	_play_dead_used = false
 	_play_dead = false
 	_fainted = false
+	_habit_play_dead = false
+	_shield = 0
+	_stretch_ready = false
+	_acted = false
+
+
+func has_habit(habit_id: String) -> bool:
+	return habits.has(habit_id)
 
 
 func is_alive() -> bool:
@@ -57,7 +73,7 @@ func has_status(status: String) -> bool:
 	return _statuses.has(status) and int(_statuses[status]) > 0
 
 
-func status_beats(status: String) -> int:
+func _status_beats(status: String) -> int:
 	return int(_statuses.get(status, 0))
 
 
@@ -95,9 +111,15 @@ func tick_play_dead() -> bool:
 func can_trigger_play_dead() -> bool:
 	if _play_dead_used:
 		return false
+	if _habit_play_dead:
+		return true
 	if skill.is_empty():
 		return false
 	return str(skill.get("trigger", "")) == "on_lethal"
+
+
+func _enable_habit_play_dead() -> void:
+	_habit_play_dead = true
 
 
 func enter_play_dead() -> void:
@@ -114,8 +136,42 @@ func heal(amount: int) -> int:
 	return hp - before
 
 
+func _add_shield(amount: int) -> void:
+	if amount > 0:
+		_shield += amount
+
+
+func _shield_value() -> int:
+	return _shield
+
+
+func _absorb_with_shield(amount: int) -> int:
+	## 用护盾吸收伤害，返回剩余未吸收伤害。
+	if amount <= 0 or _shield <= 0:
+		return amount
+	var used: int = mini(_shield, amount)
+	_shield -= used
+	return amount - used
+
+
+func _mark_stretch_ready() -> void:
+	_stretch_ready = true
+
+
+func consume_stretch_bonus() -> int:
+	if not _stretch_ready or _acted:
+		return 0
+	_stretch_ready = false
+	return 1
+
+
+func _mark_acted() -> void:
+	_acted = true
+
+
 func mark_fainted() -> void:
 	_fainted = true
 	_play_dead = false
 	hp = 0
 	_statuses.clear()
+	_shield = 0

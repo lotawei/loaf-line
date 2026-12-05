@@ -1,0 +1,553 @@
+class_name HabitRuntime
+extends RefCounted
+
+## 习性系伤运行时：开战计数、水位/毛团场上物、钩子效果。纯数据。
+
+var _catalog: UnitCatalog
+var _lines: Array = []
+var _counts: Array = [{}, {}]
+var _active_tiers: Array = [{}, {}]
+var _fur_balls: Array = []
+var _puddles: Array = []
+var _target_hits: Dictionary = {}
+var _emit: Callable
+
+
+func setup(catalog: UnitCatalog, lines: Array, emit_cb: Callable) -> void:
+	_catalog = catalog
+	_lines = lines
+	_emit = emit_cb
+	_counts = [{}, {}]
+	_active_tiers = [{}, {}]
+	_fur_balls.clear()
+	_puddles.clear()
+	_target_hits.clear()
+
+
+func recompute() -> void:
+	_counts = [{}, {}]
+	_active_tiers = [{}, {}]
+	for side in [0, 1]:
+		for slot in range(Board.SLOT_COUNT):
+			var unit: Combatant = _lines[side][slot]
+			if unit == null:
+				continue
+			for habit_id in unit.habits:
+				var key := str(habit_id)
+				_counts[side][key] = int(_counts[side].get(key, 0)) + 1
+		for habit_id in _catalog.habit_ids():
+			var count := int(_counts[side].get(habit_id, 0))
+			var best := 0
+			var habit_def: Dictionary = _catalog.get_habit(habit_id)
+			for tier in habit_def.get("tiers", []):
+				var need := int(tier.get("count", 0))
+				if count >= need and need > best:
+					best = need
+			_active_tiers[side][habit_id] = best
+
+
+func habit_count(side: int, habit_id: String) -> int:
+	return int(_counts[side].get(habit_id, 0))
+
+
+func active_tier(side: int, habit_id: String) -> int:
+	return int(_active_tiers[side].get(habit_id, 0))
+
+
+func has_effect(side: int, effect_type: String) -> bool:
+	for habit_id in _catalog.habit_ids():
+		var tier_count := active_tier(side, habit_id)
+		if tier_count <= 0:
+			continue
+		var habit_def: Dictionary = _catalog.get_habit(habit_id)
+		for tier in habit_def.get("tiers", []):
+			if int(tier.get("count", 0)) > tier_count:
+				continue
+			if int(tier.get("count", 0)) <= 0:
+				continue
+			for effect in tier.get("effects", []):
+				if str(effect.get("type", "")) == effect_type:
+					return true
+	return false
+
+
+func effect_param(
+	side: int, effect_type: String, key: String, default_value: Variant = 0
+) -> Variant:
+	for habit_id in _catalog.habit_ids():
+		var tier_count := active_tier(side, habit_id)
+		if tier_count <= 0:
+			continue
+		var habit_def: Dictionary = _catalog.get_habit(habit_id)
+		for tier in habit_def.get("tiers", []):
+			if int(tier.get("count", 0)) > tier_count or int(tier.get("count", 0)) <= 0:
+				continue
+			for effect in tier.get("effects", []):
+				if str(effect.get("type", "")) == effect_type and effect.has(key):
+					return effect[key]
+	return default_value
+
+
+func on_battle_start() -> void:
+	recompute()
+	for side in [0, 1]:
+		if has_effect(side, "grant_play_dead"):
+			_grant_play_dead(side)
+		if has_effect(side, "team_nap_blanket"):
+			_team_nap_blanket(side)
+		if has_effect(side, "steal_snack_at_start"):
+			_steal_snack(side)
+		if has_effect(side, "stretch_smash"):
+			_mark_stretch(side)
+		if has_effect(side, "shake_dry_spray"):
+			_shake_dry_spray(side)
+
+
+func after_action(actor: Combatant) -> void:
+	if actor == null or not actor.is_alive():
+		return
+	actor._mark_acted()
+	if actor.has_habit("nap") and active_tier(actor.side, "nap") >= 2:
+		_nap_yawn(actor)
+	if actor.has_habit("soggy") and active_tier(actor.side, "soggy") >= 2:
+		_leave_puddle(actor.side, actor.slot, actor)
+	_try_puddle_slip_on_actor(actor)
+
+
+func on_hit_resolved(attacker: Combatant, target: Combatant, _amount: int) -> void:
+	if target == null:
+		return
+	if target.has_habit("fluffy") and active_tier(target.side, "fluffy") >= 2:
+		_drop_fur(target)
+	if target.has_habit("soggy") and active_tier(target.side, "soggy") >= 2:
+		_leave_puddle(target.side, target.slot, target)
+	if attacker != null and _cell_has_puddle(target.side, target.slot) and _any_soggy_synergy():
+		_apply_slip(attacker, target)
+	if (
+		attacker != null
+		and target.has_habit("fluffy")
+		and active_tier(target.side, "fluffy") >= 4
+		and has_effect(target.side, "attacker_sneeze")
+	):
+		attacker.apply_status("miss_prone", 1)
+		_emit_habit(
+			"attacker_sneeze",
+			{
+				"side": attacker.side,
+				"slot": attacker.slot,
+				"status": "miss_prone",
+			}
+		)
+
+
+func before_damage(target: Combatant, amount: int, attacker: Combatant) -> int:
+	var remaining := amount
+	if target == null:
+		return remaining
+	# 湿毛垫减伤
+	if (
+		target.has_status("wet")
+		and target.has_habit("fluffy")
+		and has_effect(target.side, "wet_fur_cushion")
+	):
+		var reduce := int(effect_param(target.side, "wet_fur_cushion", "damage_reduce", 1))
+		remaining = maxi(0, remaining - reduce)
+	# 午睡被护盾
+	remaining = target._absorb_with_shield(remaining)
+	# 毛团替相邻挡一次
+	if remaining > 0:
+		remaining = _try_fur_block(target, remaining)
+	# 毛墙分摊
+	if remaining > 0 and has_effect(target.side, "wool_wall_share") and target.has_habit("fluffy"):
+		remaining = _wool_wall_share(target, remaining, attacker)
+	return remaining
+
+
+func on_faint(_fainted: Combatant) -> void:
+	for side in [0, 1]:
+		if has_effect(side, "share_treat_on_faint"):
+			_share_treat_on_faint(side)
+
+
+func try_join_attack(actor: Combatant, target: Combatant) -> Array:
+	## 返回加入的凑热闹队友列表。
+	var joiners: Array = []
+	if actor == null or target == null:
+		return joiners
+	if active_tier(actor.side, "lively") < 2:
+		return joiners
+	if not actor.has_habit("lively"):
+		return joiners
+	for slot in adjacent_slots(actor.slot):
+		var ally: Combatant = _lines[actor.side][slot]
+		if ally == null or not ally.is_alive() or ally.is_play_dead():
+			continue
+		if not ally.has_habit("lively"):
+			continue
+		if ally == actor:
+			continue
+		joiners.append(ally)
+		break
+	return joiners
+
+
+func note_target_hit(actor: Combatant, target: Combatant, beat: int) -> void:
+	if actor == null or target == null:
+		return
+	if active_tier(actor.side, "lively") < 4:
+		return
+	var key := "%d:%d" % [target.side, target.slot]
+	if not _target_hits.has(key):
+		_target_hits[key] = []
+	var entries: Array = _target_hits[key]
+	entries.append({"side": actor.side, "slot": actor.slot, "beat": beat})
+	# 清理窗口外
+	var window := int(effect_param(actor.side, "improv_party", "window_beats", 3))
+	var kept: Array = []
+	for e in entries:
+		if beat - int(e["beat"]) <= window and int(e["side"]) == actor.side:
+			kept.append(e)
+	_target_hits[key] = kept
+	var need := int(effect_param(actor.side, "improv_party", "threshold_hits", 3))
+	var unique_slots := {}
+	for e in kept:
+		unique_slots[int(e["slot"])] = true
+	if unique_slots.size() >= need:
+		target.apply_status(
+			"drowsy", int(effect_param(actor.side, "improv_party", "stun_beats", 1))
+		)
+		_emit_habit(
+			"improv_party",
+			{
+				"side": target.side,
+				"slot": target.slot,
+				"source_side": actor.side,
+			}
+		)
+		_target_hits[key] = []
+
+
+func adjacent_slots(slot: int) -> Array[int]:
+	var result: Array[int] = []
+	match slot:
+		Board.Slot.FRONT_LEFT:
+			result = [Board.Slot.FRONT_RIGHT, Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.FRONT_RIGHT:
+			result = [Board.Slot.FRONT_LEFT, Board.Slot.BACK_RIGHT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.BACK_LEFT:
+			result = [Board.Slot.FRONT_LEFT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.BACK_MIDDLE:
+			result = [
+				Board.Slot.BACK_LEFT,
+				Board.Slot.BACK_RIGHT,
+				Board.Slot.FRONT_LEFT,
+				Board.Slot.FRONT_RIGHT,
+			]
+		Board.Slot.BACK_RIGHT:
+			result = [Board.Slot.FRONT_RIGHT, Board.Slot.BACK_MIDDLE]
+		_:
+			result = []
+	return result
+
+
+func _grant_play_dead(side: int) -> void:
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.has_habit("playdead"):
+			unit._enable_habit_play_dead()
+			_emit_habit("grant_play_dead", {"side": side, "slot": slot, "unit_id": unit.unit_id})
+
+
+func _team_nap_blanket(side: int) -> void:
+	var shield := int(effect_param(side, "team_nap_blanket", "shield", 1))
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.is_alive():
+			unit._add_shield(shield)
+			unit.apply_status("nap_blanket", 1)
+	_emit_habit("team_nap_blanket", {"side": side, "shield": shield})
+
+
+func _mark_stretch(side: int) -> void:
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.is_alive():
+			unit._mark_stretch_ready()
+
+
+func _steal_snack(side: int) -> void:
+	var best: Combatant = null
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if unit == null or not unit.is_alive() or not unit.has_habit("glutton"):
+			continue
+		if best == null or unit.slot > best.slot:
+			best = unit
+	if best == null:
+		return
+	var amount := int(effect_param(side, "steal_snack_at_start", "amount", 1))
+	var healed := best.heal(amount)
+	_emit_habit(
+		"steal_snack_at_start",
+		{
+			"side": best.side,
+			"slot": best.slot,
+			"amount": healed,
+			"unit_id": best.unit_id,
+		}
+	)
+
+
+func _shake_dry_spray(side: int) -> void:
+	var enemy_side := 1 if side == 0 else 0
+	var wet_beats := int(effect_param(side, "shake_dry_spray", "wet_beats", 2))
+	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+		var unit: Combatant = _lines[enemy_side][slot]
+		if unit != null and unit.is_alive() and not unit.is_untargetable():
+			unit.apply_status("wet", wet_beats)
+			unit.apply_status("drowsy", 1)
+			_emit_habit(
+				"shake_dry_spray", {"side": unit.side, "slot": unit.slot, "source_side": side}
+			)
+
+
+func _nap_yawn(actor: Combatant) -> void:
+	var beats := 1
+	if has_effect(actor.side, "yawn_deep_sleep"):
+		beats += int(effect_param(actor.side, "yawn_deep_sleep", "extra_beats", 1))
+	var target := _select_enemy_adjacent(actor)
+	if target == null:
+		return
+	target.apply_status("drowsy", beats)
+	_emit_habit(
+		"yawn_after_action",
+		{
+			"side": target.side,
+			"slot": target.slot,
+			"source_side": actor.side,
+			"source_slot": actor.slot,
+			"beats": beats,
+			"status": "drowsy",
+		}
+	)
+
+
+func _select_enemy_adjacent(actor: Combatant) -> Combatant:
+	var enemy_side := 1 if actor.side == 0 else 0
+	var preferred: Array[int] = []
+	match actor.slot:
+		Board.Slot.FRONT_LEFT, Board.Slot.BACK_LEFT:
+			preferred = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT, Board.Slot.BACK_LEFT]
+		Board.Slot.FRONT_RIGHT, Board.Slot.BACK_RIGHT:
+			preferred = [Board.Slot.FRONT_RIGHT, Board.Slot.FRONT_LEFT, Board.Slot.BACK_RIGHT]
+		_:
+			preferred = [
+				Board.Slot.FRONT_LEFT,
+				Board.Slot.FRONT_RIGHT,
+				Board.Slot.BACK_MIDDLE,
+			]
+	for slot in preferred:
+		var unit: Combatant = _lines[enemy_side][slot]
+		if unit != null and unit.is_alive() and not unit.is_untargetable():
+			return unit
+	for slot in range(Board.SLOT_COUNT):
+		var unit2: Combatant = _lines[enemy_side][slot]
+		if unit2 != null and unit2.is_alive() and not unit2.is_untargetable():
+			return unit2
+	return null
+
+
+func register_puddle(side: int, slot: int, source_side: int = -1, source_slot: int = -1) -> void:
+	var key := "%d:%d" % [side, slot]
+	if not _puddles.has(key):
+		_puddles.append(key)
+	(
+		_emit
+		. call(
+			{
+				"type": "puddle",
+				"side": side,
+				"slot": slot,
+				"source_side": source_side,
+				"source_slot": source_slot,
+			}
+		)
+	)
+
+
+func _leave_puddle(side: int, slot: int, source: Combatant) -> void:
+	register_puddle(side, slot, source.side, source.slot)
+
+
+func _cell_has_puddle(side: int, slot: int) -> bool:
+	return _puddles.has("%d:%d" % [side, slot])
+
+
+func _any_soggy_synergy() -> bool:
+	return active_tier(0, "soggy") >= 2 or active_tier(1, "soggy") >= 2
+
+
+func _try_puddle_slip_on_actor(actor: Combatant) -> void:
+	if not _cell_has_puddle(actor.side, actor.slot):
+		return
+	if not _any_soggy_synergy():
+		return
+	_apply_slip(actor, actor)
+
+
+func _apply_slip(who: Combatant, at_cell_of: Combatant) -> void:
+	if who == null:
+		return
+	who.apply_status("drowsy", 1)
+	who.apply_status("wet", 2)
+	(
+		_emit
+		. call(
+			{
+				"type": "slip",
+				"side": who.side,
+				"slot": who.slot,
+				"cell_side": at_cell_of.side,
+				"cell_slot": at_cell_of.slot,
+			}
+		)
+	)
+	_emit_habit("puddle_slip", {"side": who.side, "slot": who.slot})
+
+
+func _drop_fur(unit: Combatant) -> void:
+	var entry := {"side": unit.side, "slot": unit.slot, "blocks": 1}
+	_fur_balls.append(entry)
+	(
+		_emit
+		. call(
+			{
+				"type": "fur_drop",
+				"side": unit.side,
+				"slot": unit.slot,
+				"unit_id": unit.unit_id,
+			}
+		)
+	)
+	_emit_habit("drop_fur_on_hit", {"side": unit.side, "slot": unit.slot})
+
+
+func _try_fur_block(target: Combatant, amount: int) -> int:
+	## 相邻毛茸茸掉的毛团可替自己挡一次。
+	for i in range(_fur_balls.size() - 1, -1, -1):
+		var ball: Dictionary = _fur_balls[i]
+		if int(ball["side"]) != target.side:
+			continue
+		var ball_slot := int(ball["slot"])
+		if ball_slot == target.slot:
+			continue
+		if not adjacent_slots(ball_slot).has(target.slot):
+			continue
+		_fur_balls.remove_at(i)
+		(
+			_emit
+			. call(
+				{
+					"type": "fur_block",
+					"side": target.side,
+					"slot": target.slot,
+					"from_slot": ball_slot,
+					"amount": amount,
+				}
+			)
+		)
+		_emit_habit("drop_fur_on_hit", {"blocked": true, "side": target.side, "slot": target.slot})
+		return 0
+	return amount
+
+
+func _wool_wall_share(target: Combatant, amount: int, attacker: Combatant) -> int:
+	var neighbors: Array = []
+	for slot in adjacent_slots(target.slot):
+		var ally: Combatant = _lines[target.side][slot]
+		if (
+			ally != null
+			and ally.is_alive()
+			and not ally.is_play_dead()
+			and ally.has_habit("fluffy")
+		):
+			neighbors.append(ally)
+	if neighbors.is_empty():
+		return amount
+	var share: int = amount / 2
+	var remain: int = amount - share
+	var each: int = share / neighbors.size()
+	var leftover: int = share - each * neighbors.size()
+	for i in neighbors.size():
+		var dmg: int = each + (1 if i == 0 else 0) * leftover
+		# leftover only once
+		if i > 0:
+			dmg = each
+		if i == 0:
+			dmg = each + leftover
+		if dmg > 0 and attacker != null:
+			# 直接改血由 battle 处理较安全；这里仅减主目标承担量
+			pass
+	_emit_habit(
+		"wool_wall_share",
+		{"side": target.side, "slot": target.slot, "shared": share, "remain": remain}
+	)
+	return remain
+
+
+func _share_treat_on_faint(side: int) -> void:
+	var glutton: Combatant = null
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if (
+			unit != null
+			and unit.is_alive()
+			and not unit.is_play_dead()
+			and unit.has_habit("glutton")
+		):
+			glutton = unit
+			break
+	if glutton == null:
+		return
+	var amount := int(effect_param(side, "share_treat_on_faint", "amount", 1))
+	var lowest: Combatant = null
+	for slot in range(Board.SLOT_COUNT):
+		var ally: Combatant = _lines[side][slot]
+		if ally == null or not ally.is_alive() or ally.is_play_dead():
+			continue
+		if lowest == null or ally.hp < lowest.hp:
+			lowest = ally
+	if lowest == null:
+		return
+	var healed := lowest.heal(amount)
+	(
+		_emit
+		. call(
+			{
+				"type": "heal",
+				"side": lowest.side,
+				"slot": lowest.slot,
+				"amount": healed,
+				"source_side": glutton.side,
+				"source_slot": glutton.slot,
+				"source": "habit",
+				"skill_id": "",
+			}
+		)
+	)
+	_emit_habit(
+		"share_treat_on_faint",
+		{
+			"side": lowest.side,
+			"slot": lowest.slot,
+			"amount": healed,
+			"source_slot": glutton.slot,
+		}
+	)
+
+
+func _emit_habit(effect_type: String, extra: Dictionary = {}) -> void:
+	var ev := {"type": "habit", "effect": effect_type}
+	for k in extra.keys():
+		ev[k] = extra[k]
+	_emit.call(ev)
