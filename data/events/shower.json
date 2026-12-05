@@ -1,0 +1,7 @@
+{
+  "id": "shower",
+  "name": "阵雨",
+  "summary": "全场开局带「湿」，毛茸茸的掉毛变沉，湿毛海绵线路预热。",
+  "accept_cost": 1,
+  "effect": "open_wet_all"
+}

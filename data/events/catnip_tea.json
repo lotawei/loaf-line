@@ -1,0 +1,7 @@
+{
+  "id": "catnip_tea",
+  "name": "猫薄荷茶",
+  "summary": "本场午睡哈欠必触发，但开场晚半拍。",
+  "accept_cost": 1,
+  "effect": "nap_yawn_guaranteed_late"
+}

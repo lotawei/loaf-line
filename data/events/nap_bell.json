@@ -1,0 +1,7 @@
+{
+  "id": "nap_bell",
+  "name": "集体午睡铃",
+  "summary": "下一场双方开场都先伸懒腰；午睡单位改为回一点血。",
+  "accept_cost": 1,
+  "effect": "both_stretch_nap_heal"
+}

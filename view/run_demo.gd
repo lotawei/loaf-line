@@ -1,7 +1,7 @@
 extends Control
 
-## 六人精益冒险环演示：商店 → 上阵 → 自动战斗 → 结算 → 回商店。
-## 表现层只消费 RunLoop / Battle 状态；战斗底栏仅暂停+速度。
+## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
+## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 精灵挂 art/units。
 
 const BEAT_INTERVAL_SEC := 0.55
 const FRAME_SEC := 0.125
@@ -24,6 +24,14 @@ const UNIT_COLORS := {
 	"sparrow_chorus": Color("7DAF5A"),
 }
 
+const COL_PAPER := Color("FFF3DC")
+const COL_INK := Color("3B2A28")
+const COL_WOOD := Color("6A4338")
+const COL_CREAM := Color("E8B889")
+const COL_ACCENT := Color("EE8640")
+const COL_TEAL := Color("7EC8C4")
+const COL_PINK := Color("F29AA8")
+
 var _catalog: UnitCatalog
 var _run: RunLoop
 var _hooks: AnimHooks
@@ -35,14 +43,26 @@ var _beat_timer: float = 0.0
 var _speed: float = 1.0
 var _selected_bench: int = -1
 var _pad_shake_frames: int = 0
+var _idle_textures: Dictionary = {}
 
 var _root: VBoxContainer
 var _title: Label
 var _hud: Label
-var _phase_panel: VBoxContainer
+var _shop_panel: VBoxContainer
+var _event_row: HBoxContainer
+var _event_label: Label
+var _btn_accept_event: Button
+var _btn_skip_event: Button
+var _shop_preview_label: Label
+var _shop_preview_slots: Dictionary = {}
 var _shop_row: HBoxContainer
-var _bench_row: HBoxContainer
 var _shop_actions: HBoxContainer
+var _btn_go_lineup: Button
+var _shop_bench_row: HBoxContainer
+var _lineup_panel: VBoxContainer
+var _lineup_hint: Label
+var _bench_row: HBoxContainer
+var _lineup_actions: HBoxContainer
 var _enemy_slots: Dictionary = {}
 var _player_slots: Dictionary = {}
 var _log: RichTextLabel
@@ -54,6 +74,7 @@ var _settle_title: Label
 var _settle_note: Label
 var _settle_btn: Button
 var _board_wrap: Control
+var _board_block: VBoxContainer
 var _highlight: Dictionary = {}
 var _status_overlay: Dictionary = {}
 var _bubble_text: Dictionary = {}
@@ -67,9 +88,18 @@ func _ready() -> void:
 	_hooks = AnimHooks.new()
 	_feedback = FeedbackScheduler.new()
 	_shell = IosShell.new()
+	_cache_idle_textures()
 	_build_ui()
 	_run.start_run(1)
 	_refresh_phase()
+
+
+func _cache_idle_textures() -> void:
+	_idle_textures.clear()
+	for unit_id in RunLoop.lean_unit_ids():
+		var tex := UnitSprites.load_idle_texture(unit_id)
+		if tex != null:
+			_idle_textures[unit_id] = tex
 
 
 func _process(delta: float) -> void:
@@ -107,7 +137,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
-	bg.color = Color("3B2A28")
+	bg.color = COL_INK
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
@@ -122,65 +152,124 @@ func _build_ui() -> void:
 	add_child(_root)
 
 	_title = Label.new()
-	_title.text = "趴趴战线 · 六人冒险环"
+	_title.text = "趴趴战线"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", 26)
-	_title.add_theme_color_override("font_color", Color("FFF3DC"))
+	_title.add_theme_color_override("font_color", COL_PAPER)
 	_root.add_child(_title)
 
 	_hud = Label.new()
 	_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud.add_theme_font_size_override("font_size", 16)
-	_hud.add_theme_color_override("font_color", Color("F6C7B0"))
+	_hud.add_theme_font_size_override("font_size", 15)
+	_hud.add_theme_color_override("font_color", COL_CREAM)
 	_root.add_child(_hud)
 
-	_phase_panel = VBoxContainer.new()
-	_phase_panel.add_theme_constant_override("separation", 6)
-	_root.add_child(_phase_panel)
+	## —— 商店屏 ——
+	_shop_panel = VBoxContainer.new()
+	_shop_panel.add_theme_constant_override("separation", 6)
+	_root.add_child(_shop_panel)
+
+	_event_row = HBoxContainer.new()
+	_event_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_event_row.add_theme_constant_override("separation", 8)
+	_shop_panel.add_child(_event_row)
+	_event_label = Label.new()
+	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_event_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_event_label.add_theme_font_size_override("font_size", 13)
+	_event_label.add_theme_color_override("font_color", COL_TEAL)
+	_event_row.add_child(_event_label)
+	_btn_accept_event = Button.new()
+	_btn_accept_event.text = "接受 1 金"
+	_btn_accept_event.pressed.connect(_on_accept_event)
+	_event_row.add_child(_btn_accept_event)
+	_btn_skip_event = Button.new()
+	_btn_skip_event.text = "跳过"
+	_btn_skip_event.pressed.connect(_on_skip_event)
+	_event_row.add_child(_btn_skip_event)
+
+	_shop_preview_label = Label.new()
+	_shop_preview_label.text = "本场阵容预览 · 前2上后3下"
+	_shop_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shop_preview_label.add_theme_color_override("font_color", COL_CREAM)
+	_shop_panel.add_child(_shop_preview_label)
+	_shop_preview_slots = _make_board_block(_shop_panel, true, false)
+
+	var shelf_title := Label.new()
+	shelf_title.text = "货架 · 5 格"
+	shelf_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shelf_title.add_theme_color_override("font_color", COL_CREAM)
+	_shop_panel.add_child(shelf_title)
 
 	_shop_row = HBoxContainer.new()
 	_shop_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_shop_row.add_theme_constant_override("separation", 6)
-	_phase_panel.add_child(_shop_row)
+	_shop_panel.add_child(_shop_row)
 
 	_shop_actions = HBoxContainer.new()
 	_shop_actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	_shop_actions.add_theme_constant_override("separation", 10)
-	_phase_panel.add_child(_shop_actions)
-
+	_shop_panel.add_child(_shop_actions)
 	var reroll := Button.new()
 	reroll.text = "刷新 1 金"
 	reroll.pressed.connect(_on_reroll)
 	_shop_actions.add_child(reroll)
+	_btn_go_lineup = Button.new()
+	_btn_go_lineup.text = "去上阵"
+	_btn_go_lineup.pressed.connect(_on_go_lineup)
+	_shop_actions.add_child(_btn_go_lineup)
+	_shop_bench_row = HBoxContainer.new()
+	_shop_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_shop_bench_row.add_theme_constant_override("separation", 6)
+	_shop_panel.add_child(_shop_bench_row)
 
-	var fight := Button.new()
-	fight.text = "开战"
-	fight.pressed.connect(_on_fight)
-	_shop_actions.add_child(fight)
-
+	## —— 上阵屏动作区（棋盘复用下方 board） ——
+	_lineup_panel = VBoxContainer.new()
+	_lineup_panel.add_theme_constant_override("separation", 6)
+	_root.add_child(_lineup_panel)
+	_lineup_hint = Label.new()
+	_lineup_hint.text = "布阵中 · 敌方稍后出现 · 点备战再点站位"
+	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lineup_hint.add_theme_color_override("font_color", COL_PINK)
+	_lineup_panel.add_child(_lineup_hint)
 	_bench_row = HBoxContainer.new()
 	_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bench_row.add_theme_constant_override("separation", 6)
-	_phase_panel.add_child(_bench_row)
+	_lineup_panel.add_child(_bench_row)
+	_lineup_actions = HBoxContainer.new()
+	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_lineup_actions.add_theme_constant_override("separation", 10)
+	_lineup_panel.add_child(_lineup_actions)
+	var back_shop := Button.new()
+	back_shop.text = "回商店"
+	back_shop.pressed.connect(_on_back_shop)
+	_lineup_actions.add_child(back_shop)
+	var fight := Button.new()
+	fight.text = "开战"
+	fight.pressed.connect(_on_fight)
+	_lineup_actions.add_child(fight)
 
+	## —— 棋盘（上阵 / 战场共用；商店预览另有一套只读） ——
+	_board_block = VBoxContainer.new()
+	_board_block.add_theme_constant_override("separation", 4)
+	_root.add_child(_board_block)
 	var enemy_title := Label.new()
 	enemy_title.text = "敌方（上）"
 	enemy_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	enemy_title.add_theme_color_override("font_color", Color("F29AA8"))
-	_root.add_child(enemy_title)
-	_enemy_slots = _make_board_row(_root, false)
-
+	enemy_title.add_theme_color_override("font_color", COL_PINK)
+	_board_block.add_child(enemy_title)
+	_enemy_slots = _make_board_block(_board_block, false, false)
 	var player_title := Label.new()
-	player_title.text = "我方（下）前2后3 · 点备战再点站位上阵"
+	player_title.text = "我方（下）前2靠上 · 后3在下"
 	player_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	player_title.add_theme_color_override("font_color", Color("7EC8C4"))
-	_root.add_child(player_title)
-	_player_slots = _make_board_row(_root, true)
+	player_title.add_theme_color_override("font_color", COL_TEAL)
+	_board_block.add_child(player_title)
+	_player_slots = _make_board_block(_board_block, true, false)
 
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
-	_log.custom_minimum_size = Vector2(0, 160)
+	_log.custom_minimum_size = Vector2(0, 120)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
 	_root.add_child(_log)
@@ -205,50 +294,45 @@ func _build_ui() -> void:
 	_settle_title = Label.new()
 	_settle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settle_title.add_theme_font_size_override("font_size", 22)
-	_settle_title.add_theme_color_override("font_color", Color("FFF3DC"))
+	_settle_title.add_theme_color_override("font_color", COL_PAPER)
 	_settle_panel.add_child(_settle_title)
 	_settle_note = Label.new()
 	_settle_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settle_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_settle_note.add_theme_font_size_override("font_size", 14)
-	_settle_note.add_theme_color_override("font_color", Color("E8B889"))
+	_settle_note.add_theme_color_override("font_color", COL_CREAM)
 	_settle_panel.add_child(_settle_note)
 	_settle_btn = Button.new()
 	_settle_btn.pressed.connect(_on_settle_pressed)
 	_settle_panel.add_child(_settle_btn)
 
-	_board_wrap = _root
+	_board_wrap = _board_block
 
 
-func _make_board_row(parent: Control, is_player: bool) -> Dictionary:
+func _make_board_block(parent: Control, is_player: bool, preview_only: bool) -> Dictionary:
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 6)
 	parent.add_child(wrap)
-	var back := HBoxContainer.new()
-	back.alignment = BoxContainer.ALIGNMENT_CENTER
-	back.add_theme_constant_override("separation", 6)
-	wrap.add_child(back)
-	var front := HBoxContainer.new()
-	front.alignment = BoxContainer.ALIGNMENT_CENTER
-	front.add_theme_constant_override("separation", 6)
-	wrap.add_child(front)
-	if is_player:
-		wrap.move_child(front, 0)
-		wrap.move_child(back, 1)
+	var rows: Array = (
+		BoardViewLayout.player_row_order() if is_player else BoardViewLayout.enemy_row_order()
+	)
 	var slots: Dictionary = {}
-	for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
-		slots[slot] = _make_unit_card(back, is_player, slot)
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		slots[slot] = _make_unit_card(front, is_player, slot)
+	for row_slots in rows:
+		var row := HBoxContainer.new()
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.add_theme_constant_override("separation", 6)
+		wrap.add_child(row)
+		for slot in row_slots:
+			slots[slot] = _make_unit_card(row, is_player and not preview_only, int(slot))
 	return slots
 
 
-func _make_unit_card(parent: Control, is_player: bool, slot: int) -> PanelContainer:
+func _make_unit_card(parent: Control, clickable: bool, slot: int) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(118, 88)
+	panel.custom_minimum_size = Vector2(118, 100)
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color("6A4338")
-	style.border_color = Color("3B2A28")
+	style.bg_color = COL_WOOD
+	style.border_color = COL_INK
 	style.set_border_width_all(2)
 	style.set_corner_radius_all(8)
 	style.content_margin_left = 4
@@ -260,6 +344,13 @@ func _make_unit_card(parent: Control, is_player: bool, slot: int) -> PanelContai
 	col.name = "VBoxContainer"
 	col.add_theme_constant_override("separation", 1)
 	panel.add_child(col)
+	var sprite := TextureRect.new()
+	sprite.name = "Sprite"
+	sprite.custom_minimum_size = Vector2(UnitSprites.FRAME, UnitSprites.FRAME)
+	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	col.add_child(sprite)
 	for child_name in ["Name", "Hp", "Bar", "Status", "Bubble", "Float"]:
 		var lab: Control
 		if child_name == "Bar":
@@ -276,10 +367,10 @@ func _make_unit_card(parent: Control, is_player: bool, slot: int) -> PanelContai
 			label.name = child_name
 			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			label.add_theme_font_size_override("font_size", 11 if child_name != "Name" else 12)
-			label.add_theme_color_override("font_color", Color("FFF3DC"))
+			label.add_theme_color_override("font_color", COL_PAPER)
 			lab = label
 		col.add_child(lab)
-	if is_player:
+	if clickable:
 		var btn := Button.new()
 		btn.flat = true
 		btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -293,7 +384,7 @@ func _refresh_phase() -> void:
 	var snap: Dictionary = _run.snapshot()
 	var phase := int(snap["phase"])
 	_hud.text = (
-		"❤ %d/%d · 胜 %d/%d · 第 %d 回合 · %d 金"
+		"❤ %d/%d · 胜 %d/%d · 第 %d 回合 · %d 金 · 利息 +%d"
 		% [
 			int(snap["hearts"]),
 			RunEconomy.STARTING_HEARTS,
@@ -301,19 +392,27 @@ func _refresh_phase() -> void:
 			RunEconomy.WINS_TO_CLEAR,
 			int(snap["round_index"]),
 			int(snap["gold"]),
+			int(snap.get("interest", RunEconomy.interest_for_gold(int(snap["gold"])))),
 		]
 	)
-	_phase_panel.visible = phase == RunLoop.Phase.SHOP
+	_shop_panel.visible = phase == RunLoop.Phase.SHOP
+	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
+	_board_block.visible = phase == RunLoop.Phase.LINEUP or phase == RunLoop.Phase.BATTLE
 	_battle_bar.visible = phase == RunLoop.Phase.BATTLE
 	_settle_panel.visible = (
 		phase == RunLoop.Phase.SETTLE
 		or phase == RunLoop.Phase.RUN_CLEAR
 		or phase == RunLoop.Phase.RUN_OVER
 	)
+	_log.visible = phase == RunLoop.Phase.BATTLE or phase == RunLoop.Phase.LINEUP
 	if phase == RunLoop.Phase.SHOP:
+		_rebuild_event_row()
 		_rebuild_shop()
+		_rebuild_shop_bench()
+		_refresh_preview_cards()
+	elif phase == RunLoop.Phase.LINEUP:
 		_rebuild_bench()
-		_refresh_shop_field_cards()
+		_refresh_lineup_field_cards()
 		_clear_enemy_cards()
 	elif phase == RunLoop.Phase.BATTLE:
 		_event_cursor = 0
@@ -330,6 +429,35 @@ func _refresh_phase() -> void:
 		_show_settle()
 
 
+func _rebuild_event_row() -> void:
+	var ev: Dictionary = _run.shop_event()
+	if ev.is_empty():
+		_event_label.text = "本回合无商店事件"
+		_btn_accept_event.disabled = true
+		_btn_skip_event.disabled = true
+		return
+	var state := str(ev.get("state", ""))
+	var name := str(ev.get("name", "?"))
+	var summary := str(ev.get("summary", ""))
+	match state:
+		"pending":
+			_event_label.text = "事件 · %s：%s" % [name, summary]
+			_btn_accept_event.disabled = false
+			_btn_skip_event.disabled = false
+		"accepted":
+			_event_label.text = "已接受 · %s" % name
+			_btn_accept_event.disabled = true
+			_btn_skip_event.disabled = true
+		"skipped":
+			_event_label.text = "已跳过 · %s" % name
+			_btn_accept_event.disabled = true
+			_btn_skip_event.disabled = true
+		_:
+			_event_label.text = "事件 · %s" % name
+			_btn_accept_event.disabled = true
+			_btn_skip_event.disabled = true
+
+
 func _rebuild_shop() -> void:
 	for child in _shop_row.get_children():
 		child.queue_free()
@@ -343,17 +471,25 @@ func _rebuild_shop() -> void:
 		else:
 			btn.text = "%s\n%d金" % [str(offer.get("name", "?")), int(offer.get("price", 1))]
 			btn.pressed.connect(_on_buy.bind(i))
-		btn.custom_minimum_size = Vector2(96, 52)
+		btn.custom_minimum_size = Vector2(96, 64)
 		_shop_row.add_child(btn)
 
 
 func _rebuild_bench() -> void:
-	for child in _bench_row.get_children():
+	_fill_bench_row(_bench_row)
+
+
+func _rebuild_shop_bench() -> void:
+	_fill_bench_row(_shop_bench_row)
+
+
+func _fill_bench_row(row: HBoxContainer) -> void:
+	for child in row.get_children():
 		child.queue_free()
 	var title := Label.new()
-	title.text = "备战席"
-	title.add_theme_color_override("font_color", Color("E8B889"))
-	_bench_row.add_child(title)
+	title.text = "备战席 · 6"
+	title.add_theme_color_override("font_color", COL_CREAM)
+	row.add_child(title)
 	for i in _run.bench_count():
 		var piece: Dictionary = _run.bench_piece(i)
 		var unit_id := str(piece.get("unit_id", ""))
@@ -363,23 +499,35 @@ func _rebuild_bench() -> void:
 		if i == _selected_bench:
 			btn.text = ">%s<" % btn.text
 		btn.pressed.connect(_on_bench_pressed.bind(i))
-		_bench_row.add_child(btn)
+		row.add_child(btn)
 
 
-func _refresh_shop_field_cards() -> void:
+func _refresh_preview_cards() -> void:
 	for slot in Board.SLOT_COUNT:
-		var panel: PanelContainer = _player_slots[slot]
-		var unit_id := _run.field_unit_id(slot)
-		_paint_idle_card(panel, unit_id, 1, 1)
+		var piece: Dictionary = _run.field_piece(slot)
+		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
+		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
+		_paint_idle_card(_shop_preview_slots[slot], unit_id, 1, 1, star)
+
+
+func _refresh_lineup_field_cards() -> void:
+	for slot in Board.SLOT_COUNT:
+		var piece: Dictionary = _run.field_piece(slot)
+		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
+		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
+		_paint_idle_card(_player_slots[slot], unit_id, 1, 1, star)
 	_clear_enemy_cards()
 
 
 func _clear_enemy_cards() -> void:
 	for slot in Board.SLOT_COUNT:
-		_paint_idle_card(_enemy_slots[slot], "", 0, 1)
+		_paint_idle_card(_enemy_slots[slot], "", 0, 1, 1)
 
 
-func _paint_idle_card(panel: PanelContainer, unit_id: String, hp: int, max_hp: int) -> void:
+func _paint_idle_card(
+	panel: PanelContainer, unit_id: String, hp: int, max_hp: int, star: int = 1
+) -> void:
+	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
@@ -387,6 +535,7 @@ func _paint_idle_card(panel: PanelContainer, unit_id: String, hp: int, max_hp: i
 	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
 	var flo: Label = panel.get_node("VBoxContainer/Float")
 	if unit_id == "":
+		sprite.texture = null
 		name_l.text = "空"
 		hp_l.text = ""
 		bar.value = 0
@@ -394,14 +543,31 @@ func _paint_idle_card(panel: PanelContainer, unit_id: String, hp: int, max_hp: i
 		bubble.text = ""
 		flo.text = ""
 		return
-	name_l.text = _unit_name(unit_id)
-	name_l.add_theme_color_override("font_color", UNIT_COLORS.get(unit_id, Color("FFF3DC")))
+	sprite.texture = _idle_textures.get(unit_id, null)
+	name_l.text = "%s★%d" % [_unit_name(unit_id), star]
+	name_l.add_theme_color_override("font_color", UNIT_COLORS.get(unit_id, COL_PAPER))
 	hp_l.text = "%d/%d" % [hp, max_hp]
 	bar.max_value = maxi(max_hp, 1)
 	bar.value = hp
 	st.text = ""
 	bubble.text = ""
 	flo.text = ""
+
+
+func _on_accept_event() -> void:
+	if _run.accept_shop_event():
+		_append_log("接受商店事件（-1 金）")
+		_refresh_phase()
+	else:
+		_append_log("[color=#F29AA8]无法接受事件[/color]")
+
+
+func _on_skip_event() -> void:
+	if _run.skip_shop_event():
+		_append_log("跳过商店事件")
+		_refresh_phase()
+	else:
+		_append_log("[color=#F29AA8]无法跳过[/color]")
 
 
 func _on_buy(index: int) -> void:
@@ -421,16 +587,31 @@ func _on_reroll() -> void:
 		_append_log("[color=#F29AA8]金币不足，无法刷新[/color]")
 
 
+func _on_go_lineup() -> void:
+	if _run.go_to_lineup():
+		_append_log("进入上阵")
+		_refresh_phase()
+
+
+func _on_back_shop() -> void:
+	if _run.return_to_shop_from_lineup():
+		_append_log("回商店")
+		_refresh_phase()
+
+
 func _on_bench_pressed(index: int) -> void:
 	_selected_bench = index
-	_rebuild_bench()
+	if int(_run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+		_rebuild_shop_bench()
+	else:
+		_rebuild_bench()
 
 
 func _on_player_slot_pressed(slot: int) -> void:
-	if int(_run.snapshot()["phase"]) != RunLoop.Phase.SHOP:
+	var phase := int(_run.snapshot()["phase"])
+	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
 		return
 	if _selected_bench < 0:
-		## 无选中备战：尝试卖出该格
 		if _run.field_unit_id(slot) != "":
 			_run.sell_field(slot)
 			_append_log("卖出 %s" % SLOT_LABELS.get(slot, "?"))
@@ -473,98 +654,92 @@ func _drain_events() -> void:
 		var ev: Dictionary = evs[_event_cursor]
 		_event_cursor += 1
 		batch.append(ev)
-		_present_brief(ev)
+		_hooks.on_event(ev)
+		_append_log(_format_event(ev))
 	if batch.is_empty():
 		return
-	var cmds: Array = _feedback.schedule(
-		batch, {"skill_names": _skill_name_map(), "speed": _speed, "gold_wet_towel": GOLD_WET_TOWEL}
+	var cmds: Array = (
+		_feedback
+		. schedule(
+			batch,
+			{"skill_names": _skill_name_map(), "speed": _speed, "gold_wet_towel": GOLD_WET_TOWEL},
+		)
 	)
 	_apply_feedback_cmds(cmds)
 
 
-func _present_brief(ev: Dictionary) -> void:
-	var etype := str(ev.get("type", ""))
-	match etype:
-		"tick":
-			_hooks.bind_tick(int(ev.get("slot", 0)), int(ev.get("beat", 0)))
-			_append_log(
-				(
-					"拍 %d · %s%s"
-					% [
-						int(ev.get("beat", 0)),
-						"我方" if int(ev.get("side", 0)) == Battle.Side.PLAYER else "敌方",
-						_unit_name(str(ev.get("unit_id", ""))),
-					]
-				)
-			)
+func _format_event(ev: Dictionary) -> String:
+	var t := str(ev.get("type", ""))
+	match t:
+		"skill":
+			return "技能 %s" % str(ev.get("skill_id", ""))
 		"hit":
-			_hooks.bind_hit(int(ev.get("slot", 0)), int(ev.get("amount", 0)))
-		"battle_end":
-			_append_log("[color=#F29AA8]战斗结束 · %s[/color]" % str(ev.get("winner", "")))
+			return "命中 -%s" % str(ev.get("damage", "?"))
+		"faint":
+			return "倒下"
 		_:
-			pass
+			return t
 
 
 func _refresh_battle_cards() -> void:
 	var battle := _run.battle()
 	if battle == null:
 		return
-	for slot in Board.SLOT_COUNT:
-		_refresh_live_card(battle, Battle.Side.ENEMY, slot, _enemy_slots[slot])
-		_refresh_live_card(battle, Battle.Side.PLAYER, slot, _player_slots[slot])
-
-
-func _refresh_live_card(battle: Battle, side: int, slot: int, panel: PanelContainer) -> void:
-	var unit := battle.get_combatant(side, slot)
-	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
-	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
-	var st: Label = panel.get_node("VBoxContainer/Status")
-	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-	var flo: Label = panel.get_node("VBoxContainer/Float")
-	var key := "%d:%d" % [side, slot]
-	if unit == null:
-		name_l.text = "空"
-		hp_l.text = ""
-		bar.value = 0
-		st.text = ""
-		bubble.text = ""
-		flo.text = ""
-		return
-	name_l.text = _unit_name(unit.unit_id)
-	name_l.add_theme_color_override("font_color", UNIT_COLORS.get(unit.unit_id, Color("FFF3DC")))
-	hp_l.text = "%d/%d" % [unit.hp, unit.max_hp]
-	bar.max_value = maxi(unit.max_hp, 1)
-	bar.value = maxi(unit.hp, 0)
-	st.text = str(_status_overlay.get(key, ""))
-	bubble.text = str(_bubble_text.get(key, ""))
-	flo.text = str(_float_text.get(key, ""))
-	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
-	if bool(_highlight.get(key, false)):
-		style.border_color = Color("F5D15A")
-		style.set_border_width_all(3)
-	else:
-		style.border_color = Color("3B2A28")
-		style.set_border_width_all(2)
-	panel.add_theme_stylebox_override("panel", style)
+	for side_pair in [[Battle.Side.ENEMY, _enemy_slots], [Battle.Side.PLAYER, _player_slots]]:
+		var side: int = side_pair[0]
+		var slots: Dictionary = side_pair[1]
+		for slot in Board.SLOT_COUNT:
+			var unit: Combatant = battle.get_combatant(side, slot)
+			var panel: PanelContainer = slots[slot]
+			var key := "%d:%d" % [side, slot]
+			if unit == null:
+				_paint_idle_card(panel, "", 0, 1)
+				continue
+			_paint_idle_card(panel, unit.unit_id, unit.hp, unit.max_hp, 1)
+			var st: Label = panel.get_node("VBoxContainer/Status")
+			var bubble: Label = panel.get_node("VBoxContainer/Bubble")
+			var flo: Label = panel.get_node("VBoxContainer/Float")
+			st.text = str(_status_overlay.get(key, ""))
+			bubble.text = str(_bubble_text.get(key, ""))
+			flo.text = str(_float_text.get(key, ""))
+			var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
+			style.border_color = COL_ACCENT if _highlight.has(key) else COL_INK
+			style.set_border_width_all(3 if _highlight.has(key) else 2)
+			panel.add_theme_stylebox_override("panel", style)
 
 
 func _show_settle() -> void:
+	var snap: Dictionary = _run.snapshot()
 	var info: Dictionary = _run.settle_info()
 	_settle_title.text = str(info.get("title", ""))
 	var note := str(info.get("consequence", ""))
-	_settle_note.visible = note != ""
-	_settle_note.text = note
+	if note == "":
+		_settle_note.visible = false
+		_settle_note.text = ""
+	else:
+		_settle_note.visible = true
+		_settle_note.text = note
 	var actions: Array = _run.settle_actions()
 	_settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
 	_battle_bar.visible = false
+	_append_log(
+		(
+			"[color=#E8B889]%s · ❤%d/%d · 胜%d/%d[/color]"
+			% [
+				_settle_title.text,
+				int(snap["hearts"]),
+				RunEconomy.STARTING_HEARTS,
+				int(snap["wins"]),
+				RunEconomy.WINS_TO_CLEAR,
+			]
+		)
+	)
 
 
 func _on_settle_pressed() -> void:
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
 		_run.start_run(int(_run.snapshot()["round_index"]) + 1)
-		_log.clear()
 		_append_log("[color=#7EC8C4]再来一局[/color]")
 		_refresh_phase()
 		return
