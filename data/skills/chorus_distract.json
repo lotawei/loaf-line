@@ -1,0 +1,12 @@
+{
+  "id": "chorus_distract",
+  "name": "合唱干扰",
+  "trigger": "after_basic_attack",
+  "effects": [
+    {
+      "type": "miss_prone",
+      "target": "attack_target",
+      "beats": 1
+    }
+  ]
+}

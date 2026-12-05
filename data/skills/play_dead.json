@@ -1,0 +1,13 @@
+{
+  "id": "play_dead",
+  "name": "翻肚皮装死",
+  "trigger": "on_lethal",
+  "effects": [
+    {
+      "type": "play_dead",
+      "beats": 1,
+      "revive_hp": 1,
+      "once": true
+    }
+  ]
+}

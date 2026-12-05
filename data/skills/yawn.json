@@ -1,0 +1,12 @@
+{
+  "id": "yawn",
+  "name": "打哈欠",
+  "trigger": "after_basic_attack",
+  "effects": [
+    {
+      "type": "delay_action",
+      "target": "enemy_front_same_column",
+      "beats": 1
+    }
+  ]
+}

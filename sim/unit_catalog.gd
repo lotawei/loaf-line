@@ -1,0 +1,82 @@
+class_name UnitCatalog
+extends RefCounted
+
+## 从 data/units 与 data/skills 加载棋子与技能定义。纯数据，无节点依赖。
+
+const UNITS_DIR := "res://data/units"
+const SKILLS_DIR := "res://data/skills"
+
+var _units: Dictionary = {}
+var _skills: Dictionary = {}
+
+
+func load_all() -> void:
+	_units.clear()
+	_skills.clear()
+	_load_json_dir(UNITS_DIR, _units)
+	_load_json_dir(SKILLS_DIR, _skills)
+
+
+func unit_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for key in _units.keys():
+		ids.append(str(key))
+	ids.sort()
+	return ids
+
+
+func has_unit(unit_id: String) -> bool:
+	return _units.has(unit_id)
+
+
+func get_unit(unit_id: String) -> Dictionary:
+	return _units.get(unit_id, {}).duplicate(true)
+
+
+func has_skill(skill_id: String) -> bool:
+	return _skills.has(skill_id)
+
+
+func get_skill(skill_id: String) -> Dictionary:
+	return _skills.get(skill_id, {}).duplicate(true)
+
+
+func _load_json_dir(dir_path: String, into: Dictionary) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir() and file_name.ends_with(".json"):
+			var path := "%s/%s" % [dir_path, file_name]
+			var parsed := _read_json(path)
+			if not parsed.is_empty() and parsed.has("id"):
+				into[str(parsed["id"])] = _normalize_def(parsed)
+		file_name = dir.get_next()
+	dir.list_dir_end()
+
+
+func _read_json(path: String) -> Dictionary:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	var text := file.get_as_text()
+	file.close()
+	var json := JSON.new()
+	var err := json.parse(text)
+	if err != OK:
+		return {}
+	var data: Variant = json.data
+	if typeof(data) != TYPE_DICTIONARY:
+		return {}
+	return data
+
+
+func _normalize_def(data: Dictionary) -> Dictionary:
+	var out := data.duplicate(true)
+	if out.has("atk"):
+		out["atk"] = int(out["atk"])
+	if out.has("hp"):
+		out["hp"] = int(out["hp"])
+	return out

@@ -1,0 +1,10 @@
+{
+  "id": "possum_flop",
+  "name": "负鼠翻车",
+  "rarity": "common",
+  "habits": ["playdead"],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 4,
+  "skill_id": "play_dead"
+}
