@@ -136,10 +136,10 @@ func _build_ui() -> void:
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = 24
-	root.offset_top = 24
-	root.offset_right = -24
-	root.offset_bottom = -24
+	root.offset_left = DisplayLayout.SAFE_SIDE
+	root.offset_top = DisplayLayout.SAFE_TOP
+	root.offset_right = -DisplayLayout.SAFE_SIDE
+	root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
 

@@ -6,12 +6,12 @@
 
 ## 试玩战斗（main.tscn）
 
-打开工程即进入竖屏自动战斗演示：
+正式对战场设计视口 **720×1560**（约 19.5:9；`canvas_items` + `keep`，16:9 留边）。打开工程即进入竖屏自动战斗演示：
 
 ```bash
 godot --path .
 # 或指定分辨率
-godot --path . --resolution 360x640
+godot --path . --resolution 360x780
 ```
 
 - 预设 5v5（前 2 后 3），用瘦循环六只棋子与系伤数据
