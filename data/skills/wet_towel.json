@@ -1,0 +1,15 @@
+{
+  "id": "wet_towel",
+  "name": "湿毛巾",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "damage_enemy_front",
+      "amount_from": "atk"
+    },
+    {
+      "type": "leave_puddle",
+      "target": "enemy_front"
+    }
+  ]
+}

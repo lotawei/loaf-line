@@ -1,0 +1,10 @@
+{
+  "id": "sparrow_chorus",
+  "name": "麻雀合唱",
+  "rarity": "common",
+  "habits": ["lively"],
+  "preferred_row": "back",
+  "atk": 3,
+  "hp": 3,
+  "skill_id": "chorus_distract"
+}

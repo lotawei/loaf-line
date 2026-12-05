@@ -1,0 +1,10 @@
+{
+  "id": "corgi_wiggle",
+  "name": "柯基摇摇",
+  "rarity": "common",
+  "habits": ["fluffy", "lively"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 4,
+  "skill_id": "tail_guard"
+}

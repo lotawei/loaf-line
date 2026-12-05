@@ -1,0 +1,11 @@
+{
+  "id": "share_treat",
+  "name": "分小鱼干",
+  "trigger": "on_battle_start_or_ally_hurt",
+  "effects": [
+    {
+      "type": "heal_lowest_ally",
+      "amount": 1
+    }
+  ]
+}

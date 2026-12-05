@@ -1,0 +1,10 @@
+{
+  "id": "hamster_cheek",
+  "name": "仓鼠腮帮",
+  "rarity": "common",
+  "habits": ["glutton"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 3,
+  "skill_id": "share_treat"
+}

@@ -1,0 +1,11 @@
+{
+  "id": "tail_guard",
+  "name": "摇尾巴吸伤",
+  "trigger": "on_front_ally_hit",
+  "effects": [
+    {
+      "type": "redirect_hit",
+      "absorb_ratio": 0.5
+    }
+  ]
+}

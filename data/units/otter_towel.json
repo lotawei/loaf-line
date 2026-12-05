@@ -1,0 +1,10 @@
+{
+  "id": "otter_towel",
+  "name": "水獭毛巾",
+  "rarity": "common",
+  "habits": ["soggy"],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "wet_towel"
+}

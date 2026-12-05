@@ -1,0 +1,10 @@
+{
+  "id": "snore_cotton",
+  "name": "呼噜棉棉",
+  "rarity": "common",
+  "habits": ["nap", "fluffy"],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "yawn"
+}
