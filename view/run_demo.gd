@@ -1,10 +1,9 @@
 extends Control
 
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
-## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 精灵挂 art/units。
+## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 五态动画挂 art/units。
 
 const BEAT_INTERVAL_SEC := 0.55
-const FRAME_SEC := 0.125
 const GOLD_WET_TOWEL := true
 
 const SLOT_LABELS := {
@@ -44,6 +43,7 @@ var _speed: float = 1.0
 var _selected_bench: int = -1
 var _pad_shake_frames: int = 0
 var _idle_textures: Dictionary = {}
+var _fx: BattleFx = BattleFx.new()
 
 var _root: VBoxContainer
 var _title: Label
@@ -78,7 +78,7 @@ var _paused: bool = false
 var _board_wrap: Control
 var _board_block: VBoxContainer
 var _highlight: Dictionary = {}
-var _status_overlay: Dictionary = {}
+var _status_overlay: Dictionary = {}  ## side:slot → PackedStringArray 标签
 var _bubble_text: Dictionary = {}
 var _float_text: Dictionary = {}
 
@@ -111,9 +111,12 @@ func _process(delta: float) -> void:
 			_board_wrap.position = Vector2(1 if _pad_shake_frames % 2 == 0 else -1, 0)
 		if _pad_shake_frames <= 0 and _board_wrap != null:
 			_board_wrap.position = Vector2.ZERO
-	if int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
+	var phase := int(_run.snapshot()["phase"])
+	if phase == RunLoop.Phase.BATTLE and _fx.advance(delta, _speed):
+		_refresh_battle_cards()
+	if phase != RunLoop.Phase.BATTLE:
 		return
-	if not _playing:
+	if not _playing or _paused:
 		return
 	_beat_timer += delta * _speed
 	if _beat_timer < BEAT_INTERVAL_SEC:
@@ -372,7 +375,7 @@ func _make_unit_card(parent: Control, clickable: bool, slot: int) -> PanelContai
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	col.add_child(sprite)
-	for child_name in ["Name", "Hp", "Bar", "Status", "Bubble", "Float"]:
+	for child_name in ["Name", "Hp", "Bar", "Status", "Decal", "Bubble", "Float"]:
 		var lab: Control
 		if child_name == "Bar":
 			var bar := ProgressBar.new()
@@ -555,14 +558,18 @@ func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
+	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
 	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
 	var flo: Label = panel.get_node("VBoxContainer/Float")
 	sprite.texture = null
+	BattleFx.reset_sprite(sprite)
 	name_l.text = BoardViewLayout.enemy_deploying_label()
 	name_l.add_theme_color_override("font_color", COL_PINK)
 	hp_l.text = ""
 	bar.value = 0
 	st.text = ""
+	if decal != null:
+		decal.text = ""
 	bubble.text = ""
 	flo.text = ""
 
@@ -575,8 +582,12 @@ func _paint_idle_card(
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
+	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
 	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
 	var flo: Label = panel.get_node("VBoxContainer/Float")
+	BattleFx.reset_sprite(sprite)
+	if decal != null:
+		decal.text = ""
 	if unit_id == "":
 		sprite.texture = null
 		name_l.text = "空"
@@ -671,7 +682,16 @@ func _on_fight() -> void:
 		_append_log("[color=#F29AA8]至少上一只棋再开战[/color]")
 		return
 	_log.clear()
+	_event_cursor = 0
+	_highlight.clear()
+	_status_overlay.clear()
+	_bubble_text.clear()
+	_float_text.clear()
+	_fx.clear()
+	_pad_shake_frames = 0
+	_fx.bind_battle(_run.battle())
 	_append_log("[color=#7EC8C4]开战[/color]")
+	_drain_events()
 	_refresh_phase()
 
 
@@ -697,8 +717,7 @@ func _drain_events() -> void:
 		var ev: Dictionary = evs[_event_cursor]
 		_event_cursor += 1
 		batch.append(ev)
-		_hooks.on_event(ev)
-		_append_log(_format_event(ev))
+		_present_event(ev)
 	if batch.is_empty():
 		return
 	var cmds: Array = (
@@ -711,17 +730,54 @@ func _drain_events() -> void:
 	_apply_feedback_cmds(cmds)
 
 
+func _present_event(ev: Dictionary) -> void:
+	var etype := str(ev.get("type", ""))
+	var side := int(ev.get("side", 0))
+	var slot := int(ev.get("slot", 0))
+	match etype:
+		"tick":
+			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
+		"basic_attack":
+			_fx.play(side, slot, &"attack")
+		"skill":
+			_fx.play(side, slot, &"skill")
+		"hit":
+			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
+			_fx.play(side, slot, &"hit")
+		"faint":
+			_fx.play(side, slot, &"faint")
+		"cancel":
+			_hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
+			_fx.cancel(side, slot)
+		_:
+			pass
+	var line := _format_event(ev)
+	if line != "":
+		_append_log(line)
+
+
 func _format_event(ev: Dictionary) -> String:
 	var t := str(ev.get("type", ""))
+	var line := t
 	match t:
+		"tick":
+			line = "拍 %d · 出手" % int(ev.get("beat", 0))
 		"skill":
-			return "技能 %s" % str(ev.get("skill_id", ""))
+			var sid := str(ev.get("skill_id", ""))
+			line = "[color=#F5D15A]技能[/color] %s" % str(_skill_name_map().get(sid, sid))
 		"hit":
-			return "命中 -%s" % str(ev.get("damage", "?"))
+			line = "[color=#F29AA8]命中[/color] -%s" % str(ev.get("amount", ev.get("damage", "?")))
+		"heal":
+			line = "[color=#7DAF5A]治疗[/color] +%s" % str(ev.get("amount", "?"))
 		"faint":
-			return "倒下"
+			line = "[color=#C85A6A]倒下[/color]"
+		"basic_attack":
+			line = "普攻"
+		"battle_start", "battle_end":
+			line = ""
 		_:
-			return t
+			pass
+	return line
 
 
 func _refresh_battle_cards() -> void:
@@ -737,18 +793,30 @@ func _refresh_battle_cards() -> void:
 			var key := "%d:%d" % [side, slot]
 			if unit == null:
 				_paint_idle_card(panel, "", 0, 1)
+				_fx.clear_card_fx(panel)
 				continue
-			_paint_idle_card(panel, unit.unit_id, unit.hp, unit.max_hp, 1)
-			var st: Label = panel.get_node("VBoxContainer/Status")
-			var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-			var flo: Label = panel.get_node("VBoxContainer/Float")
-			st.text = str(_status_overlay.get(key, ""))
-			bubble.text = str(_bubble_text.get(key, ""))
-			flo.text = str(_float_text.get(key, ""))
-			var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
-			style.border_color = COL_ACCENT if _highlight.has(key) else COL_INK
-			style.set_border_width_all(3 if _highlight.has(key) else 2)
-			panel.add_theme_stylebox_override("panel", style)
+			(
+				_fx
+				. paint_battle_card(
+					panel,
+					unit,
+					key,
+					{
+						"idle_tex": _idle_textures.get(unit.unit_id, null),
+						"unit_name": _unit_name(unit.unit_id),
+						"unit_color": UNIT_COLORS.get(unit.unit_id, COL_PAPER),
+						"highlight": _highlight,
+						"status_overlay": _status_overlay,
+						"bubble_text": _bubble_text,
+						"float_text": _float_text,
+						"col_accent": COL_ACCENT,
+						"col_ink": COL_INK,
+						"col_teal": COL_TEAL,
+						"col_pink": COL_PINK,
+						"col_paper": COL_PAPER,
+					},
+				)
+			)
 
 
 func _show_settle() -> void:
@@ -849,38 +917,50 @@ func _skill_name_map() -> Dictionary:
 
 
 func _apply_feedback_cmds(cmds: Array) -> void:
+	_float_text.clear()
+	var new_bubbles: Dictionary = {}
 	for cmd in cmds:
-		var kind := str(cmd.get("type", ""))
+		var kind := str(cmd.get("kind", ""))
 		var side := int(cmd.get("side", 0))
 		var slot := int(cmd.get("slot", -1))
 		var key := "%d:%d" % [side, slot]
 		match kind:
 			"highlight":
-				_highlight[key] = true
-			"clear_highlight":
-				_highlight.erase(key)
+				_highlight.clear()
+				_highlight[key] = "出手"
 			"bubble":
-				_bubble_text[key] = str(cmd.get("text", ""))
-			"clear_bubble":
-				_bubble_text.erase(key)
-			"float":
-				_float_text[key] = str(cmd.get("text", ""))
-			"clear_float":
-				_float_text.erase(key)
-			"status":
-				_status_overlay[key] = str(cmd.get("text", ""))
-			"clear_status":
-				_status_overlay.erase(key)
-			"pad_shake":
-				_pad_shake_frames = maxi(_pad_shake_frames, int(cmd.get("frames", 1)))
+				new_bubbles[key] = str(cmd.get("text", ""))
+			"float_number":
+				var amt := int(cmd.get("amount", 0))
+				if bool(cmd.get("is_heal", false)):
+					_float_text[key] = "+%d" % abs(amt)
+				else:
+					_float_text[key] = "%d" % amt
+			"status_icon":
+				if not _status_overlay.has(key):
+					_status_overlay[key] = []
+				var lab := str(cmd.get("label", ""))
+				if lab != "" and not (_status_overlay[key] as Array).has(lab):
+					(_status_overlay[key] as Array).append(lab)
 			"haptic":
-				_shell.play_haptic(str(cmd.get("kind", "light")))
+				_shell.play_haptic(StringName(str(cmd.get("haptic", "light"))))
+			"pad_shake":
+				_pad_shake_frames = maxi(_pad_shake_frames, int(cmd.get("frames", 2)))
+			"squash":
+				_fx.push_squash(key, int(cmd.get("frames", 2)))
+			"decal":
+				_fx.push_decal(key, str(cmd.get("decal", "")))
+			"pose":
+				_fx.push_pose(key, str(cmd.get("pose", "")))
 			_:
 				pass
+	_bubble_text = new_bubbles
 	_refresh_battle_cards()
 
 
 func _unit_name(unit_id: String) -> String:
+	if UnitSprites.LEAN_NAMES.has(unit_id):
+		return str(UnitSprites.LEAN_NAMES[unit_id])
 	var def := _catalog.get_unit(unit_id)
 	if def.is_empty():
 		return unit_id
