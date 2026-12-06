@@ -15,3 +15,8 @@ static func field_click_without_bench_action() -> String:
 
 static func empty_field_fight_hint() -> String:
 	return "至少上一只才能开战"
+
+
+static func lineup_deploy_hint() -> String:
+	## 单一手势说明。不用「布阵中」以免和敌方卡叠字，不用中点以免缺字方块。
+	return "先点再点：备战或场上，再点空位或目标"

@@ -31,3 +31,15 @@ func test_lineup_gestures_resolve_select_move_and_recall() -> void:
 	assert_eq(str(move.get("op", "")), "move")
 	var recall: Dictionary = RunDemoGestures.resolve_bench_empty_press(Board.Slot.FRONT_LEFT)
 	assert_eq(str(recall.get("op", "")), "recall")
+
+
+func test_lineup_hint_is_single_clear_gesture_line() -> void:
+	var hint := RunPhaseChrome.lineup_deploy_hint()
+	assert_true(hint != "", "布阵提示不能为空")
+	assert_true(hint.find("先点再点") >= 0, "提示须说明先点再点")
+	assert_true(hint.find("布阵中") < 0, "不要把敌方「布阵中」再叠进提示行")
+	assert_true(hint.find("跳过") < 0, "提示不得带商店事件文案")
+	assert_true(hint.find("商店事件") < 0)
+	## U+00B7 中点在部分字体上会变成方块乱码，提示行不用。
+	assert_true(hint.find("\u00b7") < 0, "提示行不要用中点，以免缺字方块")
+	assert_eq(hint.find("\n"), -1, "只保留一条提示，不要多行叠字")

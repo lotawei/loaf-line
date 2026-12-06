@@ -235,8 +235,11 @@ func _build_ui() -> void:
 	_lineup_panel.add_theme_constant_override("separation", 6)
 	_root.add_child(_lineup_panel)
 	_lineup_hint = Label.new()
-	_lineup_hint.text = "布阵中 · 敌方稍后出现 · 点备战再点站位"
+	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lineup_hint.clip_text = true
+	_lineup_hint.add_theme_font_size_override("font_size", 14)
 	_lineup_hint.add_theme_color_override("font_color", COL_PINK)
 	_lineup_panel.add_child(_lineup_hint)
 	_bench_row = HBoxContainer.new()
@@ -358,6 +361,7 @@ func _make_board_block(parent: Control, is_player: bool, preview_only: bool) -> 
 func _make_unit_card(parent: Control, clickable: bool, slot: int) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(118, 100)
+	panel.clip_contents = true
 	var style := StyleBoxFlat.new()
 	style.bg_color = COL_WOOD
 	style.border_color = COL_INK
@@ -446,7 +450,13 @@ func _refresh_phase() -> void:
 		_btn_go_lineup.disabled = not _run.shop_event_resolved()
 	elif phase == RunLoop.Phase.LINEUP:
 		_log.clear()
-		_lineup_hint.text = "布阵中 · 敌方稍后出现 · 先点再点（备战/场上/空位）"
+		_fx.clear()
+		_highlight.clear()
+		_status_overlay.clear()
+		_bubble_text.clear()
+		_float_text.clear()
+		_event_label.text = ""
+		_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 		_rebuild_bench()
 		_refresh_lineup_field_cards()
 		_clear_enemy_cards()
@@ -583,23 +593,12 @@ func _clear_enemy_cards() -> void:
 func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
-	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
-	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
-	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-	var flo: Label = panel.get_node("VBoxContainer/Float")
 	sprite.texture = null
 	BattleFx.reset_sprite(sprite)
 	name_l.text = BoardViewLayout.enemy_deploying_label()
 	name_l.add_theme_color_override("font_color", COL_PINK)
-	hp_l.text = ""
-	bar.value = 0
-	st.text = ""
-	if decal != null:
-		decal.text = ""
-	bubble.text = ""
-	flo.text = ""
+	name_l.visible = true
+	BattleFx.hide_card_overlays(panel)
 
 
 func _paint_idle_card(
@@ -619,21 +618,24 @@ func _paint_idle_card(
 	if unit_id == "":
 		sprite.texture = null
 		name_l.text = "空"
-		hp_l.text = ""
-		bar.value = 0
-		st.text = ""
-		bubble.text = ""
-		flo.text = ""
+		name_l.visible = true
+		BattleFx.hide_card_overlays(panel)
 		return
 	sprite.texture = _idle_textures.get(unit_id, null)
 	name_l.text = "%s★%d" % [_unit_name(unit_id), star]
 	name_l.add_theme_color_override("font_color", UNIT_COLORS.get(unit_id, COL_PAPER))
+	name_l.visible = true
 	hp_l.text = "%d/%d" % [hp, max_hp]
+	hp_l.visible = true
 	bar.max_value = maxi(max_hp, 1)
 	bar.value = hp
+	bar.visible = true
 	st.text = ""
+	st.visible = false
 	bubble.text = ""
+	bubble.visible = false
 	flo.text = ""
+	flo.visible = false
 
 
 func _on_accept_event() -> void:
