@@ -8,6 +8,8 @@
 
 对齐美化稿四屏：**商店 → 上阵 → 战场 → 结算**。正式对战场设计视口 **720×1560**。
 
+全局 UI 字体：`res://view/ui_theme.tres`（Noto Sans SC + Symbols2，SIL OFL；见 `fonts/README.md`）。
+
 ```bash
 godot --path .
 ```

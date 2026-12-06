@@ -1,0 +1,117 @@
+class_name UiFormalCopy
+extends RefCounted
+
+## 正式 UI 文案清单：供 CJK 字体覆盖测试与文案盘点。不含玩法规则。
+
+
+static func all_strings() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	_append_unique(out, BoardViewLayout.enemy_side_label())
+	_append_unique(out, BoardViewLayout.player_side_label())
+	_append_unique(out, BoardViewLayout.enemy_deploying_label())
+	_append_unique(out, RunPhaseChrome.lineup_deploy_hint())
+	_append_unique(out, RunPhaseChrome.empty_field_fight_hint())
+	for text in _chrome_strings():
+		_append_unique(out, text)
+	for text in _settle_strings():
+		_append_unique(out, text)
+	for text in UnitSprites.LEAN_NAMES.values():
+		_append_unique(out, str(text))
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	for unit_id in catalog.unit_ids():
+		var unit: Dictionary = catalog.get_unit(unit_id)
+		_append_unique(out, str(unit.get("name", "")))
+		## 上阵敌卡正式名带星级，如「负鼠翻车★1」
+		_append_unique(out, "%s★1" % str(unit.get("name", "")))
+	for text in _habit_names():
+		_append_unique(out, text)
+	for text in _event_copy():
+		_append_unique(out, text)
+	_append_unique(out, RunLoop.BANDAGE_COPY)
+	return out
+
+
+static func _chrome_strings() -> PackedStringArray:
+	return PackedStringArray(
+		[
+			"回商店",
+			"开战",
+			"去上阵",
+			"接受 1 金",
+			"跳过",
+			"刷新 1 金",
+			"备战席 · 6",
+			"货架 · 5 格",
+			"本场阵容预览 · 前2上后3下",
+			"本回合无商店事件",
+			"请先接受或跳过商店事件再去上阵",
+			"备战席已满，无法撤回",
+			"空",
+			"暂停",
+			"继续",
+			"放弃本场（掉 1 心）",
+			"速度 ×1",
+			"敌方（上）",
+			"我方（下）前2后3",
+			"我方获胜",
+			"敌方获胜",
+			"平局",
+			"❤ 3/3 · 胜 0/4 · 第 1 回合 · 10 金 · 利息 +1",
+		]
+	)
+
+
+static func _settle_strings() -> PackedStringArray:
+	return PackedStringArray(
+		[
+			"本场胜利",
+			"本场落败",
+			"本趟通关",
+			"冒险失败",
+			"再来一局",
+		]
+	)
+
+
+static func _habit_names() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var dir := DirAccess.open("res://data/habits")
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if file_name.ends_with(".json"):
+			var raw := FileAccess.get_file_as_string("res://data/habits/%s" % file_name)
+			var parsed: Variant = JSON.parse_string(raw)
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_append_unique(out, str(parsed.get("name", "")))
+		file_name = dir.get_next()
+	return out
+
+
+static func _event_copy() -> PackedStringArray:
+	var out: PackedStringArray = PackedStringArray()
+	var dir := DirAccess.open("res://data/events")
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if file_name.ends_with(".json"):
+			var raw := FileAccess.get_file_as_string("res://data/events/%s" % file_name)
+			var parsed: Variant = JSON.parse_string(raw)
+			if typeof(parsed) == TYPE_DICTIONARY:
+				_append_unique(out, str(parsed.get("name", "")))
+				_append_unique(out, str(parsed.get("summary", "")))
+		file_name = dir.get_next()
+	return out
+
+
+static func _append_unique(out: PackedStringArray, text: String) -> void:
+	if text.is_empty():
+		return
+	if out.has(text):
+		return
+	out.append(text)
