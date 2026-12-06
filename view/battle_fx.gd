@@ -114,6 +114,22 @@ static func decal_label(decal_id: String) -> String:
 			return decal_id
 
 
+static func pose_label(pose: String) -> String:
+	match pose:
+		"belly_up":
+			return "翻肚皮"
+		"hide":
+			return "藏起来"
+		"bath":
+			return "泡澡"
+		"slipper":
+			return "拖鞋"
+		"towel_cover":
+			return "湿毛巾"
+		_:
+			return pose
+
+
 static func reset_sprite(sprite: TextureRect) -> void:
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
@@ -160,7 +176,9 @@ func paint_battle_card(
 	sprite.texture = texture_for(key, idle_tex)
 	apply_sprite_fx(sprite, key)
 	name_l.text = unit_name
-	name_l.add_theme_color_override("font_color", unit_color if unit_color.a > 0.0 else col_paper)
+	name_l.add_theme_color_override(
+		"font_color", (unit_color if unit_color.a > 0.0 else col_paper).darkened(0.35)
+	)
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -179,8 +197,16 @@ func paint_battle_card(
 		marks.append(str(highlight[key]))
 	var pose := str(pose_tag.get(key, ""))
 	if pose != "" and pose != "faint":
-		marks.append(pose)
-	st.text = " ".join(marks)
+		marks.append(pose_label(pose))
+	if marks.size() > 2:
+		var extra := marks.size() - 2
+		var head: PackedStringArray = []
+		head.append(marks[0])
+		head.append(marks[1])
+		head.append("+%d" % extra)
+		st.text = " ".join(head)
+	else:
+		st.text = " ".join(marks)
 	decal.text = str(decal_text.get(key, ""))
 	decal.add_theme_color_override("font_color", col_teal)
 	bubble.text = str(bubble_text.get(key, ""))
