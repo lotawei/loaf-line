@@ -68,3 +68,54 @@ jobs:
           GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
           "$GODOT" --headless --path "$GITHUB_WORKSPACE" \
             -s addons/gut/gut_cmdln.gd -gexit
+
+  docs:
+    name: Docs (review board)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate docs/review
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          root = "docs/review"
+          index = os.path.join(root, "README.md")
+          if not os.path.isfile(index):
+              print("::error::docs/review/README.md 不存在")
+              sys.exit(1)
+
+          ok = True
+          text = open(index, encoding="utf-8").read()
+          for target in re.findall(r"\]\(([^)#]+)\)", text):
+              if target.startswith("http"):
+                  continue
+              path = os.path.normpath(os.path.join(root, target))
+              if not os.path.exists(path):
+                  print(f"::error file={index}::死链 -> {target}")
+                  ok = False
+
+          pattern = re.compile(r"^(P\d|ENG)-\d\d-.*\.md$")
+          issues = sorted(f for f in os.listdir(root) if pattern.match(f))
+          if not issues:
+              print("::error::docs/review 下没有评审条目文件")
+              ok = False
+
+          for name in issues:
+              body = open(os.path.join(root, name), encoding="utf-8").read()
+              if "## 验收标准" not in body:
+                  print(f"::error file={root}/{name}::缺少「## 验收标准」")
+                  ok = False
+              if not re.search(r"^- \*\*状态\*\*：\S+", body, re.M):
+                  print(f"::error file={root}/{name}::缺少「- **状态**：」行")
+                  ok = False
+              if f"]({name})" not in text:
+                  print(f"::warning file={index}::{name} 未被索引引用")
+
+          print(f"checked {len(issues)} 条评审文件")
+          print("OK" if ok else "FAILED")
+          sys.exit(0 if ok else 1)
+          PY

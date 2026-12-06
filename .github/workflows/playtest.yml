@@ -1,0 +1,67 @@
+name: Playtest probe
+
+# 手动触发的玩法探针：跑 docs/review/evidence/difficulty_probe.gd，
+# 把通关率 / 卡死数打印到 job summary。
+#
+# 现状：基线是「通关 0 · 卡死 3」（见 docs/review/P0-01 / P0-02 / P0-04），
+# 所以本 workflow 当前 continue-on-error，只做观测。
+# P0-01/P0-02 修完后：去掉 continue-on-error、加 on.pull_request、并给结果加阈值门禁
+# （建议 通关率 >= 40% 且 卡死 == 0）。
+
+on:
+  workflow_dispatch:
+
+jobs:
+  difficulty:
+    name: 难度 / 卡死回归
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-4.7.2-linux-x86_64
+
+      - name: Download Godot 4.7.2
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        working-directory: ${{ runner.temp }}
+        run: |
+          mkdir -p godot
+          curl -sL -o godot.zip \
+            "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+          unzip -o godot.zip -d godot
+          chmod +x godot/Godot_v4.7.2-stable_linux.x86_64
+
+      - name: Import project
+        run: |
+          GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" --import
+
+      - name: Run difficulty probe
+        run: |
+          GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          cp docs/review/evidence/difficulty_probe.gd "$GITHUB_WORKSPACE"/
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" -s difficulty_probe.gd 2>&1 | tee probe.log
+          rm -f difficulty_probe.gd
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### 难度探针（20 种子 · 贪心买 + 按 preferred_row 摆位）"
+            echo '```'
+            grep -E "^(seed|---)" probe.log || tail -40 probe.log
+            echo '```'
+            echo "基线（2026-12-06）：平均胜场 4.50 · 通关 0 · 失败 17 · 卡死 3 → 见 docs/review/P0-04"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload probe log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: difficulty-probe-log
+          path: probe.log
