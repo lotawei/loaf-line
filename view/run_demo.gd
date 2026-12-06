@@ -79,6 +79,8 @@ var _pause_panel: VBoxContainer
 var _paused: bool = false
 var _board_wrap: Control
 var _board_block: VBoxContainer
+var _enemy_side_label: Label
+var _player_side_label: Label
 var _highlight: Dictionary = {}
 var _status_overlay: Dictionary = {}  ## side:slot → PackedStringArray 标签
 var _bubble_text: Dictionary = {}
@@ -263,17 +265,19 @@ func _build_ui() -> void:
 	_board_block = VBoxContainer.new()
 	_board_block.add_theme_constant_override("separation", 4)
 	_root.add_child(_board_block)
-	var enemy_title := Label.new()
-	enemy_title.text = "敌方（上）"
-	enemy_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	enemy_title.add_theme_color_override("font_color", COL_PINK)
-	_board_block.add_child(enemy_title)
+	_enemy_side_label = Label.new()
+	_enemy_side_label.text = BoardViewLayout.enemy_side_label()
+	_enemy_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_enemy_side_label.add_theme_font_size_override("font_size", 14)
+	_enemy_side_label.add_theme_color_override("font_color", COL_PINK)
+	_board_block.add_child(_enemy_side_label)
 	_enemy_slots = _make_board_block(_board_block, false, false)
-	var player_title := Label.new()
-	player_title.text = "我方（下）前2靠上 · 后3在下"
-	player_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	player_title.add_theme_color_override("font_color", COL_TEAL)
-	_board_block.add_child(player_title)
+	_player_side_label = Label.new()
+	_player_side_label.text = BoardViewLayout.player_side_label()
+	_player_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_player_side_label.add_theme_font_size_override("font_size", 14)
+	_player_side_label.add_theme_color_override("font_color", COL_TEAL)
+	_board_block.add_child(_player_side_label)
 	_player_slots = _make_board_block(_board_block, true, false)
 
 	_log = RichTextLabel.new()
@@ -459,7 +463,6 @@ func _refresh_phase() -> void:
 		_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 		_rebuild_bench()
 		_refresh_lineup_field_cards()
-		_clear_enemy_cards()
 		_btn_fight.disabled = not _run.can_begin_battle()
 		if _btn_fight.disabled:
 			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
@@ -582,23 +585,16 @@ func _refresh_lineup_field_cards() -> void:
 		if slot == _selected_field and unit_id != "":
 			var name_l: Label = _player_slots[slot].get_node("VBoxContainer/Name")
 			name_l.text = ">%s<" % name_l.text
-	_clear_enemy_cards()
+	_refresh_lineup_enemy_cards()
 
 
-func _clear_enemy_cards() -> void:
+func _refresh_lineup_enemy_cards() -> void:
+	## 上阵即展示本回合敌阵；空位保持空，不用「布阵中」遮住已上场的敌棋。
 	for slot in Board.SLOT_COUNT:
-		_paint_deploying_enemy_card(_enemy_slots[slot])
-
-
-func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
-	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
-	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	sprite.texture = null
-	BattleFx.reset_sprite(sprite)
-	name_l.text = BoardViewLayout.enemy_deploying_label()
-	name_l.add_theme_color_override("font_color", COL_PINK)
-	name_l.visible = true
-	BattleFx.hide_card_overlays(panel)
+		var piece: Dictionary = _run.enemy_field_piece(slot)
+		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
+		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
+		_paint_idle_card(_enemy_slots[slot], unit_id, 1, 1, star)
 
 
 func _paint_idle_card(

@@ -43,3 +43,43 @@ func test_lineup_hint_is_single_clear_gesture_line() -> void:
 	## U+00B7 中点在部分字体上会变成方块乱码，提示行不用。
 	assert_true(hint.find("\u00b7") < 0, "提示行不要用中点，以免缺字方块")
 	assert_eq(hint.find("\n"), -1, "只保留一条提示，不要多行叠字")
+
+
+func test_board_side_labels_are_readable_chinese_without_middle_dot() -> void:
+	## 开战按钮与敌方后排之间的侧标签；须完整可读，不用中点以免缺字方块。
+	var enemy := BoardViewLayout.enemy_side_label()
+	var player := BoardViewLayout.player_side_label()
+	assert_true(enemy.find("敌方") >= 0, "敌方侧标签须含「敌方」")
+	assert_true(enemy.find("上") >= 0, "敌方侧标签须标明在上")
+	assert_true(enemy.find("后") >= 0 and enemy.find("前") >= 0, "敌方侧标签须对称说明后前排")
+	assert_true(player.find("我方") >= 0, "我方侧标签须含「我方」")
+	assert_true(player.find("前2") >= 0 and player.find("后3") >= 0, "我方侧标签须保留前2后3说明")
+	assert_true(enemy.find("\u00b7") < 0, "敌方侧标签不要用中点")
+	assert_true(player.find("\u00b7") < 0, "我方侧标签不要用中点")
+	assert_true(enemy.find("布阵中") < 0, "侧标签不是布阵中遮罩")
+	assert_eq(enemy.find("\n"), -1)
+	assert_eq(player.find("\n"), -1)
+
+
+func test_lineup_shows_readable_enemy_side_label_above_enemy_board() -> void:
+	var demo: Node = preload("res://view/run_demo.tscn").instantiate()
+	add_child(demo)
+	if str(demo._run.shop_event().get("state", "")) == "pending":
+		assert_true(demo._run.skip_shop_event())
+	assert_true(bool(demo._run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_true(demo._run.place_from_bench(0, Board.Slot.FRONT_LEFT))
+	assert_true(demo._run.go_to_lineup())
+	demo._refresh_phase()
+	await get_tree().process_frame
+	assert_true(demo._enemy_side_label.visible, "上阵须显示敌方侧标签")
+	assert_eq(demo._enemy_side_label.text, BoardViewLayout.enemy_side_label())
+	assert_eq(demo._player_side_label.text, BoardViewLayout.player_side_label())
+	assert_true(demo._enemy_side_label.text.find("\u00b7") < 0)
+	assert_true(
+		(
+			demo._enemy_side_label.global_position.y
+			< demo._enemy_slots[Board.Slot.BACK_MIDDLE].global_position.y
+		),
+		"敌方侧标签须在敌方后排卡上方（开战按钮与敌阵之间）"
+	)
+	demo.queue_free()

@@ -32,15 +32,25 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
+	## 第 2 回合敌阵：前左呼噜棉棉、前右负鼠翻车、后中麻雀合唱；其余空。
+	var expected := {
+		Board.Slot.FRONT_LEFT: "呼噜棉棉★1",
+		Board.Slot.FRONT_RIGHT: "负鼠翻车★1",
+		Board.Slot.BACK_LEFT: "空",
+		Board.Slot.BACK_MIDDLE: "麻雀合唱★1",
+		Board.Slot.BACK_RIGHT: "空",
+	}
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
 		assert_true(panel.clip_contents, "敌方卡须裁切，避免中缝漏字")
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
-		assert_eq(name_l.text, BoardViewLayout.enemy_deploying_label())
-		for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
-			var lab: Label = panel.get_node("VBoxContainer/%s" % child_name)
-			assert_eq(lab.text, "", "布阵中叠字不得留在 %s" % child_name)
-			assert_false(lab.visible, "空标签须隐藏，避免漏到前后排缝隙")
+		assert_eq(name_l.text, expected[slot])
+		assert_true(name_l.text.find("布阵中") < 0)
+		if expected[slot] == "空":
+			for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
+				var lab: Label = panel.get_node("VBoxContainer/%s" % child_name)
+				assert_eq(lab.text, "", "空位叠字不得留在 %s" % child_name)
+				assert_false(lab.visible, "空标签须隐藏，避免漏到前后排缝隙")
 	_free_demo(demo)
 
 
