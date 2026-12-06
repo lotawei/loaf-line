@@ -1,0 +1,13 @@
+[gd_resource type="Theme" load_steps=2 format=3]
+
+[ext_resource type="FontVariation" path="res://fonts/cjk_ui_font.tres" id="1_font"]
+
+[resource]
+default_font = ExtResource("1_font")
+default_font_size = 16
+Button/fonts/font = ExtResource("1_font")
+Label/fonts/font = ExtResource("1_font")
+RichTextLabel/fonts/bold_font = ExtResource("1_font")
+RichTextLabel/fonts/bold_italics_font = ExtResource("1_font")
+RichTextLabel/fonts/italics_font = ExtResource("1_font")
+RichTextLabel/fonts/normal_font = ExtResource("1_font")

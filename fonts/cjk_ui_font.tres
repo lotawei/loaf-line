@@ -1,0 +1,8 @@
+[gd_resource type="FontVariation" load_steps=3 format=3]
+
+[ext_resource type="FontFile" uid="uid://btseomir528cl" path="res://fonts/NotoSansSC-Regular.otf" id="1_cjk"]
+[ext_resource type="FontFile" uid="uid://bgudk37fq5l0m" path="res://fonts/NotoSansSymbols2-Regular.ttf" id="2_sym"]
+
+[resource]
+base_font = ExtResource("1_cjk")
+fallbacks = Array[Font]([ExtResource("2_sym")])
