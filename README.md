@@ -22,6 +22,8 @@
 
 ## 架构分层
 
+人和 AI 加功能前先读 [AGENTS.md](AGENTS.md)（检查清单与契约）和 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（分层与目录细则）：先想清落在哪一层、文件放哪，不要只在局部打补丁。
+
 ```
 sim/        模拟层：确定性、可单测（无渲染 / 音频 / 平台 UI）
 view/       表现层：播放模拟状态，挂动画表
@@ -104,5 +106,6 @@ GitHub Actions（`.github/workflows/ci.yml`）在 **push** 与 **pull_request** 
 
 ## 参考
 
+- 人与 AI 共用契约：[AGENTS.md](AGENTS.md)、[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 - 玩法策划与开发流程见项目 Canvas（总调度维护）
 - 程序实现规范：game-dev-tdd（先失败测试，再最小实现，测 + lint 都绿才开 PR）
