@@ -3,7 +3,11 @@ extends Control
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
 ## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 五态动画挂 art/units。
 
-const BEAT_INTERVAL_SEC := 0.55
+## —— 手感调参区（改这里就够了）——
+## 一拍多少秒：0.9 ≈ 每回合 8~35 秒；想更快就 0.7，想看清每个动作就 1.2
+const BEAT_INTERVAL_SEC := 0.9
+## 技能横幅/气泡/高亮在高亮位上停留多久（秒），独立于拍长
+const SKILL_HOLD_SEC := 1.4
 const GOLD_WET_TOWEL := true
 
 const UNIT_COLORS := {
@@ -79,7 +83,9 @@ var _player_side_label: Label
 var _highlight: Dictionary = {}
 var _status_overlay: Dictionary = {}  ## side:slot → PackedStringArray 标签
 var _bubble_text: Dictionary = {}
+var _bubble_ttl: Dictionary = {}
 var _float_text: Dictionary = {}
+var _skill_banner: SkillBanner
 
 
 func _ready() -> void:
@@ -110,6 +116,8 @@ func _process(delta: float) -> void:
 			_board_wrap.position = Vector2(1 if _pad_shake_frames % 2 == 0 else -1, 0)
 		if _pad_shake_frames <= 0 and _board_wrap != null:
 			_board_wrap.position = Vector2.ZERO
+	_skill_banner.tick(delta)
+	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.BATTLE and _fx.advance(delta, _speed):
 		_refresh_battle_cards()
@@ -167,6 +175,9 @@ func _build_ui() -> void:
 	_hud.add_theme_color_override("font_color", UiArt.COL_INK)
 	_hud.add_theme_stylebox_override("normal", UiArt.pill_style(UiArt.COL_PAPER))
 	_root.add_child(_hud)
+
+	_skill_banner = SkillBanner.new()
+	_skill_banner.build(_root, SKILL_HOLD_SEC)
 
 	## —— 商店屏 ——
 	_shop_panel = VBoxContainer.new()
@@ -548,7 +559,7 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 			if tex != null:
 				btn.icon = tex
 				btn.add_theme_constant_override("icon_max_width", 26)
-			btn.text = "%s★%d" % [_unit_name(unit_id), star]
+			btn.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
 			if i == _selected_bench:
 				UiArt.style_button(btn, "primary")
 				btn.text = ">%s<" % btn.text
@@ -616,7 +627,7 @@ func _paint_idle_card(
 		return
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = _idle_textures.get(unit_id, null)
-	name_l.text = "%s★%d" % [_unit_name(unit_id), star]
+	name_l.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
 	name_l.add_theme_color_override(
 		"font_color", (UNIT_COLORS.get(unit_id, UiArt.COL_INK) as Color).darkened(0.35)
 	)
@@ -801,15 +812,35 @@ func _drain_events() -> void:
 		_feedback
 		. schedule(
 			batch,
-			{"skill_names": _skill_name_map(), "speed": _speed, "gold_wet_towel": GOLD_WET_TOWEL},
+			{
+				"skill_names": RunNames.for_battle(_catalog),
+				"speed": _speed,
+				"gold_wet_towel": GOLD_WET_TOWEL
+			},
 		)
 	)
 	var applied: Dictionary = RunDemoBattleFeed.apply_feedback_cmds(
 		cmds, _highlight, _status_overlay, _float_text, _fx, _shell
 	)
-	_bubble_text = applied.get("bubble_text", {})
+	RunDemoBattleFeed.merge_bubbles(
+		_bubble_text, _bubble_ttl, applied.get("bubble_text", {}), SKILL_HOLD_SEC
+	)
 	_pad_shake_frames = maxi(_pad_shake_frames, int(applied.get("pad_shake", 0)))
 	_refresh_battle_cards()
+
+
+func _show_skill_banner(side: int, slot: int, skill_id: String) -> void:
+	var battle := _run.battle()
+	if battle == null:
+		return
+	var unit: Combatant = battle.get_combatant(side, slot)
+	if unit == null:
+		return
+	var names := RunNames.for_battle(_catalog)
+	_skill_banner.show_cast(
+		"%s · %s" % [RunNames.unit(_catalog, unit.unit_id), RunNames.skill(names, skill_id)]
+	)
+	_fx.push_flash("%d:%d" % [side, slot], SKILL_HOLD_SEC)
 
 
 func _present_event(ev: Dictionary) -> void:
@@ -822,7 +853,8 @@ func _present_event(ev: Dictionary) -> void:
 		"basic_attack":
 			_fx.play(side, slot, &"attack")
 		"skill":
-			_fx.play(side, slot, &"skill")
+			_fx.play_skill(side, slot)
+			_show_skill_banner(side, slot, str(ev.get("skill_id", "")))
 		"hit":
 			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_fx.play(side, slot, &"hit")
@@ -833,7 +865,7 @@ func _present_event(ev: Dictionary) -> void:
 			_fx.cancel(side, slot)
 		_:
 			pass
-	var line := RunDemoBattleFeed.format_event(ev, _skill_name_map())
+	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_catalog))
 	if line != "":
 		_append_log(line)
 
@@ -861,7 +893,7 @@ func _refresh_battle_cards() -> void:
 					key,
 					{
 						"idle_tex": _idle_textures.get(unit.unit_id, null),
-						"unit_name": _unit_name(unit.unit_id),
+						"unit_name": RunNames.unit(_catalog, unit.unit_id),
 						"unit_color": UNIT_COLORS.get(unit.unit_id, COL_PAPER),
 						"highlight": _highlight,
 						"status_overlay": _status_overlay,
@@ -961,32 +993,6 @@ func _on_speed_pressed() -> void:
 func _set_speed(v: float) -> void:
 	_speed = v
 	_btn_speed.text = "速度 ×%.0f" % _speed
-
-
-func _skill_name_map() -> Dictionary:
-	var out := {}
-	for unit_id in RunLoop.lean_unit_ids():
-		var def := _catalog.get_unit(unit_id)
-		var sid := str(def.get("skill_id", ""))
-		var skill := _catalog.get_skill(sid)
-		if not skill.is_empty():
-			out[sid] = str(skill.get("name", sid))
-		## 同一张表也放棋子名，供战场流水写「谁」出的手
-		out[unit_id] = _unit_name(unit_id)
-	var combos := ComboCatalog.new()
-	combos.load_all()
-	for cid in combos.combo_ids():
-		out[cid] = str(combos.get_combo(cid).get("name", cid))
-	return out
-
-
-func _unit_name(unit_id: String) -> String:
-	if UnitSprites.LEAN_NAMES.has(unit_id):
-		return str(UnitSprites.LEAN_NAMES[unit_id])
-	var def := _catalog.get_unit(unit_id)
-	if def.is_empty():
-		return unit_id
-	return str(def.get("name", unit_id))
 
 
 func _append_log(line: String) -> void:

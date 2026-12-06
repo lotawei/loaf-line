@@ -66,6 +66,27 @@ static func format_event(ev: Dictionary, skill_names: Dictionary) -> String:
 	return line
 
 
+static func merge_bubbles(
+	text: Dictionary, ttl: Dictionary, incoming: Dictionary, hold_sec: float
+) -> void:
+	## 气泡按 TTL 存活，不随下一拍整批清空——否则技能名只闪一帧。
+	for key in incoming.keys():
+		text[key] = incoming[key]
+		ttl[key] = hold_sec
+
+
+static func tick_bubbles(text: Dictionary, ttl: Dictionary, delta: float) -> void:
+	if ttl.is_empty():
+		return
+	for key in ttl.keys():
+		var left := float(ttl[key]) - delta
+		if left <= 0.0:
+			ttl.erase(key)
+			text.erase(key)
+		else:
+			ttl[key] = left
+
+
 static func _status_name(status: String) -> String:
 	match status:
 		"wet":
