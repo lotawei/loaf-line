@@ -68,3 +68,11 @@ func test_accepted_shower_applies_wet_at_battle_start() -> void:
 	var battle := run.battle()
 	var player := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
 	assert_true(player.has_status("wet"), "接受阵雨后开局带湿")
+
+
+func test_cannot_leave_shop_with_pending_event() -> void:
+	var run := _loop()
+	assert_eq(str(run.shop_event().get("state", "")), "pending")
+	assert_false(run.go_to_lineup())
+	assert_true(run.accept_shop_event())
+	assert_true(run.go_to_lineup())

@@ -49,3 +49,18 @@ func turn_order() -> Array[int]:
 		Slot.BACK_RIGHT,
 	]
 	return order
+
+
+static func preferred_slots_for_row(row: String) -> Array:
+	## 「中」是职能定位不是第三排：默认后中，被占则后左/后右。不锁格。
+	match row:
+		"front":
+			return [Slot.FRONT_LEFT, Slot.FRONT_RIGHT]
+		"mid":
+			return [Slot.BACK_MIDDLE, Slot.BACK_LEFT, Slot.BACK_RIGHT]
+		"back":
+			return [Slot.BACK_LEFT, Slot.BACK_MIDDLE, Slot.BACK_RIGHT]
+		_:
+			return [
+				Slot.FRONT_LEFT, Slot.FRONT_RIGHT, Slot.BACK_LEFT, Slot.BACK_MIDDLE, Slot.BACK_RIGHT
+			]
