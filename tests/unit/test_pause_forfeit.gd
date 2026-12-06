@@ -3,6 +3,11 @@ extends GutTest
 ## 暂停放弃本场：走既有落败结算（掉 1 心），无跳过商店出口。
 
 
+func _skip_shop_event_if_needed(run: RunLoop) -> void:
+	if str(run.shop_event().get("state", "")) == "pending":
+		assert_true(run.skip_shop_event())
+
+
 func _loop() -> RunLoop:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
@@ -14,6 +19,7 @@ func _loop() -> RunLoop:
 func _enter_battle(run: RunLoop) -> void:
 	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 
@@ -55,6 +61,7 @@ func test_forfeit_only_from_battle() -> void:
 	assert_false(run.forfeit_battle())
 	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_false(run.forfeit_battle(), "上阵阶段不能放弃本场")
 

@@ -184,8 +184,21 @@ func skip_shop_event() -> bool:
 func go_to_lineup() -> bool:
 	if _phase != Phase.SHOP:
 		return false
+	if not shop_event_resolved():
+		return false
 	_phase = Phase.LINEUP
 	return true
+
+
+func shop_event_resolved() -> bool:
+	if _shop_event.is_empty():
+		return true
+	var state := str(_shop_event.get("state", ""))
+	return state == "accepted" or state == "skipped"
+
+
+func can_begin_battle() -> bool:
+	return _phase == Phase.LINEUP and _has_any_field_unit()
 
 
 func return_to_shop_from_lineup() -> bool:
@@ -286,6 +299,7 @@ func reroll_shop() -> bool:
 
 
 func place_from_bench(bench_index: int, slot: int) -> bool:
+	## 点备战再点站位：空位上阵；占用则原棋回备战。席满时与场上棋互换。
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
 	if bench_index < 0 or bench_index >= _bench.size():
@@ -293,15 +307,15 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 	if slot < 0 or slot >= Board.SLOT_COUNT:
 		return false
 	var piece: Dictionary = _bench[bench_index]
-	_bench.remove_at(bench_index)
 	var displaced: Variant = _field[slot]
+	_bench.remove_at(bench_index)
 	_field[slot] = piece
 	if displaced != null:
 		if _bench.size() >= BENCH_SLOT_COUNT:
-			_field[slot] = displaced
-			_bench.insert(bench_index, piece)
-			return false
-		_bench.append(displaced)
+			## 备战仍满：把下来的棋放回刚腾出的席位（两只互换）
+			_bench.insert(bench_index, displaced)
+		else:
+			_bench.append(displaced)
 	try_merge()
 	return true
 
@@ -318,6 +332,56 @@ func sell_field(slot: int) -> bool:
 	return true
 
 
+func recall_field_to_bench(slot: int) -> bool:
+	## 点场上再点空备战格：撤回备战席，不卖出。席满则失败且棋留原位。
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return false
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return false
+	if _field[slot] == null:
+		return false
+	if _bench.size() >= BENCH_SLOT_COUNT:
+		return false
+	var piece: Dictionary = _field[slot]
+	_field[slot] = null
+	_bench.append(piece)
+	try_merge()
+	return true
+
+
+func move_field(from_slot: int, to_slot: int) -> bool:
+	if not _editable_distinct_slots(from_slot, to_slot):
+		return false
+	if _field[from_slot] == null:
+		return false
+	if _field[to_slot] != null:
+		return swap_field(from_slot, to_slot)
+	_field[to_slot] = _field[from_slot]
+	_field[from_slot] = null
+	return true
+
+
+func swap_field(slot_a: int, slot_b: int) -> bool:
+	if not _editable_distinct_slots(slot_a, slot_b):
+		return false
+	if _field[slot_a] == null or _field[slot_b] == null:
+		return false
+	var tmp: Variant = _field[slot_a]
+	_field[slot_a] = _field[slot_b]
+	_field[slot_b] = tmp
+	return true
+
+
+func _editable_distinct_slots(slot_a: int, slot_b: int) -> bool:
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return false
+	if slot_a < 0 or slot_a >= Board.SLOT_COUNT:
+		return false
+	if slot_b < 0 or slot_b >= Board.SLOT_COUNT:
+		return false
+	return slot_a != slot_b
+
+
 func try_merge() -> void:
 	var safety := 0
 	while safety < 32:
@@ -327,9 +391,7 @@ func try_merge() -> void:
 
 
 func begin_battle() -> bool:
-	if _phase != Phase.LINEUP:
-		return false
-	if not _has_any_field_unit():
+	if not can_begin_battle():
 		return false
 	_battle = Battle.new(_catalog)
 	for slot in Board.SLOT_COUNT:

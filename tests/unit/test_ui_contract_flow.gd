@@ -3,6 +3,11 @@ extends GutTest
 ## 界面契约：商店 → 上阵 → 开战；站位前2靠上；结算仅回商店；正式精灵可挂。
 
 
+func _skip_shop_event_if_needed(run: RunLoop) -> void:
+	if str(run.shop_event().get("state", "")) == "pending":
+		assert_true(run.skip_shop_event())
+
+
 func _loop() -> RunLoop:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
@@ -17,11 +22,13 @@ func test_shop_to_lineup_to_battle_and_back() -> void:
 	assert_false(run.begin_battle(), "商店阶段不能直接开战，须先去上阵")
 	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.LINEUP)
 	assert_true(run.return_to_shop_from_lineup())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP)
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "snore_cotton", "回商店保留阵容")
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE)
@@ -39,6 +46,7 @@ func test_settle_loss_keeps_official_bandage_and_return_shop_only() -> void:
 	var run := _loop()
 	run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	run.debug("finish_battle", {"won": false})

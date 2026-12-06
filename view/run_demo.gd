@@ -41,6 +41,8 @@ var _playing: bool = false
 var _beat_timer: float = 0.0
 var _speed: float = 1.0
 var _selected_bench: int = -1
+var _selected_field: int = -1
+var _btn_fight: Button
 var _pad_shake_frames: int = 0
 var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
@@ -233,8 +235,11 @@ func _build_ui() -> void:
 	_lineup_panel.add_theme_constant_override("separation", 6)
 	_root.add_child(_lineup_panel)
 	_lineup_hint = Label.new()
-	_lineup_hint.text = "布阵中 · 敌方稍后出现 · 点备战再点站位"
+	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_lineup_hint.clip_text = true
+	_lineup_hint.add_theme_font_size_override("font_size", 14)
 	_lineup_hint.add_theme_color_override("font_color", COL_PINK)
 	_lineup_panel.add_child(_lineup_hint)
 	_bench_row = HBoxContainer.new()
@@ -249,10 +254,10 @@ func _build_ui() -> void:
 	back_shop.text = "回商店"
 	back_shop.pressed.connect(_on_back_shop)
 	_lineup_actions.add_child(back_shop)
-	var fight := Button.new()
-	fight.text = "开战"
-	fight.pressed.connect(_on_fight)
-	_lineup_actions.add_child(fight)
+	_btn_fight = Button.new()
+	_btn_fight.text = "开战"
+	_btn_fight.pressed.connect(_on_fight)
+	_lineup_actions.add_child(_btn_fight)
 
 	## —— 棋盘（上阵 / 战场共用；商店预览另有一套只读） ——
 	_board_block = VBoxContainer.new()
@@ -274,9 +279,11 @@ func _build_ui() -> void:
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
+	_log.clip_contents = true
 	_log.custom_minimum_size = Vector2(0, 120)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_log.add_theme_font_size_override("normal_font_size", 13)
+	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_log)
 
 	_battle_bar = HBoxContainer.new()
@@ -354,6 +361,7 @@ func _make_board_block(parent: Control, is_player: bool, preview_only: bool) -> 
 func _make_unit_card(parent: Control, clickable: bool, slot: int) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(118, 100)
+	panel.clip_contents = true
 	var style := StyleBoxFlat.new()
 	style.bg_color = COL_WOOD
 	style.border_color = COL_INK
@@ -432,16 +440,29 @@ func _refresh_phase() -> void:
 		or phase == RunLoop.Phase.RUN_CLEAR
 		or phase == RunLoop.Phase.RUN_OVER
 	)
-	_log.visible = phase == RunLoop.Phase.BATTLE or phase == RunLoop.Phase.LINEUP
+	_log.visible = RunPhaseChrome.shows_action_log(phase)
 	if phase == RunLoop.Phase.SHOP:
+		_clear_selection()
 		_rebuild_event_row()
 		_rebuild_shop()
 		_rebuild_shop_bench()
 		_refresh_preview_cards()
+		_btn_go_lineup.disabled = not _run.shop_event_resolved()
 	elif phase == RunLoop.Phase.LINEUP:
+		_log.clear()
+		_fx.clear()
+		_highlight.clear()
+		_status_overlay.clear()
+		_bubble_text.clear()
+		_float_text.clear()
+		_event_label.text = ""
+		_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 		_rebuild_bench()
 		_refresh_lineup_field_cards()
 		_clear_enemy_cards()
+		_btn_fight.disabled = not _run.can_begin_battle()
+		if _btn_fight.disabled:
+			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
 	elif phase == RunLoop.Phase.BATTLE:
 		_event_cursor = 0
 		_beat_timer = 0.0
@@ -497,7 +518,15 @@ func _rebuild_shop() -> void:
 			btn.text = "已售"
 			btn.disabled = true
 		else:
-			btn.text = "%s\n%d金" % [str(offer.get("name", "?")), int(offer.get("price", 1))]
+			var unit_id := str(offer.get("unit_id", ""))
+			var pref := RunDemoGestures.preferred_row_hint(_catalog, unit_id)
+			if pref != "":
+				btn.text = (
+					"%s\n%d金 · 荐%s"
+					% [str(offer.get("name", "?")), int(offer.get("price", 1)), pref]
+				)
+			else:
+				btn.text = "%s\n%d金" % [str(offer.get("name", "?")), int(offer.get("price", 1))]
 			btn.pressed.connect(_on_buy.bind(i))
 		btn.custom_minimum_size = Vector2(96, 64)
 		_shop_row.add_child(btn)
@@ -518,15 +547,21 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 	title.text = "备战席 · 6"
 	title.add_theme_color_override("font_color", COL_CREAM)
 	row.add_child(title)
-	for i in _run.bench_count():
-		var piece: Dictionary = _run.bench_piece(i)
-		var unit_id := str(piece.get("unit_id", ""))
-		var star := int(piece.get("star", 1))
+	for i in RunLoop.BENCH_SLOT_COUNT:
 		var btn := Button.new()
-		btn.text = "%s★%d" % [_unit_name(unit_id), star]
-		if i == _selected_bench:
-			btn.text = ">%s<" % btn.text
-		btn.pressed.connect(_on_bench_pressed.bind(i))
+		if i < _run.bench_count():
+			var piece: Dictionary = _run.bench_piece(i)
+			var unit_id := str(piece.get("unit_id", ""))
+			var star := int(piece.get("star", 1))
+			btn.text = "%s★%d" % [_unit_name(unit_id), star]
+			if i == _selected_bench:
+				btn.text = ">%s<" % btn.text
+			btn.pressed.connect(_on_bench_pressed.bind(i))
+		else:
+			btn.text = "空"
+			if _selected_field >= 0:
+				btn.text = ">空<"
+			btn.pressed.connect(_on_bench_empty_pressed)
 		row.add_child(btn)
 
 
@@ -544,6 +579,9 @@ func _refresh_lineup_field_cards() -> void:
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
 		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
 		_paint_idle_card(_player_slots[slot], unit_id, 1, 1, star)
+		if slot == _selected_field and unit_id != "":
+			var name_l: Label = _player_slots[slot].get_node("VBoxContainer/Name")
+			name_l.text = ">%s<" % name_l.text
 	_clear_enemy_cards()
 
 
@@ -555,23 +593,12 @@ func _clear_enemy_cards() -> void:
 func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
-	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
-	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
-	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-	var flo: Label = panel.get_node("VBoxContainer/Float")
 	sprite.texture = null
 	BattleFx.reset_sprite(sprite)
 	name_l.text = BoardViewLayout.enemy_deploying_label()
 	name_l.add_theme_color_override("font_color", COL_PINK)
-	hp_l.text = ""
-	bar.value = 0
-	st.text = ""
-	if decal != null:
-		decal.text = ""
-	bubble.text = ""
-	flo.text = ""
+	name_l.visible = true
+	BattleFx.hide_card_overlays(panel)
 
 
 func _paint_idle_card(
@@ -591,21 +618,24 @@ func _paint_idle_card(
 	if unit_id == "":
 		sprite.texture = null
 		name_l.text = "空"
-		hp_l.text = ""
-		bar.value = 0
-		st.text = ""
-		bubble.text = ""
-		flo.text = ""
+		name_l.visible = true
+		BattleFx.hide_card_overlays(panel)
 		return
 	sprite.texture = _idle_textures.get(unit_id, null)
 	name_l.text = "%s★%d" % [_unit_name(unit_id), star]
 	name_l.add_theme_color_override("font_color", UNIT_COLORS.get(unit_id, COL_PAPER))
+	name_l.visible = true
 	hp_l.text = "%d/%d" % [hp, max_hp]
+	hp_l.visible = true
 	bar.max_value = maxi(max_hp, 1)
 	bar.value = hp
+	bar.visible = true
 	st.text = ""
+	st.visible = false
 	bubble.text = ""
+	bubble.visible = false
 	flo.text = ""
+	flo.visible = false
 
 
 func _on_accept_event() -> void:
@@ -641,47 +671,97 @@ func _on_reroll() -> void:
 		_append_log("[color=#F29AA8]金币不足，无法刷新[/color]")
 
 
+func _clear_selection() -> void:
+	_selected_bench = -1
+	_selected_field = -1
+
+
 func _on_go_lineup() -> void:
+	if not _run.shop_event_resolved():
+		_event_label.text = "请先接受或跳过商店事件再去上阵"
+		return
 	if _run.go_to_lineup():
-		_append_log("进入上阵")
+		_clear_selection()
 		_refresh_phase()
 
 
 func _on_back_shop() -> void:
 	if _run.return_to_shop_from_lineup():
-		_append_log("回商店")
+		_clear_selection()
 		_refresh_phase()
 
 
 func _on_bench_pressed(index: int) -> void:
-	_selected_bench = index
-	if int(_run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
-		_rebuild_shop_bench()
+	var intent: Dictionary = RunDemoGestures.resolve_bench_piece_press(index)
+	_selected_field = -1
+	_selected_bench = int(intent.get("bench", index))
+	_refresh_selection_chrome()
+
+
+func _on_bench_empty_pressed() -> void:
+	var intent: Dictionary = RunDemoGestures.resolve_bench_empty_press(_selected_field)
+	if str(intent.get("op", "")) != "recall":
+		return
+	if _run.recall_field_to_bench(int(intent["slot"])):
+		_clear_selection()
+		_refresh_phase()
 	else:
-		_rebuild_bench()
+		_lineup_hint.text = "备战席已满，无法撤回"
 
 
 func _on_player_slot_pressed(slot: int) -> void:
 	var phase := int(_run.snapshot()["phase"])
 	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
 		return
-	if _selected_bench < 0:
-		if _run.field_unit_id(slot) != "":
-			_run.sell_field(slot)
-			_append_log("卖出 %s" % SLOT_LABELS.get(slot, "?"))
+	var occupied := _run.field_unit_id(slot) != ""
+	var intent: Dictionary = RunDemoGestures.resolve_field_press(
+		_selected_bench, _selected_field, slot, occupied
+	)
+	match str(intent.get("op", "")):
+		"place_bench":
+			if _run.place_from_bench(int(intent["bench"]), int(intent["slot"])):
+				_clear_selection()
+				_refresh_phase()
+		"clear":
+			_clear_selection()
 			_refresh_phase()
-		return
-	if _run.place_from_bench(_selected_bench, slot):
-		_append_log("上阵到 %s" % SLOT_LABELS.get(slot, "?"))
-		_selected_bench = -1
-		_refresh_phase()
+		"swap":
+			if _run.swap_field(int(intent["from"]), int(intent["to"])):
+				_clear_selection()
+				_refresh_phase()
+		"move":
+			if _run.move_field(int(intent["from"]), int(intent["to"])):
+				_clear_selection()
+				_refresh_phase()
+		"select_field":
+			if RunPhaseChrome.field_click_without_bench_action() == "select":
+				_selected_bench = -1
+				_selected_field = int(intent["slot"])
+				_refresh_selection_chrome()
+		_:
+			pass
+
+
+func _refresh_selection_chrome() -> void:
+	var phase := int(_run.snapshot()["phase"])
+	if phase == RunLoop.Phase.SHOP:
+		_rebuild_shop_bench()
+		_refresh_preview_cards()
+	else:
+		_rebuild_bench()
+		_refresh_lineup_field_cards()
 
 
 func _on_fight() -> void:
-	if not _run.begin_battle():
-		_append_log("[color=#F29AA8]至少上一只棋再开战[/color]")
+	if not _run.can_begin_battle():
+		_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
+		if _btn_fight != null:
+			_btn_fight.disabled = true
 		return
-	_log.clear()
+	if not _run.begin_battle():
+		_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
+		return
+	_clear_selection()
 	_event_cursor = 0
 	_highlight.clear()
 	_status_overlay.clear()
@@ -690,9 +770,10 @@ func _on_fight() -> void:
 	_fx.clear()
 	_pad_shake_frames = 0
 	_fx.bind_battle(_run.battle())
+	_refresh_phase()
 	_append_log("[color=#7EC8C4]开战[/color]")
 	_drain_events()
-	_refresh_phase()
+	_refresh_battle_cards()
 
 
 func _step_battle_once() -> void:
@@ -727,7 +808,12 @@ func _drain_events() -> void:
 			{"skill_names": _skill_name_map(), "speed": _speed, "gold_wet_towel": GOLD_WET_TOWEL},
 		)
 	)
-	_apply_feedback_cmds(cmds)
+	var applied: Dictionary = RunDemoBattleFeed.apply_feedback_cmds(
+		cmds, _highlight, _status_overlay, _float_text, _fx, _shell
+	)
+	_bubble_text = applied.get("bubble_text", {})
+	_pad_shake_frames = maxi(_pad_shake_frames, int(applied.get("pad_shake", 0)))
+	_refresh_battle_cards()
 
 
 func _present_event(ev: Dictionary) -> void:
@@ -751,33 +837,9 @@ func _present_event(ev: Dictionary) -> void:
 			_fx.cancel(side, slot)
 		_:
 			pass
-	var line := _format_event(ev)
+	var line := RunDemoBattleFeed.format_event(ev, _skill_name_map())
 	if line != "":
 		_append_log(line)
-
-
-func _format_event(ev: Dictionary) -> String:
-	var t := str(ev.get("type", ""))
-	var line := t
-	match t:
-		"tick":
-			line = "拍 %d · 出手" % int(ev.get("beat", 0))
-		"skill":
-			var sid := str(ev.get("skill_id", ""))
-			line = "[color=#F5D15A]技能[/color] %s" % str(_skill_name_map().get(sid, sid))
-		"hit":
-			line = "[color=#F29AA8]命中[/color] -%s" % str(ev.get("amount", ev.get("damage", "?")))
-		"heal":
-			line = "[color=#7DAF5A]治疗[/color] +%s" % str(ev.get("amount", "?"))
-		"faint":
-			line = "[color=#C85A6A]倒下[/color]"
-		"basic_attack":
-			line = "普攻"
-		"battle_start", "battle_end":
-			line = ""
-		_:
-			pass
-	return line
 
 
 func _refresh_battle_cards() -> void:
@@ -914,48 +976,6 @@ func _skill_name_map() -> Dictionary:
 		if not skill.is_empty():
 			out[sid] = str(skill.get("name", sid))
 	return out
-
-
-func _apply_feedback_cmds(cmds: Array) -> void:
-	_float_text.clear()
-	var new_bubbles: Dictionary = {}
-	for cmd in cmds:
-		var kind := str(cmd.get("kind", ""))
-		var side := int(cmd.get("side", 0))
-		var slot := int(cmd.get("slot", -1))
-		var key := "%d:%d" % [side, slot]
-		match kind:
-			"highlight":
-				_highlight.clear()
-				_highlight[key] = "出手"
-			"bubble":
-				new_bubbles[key] = str(cmd.get("text", ""))
-			"float_number":
-				var amt := int(cmd.get("amount", 0))
-				if bool(cmd.get("is_heal", false)):
-					_float_text[key] = "+%d" % abs(amt)
-				else:
-					_float_text[key] = "%d" % amt
-			"status_icon":
-				if not _status_overlay.has(key):
-					_status_overlay[key] = []
-				var lab := str(cmd.get("label", ""))
-				if lab != "" and not (_status_overlay[key] as Array).has(lab):
-					(_status_overlay[key] as Array).append(lab)
-			"haptic":
-				_shell.play_haptic(StringName(str(cmd.get("haptic", "light"))))
-			"pad_shake":
-				_pad_shake_frames = maxi(_pad_shake_frames, int(cmd.get("frames", 2)))
-			"squash":
-				_fx.push_squash(key, int(cmd.get("frames", 2)))
-			"decal":
-				_fx.push_decal(key, str(cmd.get("decal", "")))
-			"pose":
-				_fx.push_pose(key, str(cmd.get("pose", "")))
-			_:
-				pass
-	_bubble_text = new_bubbles
-	_refresh_battle_cards()
 
 
 func _unit_name(unit_id: String) -> String:

@@ -19,6 +19,11 @@ func _catalog() -> UnitCatalog:
 	return catalog
 
 
+func _skip_shop_event_if_needed(run: RunLoop) -> void:
+	if str(run.shop_event().get("state", "")) == "pending":
+		assert_true(run.skip_shop_event())
+
+
 func _loop() -> RunLoop:
 	var run := RunLoop.new(_catalog())
 	run.start_run(1)
@@ -122,12 +127,14 @@ func test_three_same_merge_to_next_star() -> void:
 
 func test_begin_battle_requires_at_least_one_field_unit() -> void:
 	var run := _loop()
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_false(run.begin_battle(), "空场不能开战")
 	## 上阵阶段可放置
 	run.return_to_shop_from_lineup()
 	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE)
@@ -210,6 +217,7 @@ func _force_win_battle(run: RunLoop) -> void:
 			run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
 			run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
 		if int(run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+			_skip_shop_event_if_needed(run)
 			assert_true(run.go_to_lineup())
 		assert_true(run.begin_battle())
 	run.debug("finish_battle", {"won": true})
@@ -222,6 +230,7 @@ func _force_loss_battle(run: RunLoop) -> void:
 			run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
 			run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
 		if int(run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+			_skip_shop_event_if_needed(run)
 			assert_true(run.go_to_lineup())
 		assert_true(run.begin_battle())
 	run.debug("finish_battle", {"won": false})
@@ -231,6 +240,7 @@ func test_real_battle_steps_into_settle() -> void:
 	var run := _loop()
 	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	var finished := false

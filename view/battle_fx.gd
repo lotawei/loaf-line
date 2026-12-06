@@ -189,6 +189,13 @@ func paint_battle_card(
 		flo.add_theme_color_override("font_color", Color("7DAF5A"))
 	elif flo.text != "":
 		flo.add_theme_color_override("font_color", col_pink)
+	name_l.visible = true
+	hp_l.visible = true
+	bar.visible = true
+	st.visible = st.text != ""
+	decal.visible = decal.text != ""
+	bubble.visible = bubble.text != ""
+	flo.visible = flo.text != ""
 	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
 	style.border_color = col_accent if highlight.has(key) else col_ink
 	style.set_border_width_all(3 if highlight.has(key) else 2)
@@ -201,3 +208,16 @@ func clear_card_fx(panel: PanelContainer) -> void:
 	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
 	if decal != null:
 		decal.text = ""
+
+
+static func hide_card_overlays(panel: PanelContainer) -> void:
+	for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
+		var lab: Label = panel.get_node_or_null("VBoxContainer/%s" % child_name)
+		if lab == null:
+			continue
+		lab.text = ""
+		lab.visible = false
+	var bar: ProgressBar = panel.get_node_or_null("VBoxContainer/Bar")
+	if bar != null:
+		bar.value = 0
+		bar.visible = false
