@@ -79,6 +79,8 @@ var _pause_panel: VBoxContainer
 var _paused: bool = false
 var _board_wrap: Control
 var _board_block: VBoxContainer
+var _enemy_side_label: Label
+var _player_side_label: Label
 var _highlight: Dictionary = {}
 var _status_overlay: Dictionary = {}  ## side:slot → PackedStringArray 标签
 var _bubble_text: Dictionary = {}
@@ -263,17 +265,19 @@ func _build_ui() -> void:
 	_board_block = VBoxContainer.new()
 	_board_block.add_theme_constant_override("separation", 4)
 	_root.add_child(_board_block)
-	var enemy_title := Label.new()
-	enemy_title.text = "敌方（上）"
-	enemy_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	enemy_title.add_theme_color_override("font_color", COL_PINK)
-	_board_block.add_child(enemy_title)
+	_enemy_side_label = Label.new()
+	_enemy_side_label.text = BoardViewLayout.enemy_side_label()
+	_enemy_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_enemy_side_label.add_theme_font_size_override("font_size", 14)
+	_enemy_side_label.add_theme_color_override("font_color", COL_PINK)
+	_board_block.add_child(_enemy_side_label)
 	_enemy_slots = _make_board_block(_board_block, false, false)
-	var player_title := Label.new()
-	player_title.text = "我方（下）前2靠上 · 后3在下"
-	player_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	player_title.add_theme_color_override("font_color", COL_TEAL)
-	_board_block.add_child(player_title)
+	_player_side_label = Label.new()
+	_player_side_label.text = BoardViewLayout.player_side_label()
+	_player_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_player_side_label.add_theme_font_size_override("font_size", 14)
+	_player_side_label.add_theme_color_override("font_color", COL_TEAL)
+	_board_block.add_child(_player_side_label)
 	_player_slots = _make_board_block(_board_block, true, false)
 
 	_log = RichTextLabel.new()
