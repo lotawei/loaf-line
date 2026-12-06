@@ -17,5 +17,7 @@ godot --path .
 - 战场：底栏仅「暂停」+「速度」；打开暂停时藏底栏，面板提供「继续」与「放弃本场（掉 1 心）」（走既有落败结算）
 - 上阵：敌方半场显示「布阵中」，不画成「空」
 - 结算：中途「本场胜利 / 本场落败」主按钮「回商店」；终局「本趟通关 / 冒险失败」主按钮「再来一局」；创可贴官方句有则显示、无则不空行
-- 正式 64×64 精灵：`art/units/<id>/idle/00.png`（概念 maps-v2 渲染稿不当战斗精灵）
+- 正式 64×64 精灵：`art/units/<id>/` 五态横条表 + `animation.json`（idle 循环 / attack / skill / hit / faint 停末帧；概念 maps-v2 不当战斗精灵）
+- 反馈消费对齐调度器：`kind`（bubble / float_number / status_icon / pose / squash / decal / haptic）
+- AnimHooks 仅用 tick / hit / cancel；不调用不存在的 `on_event`
 - 创可贴规则数据仍未落 sim：只展示文案，`bandage_rules_applied=false`

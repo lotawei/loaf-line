@@ -1,0 +1,203 @@
+class_name BattleFx
+extends RefCounted
+
+## 战场表现辅助：槽位动画、挤压、贴花、姿势。不改 sim。
+
+const FRAME_SEC := 0.125
+
+var slot_anims: Dictionary = {}
+var squash_left: Dictionary = {}
+var decal_text: Dictionary = {}
+var pose_tag: Dictionary = {}
+
+
+func clear() -> void:
+	slot_anims.clear()
+	squash_left.clear()
+	decal_text.clear()
+	pose_tag.clear()
+
+
+func bind_battle(battle: Battle) -> void:
+	slot_anims.clear()
+	if battle == null:
+		return
+	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
+		for slot in range(Board.SLOT_COUNT):
+			var unit: Combatant = battle.get_combatant(side, slot)
+			if unit == null:
+				continue
+			var player := UnitAnimPlayer.load_for(unit.unit_id)
+			if player != null:
+				slot_anims["%d:%d" % [side, slot]] = player
+
+
+func advance(delta: float, speed: float) -> bool:
+	var stepped := false
+	var dt := delta * speed
+	for key in slot_anims.keys():
+		var player: UnitAnimPlayer = slot_anims[key]
+		var before := player.frame_index
+		var before_state := String(player.state)
+		player.advance(dt)
+		if player.frame_index != before or String(player.state) != before_state:
+			stepped = true
+	var squash_changed := _tick_squash(dt)
+	return stepped or squash_changed
+
+
+func play(side: int, slot: int, anim_state: StringName) -> void:
+	var key := "%d:%d" % [side, slot]
+	if not slot_anims.has(key):
+		return
+	var player: UnitAnimPlayer = slot_anims[key]
+	player.play(anim_state)
+
+
+func cancel(side: int, slot: int) -> void:
+	var key := "%d:%d" % [side, slot]
+	if not slot_anims.has(key):
+		return
+	var player: UnitAnimPlayer = slot_anims[key]
+	player.cancel_to_idle()
+
+
+func push_squash(key: String, frames: int) -> void:
+	var sec := float(frames) * FRAME_SEC
+	squash_left[key] = maxf(float(squash_left.get(key, 0.0)), sec)
+
+
+func push_decal(key: String, decal_id: String) -> void:
+	decal_text[key] = decal_label(decal_id)
+
+
+func push_pose(key: String, pose: String) -> void:
+	if pose == "":
+		return
+	pose_tag[key] = pose
+	if pose == "faint":
+		var parts := key.split(":")
+		if parts.size() == 2:
+			play(int(parts[0]), int(parts[1]), &"faint")
+
+
+func texture_for(key: String, fallback: Texture2D) -> Texture2D:
+	if slot_anims.has(key):
+		var player: UnitAnimPlayer = slot_anims[key]
+		var tex := player.texture()
+		if tex != null:
+			return tex
+	return fallback
+
+
+func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
+	if squash_left.has(key) and float(squash_left[key]) > 0.0:
+		sprite.scale = Vector2(1.12, 0.82)
+	else:
+		sprite.scale = Vector2.ONE
+	var pose := str(pose_tag.get(key, ""))
+	if pose == "belly_up":
+		sprite.rotation_degrees = 90.0
+	else:
+		sprite.rotation_degrees = 0.0
+
+
+static func decal_label(decal_id: String) -> String:
+	match decal_id:
+		"puddle":
+			return "水洼"
+		"yawn_cloud":
+			return "哈欠☁"
+		"notes":
+			return "♪"
+		_:
+			return decal_id
+
+
+static func reset_sprite(sprite: TextureRect) -> void:
+	sprite.scale = Vector2.ONE
+	sprite.rotation_degrees = 0.0
+
+
+func _tick_squash(dt: float) -> bool:
+	if squash_left.is_empty():
+		return false
+	var changed := false
+	var keys: Array = squash_left.keys()
+	for key in keys:
+		var left := float(squash_left[key]) - dt
+		if left <= 0.0:
+			squash_left.erase(key)
+			changed = true
+		else:
+			squash_left[key] = left
+	return changed
+
+
+func paint_battle_card(
+	panel: PanelContainer, unit: Combatant, key: String, opts: Dictionary
+) -> void:
+	var idle_tex: Texture2D = opts.get("idle_tex", null)
+	var unit_name := str(opts.get("unit_name", ""))
+	var unit_color: Color = opts.get("unit_color", Color.WHITE)
+	var highlight: Dictionary = opts.get("highlight", {})
+	var status_overlay: Dictionary = opts.get("status_overlay", {})
+	var bubble_text: Dictionary = opts.get("bubble_text", {})
+	var float_text: Dictionary = opts.get("float_text", {})
+	var col_accent: Color = opts.get("col_accent", Color.WHITE)
+	var col_ink: Color = opts.get("col_ink", Color.BLACK)
+	var col_teal: Color = opts.get("col_teal", Color.CYAN)
+	var col_pink: Color = opts.get("col_pink", Color.PINK)
+	var col_paper: Color = opts.get("col_paper", Color.WHITE)
+	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
+	var name_l: Label = panel.get_node("VBoxContainer/Name")
+	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
+	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
+	var st: Label = panel.get_node("VBoxContainer/Status")
+	var decal: Label = panel.get_node("VBoxContainer/Decal")
+	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
+	var flo: Label = panel.get_node("VBoxContainer/Float")
+	sprite.texture = texture_for(key, idle_tex)
+	apply_sprite_fx(sprite, key)
+	name_l.text = unit_name
+	name_l.add_theme_color_override("font_color", unit_color if unit_color.a > 0.0 else col_paper)
+	if unit.is_fainted():
+		hp_l.text = "倒下"
+		bar.value = 0
+	elif unit.is_play_dead():
+		hp_l.text = "装死"
+		bar.value = 0
+	else:
+		hp_l.text = "%d/%d" % [unit.hp, unit.max_hp]
+		bar.max_value = maxi(unit.max_hp, 1)
+		bar.value = unit.hp
+	var marks: PackedStringArray = []
+	if status_overlay.has(key):
+		for lab in status_overlay[key]:
+			marks.append(str(lab))
+	if highlight.has(key):
+		marks.append(str(highlight[key]))
+	var pose := str(pose_tag.get(key, ""))
+	if pose != "" and pose != "faint":
+		marks.append(pose)
+	st.text = " ".join(marks)
+	decal.text = str(decal_text.get(key, ""))
+	decal.add_theme_color_override("font_color", col_teal)
+	bubble.text = str(bubble_text.get(key, ""))
+	flo.text = str(float_text.get(key, ""))
+	if flo.text.begins_with("+"):
+		flo.add_theme_color_override("font_color", Color("7DAF5A"))
+	elif flo.text != "":
+		flo.add_theme_color_override("font_color", col_pink)
+	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
+	style.border_color = col_accent if highlight.has(key) else col_ink
+	style.set_border_width_all(3 if highlight.has(key) else 2)
+	panel.add_theme_stylebox_override("panel", style)
+
+
+func clear_card_fx(panel: PanelContainer) -> void:
+	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
+	reset_sprite(sprite)
+	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
+	if decal != null:
+		decal.text = ""
