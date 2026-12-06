@@ -217,6 +217,20 @@ func field_piece(slot: int) -> Dictionary:
 	return (piece as Dictionary).duplicate(true)
 
 
+func enemy_field_piece(slot: int) -> Dictionary:
+	## 本回合预定敌阵，上阵阶段即可读；不提供改敌阵的接口。
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return {}
+	for entry in _enemy_plan_for_round():
+		if int(entry.get("slot", -1)) != slot:
+			continue
+		return {
+			"unit_id": str(entry.get("unit_id", "")),
+			"star": int(entry.get("star", 1)),
+		}
+	return {}
+
+
 func bench_count() -> int:
 	return _bench.size()
 
@@ -690,9 +704,12 @@ func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> 
 
 
 func _place_enemy_lineup(battle: Battle) -> void:
-	var plan: Array = _ENEMY_PLANS.get(clampi(_round_index, 1, 8), _ENEMY_PLANS[8])
-	for entry in plan:
+	for entry in _enemy_plan_for_round():
 		var slot := int(entry["slot"])
 		var unit_id := str(entry["unit_id"])
 		var star := int(entry.get("star", 1))
 		_place_starred(battle, Battle.Side.ENEMY, slot, _make_piece(unit_id, star))
+
+
+func _enemy_plan_for_round() -> Array:
+	return _ENEMY_PLANS.get(clampi(_round_index, 1, 8), _ENEMY_PLANS[8])

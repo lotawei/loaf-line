@@ -459,7 +459,6 @@ func _refresh_phase() -> void:
 		_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 		_rebuild_bench()
 		_refresh_lineup_field_cards()
-		_clear_enemy_cards()
 		_btn_fight.disabled = not _run.can_begin_battle()
 		if _btn_fight.disabled:
 			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
@@ -582,23 +581,16 @@ func _refresh_lineup_field_cards() -> void:
 		if slot == _selected_field and unit_id != "":
 			var name_l: Label = _player_slots[slot].get_node("VBoxContainer/Name")
 			name_l.text = ">%s<" % name_l.text
-	_clear_enemy_cards()
+	_refresh_lineup_enemy_cards()
 
 
-func _clear_enemy_cards() -> void:
+func _refresh_lineup_enemy_cards() -> void:
+	## 上阵即展示本回合敌阵；空位保持空，不用「布阵中」遮住已上场的敌棋。
 	for slot in Board.SLOT_COUNT:
-		_paint_deploying_enemy_card(_enemy_slots[slot])
-
-
-func _paint_deploying_enemy_card(panel: PanelContainer) -> void:
-	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
-	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	sprite.texture = null
-	BattleFx.reset_sprite(sprite)
-	name_l.text = BoardViewLayout.enemy_deploying_label()
-	name_l.add_theme_color_override("font_color", COL_PINK)
-	name_l.visible = true
-	BattleFx.hide_card_overlays(panel)
+		var piece: Dictionary = _run.enemy_field_piece(slot)
+		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
+		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
+		_paint_idle_card(_enemy_slots[slot], unit_id, 1, 1, star)
 
 
 func _paint_idle_card(
