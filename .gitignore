@@ -38,3 +38,6 @@ __pycache__/
 .gut_editor_config.json
 test_results.xml
 *.log
+
+# 评审探针由 Godot 扫描后生成的 UID，不入库
+docs/review/evidence/*.gd.uid

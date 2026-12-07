@@ -106,6 +106,6 @@ GitHub Actions（`.github/workflows/ci.yml`）在 **push** 与 **pull_request** 
 
 ## 参考
 
-- 人与 AI 共用契约：[AGENTS.md](AGENTS.md)、[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+- demo 试玩版评审意见 + 待修清单 + 难度探针：[`docs/review/README.md`](docs/review/README.md)
 - 玩法策划与开发流程见项目 Canvas（总调度维护）
 - 程序实现规范：game-dev-tdd（先失败测试，再最小实现，测 + lint 都绿才开 PR）

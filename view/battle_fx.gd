@@ -7,6 +7,7 @@ const FRAME_SEC := 0.125
 
 var slot_anims: Dictionary = {}
 var squash_left: Dictionary = {}
+var flash_left: Dictionary = {}
 var decal_text: Dictionary = {}
 var pose_tag: Dictionary = {}
 
@@ -14,6 +15,7 @@ var pose_tag: Dictionary = {}
 func clear() -> void:
 	slot_anims.clear()
 	squash_left.clear()
+	flash_left.clear()
 	decal_text.clear()
 	pose_tag.clear()
 
@@ -43,7 +45,8 @@ func advance(delta: float, speed: float) -> bool:
 		if player.frame_index != before or String(player.state) != before_state:
 			stepped = true
 	var squash_changed := _tick_squash(dt)
-	return stepped or squash_changed
+	var flash_changed := _tick_flash(dt)
+	return stepped or squash_changed or flash_changed
 
 
 func play(side: int, slot: int, anim_state: StringName) -> void:
@@ -52,6 +55,32 @@ func play(side: int, slot: int, anim_state: StringName) -> void:
 		return
 	var player: UnitAnimPlayer = slot_anims[key]
 	player.play(anim_state)
+
+
+func play_skill(side: int, slot: int) -> void:
+	## 技能是「此刻发生」的事件：无条件起播，不被上一拍的攻击动作吞掉
+	var key := "%d:%d" % [side, slot]
+	if not slot_anims.has(key):
+		return
+	(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+
+
+func push_flash(key: String, sec: float) -> void:
+	flash_left[key] = maxf(float(flash_left.get(key, 0.0)), sec)
+
+
+func _tick_flash(dt: float) -> bool:
+	if flash_left.is_empty():
+		return false
+	var changed := false
+	for key in flash_left.keys():
+		var left := float(flash_left[key]) - dt
+		if left <= 0.0:
+			flash_left.erase(key)
+			changed = true
+		else:
+			flash_left[key] = left
+	return changed
 
 
 func cancel(side: int, slot: int) -> void:
@@ -114,6 +143,22 @@ static func decal_label(decal_id: String) -> String:
 			return decal_id
 
 
+static func pose_label(pose: String) -> String:
+	match pose:
+		"belly_up":
+			return "翻肚皮"
+		"hide":
+			return "藏起来"
+		"bath":
+			return "泡澡"
+		"slipper":
+			return "拖鞋"
+		"towel_cover":
+			return "湿毛巾"
+		_:
+			return pose
+
+
 static func reset_sprite(sprite: TextureRect) -> void:
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
@@ -160,7 +205,9 @@ func paint_battle_card(
 	sprite.texture = texture_for(key, idle_tex)
 	apply_sprite_fx(sprite, key)
 	name_l.text = unit_name
-	name_l.add_theme_color_override("font_color", unit_color if unit_color.a > 0.0 else col_paper)
+	name_l.add_theme_color_override(
+		"font_color", (unit_color if unit_color.a > 0.0 else col_paper).darkened(0.35)
+	)
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -179,8 +226,16 @@ func paint_battle_card(
 		marks.append(str(highlight[key]))
 	var pose := str(pose_tag.get(key, ""))
 	if pose != "" and pose != "faint":
-		marks.append(pose)
-	st.text = " ".join(marks)
+		marks.append(pose_label(pose))
+	if marks.size() > 2:
+		var extra := marks.size() - 2
+		var head: PackedStringArray = []
+		head.append(marks[0])
+		head.append(marks[1])
+		head.append("+%d" % extra)
+		st.text = " ".join(head)
+	else:
+		st.text = " ".join(marks)
 	decal.text = str(decal_text.get(key, ""))
 	decal.add_theme_color_override("font_color", col_teal)
 	bubble.text = str(bubble_text.get(key, ""))
@@ -197,9 +252,11 @@ func paint_battle_card(
 	bubble.visible = bubble.text != ""
 	flo.visible = flo.text != ""
 	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
-	style.border_color = col_accent if highlight.has(key) else col_ink
-	style.set_border_width_all(3 if highlight.has(key) else 2)
+	var flashing := flash_left.has(key)
+	style.border_color = col_accent if (highlight.has(key) or flashing) else col_ink
+	style.set_border_width_all(4 if flashing else (3 if highlight.has(key) else 2))
 	panel.add_theme_stylebox_override("panel", style)
+	panel.self_modulate = Color(1.14, 1.14, 1.14) if flashing else Color(1, 1, 1)
 
 
 func clear_card_fx(panel: PanelContainer) -> void:

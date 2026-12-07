@@ -6,26 +6,151 @@ extends RefCounted
 
 static func format_event(ev: Dictionary, skill_names: Dictionary) -> String:
 	var t := str(ev.get("type", ""))
-	var line := t
+	var who := str(skill_names.get(str(ev.get("unit_id", "")), ""))
+	var line := ""
 	match t:
 		"tick":
-			line = "拍 %d · 出手" % int(ev.get("beat", 0))
+			line = "[color=#7A4E3E]拍 %d[/color] · %s 出手" % [int(ev.get("beat", 0)), who]
 		"skill":
 			var sid := str(ev.get("skill_id", ""))
-			line = "[color=#F5D15A]技能[/color] %s" % str(skill_names.get(sid, sid))
+			line = "[color=#8A6A00]技能[/color] %s · %s" % [who, str(skill_names.get(sid, sid))]
 		"hit":
-			line = "[color=#F29AA8]命中[/color] -%s" % str(ev.get("amount", ev.get("damage", "?")))
+			line = (
+				"[color=#B3465C]命中[/color] %s -%s"
+				% [who, str(ev.get("amount", ev.get("damage", "?")))]
+			)
 		"heal":
-			line = "[color=#7DAF5A]治疗[/color] +%s" % str(ev.get("amount", "?"))
+			line = "[color=#3F7D2E]治疗[/color] %s +%s" % [who, str(ev.get("amount", "?"))]
 		"faint":
-			line = "[color=#C85A6A]倒下[/color]"
+			line = "[color=#A33B4D]倒下[/color] %s" % who
 		"basic_attack":
-			line = "普攻"
+			line = "[color=#7A4E3E]普攻[/color] %s" % who
+		"status_applied":
+			line = (
+				"[color=#2F7E7A]状态[/color] %s · %s" % [who, _status_name(str(ev.get("status", "")))]
+			)
+		"status_cleared":
+			line = (
+				"[color=#2F7E7A]状态解除[/color] %s · %s"
+				% [who, _status_name(str(ev.get("status", "")))]
+			)
+		"skip":
+			line = (
+				"[color=#6E5A4E]歇一拍[/color] %s（%s）" % [who, _reason_name(str(ev.get("reason", "")))]
+			)
+		"play_dead":
+			line = "[color=#6E5A4E]翻肚皮装死[/color] %s" % who
+		"revive":
+			line = "[color=#3F7D2E]爬起来了[/color] %s" % who
+		"miss", "cancel":
+			line = ""
+		"puddle":
+			line = "[color=#2F7E7A]踩出水洼[/color]"
+		"fur_drop":
+			line = "[color=#7A4E3E]掉了一团毛[/color] %s" % who
+		"fur_block":
+			line = "[color=#7A4E3E]毛团挡下 %s 点[/color]" % str(ev.get("amount", "?"))
+		"habit":
+			line = "[color=#8A6A00]习性[/color] %s" % _habit_name(str(ev.get("effect", "")))
+		"habit_join":
+			line = "[color=#8A6A00]同伴凑上来补一下[/color]"
+		"combo":
+			var cid := str(ev.get("combo_id", ""))
+			line = "[color=#8A6A00]组合技[/color] %s" % str(skill_names.get(cid, cid))
+		"counter":
+			line = "[color=#B3465C]反击[/color] %s" % who
 		"battle_start", "battle_end":
 			line = ""
 		_:
-			pass
+			line = ""
 	return line
+
+
+static func merge_bubbles(
+	text: Dictionary, ttl: Dictionary, incoming: Dictionary, hold_sec: float
+) -> void:
+	## 气泡按 TTL 存活，不随下一拍整批清空——否则技能名只闪一帧。
+	for key in incoming.keys():
+		text[key] = incoming[key]
+		ttl[key] = hold_sec
+
+
+static func tick_bubbles(text: Dictionary, ttl: Dictionary, delta: float) -> void:
+	if ttl.is_empty():
+		return
+	for key in ttl.keys():
+		var left := float(ttl[key]) - delta
+		if left <= 0.0:
+			ttl.erase(key)
+			text.erase(key)
+		else:
+			ttl[key] = left
+
+
+static func _status_name(status: String) -> String:
+	match status:
+		"wet":
+			return "湿"
+		"drowsy":
+			return "犯困"
+		"raincoat":
+			return "雨衣"
+		"nap_blanket":
+			return "盖巾"
+		"miss_prone":
+			return "易空"
+		"lured":
+			return "被引开"
+		"slipper":
+			return "拖鞋"
+		_:
+			return status
+
+
+static func _reason_name(reason: String) -> String:
+	match reason:
+		"drowsy":
+			return "犯困"
+		"play_dead":
+			return "装死"
+		"hide":
+			return "藏着"
+		"bath":
+			return "泡澡"
+		"slipper":
+			return "拖鞋"
+		_:
+			return reason
+
+
+static func _habit_name(effect: String) -> String:
+	match effect:
+		"drop_fur_on_hit":
+			return "毛茸茸掉毛"
+		"puddle_slip":
+			return "湿漉漉滑倒"
+		"puddle_spill":
+			return "水洼溅开"
+		"yawn_after_action":
+			return "午睡传染哈欠"
+		"join_single_target_action":
+			return "凑热闹帮打"
+		"wool_wall_share":
+			return "毛墙分摊"
+		"team_nap_blanket":
+			return "集体盖巾"
+		"share_treat_on_faint":
+			return "分小鱼干"
+		"grant_play_dead":
+			return "翻肚皮"
+		"steal_snack_at_start":
+			return "偷零食"
+		"stretch_smash":
+			return "伸懒腰"
+		"improv_party":
+			return "围殴"
+		_:
+			return effect
 
 
 static func apply_feedback_cmds(

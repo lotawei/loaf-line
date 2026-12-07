@@ -1,0 +1,224 @@
+class_name UiArt
+extends RefCounted
+
+## 程序化 UI 美术（零外部贴图）：纸纹背景、木牌面板、卷轴名牌、椭圆底座、卡通按钮。
+## 只做「画」的活，不碰规则。所有尺寸按 720×1560 设计坐标给。
+
+const COL_PAPER := Color("FFF3DC")
+const COL_PAPER_LINE := Color("E7D3AC")
+const COL_PAPER_DEEP := Color("EFDDBB")
+const COL_INK := Color("3B2A28")
+const COL_WOOD := Color("7A4E3E")
+const COL_WOOD_DARK := Color("54352B")
+const COL_CREAM := Color("E8B889")
+const COL_ACCENT := Color("EE8640")
+const COL_TEAL := Color("7EC8C4")
+const COL_PINK := Color("F29AA8")
+const COL_LEAF := Color("7DAF5A")
+const COL_BASE_RIM := Color("B98C5E")
+
+static var _paper_tex: Texture2D
+static var _pedestal_tex: Texture2D
+
+
+## —— 背景：方格纸 ——
+static func paper_tile() -> Texture2D:
+	if _paper_tex != null:
+		return _paper_tex
+	var n := 96
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(COL_PAPER)
+	for x in range(0, n, 24):
+		for y in n:
+			img.set_pixel(x, y, COL_PAPER_LINE)
+	for y in range(0, n, 24):
+		for x in n:
+			img.set_pixel(x, y, COL_PAPER_LINE)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 20261206
+	for _i in 18:
+		var px := rng.randi_range(2, n - 3)
+		var py := rng.randi_range(2, n - 3)
+		img.set_pixel(px, py, Color(COL_INK, 0.10))
+	_paper_tex = ImageTexture.create_from_image(img)
+	return _paper_tex
+
+
+static func make_background() -> TextureRect:
+	var bg := TextureRect.new()
+	bg.name = "PaperBg"
+	bg.texture = paper_tile()
+	bg.stretch_mode = TextureRect.STRETCH_TILE
+	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return bg
+
+
+## —— 面板 / 名牌 / 药丸 / 血条 ——
+static func card_style(shadow := true) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = COL_WOOD
+	s.border_color = COL_INK
+	s.set_border_width_all(3)
+	s.set_corner_radius_all(10)
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	if shadow:
+		s.shadow_color = Color(COL_INK, 0.28)
+		s.shadow_size = 4
+		s.shadow_offset = Vector2(0, 3)
+	return s
+
+
+static func paper_style(pad := 10) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = COL_PAPER
+	s.border_color = COL_INK
+	s.set_border_width_all(3)
+	s.set_corner_radius_all(12)
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad - 2
+	s.content_margin_bottom = pad - 2
+	s.shadow_color = Color(COL_INK, 0.22)
+	s.shadow_size = 4
+	s.shadow_offset = Vector2(0, 3)
+	return s
+
+
+static func nameplate_style() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = COL_PAPER
+	s.border_color = COL_INK
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(6)
+	s.content_margin_left = 6
+	s.content_margin_right = 6
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	return s
+
+
+static func pill_style(fill: Color) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = fill
+	s.border_color = COL_INK
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(7)
+	s.content_margin_left = 5
+	s.content_margin_right = 5
+	s.content_margin_top = 0
+	s.content_margin_bottom = 0
+	return s
+
+
+static func bar_bg_style() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = COL_WOOD_DARK
+	s.border_color = COL_INK
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(5)
+	return s
+
+
+static func bar_fill_style(heal := false) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = COL_LEAF if not heal else COL_TEAL
+	s.set_corner_radius_all(4)
+	return s
+
+
+## —— 按钮：卡片化（粗描边 + 底部实心阴影 + 按下位移）——
+static func button_styles(kind := "primary") -> Dictionary:
+	var face := COL_ACCENT if kind == "primary" else COL_PAPER
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = face
+	normal.border_color = COL_INK
+	normal.set_border_width_all(3)
+	normal.set_corner_radius_all(10)
+	normal.content_margin_left = 10
+	normal.content_margin_right = 10
+	normal.content_margin_top = 6
+	normal.content_margin_bottom = 8
+	normal.shadow_color = Color(COL_INK, 0.45)
+	normal.shadow_size = 0
+	normal.shadow_offset = Vector2(0, 4)
+
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = face.lightened(0.12)
+
+	var pressed := normal.duplicate() as StyleBoxFlat
+	pressed.bg_color = face.darkened(0.08)
+	pressed.shadow_offset = Vector2(0, 1)
+	pressed.content_margin_top = 8
+	pressed.content_margin_bottom = 6
+
+	var disabled := normal.duplicate() as StyleBoxFlat
+	disabled.bg_color = COL_PAPER_DEEP
+	disabled.border_color = Color(COL_INK, 0.45)
+
+	var focus := StyleBoxFlat.new()
+	focus.bg_color = Color(0, 0, 0, 0)
+	focus.border_color = COL_ACCENT
+	focus.set_border_width_all(3)
+	focus.set_corner_radius_all(10)
+
+	return {
+		"normal": normal, "hover": hover, "pressed": pressed, "disabled": disabled, "focus": focus
+	}
+
+
+static func style_button(btn: Button, kind := "primary") -> void:
+	var st := button_styles(kind)
+	for key in st.keys():
+		btn.add_theme_stylebox_override(key, st[key])
+	var ink := COL_INK
+	btn.add_theme_color_override("font_color", ink)
+	btn.add_theme_color_override("font_hover_color", ink)
+	btn.add_theme_color_override("font_pressed_color", ink)
+	btn.add_theme_color_override("font_disabled_color", Color(COL_INK, 0.45))
+	btn.add_theme_color_override("font_focus_color", ink)
+
+
+## —— 棋子底座：椭圆木台 + 柔和投影 ——
+static func pedestal() -> Texture2D:
+	if _pedestal_tex != null:
+		return _pedestal_tex
+	var w := 84
+	var h := 26
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := w * 0.5
+	var cy := h * 0.5
+	for y in h:
+		for x in w:
+			var dx := (x + 0.5 - cx) / (w * 0.5 - 1.0)
+			var dy := (y + 0.5 - cy) / (h * 0.5 - 1.0)
+			var d := dx * dx + dy * dy
+			if d > 1.0:
+				continue
+			var ring := smoothstep(0.78, 1.0, d)
+			var col := COL_CREAM.lerp(COL_BASE_RIM, ring)
+			col.a = 1.0 - smoothstep(1.0, 0.985, d) * 0.0
+			img.set_pixel(x, y, col)
+	# 台面高光
+	for y in range(2, int(h * 0.42)):
+		for x in range(int(w * 0.2), int(w * 0.8)):
+			var dx := (x + 0.5 - cx) / (w * 0.5 - 1.0)
+			var dy := (y + 0.5 - cy) / (h * 0.5 - 1.0)
+			if dx * dx + dy * dy <= 1.0:
+				img.set_pixel(x, y, img.get_pixel(x, y).lightened(0.18))
+	_pedestal_tex = ImageTexture.create_from_image(img)
+	return _pedestal_tex
+
+
+static func stars(star: int) -> String:
+	return "★".repeat(clampi(star, 1, 3))
+
+
+static func ink_text(label: Label, size := 13) -> void:
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", COL_INK)
