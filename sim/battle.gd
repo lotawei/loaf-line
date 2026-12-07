@@ -367,7 +367,7 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 	remaining = _skills.reduce_incoming(target, attacker, remaining)
 	remaining = _habits.before_damage(target, remaining, attacker)
 	if remaining <= 0:
-		_habits.on_hit_resolved(attacker, target, 0)
+		_habits.on_hit_resolved(attacker, target, 0, false)
 		_combos.on_fur_block(target, attacker)
 		_notify_wets()
 		return
@@ -389,7 +389,7 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 			if front_part > 0:
 				_deal_direct(attacker, target, front_part)
 			if absorbed > 0:
-				var guard_dmg := _habits.before_damage(guard, absorbed, attacker)
+				var guard_dmg := absorbed  # A/B: 同一次命中只结算一次减伤
 				if guard_dmg > 0:
 					_deal_direct(attacker, guard, guard_dmg)
 				else:

@@ -69,7 +69,14 @@ func test_fluffy_2_drops_fur_that_blocks_adjacent_ally_once() -> void:
 		),
 		"应掉毛团"
 	)
-	assert_true(_has_event(battle.events(), "fur_block"), "毛团应替相邻挡一次")
+	# 一次命中只结算一次挡伤：毛团在「下一次」被命中时才生效，不再同一击里叠两层
+	var blocked := false
+	for _i in range(60):
+		battle.step()
+		if _has_event(battle.events(), "fur_block"):
+			blocked = true
+			break
+	assert_true(blocked, "毛团应替相邻挡一次")
 
 
 func test_soggy_2_puddle_makes_target_slip() -> void:
