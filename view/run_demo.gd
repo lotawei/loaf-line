@@ -556,6 +556,13 @@ func _refresh_phase() -> void:
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	if phase == RunLoop.Phase.SHOP:
 		_sanitize_selection()
+		## 从战斗回来时把动画状态机清掉：否则 slot_anims 里的 faint 帧/压暗色会跟着进商店，
+		## 表现成「明明上阵了却看不到精灵」。
+		_fx.clear()
+		_highlight.clear()
+		_status_overlay.clear()
+		_bubble_text.clear()
+		_float_text.clear()
 		_rebuild_event_row()
 		_rebuild_shop()
 		_rebuild_shop_bench()
@@ -704,6 +711,9 @@ func _paint_idle_card(
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
 	BattleFx.reset_sprite(sprite)
+	## 战斗会把精灵压暗(self_modulate=0.55 倒地色)，回商店必须清干净，否则「看不到精灵」
+	sprite.self_modulate = Color(1, 1, 1, 1)
+	sprite.visible = true
 	if decal != null:
 		decal.text = ""
 	if unit_id == "":
