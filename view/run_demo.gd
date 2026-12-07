@@ -43,6 +43,8 @@ var _btn_fight: Button
 var _pad_shake_frames: int = 0
 var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
+## 攻击冲刺：只动 sprite.position，不碰任何战斗数值
+var _lunge: AttackLunge = AttackLunge.new()
 
 var _root: VBoxContainer
 var _hud_bar: HudBar
@@ -473,8 +475,9 @@ func _refresh_phase() -> void:
 	## 棋盘吃满剩余空间（内容是居中的），商店紧贴底部按内容高度排
 	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if phase != RunLoop.Phase.BATTLE and _fx != null:
-		## 战斗收尾：收掉闪白/星花，保住倒地姿势
+		## 战斗收尾：收掉闪白/星花与冲刺位移，保住倒地姿势；回商店也不许卡在偏移位置
 		_fx.flush_transients()
+		_lunge.cancel_all()
 		_refresh_battle_cards()
 	if phase != RunLoop.Phase.BATTLE:
 		_paused = false
@@ -956,6 +959,28 @@ func _drain_events() -> void:
 	_refresh_battle_cards()
 
 
+func _card_key(side: int, slot: int) -> String:
+	return "%d:%d" % [side, slot]
+
+
+func _side_slot_panel(side: int, slot: int) -> PanelContainer:
+	var slots: Dictionary = _enemy_slots if side == Battle.Side.ENEMY else _player_slots
+	return slots.get(slot, null)
+
+
+func _lunge_attack(side: int, slot: int, target_side: int, target_slot: int) -> void:
+	## 用目标卡的 Sprite 位置做目标点：冲过去 30% 再弹回，玩家才看得出这一拍谁打谁。
+	var src_panel := _side_slot_panel(side, slot)
+	var dst_panel := _side_slot_panel(target_side, target_slot)
+	if src_panel == null or dst_panel == null:
+		return
+	var src: TextureRect = src_panel.get_node_or_null("VBoxContainer/Sprite")
+	var dst: TextureRect = dst_panel.get_node_or_null("VBoxContainer/Sprite")
+	if src == null or dst == null:
+		return
+	_lunge.play(src, dst.global_position, _speed, _card_key(side, slot))
+
+
 func _show_skill_banner(side: int, slot: int, skill_id: String) -> void:
 	var battle := _run.battle()
 	if battle == null:
@@ -979,6 +1004,9 @@ func _present_event(ev: Dictionary) -> void:
 			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
 		"basic_attack":
 			_fx.play(side, slot, &"attack")
+			_lunge_attack(
+				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
+			)
 			_sfx.play("attack")
 		"skill":
 			_fx.play_skill(side, slot)
@@ -995,10 +1023,12 @@ func _present_event(ev: Dictionary) -> void:
 			_sfx.play("hit")
 		"faint":
 			_fx.play(side, slot, &"faint")
+			_lunge.cancel(_card_key(side, slot))
 			_sfx.play("faint")
 		"cancel":
 			_hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
 			_fx.cancel(side, slot)
+			_lunge.cancel(_card_key(side, slot))
 		_:
 			pass
 	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_catalog))
