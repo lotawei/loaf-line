@@ -48,7 +48,7 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 		assert_true(name_l.text.find("布阵中") < 0)
 		if expected[slot] == "空":
 			for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
-				var lab: Label = panel.get_node("VBoxContainer/%s" % child_name)
+				var lab: Label = panel.find_child(child_name, true, false)
 				assert_eq(lab.text, "", "空位叠字不得留在 %s" % child_name)
 				assert_false(lab.visible, "空标签须隐藏，避免漏到前后排缝隙")
 	_free_demo(demo)

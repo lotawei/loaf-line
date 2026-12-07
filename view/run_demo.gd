@@ -8,6 +8,8 @@ extends Control
 const BEAT_INTERVAL_SEC := 0.9
 ## 技能横幅/气泡/高亮在高亮位上停留多久（秒），独立于拍长
 const SKILL_HOLD_SEC := 1.4
+## 跳字（伤害/治疗数字）停留多久
+const FLOAT_HOLD_SEC := 0.8
 const GOLD_WET_TOWEL := true
 
 const UNIT_COLORS := {
@@ -66,6 +68,8 @@ var _enemy_slots: Dictionary = {}
 var _player_slots: Dictionary = {}
 var _log: RichTextLabel
 var _log_card: PanelContainer
+var _log_enabled: bool = true
+var _btn_log: Button
 var _battle_bar: HBoxContainer
 var _btn_pause: Button
 var _btn_speed: Button
@@ -86,6 +90,7 @@ var _status_overlay: Dictionary = {}  ## side:slot → PackedStringArray 标签
 var _bubble_text: Dictionary = {}
 var _bubble_ttl: Dictionary = {}
 var _float_text: Dictionary = {}
+var _float_ttl: Dictionary = {}
 var _skill_banner: SkillBanner
 
 
@@ -96,6 +101,7 @@ func _ready() -> void:
 	_hooks = AnimHooks.new()
 	_feedback = FeedbackScheduler.new()
 	_shell = IosShell.new()
+	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
 	_run.start_run(1)
@@ -119,6 +125,7 @@ func _process(delta: float) -> void:
 			_board_wrap.position = Vector2.ZERO
 	_skill_banner.tick(delta)
 	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
+	RunDemoBattleFeed.tick_bubbles(_float_text, _float_ttl, delta)
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.BATTLE and _fx.advance(delta, _speed):
 		_refresh_battle_cards()
@@ -145,6 +152,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_P:
 				if int(_run.snapshot()["phase"]) == RunLoop.Phase.BATTLE:
 					_toggle_pause()
+			KEY_F1:
+				_toggle_log()
 
 
 func _build_ui() -> void:
@@ -285,6 +294,8 @@ func _build_ui() -> void:
 	## —— 棋盘（上阵 / 战场共用；商店预览另有一套只读） ——
 	_board_block = VBoxContainer.new()
 	_board_block.add_theme_constant_override("separation", 4)
+	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_board_block.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_board_block)
 	_enemy_side_label = Label.new()
 	_enemy_side_label.text = BoardViewLayout.enemy_side_label()
@@ -340,6 +351,12 @@ func _build_ui() -> void:
 	_btn_speed.pressed.connect(_on_speed_pressed)
 	UiArt.style_button(_btn_speed, "primary")
 	_battle_bar.add_child(_btn_speed)
+	_btn_log = Button.new()
+	_btn_log.text = "日志"
+	_btn_log.pressed.connect(_toggle_log)
+	UiArt.style_button(_btn_log, "paper")
+	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
+	_battle_bar.add_child(_btn_log)
 
 	_settle_card = PanelContainer.new()
 	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(16))
@@ -442,7 +459,7 @@ func _refresh_phase() -> void:
 		or phase == RunLoop.Phase.RUN_CLEAR
 		or phase == RunLoop.Phase.RUN_OVER
 	)
-	_log_card.visible = RunPhaseChrome.shows_action_log(phase)
+	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	if phase == RunLoop.Phase.SHOP:
 		_clear_selection()
 		_rebuild_event_row()
@@ -553,32 +570,21 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 	for child in row.get_children():
 		child.queue_free()
 	for i in RunLoop.BENCH_SLOT_COUNT:
-		var btn := Button.new()
-		UiArt.style_button(btn, "paper")
-		btn.add_theme_font_size_override("font_size", 11)
-		btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		var btn: Button
 		if i < _run.bench_count():
 			var piece: Dictionary = _run.bench_piece(i)
 			var unit_id := str(piece.get("unit_id", ""))
-			var star := int(piece.get("star", 1))
-			var tex: Texture2D = _idle_textures.get(unit_id, null)
-			if tex != null:
-				btn.icon = tex
-				btn.add_theme_constant_override("icon_max_width", 26)
-			btn.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
-			if i == _selected_bench:
-				UiArt.style_button(btn, "primary")
-				btn.text = ">%s<" % btn.text
+			var label := "%s★%d" % [RunNames.unit(_catalog, unit_id), int(piece.get("star", 1))]
+			var selected := i == _selected_bench
+			if selected:
+				label = ">%s<" % label
+			btn = UnitCard.bench_slot_button(label, _idle_textures.get(unit_id, null), selected)
 			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
-			btn.text = "空"
-			btn.disabled = _selected_field < 0
-			if _selected_field >= 0:
-				UiArt.style_button(btn, "primary")
-				btn.text = ">空<"
+			var has_sel := _selected_field >= 0
+			btn = UnitCard.bench_slot_button(">空<" if has_sel else "空", null, has_sel)
+			btn.disabled = not has_sel
 			btn.pressed.connect(_on_bench_empty_pressed)
-		btn.custom_minimum_size = Vector2(88, 62)
 		row.add_child(btn)
 
 
@@ -619,9 +625,9 @@ func _paint_idle_card(
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
-	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-	var flo: Label = panel.get_node("VBoxContainer/Float")
+	var decal: Label = panel.find_child("Decal", true, false)
+	var bubble: Label = panel.find_child("Bubble", true, false)
+	var flo: Label = panel.find_child("Float", true, false)
 	BattleFx.reset_sprite(sprite)
 	if decal != null:
 		decal.text = ""
@@ -833,6 +839,8 @@ func _drain_events() -> void:
 		_bubble_text, _bubble_ttl, applied.get("bubble_text", {}), SKILL_HOLD_SEC
 	)
 	_pad_shake_frames = maxi(_pad_shake_frames, int(applied.get("pad_shake", 0)))
+	for key in applied.get("float_keys", []):
+		_float_ttl[key] = FLOAT_HOLD_SEC
 	_refresh_battle_cards()
 
 
@@ -865,6 +873,11 @@ func _present_event(ev: Dictionary) -> void:
 		"hit":
 			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_fx.play(side, slot, &"hit")
+			var hit_key := "%d:%d" % [side, slot]
+			_fx.push_flash(hit_key, 0.32, "hit")
+			_fx.push_spark(hit_key, 0.34)
+			_fx.push_hit_flash(hit_key, 0.12)
+			_pad_shake_frames = maxi(_pad_shake_frames, 2)
 		"faint":
 			_fx.play(side, slot, &"faint")
 		"cancel":
@@ -954,6 +967,14 @@ func _on_settle_pressed() -> void:
 	if _run.return_to_shop():
 		_append_log("回商店")
 		_refresh_phase()
+
+
+func _toggle_log() -> void:
+	_log_enabled = not _log_enabled
+	if _btn_log != null:
+		_btn_log.text = "日志 开" if _log_enabled else "日志 关"
+	_refresh_phase()
+	_append_log("[color=#7A4E3E]战斗日志已%s[/color]" % ("打开" if _log_enabled else "关闭"))
 
 
 func _toggle_pause() -> void:

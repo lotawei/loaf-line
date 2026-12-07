@@ -8,6 +8,9 @@ const FRAME_SEC := 0.125
 var slot_anims: Dictionary = {}
 var squash_left: Dictionary = {}
 var flash_left: Dictionary = {}
+var flash_kind: Dictionary = {}
+var spark_left: Dictionary = {}
+var hit_flash_left: Dictionary = {}
 var decal_text: Dictionary = {}
 var pose_tag: Dictionary = {}
 
@@ -16,6 +19,9 @@ func clear() -> void:
 	slot_anims.clear()
 	squash_left.clear()
 	flash_left.clear()
+	flash_kind.clear()
+	spark_left.clear()
+	hit_flash_left.clear()
 	decal_text.clear()
 	pose_tag.clear()
 
@@ -46,7 +52,9 @@ func advance(delta: float, speed: float) -> bool:
 			stepped = true
 	var squash_changed := _tick_squash(dt)
 	var flash_changed := _tick_flash(dt)
-	return stepped or squash_changed or flash_changed
+	var spark_changed := _tick_spark(dt)
+	var hit_changed := _tick_hit_flash(dt)
+	return stepped or squash_changed or flash_changed or spark_changed or hit_changed
 
 
 func play(side: int, slot: int, anim_state: StringName) -> void:
@@ -65,8 +73,45 @@ func play_skill(side: int, slot: int) -> void:
 	(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
 
 
-func push_flash(key: String, sec: float) -> void:
+func push_flash(key: String, sec: float, kind: String = "skill") -> void:
 	flash_left[key] = maxf(float(flash_left.get(key, 0.0)), sec)
+	flash_kind[key] = kind
+
+
+func push_spark(key: String, sec: float) -> void:
+	spark_left[key] = maxf(float(spark_left.get(key, 0.0)), sec)
+
+
+func push_hit_flash(key: String, sec: float) -> void:
+	hit_flash_left[key] = maxf(float(hit_flash_left.get(key, 0.0)), sec)
+
+
+func _tick_hit_flash(dt: float) -> bool:
+	if hit_flash_left.is_empty():
+		return false
+	var changed := false
+	for key in hit_flash_left.keys():
+		var left := float(hit_flash_left[key]) - dt
+		if left <= 0.0:
+			hit_flash_left.erase(key)
+			changed = true
+		else:
+			hit_flash_left[key] = left
+	return changed
+
+
+func _tick_spark(dt: float) -> bool:
+	if spark_left.is_empty():
+		return false
+	var changed := false
+	for key in spark_left.keys():
+		var left := float(spark_left[key]) - dt
+		if left <= 0.0:
+			spark_left.erase(key)
+			changed = true
+		else:
+			spark_left[key] = left
+	return changed
 
 
 func _tick_flash(dt: float) -> bool:
@@ -199,11 +244,12 @@ func paint_battle_card(
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.get_node("VBoxContainer/Decal")
-	var bubble: Label = panel.get_node("VBoxContainer/Bubble")
-	var flo: Label = panel.get_node("VBoxContainer/Float")
+	var decal: Label = panel.find_child("Decal", true, false)
+	var bubble: Label = panel.find_child("Bubble", true, false)
+	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
 	apply_sprite_fx(sprite, key)
+	sprite.self_modulate = Color(2.2, 2.2, 2.2) if hit_flash_left.has(key) else Color(1, 1, 1)
 	name_l.text = unit_name
 	name_l.add_theme_color_override(
 		"font_color", (unit_color if unit_color.a > 0.0 else col_paper).darkened(0.35)
@@ -251,9 +297,22 @@ func paint_battle_card(
 	decal.visible = decal.text != ""
 	bubble.visible = bubble.text != ""
 	flo.visible = flo.text != ""
+	var spark: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Spark")
+	if spark != null:
+		if spark_left.has(key):
+			var left := float(spark_left[key])
+			var t := clampf(left / 0.28, 0.0, 1.0)
+			spark.visible = true
+			spark.modulate = Color(1, 1, 1, t)
+			spark.pivot_offset = spark.size * 0.5
+			spark.scale = Vector2.ONE * (0.75 + 0.7 * (1.0 - t))
+		else:
+			spark.visible = false
 	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
 	var flashing := flash_left.has(key)
-	style.border_color = col_accent if (highlight.has(key) or flashing) else col_ink
+	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
+	var flash_color: Color = col_pink if is_hit else col_accent
+	style.border_color = flash_color if (highlight.has(key) or flashing) else col_ink
 	style.set_border_width_all(4 if flashing else (3 if highlight.has(key) else 2))
 	panel.add_theme_stylebox_override("panel", style)
 	panel.self_modulate = Color(1.14, 1.14, 1.14) if flashing else Color(1, 1, 1)
@@ -262,6 +321,9 @@ func paint_battle_card(
 func clear_card_fx(panel: PanelContainer) -> void:
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	reset_sprite(sprite)
+	var spark: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Spark")
+	if spark != null:
+		spark.visible = false
 	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
 	if decal != null:
 		decal.text = ""
@@ -269,7 +331,7 @@ func clear_card_fx(panel: PanelContainer) -> void:
 
 static func hide_card_overlays(panel: PanelContainer) -> void:
 	for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
-		var lab: Label = panel.get_node_or_null("VBoxContainer/%s" % child_name)
+		var lab: Label = panel.find_child(child_name, true, false)
 		if lab == null:
 			continue
 		lab.text = ""

@@ -19,6 +19,7 @@ const COL_BASE_RIM := Color("B98C5E")
 
 static var _paper_tex: Texture2D
 static var _pedestal_tex: Texture2D
+static var _spark_tex: Texture2D
 
 
 ## —— 背景：方格纸 ——
@@ -213,6 +214,35 @@ static func pedestal() -> Texture2D:
 				img.set_pixel(x, y, img.get_pixel(x, y).lightened(0.18))
 	_pedestal_tex = ImageTexture.create_from_image(img)
 	return _pedestal_tex
+
+
+## —— 命中星花：四向星芒 + 亮芯（受击瞬间闪一下，替代不了音效但能立刻看见）——
+static func hit_spark() -> Texture2D:
+	if _spark_tex != null:
+		return _spark_tex
+	var n := 64
+	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var c := (n - 1) * 0.5
+	for y in n:
+		for x in n:
+			var dx := (x - c) / c
+			var dy := (y - c) / c
+			var r := sqrt(dx * dx + dy * dy)
+			if r > 1.0:
+				continue
+			var ang := atan2(dy, dx)
+			var spikes := 0.42 + 0.58 * pow(abs(cos(2.0 * ang)), 5.0)
+			var edge := 1.0 - smoothstep(spikes * 0.62, spikes * 0.96, r)
+			if edge <= 0.02:
+				continue
+			var col := COL_PAPER.lerp(COL_ACCENT, clampf((r - 0.45) / 0.5, 0.0, 1.0))
+			col.a = edge
+			if r < 0.26:
+				col = Color(1.0, 0.99, 0.94, 1.0 - r * 2.4)
+			img.set_pixel(x, y, col)
+	_spark_tex = ImageTexture.create_from_image(img)
+	return _spark_tex
 
 
 static func stars(star: int) -> String:

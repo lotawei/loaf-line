@@ -44,8 +44,23 @@ static func build(
 	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sprite.add_child(pedestal)
+	## 命中星花：受击瞬间由 BattleFx 打开，平时隐藏
+	var spark := TextureRect.new()
+	spark.name = "Spark"
+	spark.texture = UiArt.hit_spark()
+	spark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	spark.offset_left = -14
+	spark.offset_top = -14
+	spark.offset_right = 14
+	spark.offset_bottom = 14
+	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spark.visible = false
+	sprite.add_child(spark)
 	col.add_child(sprite)
-	for child_name in ["Name", "Hp", "Bar", "Status", "Decal", "Bubble", "Float"]:
+	for child_name in ["Name", "Hp", "Bar", "Status"]:
 		var lab: Control
 		match child_name:
 			"Bar":
@@ -85,23 +100,49 @@ static func build(
 					UiArt.pill_style(UiArt.COL_TEAL if child_name == "Status" else UiArt.COL_PAPER)
 				)
 				lab = pill
-			"Float":
-				var flo := Label.new()
-				flo.name = child_name
-				flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				flo.add_theme_font_size_override("font_size", 17)
-				flo.add_theme_color_override("font_color", UiArt.COL_PINK)
-				flo.add_theme_color_override("font_outline_color", UiArt.COL_INK)
-				flo.add_theme_constant_override("outline_size", 4)
-				lab = flo
-			_:
-				var decal := Label.new()
-				decal.name = child_name
-				decal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				decal.add_theme_font_size_override("font_size", 10)
-				decal.add_theme_color_override("font_color", UiArt.COL_TEAL)
-				lab = decal
 		col.add_child(lab)
+	## 气泡 / 贴花 / 跳字做成压在立绘上的浮层：它们不占排版高度，
+	## 否则小卡片里会被 clip_contents 裁掉（之前技能名与伤害数字就是这么消失的）。
+	var badge := Label.new()
+	badge.name = "Bubble"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_theme_font_size_override("font_size", 10)
+	badge.add_theme_color_override("font_color", UiArt.COL_INK)
+	badge.add_theme_stylebox_override("normal", UiArt.pill_style(UiArt.COL_PAPER))
+	badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	badge.offset_top = -6
+	badge.offset_bottom = 14
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.visible = false
+	sprite.add_child(badge)
+
+	var decal := Label.new()
+	decal.name = "Decal"
+	decal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	decal.add_theme_font_size_override("font_size", 10)
+	decal.add_theme_color_override("font_color", UiArt.COL_TEAL)
+	decal.add_theme_color_override("font_outline_color", UiArt.COL_INK)
+	decal.add_theme_constant_override("outline_size", 3)
+	decal.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	decal.offset_top = -16
+	decal.offset_bottom = 0
+	decal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decal.visible = false
+	sprite.add_child(decal)
+
+	var flo := Label.new()
+	flo.name = "Float"
+	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	flo.add_theme_font_size_override("font_size", 22)
+	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
+	flo.add_theme_color_override("font_outline_color", UiArt.COL_INK)
+	flo.add_theme_constant_override("outline_size", 5)
+	flo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flo.visible = false
+	sprite.add_child(flo)
+
 	if clickable:
 		var btn := Button.new()
 		btn.flat = true
@@ -110,3 +151,36 @@ static func build(
 		panel.add_child(btn)
 	parent.add_child(panel)
 	return panel
+
+
+static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
+	var btn := Button.new()
+	UiArt.style_button(btn, "paper")
+	btn.add_theme_font_size_override("font_size", 12)
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	if tex != null:
+		btn.icon = tex
+		btn.add_theme_constant_override("icon_max_width", 34)
+	var unit_name := str(offer.get("name", "?"))
+	var price := int(offer.get("price", 1))
+	if preferred != "":
+		btn.text = "%s\n%d金 · 荐%s" % [unit_name, price, preferred]
+	else:
+		btn.text = "%s\n%d金" % [unit_name, price]
+	btn.custom_minimum_size = Vector2(124, 104)
+	return btn
+
+
+static func bench_slot_button(text: String, tex: Texture2D, selected: bool) -> Button:
+	var btn := Button.new()
+	UiArt.style_button(btn, "primary" if selected else "paper")
+	btn.add_theme_font_size_override("font_size", 11)
+	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+	if tex != null:
+		btn.icon = tex
+		btn.add_theme_constant_override("icon_max_width", 26)
+	btn.text = text
+	btn.custom_minimum_size = Vector2(88, 62)
+	return btn

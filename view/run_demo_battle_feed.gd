@@ -164,6 +164,7 @@ static func apply_feedback_cmds(
 	## 返回 {bubble_text, pad_shake_frames_delta_max}
 	var new_bubbles: Dictionary = {}
 	var pad_shake := 0
+	var float_keys: Array = []
 	for cmd in cmds:
 		var kind := str(cmd.get("kind", ""))
 		var side := int(cmd.get("side", 0))
@@ -177,10 +178,19 @@ static func apply_feedback_cmds(
 				new_bubbles[key] = str(cmd.get("text", ""))
 			"float_number":
 				var amt := int(cmd.get("amount", 0))
-				if bool(cmd.get("is_heal", false)):
-					float_text[key] = "+%d" % abs(amt)
-				else:
-					float_text[key] = "%d" % amt
+				if amt == 0:
+					continue
+				var is_heal := bool(cmd.get("is_heal", false))
+				var prev := str(float_text.get(key, ""))
+				## 同一拍里「伤害」优先于「治疗」，避免掉血数字被回血顶掉
+				if prev != "":
+					var prev_is_heal := prev.begins_with("+")
+					if prev_is_heal == is_heal or (prev_is_heal and not is_heal):
+						pass
+					elif not prev_is_heal and is_heal:
+						continue
+				float_text[key] = ("+%d" % abs(amt)) if is_heal else ("%d" % amt)
+				float_keys.append(key)
 			"status_icon":
 				if not status_overlay.has(key):
 					status_overlay[key] = []
@@ -199,4 +209,4 @@ static func apply_feedback_cmds(
 				fx.push_pose(key, str(cmd.get("pose", "")))
 			_:
 				pass
-	return {"bubble_text": new_bubbles, "pad_shake": pad_shake}
+	return {"bubble_text": new_bubbles, "pad_shake": pad_shake, "float_keys": float_keys}
