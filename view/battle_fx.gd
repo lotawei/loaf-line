@@ -15,6 +15,16 @@ var decal_text: Dictionary = {}
 var pose_tag: Dictionary = {}
 
 
+func flush_transients() -> void:
+	## 战斗结束时把一次性特效（闪白/星花/挤压）收掉，但保留动画状态机，
+	## 否则倒地的单位会被 clear() 打回 idle，看着像还活着。
+	flash_left.clear()
+	flash_kind.clear()
+	spark_left.clear()
+	hit_flash_left.clear()
+	squash_left.clear()
+
+
 func clear() -> void:
 	slot_anims.clear()
 	squash_left.clear()
@@ -249,7 +259,8 @@ func paint_battle_card(
 	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
 	apply_sprite_fx(sprite, key)
-	sprite.self_modulate = Color(2.2, 2.2, 2.2) if hit_flash_left.has(key) else Color(1, 1, 1)
+	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1)
+	sprite.self_modulate = Color(2.2, 2.2, 2.2) if hit_flash_left.has(key) else base_tint
 	name_l.text = unit_name
 	name_l.add_theme_color_override(
 		"font_color", (unit_color if unit_color.a > 0.0 else col_paper).darkened(0.35)
@@ -268,12 +279,14 @@ func paint_battle_card(
 	if status_overlay.has(key):
 		for lab in status_overlay[key]:
 			marks.append(str(lab))
-	if highlight.has(key):
+	if not unit.is_fainted() and highlight.has(key):
 		marks.append(str(highlight[key]))
 	var pose := str(pose_tag.get(key, ""))
-	if pose != "" and pose != "faint":
+	if pose != "" and pose != "faint" and not unit.is_fainted():
 		marks.append(pose_label(pose))
-	if marks.size() > 2:
+	if unit.is_fainted():
+		st.text = "倒下"
+	elif marks.size() > 2:
 		var extra := marks.size() - 2
 		var head: PackedStringArray = []
 		head.append(marks[0])

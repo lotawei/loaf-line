@@ -70,11 +70,15 @@ var _log: RichTextLabel
 var _log_card: PanelContainer
 var _log_enabled: bool = true
 var _btn_log: Button
+var _sfx: Sfx
+var _settle_key: String = ""
 var _battle_bar: HBoxContainer
 var _btn_pause: Button
 var _btn_speed: Button
 var _settle_panel: VBoxContainer
 var _settle_card: PanelContainer
+var _modal_layer: CenterContainer
+var _modal_dim: ColorRect
 var _settle_title: Label
 var _settle_note: Label
 var _settle_btn: Button
@@ -101,6 +105,8 @@ func _ready() -> void:
 	_hooks = AnimHooks.new()
 	_feedback = FeedbackScheduler.new()
 	_shell = IosShell.new()
+	_sfx = Sfx.new()
+	add_child(_sfx)
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
@@ -154,6 +160,8 @@ func _unhandled_input(event: InputEvent) -> void:
 					_toggle_pause()
 			KEY_F1:
 				_toggle_log()
+			KEY_M:
+				_append_log("音效已%s" % ("关闭" if Sfx.toggle_mute() else "打开"))
 
 
 func _build_ui() -> void:
@@ -170,6 +178,22 @@ func _build_ui() -> void:
 	_root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
 	_root.add_theme_constant_override("separation", 8)
 	add_child(_root)
+
+	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
+	_modal_dim = ColorRect.new()
+	_modal_dim.name = "ModalDim"
+	_modal_dim.color = Color(0.16, 0.11, 0.09, 0.38)
+	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_dim.visible = false
+	add_child(_modal_dim)
+
+	## 模态层：结算/暂停卡居中覆盖，不参与 _root 的纵向排版
+	_modal_layer = CenterContainer.new()
+	_modal_layer.name = "ModalLayer"
+	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_modal_layer)
 
 	_title = Label.new()
 	_title.text = "趴趴战线"
@@ -360,9 +384,9 @@ func _build_ui() -> void:
 
 	_settle_card = PanelContainer.new()
 	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(16))
-	_settle_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_settle_card.custom_minimum_size = Vector2(520, 0)
 	_settle_card.visible = false
-	_root.add_child(_settle_card)
+	_modal_layer.add_child(_settle_card)
 	_settle_panel = VBoxContainer.new()
 	_settle_panel.add_theme_constant_override("separation", 8)
 	_settle_card.add_child(_settle_panel)
@@ -384,9 +408,9 @@ func _build_ui() -> void:
 
 	_pause_card = PanelContainer.new()
 	_pause_card.add_theme_stylebox_override("panel", UiArt.paper_style(16))
-	_pause_card.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_pause_card.custom_minimum_size = Vector2(460, 0)
 	_pause_card.visible = false
-	_root.add_child(_pause_card)
+	_modal_layer.add_child(_pause_card)
 	_pause_panel = VBoxContainer.new()
 	_pause_panel.add_theme_constant_override("separation", 10)
 	_pause_card.add_child(_pause_panel)
@@ -447,8 +471,18 @@ func _refresh_phase() -> void:
 	)
 	_shop_panel.visible = phase == RunLoop.Phase.SHOP
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
-	_board_block.visible = phase == RunLoop.Phase.LINEUP or phase == RunLoop.Phase.BATTLE
+	_board_block.visible = (
+		phase == RunLoop.Phase.LINEUP
+		or phase == RunLoop.Phase.BATTLE
+		or phase == RunLoop.Phase.SETTLE
+		or phase == RunLoop.Phase.RUN_CLEAR
+		or phase == RunLoop.Phase.RUN_OVER
+	)
 	_bench_block.visible = phase == RunLoop.Phase.LINEUP
+	if phase != RunLoop.Phase.BATTLE and _fx != null:
+		## 战斗收尾：收掉闪白/星花，保住倒地姿势
+		_fx.flush_transients()
+		_refresh_battle_cards()
 	if phase != RunLoop.Phase.BATTLE:
 		_paused = false
 		_pause_card.visible = false
@@ -459,6 +493,16 @@ func _refresh_phase() -> void:
 		or phase == RunLoop.Phase.RUN_CLEAR
 		or phase == RunLoop.Phase.RUN_OVER
 	)
+	var modal_on := _settle_card.visible or _pause_card.visible
+	_modal_dim.visible = modal_on
+	_modal_layer.mouse_filter = (
+		Control.MOUSE_FILTER_STOP if modal_on else Control.MOUSE_FILTER_IGNORE
+	)
+	if not _settle_card.visible:
+		_settle_card.scale = Vector2.ONE
+		_settle_card.modulate = Color(1, 1, 1, 1)
+		_settle_card.pivot_offset = Vector2.ZERO
+		_settle_key = ""
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	if phase == RunLoop.Phase.SHOP:
 		_clear_selection()
@@ -867,9 +911,11 @@ func _present_event(ev: Dictionary) -> void:
 			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
 		"basic_attack":
 			_fx.play(side, slot, &"attack")
+			_sfx.play("attack")
 		"skill":
 			_fx.play_skill(side, slot)
 			_show_skill_banner(side, slot, str(ev.get("skill_id", "")))
+			_sfx.play("skill")
 		"hit":
 			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_fx.play(side, slot, &"hit")
@@ -878,8 +924,10 @@ func _present_event(ev: Dictionary) -> void:
 			_fx.push_spark(hit_key, 0.34)
 			_fx.push_hit_flash(hit_key, 0.12)
 			_pad_shake_frames = maxi(_pad_shake_frames, 2)
+			_sfx.play("hit")
 		"faint":
 			_fx.play(side, slot, &"faint")
+			_sfx.play("faint")
 		"cancel":
 			_hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
 			_fx.cancel(side, slot)
@@ -943,6 +991,11 @@ func _show_settle() -> void:
 	var actions: Array = _run.settle_actions()
 	_settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
 	_battle_bar.visible = false
+	## 棋盘保留在场上（死亡单位维持倒地姿势），由玩家点「回商店」才进入下一场
+	var settle_key := "%d:%d" % [int(snap["round_index"]), int(snap["phase"])]
+	if settle_key != _settle_key:
+		_settle_key = settle_key
+		_play_settle_fx(bool(info.get("won", false)))
 	_append_log(
 		(
 			"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
@@ -955,6 +1008,62 @@ func _show_settle() -> void:
 			]
 		)
 	)
+
+
+func _play_settle_fx(won: bool) -> void:
+	if _settle_card == null:
+		return
+	_settle_card.pivot_offset = _settle_card.size * 0.5
+	_settle_card.scale = Vector2(0.86, 0.86)
+	_settle_card.modulate = Color(1, 1, 1, 0)
+	var tw := create_tween().set_parallel(true)
+	(
+		tw
+		. tween_property(_settle_card, "scale", Vector2.ONE, 0.36)
+		. set_trans(Tween.TRANS_BACK)
+		. set_ease(Tween.EASE_OUT)
+	)
+	tw.tween_property(_settle_card, "modulate:a", 1.0, 0.18)
+	_settle_title.pivot_offset = _settle_title.size * 0.5
+	_settle_title.scale = Vector2(0.6, 0.6)
+	var tw2 := create_tween()
+	(
+		tw2
+		. tween_property(_settle_title, "scale", Vector2.ONE, 0.5)
+		. set_delay(0.08)
+		. set_trans(Tween.TRANS_ELASTIC)
+		. set_ease(Tween.EASE_OUT)
+	)
+	if won:
+		_sfx.play("win")
+		for i in 8:
+			_spawn_settle_star(i)
+	else:
+		_sfx.play("lose")
+
+
+func _spawn_settle_star(index: int) -> void:
+	var star := TextureRect.new()
+	star.texture = UiArt.hit_spark()
+	star.size = Vector2(52, 52)
+	star.custom_minimum_size = Vector2(52, 52)
+	star.pivot_offset = Vector2(26, 26)
+	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	var center := _settle_card.get_global_rect().get_center() - global_position
+	star.position = center - Vector2(26, 26)
+	star.scale = Vector2(0.35, 0.35)
+	add_child(star)
+	var angle := TAU * float(index) / 8.0 + 0.25
+	var dist := 150.0 + 46.0 * float(index % 2)
+	var target := star.position + Vector2(cos(angle), sin(angle)) * dist
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(star, "position", target, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(
+		Tween.EASE_OUT
+	)
+	tw.tween_property(star, "scale", Vector2.ONE * 1.15, 0.42)
+	tw.tween_property(star, "modulate:a", 0.0, 0.6).set_delay(0.18)
+	tw.chain().tween_callback(star.queue_free)
 
 
 func _on_settle_pressed() -> void:
