@@ -18,7 +18,7 @@ static func build(
 	parent: Control, clickable: bool, slot: int, on_press: Callable
 ) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(118, 116)
+	panel.custom_minimum_size = Vector2(118, 134)
 	panel.clip_contents = true
 	panel.add_theme_stylebox_override("panel", UiArt.card_style())
 	var col := VBoxContainer.new()
@@ -70,7 +70,7 @@ static func build(
 				bar.max_value = 1
 				bar.value = 1
 				bar.show_percentage = false
-				bar.custom_minimum_size = Vector2(0, 9)
+				bar.custom_minimum_size = Vector2(0, 8)
 				bar.add_theme_stylebox_override("background", UiArt.bar_bg_style())
 				bar.add_theme_stylebox_override("fill", UiArt.bar_fill_style())
 				lab = bar
@@ -86,7 +86,7 @@ static func build(
 				var hp_l := Label.new()
 				hp_l.name = child_name
 				hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				hp_l.add_theme_font_size_override("font_size", 11)
+				hp_l.add_theme_font_size_override("font_size", 10)
 				hp_l.add_theme_color_override("font_color", UiArt.COL_PAPER)
 				lab = hp_l
 			"Status", "Bubble":
@@ -156,19 +156,19 @@ static func build(
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
 	var btn := Button.new()
 	UiArt.style_button(btn, "paper")
-	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_font_size_override("font_size", 14)
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:
 		btn.icon = tex
-		btn.add_theme_constant_override("icon_max_width", 34)
+		btn.add_theme_constant_override("icon_max_width", 86)
 	var unit_name := str(offer.get("name", "?"))
 	var price := int(offer.get("price", 1))
 	if preferred != "":
 		btn.text = "%s\n%d金 · 荐%s" % [unit_name, price, preferred]
 	else:
 		btn.text = "%s\n%d金" % [unit_name, price]
-	btn.custom_minimum_size = Vector2(104, 100)
+	btn.custom_minimum_size = Vector2(124, 176)
 	return btn
 
 
@@ -180,7 +180,7 @@ static func bench_slot_button(text: String, tex: Texture2D, selected: bool) -> B
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:
 		btn.icon = tex
-		btn.add_theme_constant_override("icon_max_width", 26)
+		btn.add_theme_constant_override("icon_max_width", 32)
 	btn.text = text
-	btn.custom_minimum_size = Vector2(88, 62)
+	btn.custom_minimum_size = Vector2(100, 80)
 	return btn
