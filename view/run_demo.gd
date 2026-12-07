@@ -173,6 +173,10 @@ func _build_ui() -> void:
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
+	## 实景底图压在纸纹之上：3D 小屋渲染图（art/ui/room_bg.jpg），缺图时自动退回纯纸纹
+	var room := UiArt.room_background()
+	if room.texture != null:
+		add_child(room)
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -220,7 +224,7 @@ func _build_ui() -> void:
 	## —— 商店：接在棋盘下方的一张卡片，棋盘不再被隐藏 ——
 	_shop_card = PanelContainer.new()
 	_shop_card.name = "ShopCard"
-	_shop_card.add_theme_stylebox_override("panel", UiArt.floating_panel(0.97))
+	_shop_card.add_theme_stylebox_override("panel", UiArt.sheet_style(14, 0.85))
 	_shop_card.size_flags_vertical = Control.SIZE_SHRINK_END
 	_root.add_child(_shop_card)
 
@@ -261,7 +265,7 @@ func _build_ui() -> void:
 	UiArt.style_button(_btn_skip_event, "paper")
 	_event_row.add_child(_btn_skip_event)
 
-	_shop_panel.add_child(_make_shop_gap())
+	_shop_panel.add_child(BoardBuilder.shop_gap())
 	var shelf_title := Label.new()
 	shelf_title.text = "货架 · 5 格"
 	shelf_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -275,7 +279,7 @@ func _build_ui() -> void:
 	_shop_row.add_theme_constant_override("separation", 6)
 	_shop_panel.add_child(_shop_row)
 
-	_shop_panel.add_child(_make_shop_gap())
+	_shop_panel.add_child(BoardBuilder.shop_gap())
 	_shop_actions = HBoxContainer.new()
 	_shop_actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	_shop_actions.add_theme_constant_override("separation", 10)
@@ -286,6 +290,14 @@ func _build_ui() -> void:
 	UiArt.style_button(reroll, "paper")
 	reroll.custom_minimum_size = Vector2(132, 52)
 	_shop_actions.add_child(reroll)
+	var btn_auto := Button.new()
+	btn_auto.name = "BtnAutoPlace"
+	btn_auto.text = "一键上阵"
+	btn_auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
+	btn_auto.pressed.connect(_on_auto_place)
+	UiArt.style_button(btn_auto, "paper")
+	btn_auto.custom_minimum_size = Vector2(132, 52)
+	_shop_actions.add_child(btn_auto)
 	_btn_sell = Button.new()
 	_btn_sell.text = "出售"
 	_btn_sell.pressed.connect(_on_sell)
@@ -303,7 +315,7 @@ func _build_ui() -> void:
 	_shop_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_shop_hint.add_theme_font_size_override("font_size", 12)
 	_shop_hint.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
-	_shop_panel.add_child(_make_shop_gap())
+	_shop_panel.add_child(BoardBuilder.shop_gap())
 	_shop_panel.add_child(_shop_hint)
 
 	var shop_bench_title := UnitCard.section_label("备战席 · 6")
@@ -336,6 +348,12 @@ func _build_ui() -> void:
 	back_shop.pressed.connect(_on_back_shop)
 	UiArt.style_button(back_shop, "paper")
 	_lineup_actions.add_child(back_shop)
+	var lineup_auto := Button.new()
+	lineup_auto.name = "BtnAutoPlaceLineup"
+	lineup_auto.text = "一键上阵"
+	lineup_auto.pressed.connect(_on_auto_place)
+	UiArt.style_button(lineup_auto, "paper")
+	_lineup_actions.add_child(lineup_auto)
 	_btn_fight = Button.new()
 	_btn_fight.text = "开战"
 	_btn_fight.pressed.connect(_on_fight)
@@ -354,7 +372,7 @@ func _build_ui() -> void:
 	_enemy_side_label.add_theme_font_size_override("font_size", 14)
 	_enemy_side_label.add_theme_color_override("font_color", UiArt.COL_PINK.darkened(0.35))
 	_board_block.add_child(_enemy_side_label)
-	_enemy_slots = _make_board_block(_board_block, false, false)
+	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_player_slot_pressed)
 	_enemy_wrap = (
 		_enemy_side_label.get_parent().get_child(_enemy_side_label.get_index() + 1) as VBoxContainer
 	)
@@ -364,7 +382,7 @@ func _build_ui() -> void:
 	_player_side_label.add_theme_font_size_override("font_size", 14)
 	_player_side_label.add_theme_color_override("font_color", UiArt.COL_TEAL.darkened(0.45))
 	_board_block.add_child(_player_side_label)
-	_player_slots = _make_board_block(_board_block, true, false)
+	_player_slots = BoardBuilder.block(_board_block, true, false, _on_player_slot_pressed)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
@@ -472,33 +490,6 @@ func _build_ui() -> void:
 	_root.move_child(_root_spacer, _shop_card.get_index())
 
 
-func _make_shop_gap() -> Control:
-	var gap := Control.new()
-	gap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	gap.custom_minimum_size = Vector2(0, 8)
-	return gap
-
-
-func _make_board_block(parent: Control, is_player: bool, preview_only: bool) -> Dictionary:
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 6)
-	parent.add_child(wrap)
-	var rows: Array = (
-		BoardViewLayout.player_row_order() if is_player else BoardViewLayout.enemy_row_order()
-	)
-	var slots: Dictionary = {}
-	for row_slots in rows:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 6)
-		wrap.add_child(row)
-		for slot in row_slots:
-			slots[slot] = UnitCard.build(
-				row, is_player and not preview_only, int(slot), _on_player_slot_pressed
-			)
-	return slots
-
-
 func _refresh_phase() -> void:
 	var snap: Dictionary = _run.snapshot()
 	var phase := int(snap["phase"])
@@ -568,6 +559,9 @@ func _refresh_phase() -> void:
 		_rebuild_event_row()
 		_rebuild_shop()
 		_rebuild_shop_bench()
+		## 商店相位没有 Battle，_refresh_battle_cards() 会直接 return，
+		## 所以这里必须单独重画我方 5 格，否则上阵后棋盘还是「空」（看不到精灵）。
+		_refresh_lineup_field_cards()
 		_btn_go_lineup.disabled = not _run.shop_event_resolved()
 	elif phase == RunLoop.Phase.LINEUP:
 		_log.clear()
@@ -766,6 +760,18 @@ func _on_buy(index: int) -> void:
 		_refresh_phase()
 	else:
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
+
+
+func _on_auto_place() -> void:
+	## 一键上阵：备战席按战力从高到低填满空位，只填空位、不拆已有阵型
+	var placed := _run.auto_place_best()
+	_clear_selection()
+	_refresh_phase()
+	if placed > 0:
+		_sfx.play("click")
+		_shop_hint.text = "一键上阵：上了 %d 只" % placed
+	else:
+		_shop_hint.text = "没有可上阵的棋（备战席空着，或棋盘已满）"
 
 
 func _on_sell() -> void:

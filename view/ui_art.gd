@@ -7,6 +7,8 @@ extends RefCounted
 const COL_PAPER := Color("FFF3DC")
 const COL_PAPER_LINE := Color("E7D3AC")
 const COL_PAPER_DEEP := Color("EFDDBB")
+const COL_CARD := Color("FFFDF8")
+const COL_LINE := Color("E4D5B9")
 const COL_INK := Color("3B2A28")
 const COL_WOOD := Color("7A4E3E")
 const COL_WOOD_DARK := Color("54352B")
@@ -56,37 +58,59 @@ static func make_background() -> TextureRect:
 	return bg
 
 
+static func room_background() -> TextureRect:
+	## 实景底图（Blender 渲染的等距小屋）。渲出来就是 720×1560 的构图，cover 铺满不拉伸。
+	var bg := TextureRect.new()
+	bg.name = "RoomBg"
+	var path := "res://art/ui/room_bg.jpg"
+	if ResourceLoader.exists(path):
+		bg.texture = load(path)
+	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return bg
+
+
 ## —— 面板 / 名牌 / 药丸 / 血条 ——
 static func card_style(shadow := true) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = COL_WOOD
-	s.border_color = COL_INK
-	s.set_border_width_all(3)
-	s.set_corner_radius_all(10)
+	s.bg_color = COL_CARD
+	s.border_color = COL_LINE
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(16)
 	s.content_margin_left = 6
 	s.content_margin_right = 6
 	s.content_margin_top = 4
 	s.content_margin_bottom = 4
 	if shadow:
-		s.shadow_color = Color(COL_INK, 0.28)
-		s.shadow_size = 4
+		s.shadow_color = Color(COL_INK, 0.14)
+		s.shadow_size = 6
 		s.shadow_offset = Vector2(0, 3)
 	return s
 
 
 static func paper_style(pad := 10) -> StyleBoxFlat:
+	## 面板统一走「近白 + 细边」，商店卡用 sheet_style()（带透明度）
 	var s := StyleBoxFlat.new()
-	s.bg_color = COL_PAPER
-	s.border_color = COL_INK
-	s.set_border_width_all(3)
-	s.set_corner_radius_all(12)
+	s.bg_color = COL_CARD
+	s.border_color = COL_LINE
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(20)
 	s.content_margin_left = pad
 	s.content_margin_right = pad
 	s.content_margin_top = pad - 2
 	s.content_margin_bottom = pad - 2
-	s.shadow_color = Color(COL_INK, 0.22)
-	s.shadow_size = 4
-	s.shadow_offset = Vector2(0, 3)
+	s.shadow_color = Color(COL_INK, 0.12)
+	s.shadow_size = 8
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+static func sheet_style(pad := 10, alpha := 0.85) -> StyleBoxFlat:
+	## 半透明底板：让下面的实景（地毯/地板）透上来，但不影响文字可读性
+	var s := paper_style(pad)
+	s.bg_color = Color(COL_CARD, alpha)
+	s.set_corner_radius_all(24)
 	return s
 
 

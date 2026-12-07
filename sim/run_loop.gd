@@ -335,6 +335,48 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 	return true
 
 
+## —— 一键上阵 ——
+func piece_power(piece: Dictionary) -> float:
+	## 粗略战力：攻速加权 (atk*2 + hp) × 星级倍率。只用于自动上阵排序，不进战斗结算。
+	var unit_id := str(piece.get("unit_id", ""))
+	if unit_id == "":
+		return 0.0
+	var def := _catalog.get_unit(unit_id)
+	if def.is_empty():
+		return 0.0
+	var star := int(piece.get("star", 1))
+	## 星级倍率与战斗层保持一致（sim/battle 里 2★≈1.8×、3★≈3.2×）
+	var mult := 1.8 if star == 2 else (3.2 if star >= 3 else 1.0)
+	return (float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))) * mult
+
+
+func auto_place_best() -> int:
+	## 一键上阵：空位从备战席按战力从高到低填。返回实际上了几只。
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return 0
+	var empty_slots: Array = []
+	for slot in Board.SLOT_COUNT:
+		if _field[slot] == null:
+			empty_slots.append(slot)
+	if empty_slots.is_empty() or _bench.is_empty():
+		return 0
+	var picks: Array = []
+	for i in _bench.size():
+		picks.append({"i": i, "piece": _bench[i], "power": piece_power(_bench[i])})
+	picks.sort_custom(func(a, b): return float(a["power"]) > float(b["power"]))
+	var take := mini(empty_slots.size(), picks.size())
+	var drop: Array = []
+	for k in take:
+		_field[int(empty_slots[k])] = picks[k]["piece"]
+		drop.append(int(picks[k]["i"]))
+	drop.sort()
+	drop.reverse()
+	for i in drop:
+		_bench.remove_at(i)
+	try_merge()
+	return take
+
+
 func sell_field(slot: int) -> bool:
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
