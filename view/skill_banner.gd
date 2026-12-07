@@ -1,12 +1,13 @@
 class_name SkillBanner
 extends RefCounted
 
-## 技能释放横幅：常驻占位（不显现时透明），弹入 + 停留 + 淡出。
+## 敌我之间的横幅：空场时是低调的「VS · 第 N 回合」胶囊，施放时炸开技能名。
 ## 只做表现，不依赖规则层；run_demo 每次技能事件调 show_cast()。
 
 var _label: Label
 var _left: float = 0.0
 var _hold: float = 1.4
+var _idle_text: String = ""
 
 
 func build(parent: Control, hold_sec: float) -> void:
@@ -14,20 +15,29 @@ func build(parent: Control, hold_sec: float) -> void:
 	_label = Label.new()
 	_label.name = "SkillBanner"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.custom_minimum_size = Vector2(0, 40)
-	_label.add_theme_font_size_override("font_size", 20)
-	_label.add_theme_color_override("font_color", UiArt.COL_INK)
-	_label.add_theme_color_override("font_outline_color", UiArt.COL_PAPER)
-	_label.add_theme_constant_override("outline_size", 6)
-	_label.add_theme_stylebox_override("normal", UiArt.pill_style(UiArt.COL_CREAM))
+	_label.custom_minimum_size = Vector2(0, 34)
+	_label.add_theme_font_size_override("font_size", 13)
+	_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+	_label.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_CARD, 0.52)))
 	_label.modulate = Color(1, 1, 1, 0)
 	parent.add_child(_label)
+
+
+func set_idle_text(text: String) -> void:
+	_idle_text = text
+	if _left <= 0.0:
+		_label.text = text
+		_label.add_theme_font_size_override("font_size", 13)
+		_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+		_label.modulate = Color(1, 1, 1, 0.72)
 
 
 func show_cast(text: String) -> void:
 	if _label == null:
 		return
 	_label.text = text
+	_label.add_theme_font_size_override("font_size", 19)
+	_label.add_theme_color_override("font_color", UiArt.COL_INK)
 	_label.pivot_offset = _label.size * 0.5
 	_label.modulate = Color(1, 1, 1, 1)
 	_label.scale = Vector2(0.9, 0.9)
@@ -39,8 +49,8 @@ func tick(delta: float) -> void:
 		return
 	_left -= delta
 	if _left <= 0.0:
-		_label.modulate.a = 0.0
-		_label.text = ""
+		set_idle_text(_idle_text)
+		_label.scale = Vector2.ONE
 		return
 	var t := _hold - _left
 	if t < 0.2:

@@ -31,9 +31,9 @@ static func enemy_deploying_label() -> String:
 
 static func enemy_side_label() -> String:
 	## 开战按钮与敌方后排之间的侧标签。完整可读中文，不用中点以免缺字方块。
-	return "敌方（上）后3在上 前2靠下"
+	return "敌方在上　后3 前2"
 
 
 static func player_side_label() -> String:
 	## 与敌方侧对称；不用中点。
-	return "我方（下）前2靠上 后3在下"
+	return "我方在下　前2 后3"

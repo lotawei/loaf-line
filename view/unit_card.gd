@@ -1,16 +1,20 @@
 class_name UnitCard
 extends RefCounted
 
-## 棋子卡的唯一构造点：木牌面板 + 椭圆底座 + 卷轴名牌 + 血条 + 药丸状态。
+## 棋子卡的唯一构造点：半透明圆角底 + 大精灵 + 11px 暗名字 + 细血条 + 药丸状态。
+## 整卡无描边：层级只靠底色明度 / 透明度 / 投影。精灵必须完全不透明。
 ## 节点路径（VBoxContainer/Sprite|Name|Hp|Bar|Status|Decal|Bubble|Float）是既有契约，别改名。
+
+const CARD_WIDTH := 152.0
+const SPRITE_SIZE := 120.0
 
 
 static func section_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 13)
-	label.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.5))
 	return label
 
 
@@ -18,32 +22,34 @@ static func build(
 	parent: Control, clickable: bool, slot: int, on_press: Callable
 ) -> PanelContainer:
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(118, 134)
+	panel.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	panel.clip_contents = true
-	panel.add_theme_stylebox_override("panel", UiArt.card_style())
+	panel.add_theme_stylebox_override("panel", UiArt.card_style(0.16, 20, false))
 	var col := VBoxContainer.new()
 	col.name = "VBoxContainer"
 	col.add_theme_constant_override("separation", 1)
 	panel.add_child(col)
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
-	sprite.custom_minimum_size = Vector2(UnitSprites.FRAME, UnitSprites.FRAME)
+	sprite.custom_minimum_size = Vector2(SPRITE_SIZE, SPRITE_SIZE)
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	## 底座画在精灵后面：只加子节点，不动 VBoxContainer/Sprite 的既有路径
-	var pedestal := TextureRect.new()
-	pedestal.name = "Pedestal"
-	pedestal.texture = UiArt.pedestal()
-	pedestal.show_behind_parent = true
-	pedestal.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	pedestal.offset_top = -18
-	pedestal.offset_bottom = 0
-	pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sprite.add_child(pedestal)
+	## 落地柔影画在精灵后面：只加子节点，不动 VBoxContainer/Sprite 的既有路径
+	var shadow := TextureRect.new()
+	shadow.name = "Pedestal"
+	shadow.texture = UiArt.soft_shadow()
+	shadow.show_behind_parent = true
+	shadow.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	shadow.offset_left = 14
+	shadow.offset_right = -14
+	shadow.offset_top = -16
+	shadow.offset_bottom = -2
+	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sprite.add_child(shadow)
 	## 命中星花：受击瞬间由 BattleFx 打开，平时隐藏
 	var spark := TextureRect.new()
 	spark.name = "Spark"
@@ -61,7 +67,6 @@ static func build(
 	sprite.add_child(spark)
 	col.add_child(sprite)
 	for child_name in ["Name", "Hp", "Bar", "Status"]:
-		var lab: Control
 		match child_name:
 			"Bar":
 				var bar := ProgressBar.new()
@@ -70,48 +75,47 @@ static func build(
 				bar.max_value = 1
 				bar.value = 1
 				bar.show_percentage = false
-				bar.custom_minimum_size = Vector2(0, 8)
+				bar.custom_minimum_size = Vector2(0, 4)
 				bar.add_theme_stylebox_override("background", UiArt.bar_bg_style())
 				bar.add_theme_stylebox_override("fill", UiArt.bar_fill_style())
-				lab = bar
+				bar.visible = false
+				col.add_child(bar)
 			"Name":
 				var name_l := Label.new()
 				name_l.name = child_name
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				name_l.add_theme_font_size_override("font_size", 12)
-				name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-				name_l.add_theme_stylebox_override("normal", UiArt.nameplate_style())
-				lab = name_l
+				name_l.add_theme_font_size_override("font_size", 11)
+				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+				col.add_child(name_l)
 			"Hp":
 				var hp_l := Label.new()
 				hp_l.name = child_name
 				hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				hp_l.add_theme_font_size_override("font_size", 10)
-				hp_l.add_theme_color_override("font_color", UiArt.COL_PAPER)
-				lab = hp_l
-			"Status", "Bubble":
+				hp_l.add_theme_font_size_override("font_size", 9)
+				hp_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+				hp_l.visible = false
+				col.add_child(hp_l)
+			"Status":
 				var pill := Label.new()
 				pill.name = child_name
 				pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				pill.add_theme_font_size_override("font_size", 10)
-				pill.add_theme_color_override("font_color", UiArt.COL_INK)
+				pill.add_theme_font_size_override("font_size", 9)
+				pill.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
 				pill.add_theme_stylebox_override(
-					"normal",
-					UiArt.pill_style(UiArt.COL_TEAL if child_name == "Status" else UiArt.COL_PAPER)
+					"normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88))
 				)
-				lab = pill
-		col.add_child(lab)
-	## 气泡 / 贴花 / 跳字做成压在立绘上的浮层：它们不占排版高度，
-	## 否则小卡片里会被 clip_contents 裁掉（之前技能名与伤害数字就是这么消失的）。
+				pill.visible = false
+				col.add_child(pill)
+	## 气泡 / 贴花 / 跳字压在立绘上的浮层
 	var badge := Label.new()
 	badge.name = "Bubble"
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.add_theme_font_size_override("font_size", 10)
 	badge.add_theme_color_override("font_color", UiArt.COL_INK)
-	badge.add_theme_stylebox_override("normal", UiArt.pill_style(UiArt.COL_PAPER))
+	badge.add_theme_stylebox_override("normal", UiArt.chip_style(UiArt.COL_CREAM))
 	badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	badge.offset_top = -6
-	badge.offset_bottom = 14
+	badge.offset_top = -8
+	badge.offset_bottom = 12
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.visible = false
 	sprite.add_child(badge)
@@ -134,9 +138,9 @@ static func build(
 	flo.name = "Float"
 	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	flo.add_theme_font_size_override("font_size", 22)
+	flo.add_theme_font_size_override("font_size", 24)
 	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
-	flo.add_theme_color_override("font_outline_color", UiArt.COL_INK)
+	flo.add_theme_color_override("font_outline_color", Color(UiArt.COL_CARD, 0.9))
 	flo.add_theme_constant_override("outline_size", 5)
 	flo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flo.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -153,37 +157,148 @@ static func build(
 	return panel
 
 
+## 占用 / 空位 / 选中的层级：明度 + 投影，不出现描边。
+static func set_state(panel: PanelContainer, occupied: bool, selected := false) -> void:
+	var style: StyleBoxFlat
+	if selected:
+		style = UiArt.card_style(0.0, 20, true)
+		style.bg_color = Color(UiArt.COL_ACCENT, 0.18)
+		style.shadow_color = Color(UiArt.COL_ACCENT, 0.45)
+		style.shadow_size = 16
+		style.shadow_offset = Vector2(0, 0)
+	elif occupied:
+		style = UiArt.card_style(0.34, 20, true)
+	else:
+		style = UiArt.card_style(0.26, 20, false)
+	panel.add_theme_stylebox_override("panel", style)
+	panel.pivot_offset = panel.size * 0.5
+	panel.scale = Vector2(1.04, 1.04) if selected else Vector2.ONE
+
+
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
 	var btn := Button.new()
-	UiArt.style_button(btn, "paper")
-	btn.add_theme_font_size_override("font_size", 14)
-	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
-	if tex != null:
-		btn.icon = tex
-		btn.add_theme_constant_override("icon_max_width", 86)
-	var unit_name := str(offer.get("name", "?"))
-	var price := int(offer.get("price", 1))
+	btn.custom_minimum_size = Vector2(120, 184)
+	btn.add_theme_stylebox_override("normal", _shop_style(0.97))
+	btn.add_theme_stylebox_override("hover", _shop_style(1.0))
+	btn.add_theme_stylebox_override("pressed", _shop_style(0.90))
+	btn.add_theme_stylebox_override("disabled", _shop_style(0.30))
+	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 18, 0))
+	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.9))
+	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.35))
+	var box := VBoxContainer.new()
+	box.name = "CardBox"
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	box.offset_left = 8
+	box.offset_right = -8
+	box.offset_top = 10
+	box.offset_bottom = -8
+	box.add_theme_constant_override("separation", 2)
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(box)
+	var sprite := TextureRect.new()
+	sprite.name = "Sprite"
+	sprite.custom_minimum_size = Vector2(84, 84)
+	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture = tex
+	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(sprite)
+	var name_l := Label.new()
+	name_l.name = "Name"
+	name_l.text = str(offer.get("name", "?"))
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.add_theme_font_size_override("font_size", 12)
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(name_l)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 2)
+	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(foot)
+	var price_l := Label.new()
+	price_l.name = "Price"
+	price_l.text = "%d 金" % int(offer.get("price", 1))
+	price_l.add_theme_font_size_override("font_size", 13)
+	price_l.add_theme_color_override("font_color", UiArt.COL_ACCENT)
+	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	foot.add_child(price_l)
 	if preferred != "":
-		btn.text = "%s\n%d金 · 荐%s" % [unit_name, price, preferred]
-	else:
-		btn.text = "%s\n%d金" % [unit_name, price]
-	btn.custom_minimum_size = Vector2(124, 176)
+		var pref_l := Label.new()
+		pref_l.name = "Pref"
+		pref_l.text = preferred
+		pref_l.add_theme_font_size_override("font_size", 9)
+		pref_l.add_theme_color_override("font_color", Color(UiArt.COL_TEAL, 0.85))
+		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		foot.add_child(pref_l)
 	return btn
+
+
+static func mark_sold(btn: Button) -> void:
+	btn.disabled = true
+	var tag := Label.new()
+	tag.name = "SoldTag"
+	tag.text = "已售"
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", 12)
+	tag.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+	tag.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_SURFACE, 0.92)))
+	tag.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(tag)
 
 
 static func bench_slot_button(
 	text: String, tex: Texture2D, selected: bool, width := 78.0
 ) -> Button:
 	var btn := Button.new()
-	UiArt.style_button(btn, "primary" if selected else "paper")
-	btn.add_theme_font_size_override("font_size", 11)
+	btn.add_theme_stylebox_override("normal", _bench_style(selected, 0.14 if tex == null else 0.36))
+	btn.add_theme_stylebox_override("hover", _bench_style(selected, 0.46))
+	btn.add_theme_stylebox_override("pressed", _bench_style(selected, 0.30))
+	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.08))
+	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
+	btn.add_theme_font_size_override("font_size", 10)
+	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
+	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.28))
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:
 		btn.icon = tex
-		btn.add_theme_constant_override("icon_max_width", 32)
+		btn.add_theme_constant_override("icon_max_width", 48)
 	btn.text = text
 	## 宽度由调用方按格数算（720 宽下 8 格约 78，6 格可给 100）
 	btn.custom_minimum_size = Vector2(width, 80)
 	return btn
+
+
+static func _shop_style(alpha: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(UiArt.COL_CARD, alpha)
+	s.set_corner_radius_all(18)
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
+	s.shadow_color = Color(UiArt.COL_INK, 0.16 * alpha)
+	s.shadow_size = 8
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
+static func _bench_style(selected: bool, alpha: float) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	if selected:
+		s.bg_color = Color(UiArt.COL_ACCENT, 0.22)
+		s.shadow_color = Color(UiArt.COL_ACCENT, 0.40)
+		s.shadow_size = 10
+	else:
+		s.bg_color = Color(UiArt.COL_CARD, alpha)
+	s.set_corner_radius_all(16)
+	s.content_margin_left = 2
+	s.content_margin_right = 2
+	s.content_margin_top = 3
+	s.content_margin_bottom = 3
+	return s

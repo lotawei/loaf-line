@@ -45,8 +45,8 @@ var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
 
 var _root: VBoxContainer
-var _title: Label
-var _hud: Label
+var _hud_bar: HudBar
+var _shop_sheet: ShopSheet
 var _shop_panel: VBoxContainer
 var _shop_card: PanelContainer
 var _shop_title: Label
@@ -69,6 +69,7 @@ var _lineup_actions: HBoxContainer
 var _enemy_slots: Dictionary = {}
 var _player_slots: Dictionary = {}
 var _log: RichTextLabel
+var _log_lines: Array[String] = []
 var _log_card: PanelContainer
 var _log_enabled: bool = true
 var _btn_log: Button
@@ -89,8 +90,7 @@ var _pause_card: PanelContainer
 var _paused: bool = false
 var _board_wrap: Control
 var _board_block: VBoxContainer
-var _enemy_wrap: VBoxContainer
-var _root_spacer: Control
+var _enemy_wrap: Control
 var _enemy_side_label: Label
 var _player_side_label: Label
 var _highlight: Dictionary = {}
@@ -100,6 +100,7 @@ var _bubble_ttl: Dictionary = {}
 var _float_text: Dictionary = {}
 var _float_ttl: Dictionary = {}
 var _skill_banner: SkillBanner
+var _skill_stage: CenterContainer
 
 
 func _ready() -> void:
@@ -177,6 +178,9 @@ func _build_ui() -> void:
 	var room := UiArt.room_background()
 	if room.texture != null:
 		add_child(room)
+	## 上下柔光压暗：HUD 与贴底 sheet 在亮墙上也有对比，不出现硬边
+	add_child(UiArt.scrim_top(300))
+	add_child(UiArt.scrim_bottom(340))
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -184,13 +188,13 @@ func _build_ui() -> void:
 	_root.offset_top = DisplayLayout.SAFE_TOP
 	_root.offset_right = -DisplayLayout.SAFE_SIDE
 	_root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
-	_root.add_theme_constant_override("separation", 8)
+	_root.add_theme_constant_override("separation", 10)
 	add_child(_root)
 
 	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
 	_modal_dim = ColorRect.new()
 	_modal_dim.name = "ModalDim"
-	_modal_dim.color = Color(0.16, 0.11, 0.09, 0.38)
+	_modal_dim.color = Color(0.10, 0.07, 0.05, 0.42)
 	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_dim.visible = false
@@ -203,184 +207,65 @@ func _build_ui() -> void:
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_modal_layer)
 
-	_title = Label.new()
-	_title.text = "趴趴战线"
-	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 30)
-	_title.add_theme_color_override("font_color", UiArt.COL_INK)
-	_title.add_theme_stylebox_override("normal", UiArt.nameplate_style())
-	_root.add_child(_title)
-
-	_hud = Label.new()
-	_hud.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hud.add_theme_font_size_override("font_size", 15)
-	_hud.add_theme_color_override("font_color", UiArt.COL_INK)
-	_hud.add_theme_stylebox_override("normal", UiArt.pill_style(UiArt.COL_PAPER))
-	_root.add_child(_hud)
-
-	_skill_banner = SkillBanner.new()
-	_skill_banner.build(_root, SKILL_HOLD_SEC)
-
-	## —— 商店：接在棋盘下方的一张卡片，棋盘不再被隐藏 ——
-	_shop_card = PanelContainer.new()
-	_shop_card.name = "ShopCard"
-	_shop_card.add_theme_stylebox_override("panel", UiArt.sheet_style(14, 0.85))
-	_shop_card.size_flags_vertical = Control.SIZE_SHRINK_END
-	_root.add_child(_shop_card)
-
-	_shop_panel = VBoxContainer.new()
-	_shop_panel.add_theme_constant_override("separation", 8)
-	_shop_panel.alignment = BoxContainer.ALIGNMENT_BEGIN
-	_shop_card.add_child(_shop_panel)
-
-	_shop_title = Label.new()
-	_shop_title.text = "商店 · 第 1 回合"
-	_shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shop_title.add_theme_font_size_override("font_size", 16)
-	_shop_title.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
-	_shop_panel.add_child(_shop_title)
-
-	_event_card = PanelContainer.new()
-	_event_card.add_theme_stylebox_override("panel", UiArt.paper_style(8))
-	_shop_panel.add_child(_event_card)
-
-	_event_row = HBoxContainer.new()
-	_event_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_event_row.add_theme_constant_override("separation", 8)
-	_event_card.add_child(_event_row)
-	_event_label = Label.new()
-	_event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_event_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_event_label.add_theme_font_size_override("font_size", 13)
-	_event_label.add_theme_color_override("font_color", UiArt.COL_INK)
-	_event_row.add_child(_event_label)
-	_btn_accept_event = Button.new()
-	_btn_accept_event.text = "接受 1 金"
-	_btn_accept_event.pressed.connect(_on_accept_event)
-	UiArt.style_button(_btn_accept_event, "primary")
-	_event_row.add_child(_btn_accept_event)
-	_btn_skip_event = Button.new()
-	_btn_skip_event.text = "跳过"
-	_btn_skip_event.pressed.connect(_on_skip_event)
-	UiArt.style_button(_btn_skip_event, "paper")
-	_event_row.add_child(_btn_skip_event)
-
-	_shop_panel.add_child(BoardBuilder.shop_gap())
-	var shelf_title := Label.new()
-	shelf_title.text = "货架 · 5 格"
-	shelf_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	shelf_title.add_theme_font_size_override("font_size", 13)
-	shelf_title.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
-	_shop_panel.add_child(shelf_title)
-
-	_shop_row = HBoxContainer.new()
-	_shop_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_shop_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_shop_row.add_theme_constant_override("separation", 6)
-	_shop_panel.add_child(_shop_row)
-
-	_shop_panel.add_child(BoardBuilder.shop_gap())
-	_shop_actions = HBoxContainer.new()
-	_shop_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_shop_actions.add_theme_constant_override("separation", 10)
-	_shop_panel.add_child(_shop_actions)
-	var reroll := Button.new()
-	reroll.text = "刷新 1 金"
-	reroll.pressed.connect(_on_reroll)
-	UiArt.style_button(reroll, "paper")
-	reroll.custom_minimum_size = Vector2(132, 52)
-	_shop_actions.add_child(reroll)
-	var btn_auto := Button.new()
-	btn_auto.name = "BtnAutoPlace"
-	btn_auto.text = "一键上阵"
-	btn_auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
-	btn_auto.pressed.connect(_on_auto_place)
-	UiArt.style_button(btn_auto, "paper")
-	btn_auto.custom_minimum_size = Vector2(132, 52)
-	_shop_actions.add_child(btn_auto)
-	_btn_sell = Button.new()
-	_btn_sell.text = "出售"
-	_btn_sell.pressed.connect(_on_sell)
-	UiArt.style_button(_btn_sell, "paper")
-	_btn_sell.custom_minimum_size = Vector2(132, 52)
-	_shop_actions.add_child(_btn_sell)
-	_btn_go_lineup = Button.new()
-	_btn_go_lineup.text = "去上阵"
-	_btn_go_lineup.pressed.connect(_on_go_lineup)
-	UiArt.style_button(_btn_go_lineup, "primary")
-	_btn_go_lineup.custom_minimum_size = Vector2(132, 52)
-	_shop_actions.add_child(_btn_go_lineup)
-	_shop_hint = Label.new()
-	_shop_hint.text = "买/点一下备战席的棋子，再点棋盘格子放上去"
-	_shop_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shop_hint.add_theme_font_size_override("font_size", 12)
-	_shop_hint.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
-	_shop_panel.add_child(BoardBuilder.shop_gap())
-	_shop_panel.add_child(_shop_hint)
-
-	var shop_bench_title := UnitCard.section_label("备战席 · 6")
-	_shop_panel.add_child(shop_bench_title)
-	_shop_bench_row = HBoxContainer.new()
-	_shop_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_shop_bench_row.add_theme_constant_override("separation", 6)
-	_shop_panel.add_child(_shop_bench_row)
+	_hud_bar = HudBar.new()
+	_hud_bar.build(_root)
 
 	## —— 上阵屏动作区（棋盘复用下方 board） ——
 	_lineup_panel = VBoxContainer.new()
-	_lineup_panel.add_theme_constant_override("separation", 6)
-	_lineup_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_lineup_panel.add_theme_constant_override("separation", 8)
 	_lineup_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_lineup_panel)
 	_lineup_hint = Label.new()
 	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
-	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_lineup_hint.clip_text = true
-	_lineup_hint.add_theme_font_size_override("font_size", 14)
-	_lineup_hint.add_theme_color_override("font_color", UiArt.COL_PINK.darkened(0.4))
+	_lineup_hint.add_theme_font_size_override("font_size", 11)
+	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.52))
 	_lineup_panel.add_child(_lineup_hint)
 	_lineup_actions = HBoxContainer.new()
-	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_lineup_actions.alignment = BoxContainer.ALIGNMENT_END
 	_lineup_actions.add_theme_constant_override("separation", 10)
 	_lineup_panel.add_child(_lineup_actions)
 	var back_shop := Button.new()
 	back_shop.text = "回商店"
+	back_shop.custom_minimum_size = Vector2(120, 48)
 	back_shop.pressed.connect(_on_back_shop)
 	UiArt.style_button(back_shop, "paper")
 	_lineup_actions.add_child(back_shop)
 	var lineup_auto := Button.new()
 	lineup_auto.name = "BtnAutoPlaceLineup"
 	lineup_auto.text = "一键上阵"
+	lineup_auto.custom_minimum_size = Vector2(132, 48)
 	lineup_auto.pressed.connect(_on_auto_place)
 	UiArt.style_button(lineup_auto, "paper")
 	_lineup_actions.add_child(lineup_auto)
 	_btn_fight = Button.new()
-	_btn_fight.text = "开战"
+	_btn_fight.text = "开战 →"
+	_btn_fight.custom_minimum_size = Vector2(184, 54)
+	_btn_fight.add_theme_font_size_override("font_size", 17)
 	_btn_fight.pressed.connect(_on_fight)
 	UiArt.style_button(_btn_fight, "primary")
 	_lineup_actions.add_child(_btn_fight)
 
-	## —— 棋盘（上阵 / 战场共用；商店预览另有一套只读） ——
+	## —— 棋盘（上阵 / 战场共用） ——
 	_board_block = VBoxContainer.new()
-	_board_block.add_theme_constant_override("separation", 4)
+	_board_block.add_theme_constant_override("separation", 8)
 	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board_block.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_board_block)
-	_enemy_side_label = Label.new()
-	_enemy_side_label.text = BoardViewLayout.enemy_side_label()
-	_enemy_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_enemy_side_label.add_theme_font_size_override("font_size", 14)
-	_enemy_side_label.add_theme_color_override("font_color", UiArt.COL_PINK.darkened(0.35))
+	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
 	_board_block.add_child(_enemy_side_label)
 	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_player_slot_pressed)
-	_enemy_wrap = (
-		_enemy_side_label.get_parent().get_child(_enemy_side_label.get_index() + 1) as VBoxContainer
-	)
-	_player_side_label = Label.new()
-	_player_side_label.text = BoardViewLayout.player_side_label()
-	_player_side_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_player_side_label.add_theme_font_size_override("font_size", 14)
-	_player_side_label.add_theme_color_override("font_color", UiArt.COL_TEAL.darkened(0.45))
+	_enemy_wrap = _board_block.get_child(_board_block.get_child_count() - 1) as Control
+	## 技能横幅常驻在敌我之间：空场时显示 VS 回合胶囊，施放时炸开技能名
+	_skill_stage = CenterContainer.new()
+	_skill_stage.name = "SkillStage"
+	_skill_stage.custom_minimum_size = Vector2(0, 44)
+	_board_block.add_child(_skill_stage)
+	_skill_banner = SkillBanner.new()
+	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
+	_player_side_label = _side_label(BoardViewLayout.player_side_label(), UiArt.COL_TEAL)
 	_board_block.add_child(_player_side_label)
 	_player_slots = BoardBuilder.block(_board_block, true, false, _on_player_slot_pressed)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
@@ -394,68 +279,113 @@ func _build_ui() -> void:
 	_bench_row.add_theme_constant_override("separation", 6)
 	_bench_block.add_child(_bench_row)
 
+	## —— 商店：贴底半透明 sheet，棋盘从上面透出来 ——
+	_shop_sheet = ShopSheet.new()
+	(
+		_shop_sheet
+		. build(
+			_root,
+			{
+				"on_reroll": _on_reroll,
+				"on_auto": _on_auto_place,
+				"on_sell": _on_sell,
+				"on_go": _on_go_lineup,
+				"on_accept": _on_accept_event,
+				"on_skip": _on_skip_event,
+			}
+		)
+	)
+	_shop_card = _shop_sheet.card
+	_shop_panel = _shop_sheet.body
+	_shop_title = _shop_sheet.title
+	_shop_row = _shop_sheet.offers_row
+	_shop_actions = _shop_sheet.actions_row
+	_btn_sell = _shop_sheet.sell
+	_btn_go_lineup = _shop_sheet.go
+	_shop_hint = _shop_sheet.hint
+	_shop_bench_row = _shop_sheet.bench_row
+	_event_card = _shop_sheet.event_panel
+	_event_row = _shop_sheet.event_row
+	_event_label = _shop_sheet.event_label
+	_btn_accept_event = _shop_sheet.accept
+	_btn_skip_event = _shop_sheet.skip
+
 	_log_card = PanelContainer.new()
-	_log_card.add_theme_stylebox_override("panel", UiArt.paper_style(6))
-	_log_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_card.name = "BattleLog"
+	_log_card.add_theme_stylebox_override(
+		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.58), 16, 12)
+	)
 	_root.add_child(_log_card)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.clip_contents = true
-	_log.custom_minimum_size = Vector2(0, 120)
-	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_font_size_override("normal_font_size", 13)
-	_log.add_theme_color_override("default_color", UiArt.COL_INK)
+	_log.custom_minimum_size = Vector2(0, 62)
+	_log.add_theme_font_size_override("normal_font_size", 11)
+	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.66))
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_card.add_child(_log)
 
 	_battle_bar = HBoxContainer.new()
 	_battle_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_battle_bar.add_theme_constant_override("separation", 12)
+	_battle_bar.add_theme_constant_override("separation", 10)
 	_root.add_child(_battle_bar)
 	_btn_pause = Button.new()
 	_btn_pause.text = "暂停"
+	_btn_pause.custom_minimum_size = Vector2(108, 46)
 	_btn_pause.pressed.connect(_toggle_pause)
 	UiArt.style_button(_btn_pause, "paper")
 	_battle_bar.add_child(_btn_pause)
 	_btn_speed = Button.new()
 	_btn_speed.text = "速度 ×1"
+	_btn_speed.custom_minimum_size = Vector2(118, 46)
 	_btn_speed.pressed.connect(_on_speed_pressed)
-	UiArt.style_button(_btn_speed, "primary")
+	UiArt.style_button(_btn_speed, "paper")
 	_battle_bar.add_child(_btn_speed)
 	_btn_log = Button.new()
 	_btn_log.text = "日志"
+	_btn_log.custom_minimum_size = Vector2(96, 46)
 	_btn_log.pressed.connect(_toggle_log)
 	UiArt.style_button(_btn_log, "paper")
 	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
 	_battle_bar.add_child(_btn_log)
 
 	_settle_card = PanelContainer.new()
-	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(16))
-	_settle_card.custom_minimum_size = Vector2(520, 0)
+	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(24, 1.0))
+	_settle_card.custom_minimum_size = Vector2(540, 0)
 	_settle_card.visible = false
 	_modal_layer.add_child(_settle_card)
 	_settle_panel = VBoxContainer.new()
 	_settle_panel.add_theme_constant_override("separation", 8)
 	_settle_card.add_child(_settle_panel)
+	var kicker := Label.new()
+	kicker.text = "战斗结算"
+	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	kicker.add_theme_font_size_override("font_size", 10)
+	kicker.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.42))
+	_settle_panel.add_child(kicker)
 	_settle_title = Label.new()
 	_settle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settle_title.add_theme_font_size_override("font_size", 26)
+	_settle_title.add_theme_font_size_override("font_size", 34)
 	_settle_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	_settle_panel.add_child(_settle_title)
 	_settle_note = Label.new()
 	_settle_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settle_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settle_note.add_theme_font_size_override("font_size", 14)
-	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
+	_settle_note.add_theme_font_size_override("font_size", 13)
+	_settle_note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.6))
 	_settle_panel.add_child(_settle_note)
 	_settle_btn = Button.new()
+	_settle_btn.custom_minimum_size = Vector2(260, 52)
+	_settle_btn.add_theme_font_size_override("font_size", 16)
 	_settle_btn.pressed.connect(_on_settle_pressed)
 	UiArt.style_button(_settle_btn, "primary")
-	_settle_panel.add_child(_settle_btn)
+	var settle_row := CenterContainer.new()
+	settle_row.add_child(_settle_btn)
+	_settle_panel.add_child(settle_row)
 
 	_pause_card = PanelContainer.new()
-	_pause_card.add_theme_stylebox_override("panel", UiArt.paper_style(16))
+	_pause_card.add_theme_stylebox_override("panel", UiArt.paper_style(16, 0.97))
 	_pause_card.custom_minimum_size = Vector2(460, 0)
 	_pause_card.visible = false
 	_modal_layer.add_child(_pause_card)
@@ -470,44 +400,46 @@ func _build_ui() -> void:
 	_pause_panel.add_child(pause_title)
 	var btn_resume := Button.new()
 	btn_resume.text = "继续"
+	btn_resume.custom_minimum_size = Vector2(0, 50)
 	btn_resume.pressed.connect(_on_resume_from_pause)
 	UiArt.style_button(btn_resume, "primary")
 	_pause_panel.add_child(btn_resume)
 	var btn_forfeit := Button.new()
 	btn_forfeit.text = "放弃本场（掉 1 心）"
+	btn_forfeit.custom_minimum_size = Vector2(0, 46)
 	btn_forfeit.pressed.connect(_on_forfeit_battle)
 	UiArt.style_button(btn_forfeit, "paper")
 	_pause_panel.add_child(btn_forfeit)
 
-	_root_spacer = Control.new()
-	_root_spacer.name = "RootSpacer"
-	_root_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_root.add_child(_root_spacer)
 	_board_wrap = _board_block
-	## 商店卡排在棋盘之后（棋盘中段先建，这里统一重排，保证商店在棋盘下方），
-	## 弹性 spacer 再插到商店卡前面，把余量放在「我方阵容」与「商店」之间。
-	_root.move_child(_shop_card, _board_block.get_index() + 1)
-	_root.move_child(_root_spacer, _shop_card.get_index())
+
+
+func _side_label(text: String, accent: Color) -> Label:
+	var label := Label.new()
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 9)
+	label.add_theme_color_override("font_color", Color(accent, 0.85))
+	label.add_theme_stylebox_override(
+		"normal", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.62), 12, 9)
+	)
+	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	label.custom_minimum_size = Vector2(0, 24)
+	return label
 
 
 func _refresh_phase() -> void:
 	var snap: Dictionary = _run.snapshot()
 	var phase := int(snap["phase"])
-	_hud.text = (
-		"❤ %d/%d · 胜 %d/%d · 第 %d 回合 · %d 金 · 利息 +%d"
-		% [
-			int(snap["hearts"]),
-			RunEconomy.STARTING_HEARTS,
-			int(snap["wins"]),
-			RunEconomy.WINS_TO_CLEAR,
-			int(snap["round_index"]),
-			int(snap["gold"]),
-			int(snap.get("interest", RunEconomy.interest_for_gold(int(snap["gold"])))),
-		]
-	)
+	_hud_bar.refresh(snap)
 	_shop_card.visible = phase == RunLoop.Phase.SHOP
 	if _shop_card.visible:
-		_shop_title.text = "商店 · 第 %d 回合" % int(snap["round_index"])
+		_shop_sheet.phase.text = (
+			"第 %d 回合 · 事件%s"
+			% [int(snap["round_index"]), "待处理" if not _run.shop_event_resolved() else "已处理"]
+		)
+	_skill_banner.set_idle_text("VS · 第 %d 回合" % int(snap["round_index"]))
+	_skill_stage.visible = phase != RunLoop.Phase.SHOP
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_board_block.visible = (
 		phase == RunLoop.Phase.SHOP
@@ -521,13 +453,11 @@ func _refresh_phase() -> void:
 	## 商店 / 布阵不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
 	var show_enemy := phase != RunLoop.Phase.SHOP
 	_enemy_side_label.visible = show_enemy
+	_player_side_label.visible = show_enemy
 	if _enemy_wrap != null:
 		_enemy_wrap.visible = show_enemy
-	var shopping := phase == RunLoop.Phase.SHOP
 	## 棋盘吃满剩余空间（内容是居中的），商店紧贴底部按内容高度排
 	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if _root_spacer != null:
-		_root_spacer.visible = false
 	if phase != RunLoop.Phase.BATTLE and _fx != null:
 		## 战斗收尾：收掉闪白/星花，保住倒地姿势
 		_fx.flush_transients()
@@ -554,6 +484,9 @@ func _refresh_phase() -> void:
 		_settle_card.pivot_offset = Vector2.ZERO
 		_settle_key = ""
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
+	if not _log_card.visible:
+		_log_lines.clear()
+		_log.text = ""
 	if phase == RunLoop.Phase.SHOP:
 		_sanitize_selection()
 		## 从战斗回来时把动画状态机清掉：否则 slot_anims 里的 faint 帧/压暗色会跟着进商店，
@@ -570,6 +503,7 @@ func _refresh_phase() -> void:
 		_refresh_lineup_field_cards()
 		_btn_go_lineup.disabled = not _run.shop_event_resolved()
 	elif phase == RunLoop.Phase.LINEUP:
+		_log_lines.clear()
 		_log.clear()
 		_fx.clear()
 		_highlight.clear()
@@ -602,12 +536,16 @@ func _rebuild_event_row() -> void:
 	var ev: Dictionary = _run.shop_event()
 	if ev.is_empty():
 		_event_label.text = "本回合无商店事件"
-		_btn_accept_event.disabled = true
-		_btn_skip_event.disabled = true
+		_btn_accept_event.visible = false
+		_btn_skip_event.visible = false
 		return
 	var state := str(ev.get("state", ""))
 	var name := str(ev.get("name", "?"))
 	var summary := str(ev.get("summary", ""))
+	var pending := state == "pending"
+	_btn_accept_event.visible = pending
+	_btn_skip_event.visible = pending
+	UiArt.style_button(_btn_accept_event, "primary" if pending else "paper")
 	match state:
 		"pending":
 			_event_label.text = "事件 · %s：%s" % [name, summary]
@@ -640,8 +578,7 @@ func _rebuild_shop() -> void:
 			RunDemoGestures.preferred_row_hint(_catalog, unit_id)
 		)
 		if bool(offer.get("sold", false)):
-			btn.text = "已售"
-			btn.disabled = true
+			UnitCard.mark_sold(btn)
 		else:
 			btn.pressed.connect(_on_buy.bind(i))
 		_shop_row.add_child(btn)
@@ -660,7 +597,7 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 		child.queue_free()
 	## 格数变化时自动收窄，8 格也不会顶出 720 宽
 	var n := RunLoop.BENCH_SLOT_COUNT
-	var slot_w := clampf(floorf((692.0 - 6.0 * float(n - 1)) / float(n)), 60.0, 100.0)
+	var slot_w := clampf(floorf((628.0 - 8.0 * float(n - 1)) / float(n)), 56.0, 100.0)
 	for i in n:
 		var btn: Button
 		if i < _run.bench_count():
@@ -668,15 +605,13 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 			var unit_id := str(piece.get("unit_id", ""))
 			var label := "%s★%d" % [RunNames.unit(_catalog, unit_id), int(piece.get("star", 1))]
 			var selected := i == _selected_bench
-			if selected:
-				label = ">%s<" % label
 			btn = UnitCard.bench_slot_button(
 				label, _idle_textures.get(unit_id, null), selected, slot_w
 			)
 			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
 			var has_sel := _selected_field >= 0
-			btn = UnitCard.bench_slot_button(">空<" if has_sel else "空", null, has_sel, slot_w)
+			btn = UnitCard.bench_slot_button("空", null, has_sel, slot_w)
 			btn.disabled = not has_sel
 			btn.pressed.connect(_on_bench_empty_pressed)
 		row.add_child(btn)
@@ -688,9 +623,7 @@ func _refresh_lineup_field_cards() -> void:
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
 		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
 		_paint_idle_card(_player_slots[slot], unit_id, 1, 1, star)
-		if slot == _selected_field and unit_id != "":
-			var name_l: Label = _player_slots[slot].get_node("VBoxContainer/Name")
-			name_l.text = ">%s<" % name_l.text
+		UnitCard.set_state(_player_slots[slot], unit_id != "", slot == _selected_field)
 	_refresh_lineup_enemy_cards()
 
 
@@ -701,6 +634,7 @@ func _refresh_lineup_enemy_cards() -> void:
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
 		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
 		_paint_idle_card(_enemy_slots[slot], unit_id, 1, 1, star)
+		UnitCard.set_state(_enemy_slots[slot], unit_id != "", false)
 
 
 func _paint_idle_card(
@@ -723,22 +657,22 @@ func _paint_idle_card(
 	if unit_id == "":
 		sprite.texture = null
 		name_l.text = "空"
+		name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.48))
 		name_l.visible = true
-		panel.modulate = Color(1, 1, 1, 0.5)
+		panel.modulate = Color(1, 1, 1, 1)
 		BattleFx.hide_card_overlays(panel)
 		return
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = _idle_textures.get(unit_id, null)
 	name_l.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
-	name_l.add_theme_color_override(
-		"font_color", (UNIT_COLORS.get(unit_id, UiArt.COL_INK) as Color).darkened(0.35)
-	)
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.62))
 	name_l.visible = true
-	hp_l.text = "%d/%d" % [hp, max_hp]
-	hp_l.visible = true
+	## 未受伤的待机卡不摆血条：只留精灵和暗名字，战斗里再由 BattleFx 打开
+	hp_l.text = ""
+	hp_l.visible = false
 	bar.max_value = maxi(max_hp, 1)
 	bar.value = hp
-	bar.visible = true
+	bar.visible = false
 	st.text = ""
 	st.visible = false
 	bubble.text = ""
@@ -1095,14 +1029,23 @@ func _refresh_battle_cards() -> void:
 func _show_settle() -> void:
 	var snap: Dictionary = _run.snapshot()
 	var info: Dictionary = _run.settle_info()
+	var won := bool(info.get("won", false))
 	_settle_title.text = str(info.get("title", ""))
+	_settle_title.add_theme_color_override(
+		"font_color", UiArt.COL_ACCENT if won else UiArt.COL_PINK
+	)
 	var note := str(info.get("consequence", ""))
-	if note == "":
-		_settle_note.visible = false
-		_settle_note.text = ""
-	else:
-		_settle_note.visible = true
-		_settle_note.text = note
+	var stats := (
+		"❤ %d/%d　·　胜 %d/%d"
+		% [
+			int(snap["hearts"]),
+			RunEconomy.STARTING_HEARTS,
+			int(snap["wins"]),
+			RunEconomy.WINS_TO_CLEAR,
+		]
+	)
+	_settle_note.visible = true
+	_settle_note.text = ("%s\n%s" % [note, stats]) if note != "" else stats
 	var actions: Array = _run.settle_actions()
 	_settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
 	_battle_bar.visible = false
@@ -1197,4 +1140,8 @@ func _set_speed(v: float) -> void:
 
 
 func _append_log(line: String) -> void:
-	_log.append_text(line + "\n")
+	## 战斗流水只留最近 3 条：信息密度收住，不抢棋盘的视觉重心
+	_log_lines.append(line)
+	while _log_lines.size() > 3:
+		_log_lines.pop_front()
+	_log.text = "\n".join(_log_lines)

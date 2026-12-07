@@ -210,6 +210,16 @@ static func pose_label(pose: String) -> String:
 			return "拖鞋"
 		"towel_cover":
 			return "湿毛巾"
+		"yawn":
+			return "打哈欠"
+		"share_fish":
+			return "分鱼"
+		"tail_guard":
+			return "摇尾吸伤"
+		"sing":
+			return "合唱"
+		"swing_towel":
+			return "甩毛巾"
 		_:
 			return pose
 
@@ -239,7 +249,6 @@ func paint_battle_card(
 ) -> void:
 	var idle_tex: Texture2D = opts.get("idle_tex", null)
 	var unit_name := str(opts.get("unit_name", ""))
-	var unit_color: Color = opts.get("unit_color", Color.WHITE)
 	var highlight: Dictionary = opts.get("highlight", {})
 	var status_overlay: Dictionary = opts.get("status_overlay", {})
 	var bubble_text: Dictionary = opts.get("bubble_text", {})
@@ -259,12 +268,11 @@ func paint_battle_card(
 	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
 	apply_sprite_fx(sprite, key)
-	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1)
-	sprite.self_modulate = Color(2.2, 2.2, 2.2) if hit_flash_left.has(key) else base_tint
+	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
+	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
+	sprite.self_modulate = base_tint
 	name_l.text = unit_name
-	name_l.add_theme_color_override(
-		"font_color", (unit_color if unit_color.a > 0.0 else col_paper).darkened(0.35)
-	)
+	name_l.add_theme_color_override("font_color", Color(col_ink, 0.70))
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -321,14 +329,24 @@ func paint_battle_card(
 			spark.scale = Vector2.ONE * (0.75 + 0.7 * (1.0 - t))
 		else:
 			spark.visible = false
-	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate()
+	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	var flashing := flash_left.has(key)
 	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
-	var flash_color: Color = col_pink if is_hit else col_accent
-	style.border_color = flash_color if (highlight.has(key) or flashing) else col_ink
-	style.set_border_width_all(4 if flashing else (3 if highlight.has(key) else 2))
+	style.set_border_width_all(0)
+	if is_hit and flashing:
+		style.bg_color = Color(col_pink, 0.32)
+		style.shadow_color = Color(col_pink, 0.30)
+		style.shadow_size = 14
+	elif highlight.has(key) or flashing:
+		style.bg_color = Color(col_accent, 0.26)
+		style.shadow_color = Color(col_accent, 0.34)
+		style.shadow_size = 14
+	else:
+		style.bg_color = Color(col_paper, 0.44)
+		style.shadow_color = Color(col_ink, 0.12)
+		style.shadow_size = 9
 	panel.add_theme_stylebox_override("panel", style)
-	panel.self_modulate = Color(1.14, 1.14, 1.14) if flashing else Color(1, 1, 1)
+	panel.self_modulate = Color(1, 1, 1, 1)
 
 
 func clear_card_fx(panel: PanelContainer) -> void:

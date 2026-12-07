@@ -16,10 +16,24 @@ static func shop_gap() -> Control:
 static func block(
 	parent: Control, is_player: bool, preview_only: bool, on_press: Callable
 ) -> Dictionary:
-	## 返回 slot → PanelContainer 的字典，节点路径契约由 UnitCard 保证
+	## 返回 slot → PanelContainer 的字典，节点路径契约由 UnitCard 保证。
+	## 5 格外面套一层极淡的「桌面」底盘：无描边，只用半透明白把格位归成一块区域。
+	var zone := PanelContainer.new()
+	zone.name = "PlayerZone" if is_player else "EnemyZone"
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(UiArt.COL_CARD, 0.10)
+	style.set_corner_radius_all(28)
+	style.content_margin_left = 10
+	style.content_margin_right = 10
+	style.content_margin_top = 8
+	style.content_margin_bottom = 8
+	zone.add_theme_stylebox_override("panel", style)
+	zone.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	parent.add_child(zone)
 	var wrap := VBoxContainer.new()
+	wrap.name = "Rows"
 	wrap.add_theme_constant_override("separation", 6)
-	parent.add_child(wrap)
+	zone.add_child(wrap)
 	var rows: Array = (
 		BoardViewLayout.player_row_order() if is_player else BoardViewLayout.enemy_row_order()
 	)
