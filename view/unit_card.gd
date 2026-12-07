@@ -14,17 +14,19 @@ static func section_label(text: String) -> Label:
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.5))
+	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	return label
 
 
 static func build(
-	parent: Control, clickable: bool, slot: int, on_press: Callable
+	parent: Control, clickable: bool, slot: int, on_press: Callable, fill_alpha := 0.16
 ) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(CARD_WIDTH, 0)
 	panel.clip_contents = true
-	panel.add_theme_stylebox_override("panel", UiArt.card_style(0.16, 20, false))
+	## 静止填充由调用方给（敌方格位更实、我方更淡），状态切换时按同一档位加减。
+	panel.set_meta("fill_alpha", fill_alpha)
+	panel.add_theme_stylebox_override("panel", UiArt.card_style(fill_alpha, 20, false))
 	var col := VBoxContainer.new()
 	col.name = "VBoxContainer"
 	col.add_theme_constant_override("separation", 1)
@@ -85,7 +87,7 @@ static func build(
 				name_l.name = child_name
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				name_l.add_theme_font_size_override("font_size", 11)
-				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 				col.add_child(name_l)
 			"Hp":
 				var hp_l := Label.new()
@@ -159,6 +161,7 @@ static func build(
 
 ## 占用 / 空位 / 选中的层级：明度 + 投影，不出现描边。
 static func set_state(panel: PanelContainer, occupied: bool, selected := false) -> void:
+	var base := float(panel.get_meta("fill_alpha", 0.16))
 	var style: StyleBoxFlat
 	if selected:
 		style = UiArt.card_style(0.0, 20, true)
@@ -167,12 +170,23 @@ static func set_state(panel: PanelContainer, occupied: bool, selected := false) 
 		style.shadow_size = 16
 		style.shadow_offset = Vector2(0, 0)
 	elif occupied:
-		style = UiArt.card_style(0.34, 20, true)
+		style = _slot_style(minf(base + 0.12, 0.44), true)
 	else:
-		style = UiArt.card_style(0.26, 20, false)
+		style = _slot_style(base, false)
 	panel.add_theme_stylebox_override("panel", style)
 	panel.pivot_offset = panel.size * 0.5
 	panel.scale = Vector2(1.04, 1.04) if selected else Vector2.ONE
+
+
+static func _slot_style(alpha: float, elevated: bool) -> StyleBoxFlat:
+	## 格子只靠柔投影从底盘上托起来：白色 16% 的填充在暖白底盘上几乎不可见，
+	## 支撑「这是一格」的是投影边缘，不是描边线。投影同时从半透明填充里透出来，
+	## 让空格读成一格格浅下沉的凹槽，而不是和底盘糊成一片。
+	var s := UiArt.card_style(alpha, 20, false)
+	s.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.40 if elevated else 0.38)
+	s.shadow_size = 13 if elevated else 12
+	s.shadow_offset = Vector2(0, 5 if elevated else 5)
+	return s
 
 
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
@@ -210,7 +224,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	name_l.text = str(offer.get("name", "?"))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", 12)
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.92))
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(name_l)
 	var foot := HBoxContainer.new()
@@ -229,8 +243,8 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		var pref_l := Label.new()
 		pref_l.name = "Pref"
 		pref_l.text = preferred
-		pref_l.add_theme_font_size_override("font_size", 9)
-		pref_l.add_theme_color_override("font_color", Color(UiArt.COL_TEAL, 0.85))
+		pref_l.add_theme_font_size_override("font_size", 10)
+		pref_l.add_theme_color_override("font_color", UiArt.COL_TEAL)
 		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(pref_l)
 	return btn
@@ -255,14 +269,18 @@ static func bench_slot_button(
 	text: String, tex: Texture2D, selected: bool, width := 78.0
 ) -> Button:
 	var btn := Button.new()
-	btn.add_theme_stylebox_override("normal", _bench_style(selected, 0.14 if tex == null else 0.36))
-	btn.add_theme_stylebox_override("hover", _bench_style(selected, 0.46))
-	btn.add_theme_stylebox_override("pressed", _bench_style(selected, 0.30))
-	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.08))
+	## 空格位一律中性暖白（0.12），不参与 accent：之前「选中场上棋子」会让整排空槽
+	## 一起亮橙，抢走真正选中项的注意力。
+	var empty := tex == null
+	var pick := selected and not empty
+	btn.add_theme_stylebox_override("normal", _bench_style(pick, 0.12 if empty else 0.34))
+	btn.add_theme_stylebox_override("hover", _bench_style(pick, 0.16 if empty else 0.44))
+	btn.add_theme_stylebox_override("pressed", _bench_style(pick, 0.12 if empty else 0.30))
+	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.12 if empty else 0.34))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
 	btn.add_theme_font_size_override("font_size", 10)
-	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
-	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.28))
+	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.52))
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:

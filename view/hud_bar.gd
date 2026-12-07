@@ -27,7 +27,7 @@ func _left_pill() -> void:
 	pill.custom_minimum_size = Vector2(320, 76)
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	pill.add_theme_stylebox_override(
-		"panel", _pill_style(Color(UiArt.COL_CARD, 0.58), 22, 12, Vector2(16, 16))
+		"panel", _pill_style(Color(UiArt.COL_CARD, 0.74), 22, 12, Vector2(16, 16))
 	)
 	add_child(pill)
 	var box := VBoxContainer.new()
@@ -46,7 +46,7 @@ func _left_pill() -> void:
 	_sub.fit_content = true
 	_sub.custom_minimum_size = Vector2(0, 18)
 	_sub.add_theme_font_size_override("normal_font_size", 11)
-	_sub.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.62))
+	_sub.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.86))
 	_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_sub)
 
@@ -57,7 +57,7 @@ func _right_pill() -> void:
 	pill.custom_minimum_size = Vector2(158, 0)
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_END
 	pill.add_theme_stylebox_override(
-		"panel", _pill_style(Color(UiArt.COL_CARD, 0.72), 22, 12, Vector2(10, 16))
+		"panel", _pill_style(Color(UiArt.COL_CARD, 0.82), 22, 12, Vector2(10, 16))
 	)
 	add_child(pill)
 	var box := VBoxContainer.new()
@@ -68,7 +68,7 @@ func _right_pill() -> void:
 	_round.name = "HudRound"
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_round.add_theme_font_size_override("font_size", 10)
-	_round.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+	_round.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
 	box.add_child(_round)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END

@@ -17,6 +17,8 @@ const MAX_BEATS := 90
 const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
 const WINS_TO_CLEAR := RunEconomy.WINS_TO_CLEAR
 const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
+## 同一货架里同名单位的上限：既不让 5 张全一样像 bug，也不掐死攒 3★ 的路
+const SHOP_MAX_COPIES := 2
 const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
@@ -669,12 +671,27 @@ func _roll_shop() -> void:
 		_roll_shop_event()
 	var band: Array = _SHOP_WEIGHTS[clampi(_round_index, 0, _SHOP_WEIGHTS.size() - 1)]
 	var buckets := _unit_ids_by_rarity()
+	## 同一货架最多 2 张同名：6 只的小池子里有放回抽 5 张很容易「5 张一模一样」像 bug，
+	## 但严格不重复又会掐死攒 3★ 的唯一路径（一排最多 1 张，升星只会更慢）。
+	var taken: Dictionary = {}
 	for _i in SHOP_SLOT_COUNT:
 		var rarity := _roll_rarity(band)
 		var pool: Array = buckets.get(rarity, buckets.get("common", []))
 		if pool.is_empty():
 			pool = _LEAN_UNIT_IDS
-		var unit_id := str(pool[_rng.randi_range(0, pool.size() - 1)])
+		var fresh: Array = []
+		for unit_id in pool:
+			if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
+				fresh.append(unit_id)
+		if fresh.is_empty():
+			## 该稀有度池都抽满了：先看全池还有没有名额，整池都满才退回重复
+			for unit_id in _LEAN_UNIT_IDS:
+				if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
+					fresh.append(unit_id)
+		if fresh.is_empty():
+			fresh = pool
+		var unit_id := str(fresh[_rng.randi_range(0, fresh.size() - 1)])
+		taken[unit_id] = int(taken.get(unit_id, 0)) + 1
 		var def := _catalog.get_unit(unit_id)
 		var real_rarity := str(def.get("rarity", "common"))
 		(

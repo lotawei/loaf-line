@@ -177,6 +177,8 @@ func _build_ui() -> void:
 	## 实景底图压在纸纹之上：3D 小屋渲染图（art/ui/room_bg.jpg），缺图时自动退回纯纸纹
 	var room := UiArt.room_background()
 	if room.texture != null:
+		## 压到 0.65：窗户/台灯/沙发这些高对比实景只当氛围，不和棋盘抢阅读
+		room.modulate = Color(0.68, 0.68, 0.68, 1.0)
 		add_child(room)
 	## 上下柔光压暗：HUD 与贴底 sheet 在亮墙上也有对比，不出现硬边
 	add_child(UiArt.scrim_top(300))
@@ -220,9 +222,18 @@ func _build_ui() -> void:
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_lineup_hint.clip_text = true
-	_lineup_hint.add_theme_font_size_override("font_size", 11)
-	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.52))
-	_lineup_panel.add_child(_lineup_hint)
+	_lineup_hint.add_theme_font_size_override("font_size", 12)
+	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
+	## 提示条不再直接飘在房间照片上：垫一层半透明纸片，墨色小字才有足够对比。
+	## 纸片必须撑满整行 —— Label 开了 clip_text，最小宽度是 0，SHRINK 会被压成左侧一个小白点。
+	var hint_chip := PanelContainer.new()
+	hint_chip.name = "LineupHintChip"
+	hint_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_chip.add_theme_stylebox_override(
+		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.62), 12, 8)
+	)
+	hint_chip.add_child(_lineup_hint)
+	_lineup_panel.add_child(hint_chip)
 	_lineup_actions = HBoxContainer.new()
 	_lineup_actions.alignment = BoxContainer.ALIGNMENT_END
 	_lineup_actions.add_theme_constant_override("separation", 10)
@@ -249,11 +260,14 @@ func _build_ui() -> void:
 	_lineup_actions.add_child(_btn_fight)
 
 	## —— 棋盘（上阵 / 战场共用） ——
+	## 整块棋盘铺在自己的暖白磨砂底盘上：格子读在受控表面上，不再和背景照片打架。
+	var board_plate := BoardFrame.plate()
+	_root.add_child(board_plate)
 	_board_block = VBoxContainer.new()
 	_board_block.add_theme_constant_override("separation", 8)
 	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board_block.alignment = BoxContainer.ALIGNMENT_CENTER
-	_root.add_child(_board_block)
+	board_plate.add_child(_board_block)
 	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
 	_board_block.add_child(_enemy_side_label)
 	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_player_slot_pressed)
@@ -322,7 +336,7 @@ func _build_ui() -> void:
 	_log.clip_contents = true
 	_log.custom_minimum_size = Vector2(0, 62)
 	_log.add_theme_font_size_override("normal_font_size", 11)
-	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.66))
+	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.78))
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_card.add_child(_log)
 
@@ -411,15 +425,15 @@ func _build_ui() -> void:
 	UiArt.style_button(btn_forfeit, "paper")
 	_pause_panel.add_child(btn_forfeit)
 
-	_board_wrap = _board_block
+	_board_wrap = board_plate
 
 
 func _side_label(text: String, accent: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 9)
-	label.add_theme_color_override("font_color", Color(accent, 0.85))
+	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_color_override("font_color", accent)
 	label.add_theme_stylebox_override(
 		"normal", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.62), 12, 9)
 	)
@@ -545,7 +559,8 @@ func _rebuild_event_row() -> void:
 	var pending := state == "pending"
 	_btn_accept_event.visible = pending
 	_btn_skip_event.visible = pending
-	UiArt.style_button(_btn_accept_event, "primary" if pending else "paper")
+	## 商店页只留一个 accent 主 CTA（去上阵）；接受事件降成淡底无框，与之不再同强
+	UiArt.style_button(_btn_accept_event, "paper")
 	match state:
 		"pending":
 			_event_label.text = "事件 · %s：%s" % [name, summary]
@@ -611,7 +626,7 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
 			var has_sel := _selected_field >= 0
-			btn = UnitCard.bench_slot_button("空", null, has_sel, slot_w)
+			btn = UnitCard.bench_slot_button("空", null, false, slot_w)
 			btn.disabled = not has_sel
 			btn.pressed.connect(_on_bench_empty_pressed)
 		row.add_child(btn)
@@ -648,16 +663,20 @@ func _paint_idle_card(
 	var decal: Label = panel.find_child("Decal", true, false)
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
+	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")
 	BattleFx.reset_sprite(sprite)
 	## 战斗会把精灵压暗(self_modulate=0.55 倒地色)，回商店必须清干净，否则「看不到精灵」
 	sprite.self_modulate = Color(1, 1, 1, 1)
 	sprite.visible = true
+	## 空位不能留落地投影：没有棋子时那团柔影会被读成「格子里的脏点」
+	if pedestal != null:
+		pedestal.visible = unit_id != ""
 	if decal != null:
 		decal.text = ""
 	if unit_id == "":
 		sprite.texture = null
 		name_l.text = "空"
-		name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.48))
+		name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
 		name_l.visible = true
 		panel.modulate = Color(1, 1, 1, 1)
 		BattleFx.hide_card_overlays(panel)
@@ -665,7 +684,7 @@ func _paint_idle_card(
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = _idle_textures.get(unit_id, null)
 	name_l.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.62))
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	name_l.visible = true
 	## 未受伤的待机卡不摆血条：只留精灵和暗名字，战斗里再由 BattleFx 打开
 	hp_l.text = ""

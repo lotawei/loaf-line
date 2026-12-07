@@ -45,7 +45,7 @@ func build(parent: Control, hooks: Dictionary) -> void:
 	hint.name = "ShopHint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hint.add_theme_font_size_override("font_size", 10)
-	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.42))
+	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(hint)
 	_bench()
 
@@ -86,7 +86,7 @@ func _header(hooks: Dictionary) -> void:
 	phase.name = "ShopPhase"
 	phase.text = "第 1 回合"
 	phase.add_theme_font_size_override("font_size", 11)
-	phase.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.56))
+	phase.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
 	stack.add_child(phase)
 	reroll = _ghost_button("刷新 1 金", Vector2(112, 40))
 	reroll.pressed.connect(hooks["on_reroll"])
@@ -109,7 +109,7 @@ func _event_band(hooks: Dictionary) -> void:
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	event_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	event_label.add_theme_font_size_override("font_size", 11)
-	event_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.76))
+	event_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	row.add_child(event_label)
 	accept = _ghost_button("接受 1 金", Vector2(96, 38))
 	accept.add_theme_font_size_override("font_size", 11)
@@ -127,13 +127,13 @@ func _shelf() -> void:
 	var label := Label.new()
 	label.text = "货架"
 	label.add_theme_font_size_override("font_size", 11)
-	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.5))
+	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
 	var tip := Label.new()
 	tip.text = "点一张买入"
 	tip.add_theme_font_size_override("font_size", 10)
-	tip.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.34))
+	tip.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 	head.add_child(tip)
 	offers_row = HBoxContainer.new()
 	offers_row.name = "OffersRow"
@@ -174,7 +174,7 @@ func _bench() -> void:
 	bench_title.name = "BenchTitle"
 	bench_title.text = "备战席 · 6"
 	bench_title.add_theme_font_size_override("font_size", 11)
-	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.5))
+	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
 	bench_row = HBoxContainer.new()
 	bench_row.name = "ShopBenchRow"
