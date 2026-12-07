@@ -11,7 +11,9 @@ const GOLD_PER_ROUND := RunEconomy.GOLD_PER_ROUND
 const INTEREST_PER_STACK := RunEconomy.INTEREST_PER_STACK
 const INTEREST_CAP := RunEconomy.INTEREST_CAP
 const REROLL_COST := RunEconomy.REROLL_COST
-const SELL_REFUND := RunEconomy.SELL_REFUND
+const GOLD_PER_WIN := RunEconomy.GOLD_PER_WIN
+## 单场拍数上限：打满按剩余血量判定，避免无限对磨
+const MAX_BEATS := 90
 const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
 const WINS_TO_CLEAR := RunEconomy.WINS_TO_CLEAR
 const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
@@ -50,14 +52,15 @@ const _ENEMY_PLANS := {
 	],
 	4:
 	[
-		{"slot": 0, "unit_id": "possum_flop", "star": 2},
+		{"slot": 0, "unit_id": "possum_flop", "star": 1},
 		{"slot": 1, "unit_id": "otter_towel", "star": 1},
 		{"slot": 2, "unit_id": "sparrow_chorus", "star": 1},
 		{"slot": 3, "unit_id": "hamster_cheek", "star": 1},
+		{"slot": 4, "unit_id": "corgi_wiggle", "star": 1},
 	],
 	5:
 	[
-		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 0, "unit_id": "snore_cotton", "star": 1},
 		{"slot": 1, "unit_id": "possum_flop", "star": 1},
 		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
 		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
@@ -66,26 +69,24 @@ const _ENEMY_PLANS := {
 	6:
 	[
 		{"slot": 0, "unit_id": "otter_towel", "star": 2},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
 		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
 		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
 	],
 	7:
 	[
 		{"slot": 0, "unit_id": "possum_flop", "star": 2},
 		{"slot": 1, "unit_id": "otter_towel", "star": 2},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
-		{"slot": 4, "unit_id": "snore_cotton", "star": 1},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
 	],
 	8:
 	[
 		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
 		{"slot": 1, "unit_id": "otter_towel", "star": 2},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 2},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 2},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
 	],
 }
 
@@ -341,9 +342,41 @@ func sell_field(slot: int) -> bool:
 		return false
 	if _field[slot] == null:
 		return false
+	var piece: Dictionary = _field[slot]
 	_field[slot] = null
-	_gold += SELL_REFUND
+	_gold += _refund_for(piece)
 	return true
+
+
+func sell_bench(index: int) -> bool:
+	## 备战席出售：退款按本体重数算（1★原价，2★三倍，3★九倍）
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return false
+	if index < 0 or index >= _bench.size():
+		return false
+	var piece: Dictionary = _bench[index]
+	_bench.remove_at(index)
+	_gold += _refund_for(piece)
+	return true
+
+
+func sell_price_for_bench(index: int) -> int:
+	if index < 0 or index >= _bench.size():
+		return 0
+	return _refund_for(_bench[index])
+
+
+func sell_price_for_field(slot: int) -> int:
+	if slot < 0 or slot >= Board.SLOT_COUNT or _field[slot] == null:
+		return 0
+	return _refund_for(_field[slot] as Dictionary)
+
+
+func _refund_for(piece: Dictionary) -> int:
+	var unit_id := str(piece.get("unit_id", ""))
+	var def := _catalog.get_unit(unit_id)
+	var base := RunEconomy.price_for_rarity(str(def.get("rarity", "common")))
+	return RunEconomy.sell_refund(base, int(piece.get("star", 1)))
 
 
 func recall_field_to_bench(slot: int) -> bool:
@@ -430,6 +463,8 @@ func step_battle() -> bool:
 		_settle_from_battle()
 		return false
 	var cont := _battle.step()
+	if not _battle.is_finished() and _battle.beat_count() >= MAX_BEATS:
+		_battle.force_finish()
 	if _battle.is_finished():
 		_settle_from_battle()
 		return false
@@ -535,6 +570,8 @@ func _any_player_fainted_or_missing() -> bool:
 func _apply_round_payout() -> void:
 	_gold += RunEconomy.interest_for_gold(_gold)
 	_gold += GOLD_PER_ROUND
+	if _last_battle_won:
+		_gold += GOLD_PER_WIN
 
 
 func _debug_force_shop_event(event_id: String) -> bool:
@@ -684,9 +721,9 @@ func _star_multiplier(star: int) -> float:
 		1:
 			return 1.0
 		2:
-			return 2.0
+			return 1.8
 		_:
-			return 4.0
+			return 3.2
 
 
 func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> void:

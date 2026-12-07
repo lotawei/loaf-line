@@ -58,7 +58,7 @@ func _play(seed_v: int) -> Dictionary:
 	var run := RunLoop.new(_catalog)
 	run.start_run(seed_v)
 	var lost_rounds: Array = []
-	for _round in 12:
+	for _round in 16:
 		_action_shop(run)
 		_auto_place(run)
 		if not run.go_to_lineup():
@@ -75,7 +75,7 @@ func _play(seed_v: int) -> Dictionary:
 				lost_rounds.append(int(snap["round_index"]))
 			run.return_to_shop()
 	var final_snap: Dictionary = run.snapshot()
-	var phase_name := "STALLED"
+	var phase_name := "UNFINISHED"
 	match int(final_snap["phase"]):
 		RunLoop.Phase.RUN_CLEAR:
 			phase_name = "RUN_CLEAR"

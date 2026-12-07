@@ -216,6 +216,23 @@ static func pedestal() -> Texture2D:
 	return _pedestal_tex
 
 
+## —— 浮层窗口：圆角 + 半透明纸面 + 厚投影（商店用）——
+static func floating_panel(alpha: float = 0.94) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(COL_PAPER.r, COL_PAPER.g, COL_PAPER.b, alpha)
+	sb.border_color = COL_WOOD_DARK
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(18)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 12
+	sb.content_margin_bottom = 14
+	sb.shadow_color = Color(0.18, 0.11, 0.06, 0.45)
+	sb.shadow_size = 14
+	sb.shadow_offset = Vector2(0, 6)
+	return sb
+
+
 ## —— 命中星花：四向星芒 + 亮芯（受击瞬间闪一下，替代不了音效但能立刻看见）——
 static func hit_spark() -> Texture2D:
 	if _spark_tex != null:

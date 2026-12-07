@@ -10,7 +10,7 @@ func test_lineup_screen_hides_shop_event_and_action_log() -> void:
 	demo._refresh_phase()
 	await get_tree().process_frame
 	assert_eq(demo._lineup_hint.text, RunPhaseChrome.lineup_deploy_hint(), "提示须用铬层单一文案")
-	assert_false(demo._shop_panel.visible, "商店面板不得带到上阵")
+	assert_false(demo._shop_window.is_visible_in_tree(), "商店浮窗不得带到上阵")
 	assert_false(demo._event_row.is_visible_in_tree(), "事件行不得泄到布阵屏")
 	assert_false(demo._log.is_visible_in_tree(), "操作流水不得出现在布阵屏")
 	var texts := _visible_texts(demo)

@@ -28,7 +28,7 @@ func _init(catalog: UnitCatalog) -> void:
 	_habits = HabitRuntime.new()
 	_skills = SkillRuntime.new()
 	_combos = ComboRuntime.new()
-	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
+	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
 	_skills.setup(self)
 	_combos.setup(self)
 	_rebuild_queue()
@@ -67,7 +67,7 @@ func start() -> void:
 	_started = true
 	_rebuild_queue()
 	_focus = [{}, {}]
-	_habits.setup(_catalog, _lines, Callable(self, "_emit"))
+	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
 	_skills.setup(self)
 	_combos.setup(self)
 	_habits.recompute()
@@ -174,6 +174,35 @@ func run_until_end(max_beats: int = 100) -> StringName:
 			break
 		guard += 1
 	if not _finished:
+		_finish(&"draw")
+	return _winner
+
+
+func beat_count() -> int:
+	return _beat
+
+
+func hp_total(side: int) -> int:
+	var total := 0
+	for slot in Board.SLOT_COUNT:
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.is_alive() and not unit.is_play_dead():
+			total += unit.hp
+	return total
+
+
+func force_finish() -> StringName:
+	## 打满拍数上限时按剩余血量判胜负；血量相同算平（平局对玩家算负）。
+	if _finished:
+		return _winner
+	var player_hp := hp_total(Side.PLAYER)
+	var enemy_hp := hp_total(Side.ENEMY)
+	_emit({"type": "timeout", "player_hp": player_hp, "enemy_hp": enemy_hp})
+	if player_hp > enemy_hp:
+		_finish(&"player")
+	elif enemy_hp > player_hp:
+		_finish(&"enemy")
+	else:
 		_finish(&"draw")
 	return _winner
 

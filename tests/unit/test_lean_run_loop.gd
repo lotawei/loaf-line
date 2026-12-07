@@ -52,12 +52,15 @@ func test_lean_roster_uses_official_six_names() -> void:
 
 func test_economy_constants_match_design() -> void:
 	assert_eq(RunEconomy.STARTING_GOLD, 10, "开局金钱 10")
-	assert_eq(RunEconomy.GOLD_PER_ROUND, 10, "每回合发金 10")
+	assert_eq(RunEconomy.GOLD_PER_ROUND, 12, "每回合发金 12")
 	assert_eq(RunEconomy.INTEREST_PER_STACK, 5, "每 5 金计 1 利息")
 	assert_eq(RunEconomy.INTEREST_CAP, 5, "利息上限 +5")
 	assert_eq(RunEconomy.REROLL_COST, 1, "刷新 1 金")
-	assert_eq(RunEconomy.SELL_REFUND, 1, "卖出统一回 1 金")
-	assert_eq(RunEconomy.STARTING_HEARTS, 5, "开局 5 心")
+	assert_eq(RunEconomy.GOLD_PER_WIN, 1, "每胜额外 1 金")
+	assert_eq(RunEconomy.sell_refund(1, 1), 1, "1★ 退原价")
+	assert_eq(RunEconomy.sell_refund(1, 2), 3, "2★ 退 3 本体价")
+	assert_eq(RunEconomy.sell_refund(2, 3), 18, "3★ 退 9 本体价")
+	assert_eq(RunEconomy.STARTING_HEARTS, 6, "开局 6 心")
 	assert_eq(RunEconomy.WINS_TO_CLEAR, 8, "满 8 胜通关")
 	assert_eq(RunEconomy.SHOP_SLOT_COUNT, 5, "货架 5 格")
 	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 6, "备战席 6 格")
@@ -80,7 +83,7 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 	var snap: Dictionary = run.snapshot()
 	assert_eq(int(snap["phase"]), RunLoop.Phase.SHOP)
 	assert_eq(int(snap["gold"]), 10)
-	assert_eq(int(snap["hearts"]), 5)
+	assert_eq(int(snap["hearts"]), RunEconomy.STARTING_HEARTS)
 	assert_eq(int(snap["wins"]), 0)
 	assert_eq(int(snap["round_index"]), 1)
 	assert_eq(run.shop_offers().size(), 5)
@@ -147,7 +150,7 @@ func test_settle_win_increments_wins_and_only_return_to_shop() -> void:
 	_force_win_battle(run)
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
 	assert_eq(int(run.snapshot()["wins"]), 1)
-	assert_eq(int(run.snapshot()["hearts"]), 5)
+	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS)
 	assert_true(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"], "跑刀中本场结算主按钮只有回商店")
 	assert_eq(str(run.settle_info()["title"]), "本场胜利")
@@ -162,7 +165,7 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	var run := _loop()
 	_force_loss_battle(run)
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
-	assert_eq(int(run.snapshot()["hearts"]), 4)
+	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS - 1)
 	assert_eq(int(run.snapshot()["wins"]), 0)
 	assert_false(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"])
@@ -188,9 +191,9 @@ func test_eight_wins_clears_run() -> void:
 
 func test_zero_hearts_ends_run() -> void:
 	var run := _loop()
-	for i in 5:
+	for i in RunEconomy.STARTING_HEARTS:
 		_force_loss_battle(run)
-		if i < 4:
+		if i < RunEconomy.STARTING_HEARTS - 1:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
 			assert_true(run.return_to_shop())
 		else:
@@ -206,8 +209,8 @@ func test_payout_applies_interest_then_round_gold() -> void:
 	run.debug("set_gold", {"amount": 23})
 	_force_win_battle(run)
 	assert_true(run.return_to_shop())
-	## 结算时 23 金 → 利息 4；再发回合金 10 → 37
-	assert_eq(int(run.snapshot()["gold"]), 37)
+	## 结算时 23 金 → 利息 4；发回合金 12 + 胜利奖励 1 → 40
+	assert_eq(int(run.snapshot()["gold"]), 40)
 
 
 func _force_win_battle(run: RunLoop) -> void:

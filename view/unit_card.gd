@@ -168,7 +168,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		btn.text = "%s\n%d金 · 荐%s" % [unit_name, price, preferred]
 	else:
 		btn.text = "%s\n%d金" % [unit_name, price]
-	btn.custom_minimum_size = Vector2(124, 104)
+	btn.custom_minimum_size = Vector2(104, 100)
 	return btn
 
 

@@ -3,11 +3,17 @@ extends RefCounted
 
 ## 习性系伤运行时：开战计数、水位/毛团场上物、钩子效果。纯数据。
 
+## 每个毛团最多吸收这么多伤害（原版是全免，配合「受击掉毛」= 永久无敌）
+const FUR_BLOCK_CAP := 2
+## 每侧同时最多存在几个毛团
+const MAX_FUR_BALLS := 4
+
 var _catalog: UnitCatalog
 var _lines: Array = []
 var _counts: Array = [{}, {}]
 var _active_tiers: Array = [{}, {}]
 var _fur_balls: Array = []
+var _deal_damage: Callable
 var _puddles: Array = []
 var _target_hits: Dictionary = {}
 var _tokens: Array = []
@@ -15,10 +21,13 @@ var _shake_dry_done: Array = [false, false]
 var _emit: Callable
 
 
-func setup(catalog: UnitCatalog, lines: Array, emit_cb: Callable) -> void:
+func setup(
+	catalog: UnitCatalog, lines: Array, emit_cb: Callable, deal_damage_cb: Callable = Callable()
+) -> void:
 	_catalog = catalog
 	_lines = lines
 	_emit = emit_cb
+	_deal_damage = deal_damage_cb
 	_counts = [{}, {}]
 	_active_tiers = [{}, {}]
 	_fur_balls.clear()
@@ -437,6 +446,12 @@ func _apply_slip(who: Combatant, at_cell_of: Combatant) -> void:
 
 func _drop_fur(unit: Combatant) -> void:
 	var entry := {"side": unit.side, "slot": unit.slot, "blocks": 1}
+	var mine := 0
+	for ball in _fur_balls:
+		if int(ball["side"]) == unit.side:
+			mine += 1
+	if mine >= MAX_FUR_BALLS:
+		return
 	_fur_balls.append(entry)
 	(
 		_emit
@@ -464,6 +479,7 @@ func _try_fur_block(target: Combatant, amount: int) -> int:
 		if not adjacent_slots(ball_slot).has(target.slot):
 			continue
 		_fur_balls.remove_at(i)
+		var blocked := mini(amount, FUR_BLOCK_CAP)
 		(
 			_emit
 			. call(
@@ -472,12 +488,12 @@ func _try_fur_block(target: Combatant, amount: int) -> int:
 					"side": target.side,
 					"slot": target.slot,
 					"from_slot": ball_slot,
-					"amount": amount,
+					"amount": blocked,
 				}
 			)
 		)
 		_emit_habit("drop_fur_on_hit", {"blocked": true, "side": target.side, "slot": target.slot})
-		return 0
+		return maxi(amount - blocked, 0)
 	return amount
 
 
@@ -499,15 +515,16 @@ func _wool_wall_share(target: Combatant, amount: int, attacker: Combatant) -> in
 	var each: int = share / neighbors.size()
 	var leftover: int = share - each * neighbors.size()
 	for i in neighbors.size():
-		var dmg: int = each + (1 if i == 0 else 0) * leftover
-		# leftover only once
-		if i > 0:
-			dmg = each
-		if i == 0:
-			dmg = each + leftover
-		if dmg > 0 and attacker != null:
-			# 直接改血由 battle 处理较安全；这里仅减主目标承担量
-			pass
+		var dmg: int = each + (leftover if i == 0 else 0)
+		if dmg <= 0:
+			continue
+		var ally: Combatant = neighbors[i]
+		if _deal_damage.is_valid():
+			_deal_damage.call(attacker, ally, dmg)
+		_emit_habit(
+			"wool_wall_share_apply",
+			{"side": target.side, "slot": target.slot, "to_slot": ally.slot, "amount": dmg}
+		)
 	_emit_habit(
 		"wool_wall_share",
 		{"side": target.side, "slot": target.slot, "shared": share, "remain": remain}

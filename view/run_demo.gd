@@ -48,6 +48,10 @@ var _root: VBoxContainer
 var _title: Label
 var _hud: Label
 var _shop_panel: VBoxContainer
+var _shop_window: PanelContainer
+var _shop_layer: Control
+var _shop_title: Label
+var _btn_sell: Button
 var _event_card: PanelContainer
 var _event_row: HBoxContainer
 var _event_label: Label
@@ -213,12 +217,38 @@ func _build_ui() -> void:
 	_skill_banner = SkillBanner.new()
 	_skill_banner.build(_root, SKILL_HOLD_SEC)
 
-	## —— 商店屏 ——
+	## —— 商店：半透明浮层窗口压在棋盘上，不再整屏替换 ——
+	_shop_layer = Control.new()
+	_shop_layer.name = "ShopLayer"
+	_shop_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_shop_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_shop_layer)
+
+	_shop_window = PanelContainer.new()
+	_shop_window.name = "ShopWindow"
+	_shop_window.add_theme_stylebox_override("panel", UiArt.floating_panel(0.94))
+	_shop_window.anchor_left = 0.0
+	_shop_window.anchor_right = 1.0
+	_shop_window.anchor_top = 0.0
+	_shop_window.anchor_bottom = 0.0
+	_shop_window.offset_left = 14
+	_shop_window.offset_right = -14
+	_shop_window.offset_top = 88
+	_shop_window.offset_bottom = 88
+	_shop_window.visible = false
+	_shop_layer.add_child(_shop_window)
+
 	_shop_panel = VBoxContainer.new()
 	_shop_panel.add_theme_constant_override("separation", 6)
-	_shop_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_shop_panel.alignment = BoxContainer.ALIGNMENT_CENTER
-	_root.add_child(_shop_panel)
+	_shop_window.add_child(_shop_panel)
+
+	_shop_title = Label.new()
+	_shop_title.text = "商店 · 第 1 回合"
+	_shop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_shop_title.add_theme_font_size_override("font_size", 18)
+	_shop_title.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
+	_shop_panel.add_child(_shop_title)
 
 	_event_card = PanelContainer.new()
 	_event_card.add_theme_stylebox_override("panel", UiArt.paper_style(8))
@@ -245,14 +275,6 @@ func _build_ui() -> void:
 	UiArt.style_button(_btn_skip_event, "paper")
 	_event_row.add_child(_btn_skip_event)
 
-	_shop_preview_label = Label.new()
-	_shop_preview_label.text = "本场阵容预览 · 前2上后3下"
-	_shop_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_shop_preview_label.add_theme_font_size_override("font_size", 13)
-	_shop_preview_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DARK)
-	_shop_panel.add_child(_shop_preview_label)
-	_shop_preview_slots = _make_board_block(_shop_panel, true, false)
-
 	var shelf_title := Label.new()
 	shelf_title.text = "货架 · 5 格"
 	shelf_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -274,6 +296,11 @@ func _build_ui() -> void:
 	reroll.pressed.connect(_on_reroll)
 	UiArt.style_button(reroll, "paper")
 	_shop_actions.add_child(reroll)
+	_btn_sell = Button.new()
+	_btn_sell.text = "出售"
+	_btn_sell.pressed.connect(_on_sell)
+	UiArt.style_button(_btn_sell, "paper")
+	_shop_actions.add_child(_btn_sell)
 	_btn_go_lineup = Button.new()
 	_btn_go_lineup.text = "去上阵"
 	_btn_go_lineup.pressed.connect(_on_go_lineup)
@@ -469,10 +496,15 @@ func _refresh_phase() -> void:
 			int(snap.get("interest", RunEconomy.interest_for_gold(int(snap["gold"])))),
 		]
 	)
-	_shop_panel.visible = phase == RunLoop.Phase.SHOP
+	_shop_window.visible = phase == RunLoop.Phase.SHOP
+	if _shop_window.visible:
+		_shop_title.text = "商店 · 第 %d 回合" % int(snap["round_index"])
+		var wanted := _shop_panel.get_combined_minimum_size().y + 30.0
+		_shop_window.offset_bottom = 88.0 + minf(wanted, size.y * 0.72)
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_board_block.visible = (
-		phase == RunLoop.Phase.LINEUP
+		phase == RunLoop.Phase.SHOP
+		or phase == RunLoop.Phase.LINEUP
 		or phase == RunLoop.Phase.BATTLE
 		or phase == RunLoop.Phase.SETTLE
 		or phase == RunLoop.Phase.RUN_CLEAR
@@ -498,6 +530,7 @@ func _refresh_phase() -> void:
 	_modal_layer.mouse_filter = (
 		Control.MOUSE_FILTER_STOP if modal_on else Control.MOUSE_FILTER_IGNORE
 	)
+	_refresh_sell_button()
 	if not _settle_card.visible:
 		_settle_card.scale = Vector2.ONE
 		_settle_card.modulate = Color(1, 1, 1, 1)
@@ -633,6 +666,8 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 
 
 func _refresh_preview_cards() -> void:
+	if _shop_preview_slots.is_empty():
+		return
 	for slot in Board.SLOT_COUNT:
 		var piece: Dictionary = _run.field_piece(slot)
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
@@ -727,6 +762,42 @@ func _on_buy(index: int) -> void:
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
 
 
+func _on_sell() -> void:
+	var price := 0
+	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
+		price = _run.sell_price_for_field(_selected_field)
+		if not _run.sell_field(_selected_field):
+			_append_log("[color=#B3465C]出售失败[/color]")
+			return
+	elif _selected_bench >= 0:
+		price = _run.sell_price_for_bench(_selected_bench)
+		if not _run.sell_bench(_selected_bench):
+			_append_log("[color=#B3465C]出售失败[/color]")
+			return
+	else:
+		_append_log("[color=#7A4E3E]先点一只棋子，再点出售[/color]")
+		return
+	_sfx.play("coin")
+	_append_log("出售棋子 +%d 金" % price)
+	_clear_selection()
+	_refresh_phase()
+
+
+func _refresh_sell_button() -> void:
+	if _btn_sell == null:
+		return
+	var price := 0
+	var has_pick := false
+	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
+		price = _run.sell_price_for_field(_selected_field)
+		has_pick = true
+	elif _selected_bench >= 0 and _selected_bench < _run.bench_count():
+		price = _run.sell_price_for_bench(_selected_bench)
+		has_pick = true
+	_btn_sell.disabled = not has_pick
+	_btn_sell.text = ("出售 +%d 金" % price) if has_pick else "出售"
+
+
 func _on_reroll() -> void:
 	if _run.reroll_shop():
 		_append_log("刷新商店")
@@ -807,6 +878,7 @@ func _on_player_slot_pressed(slot: int) -> void:
 
 
 func _refresh_selection_chrome() -> void:
+	_refresh_sell_button()
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.SHOP:
 		_rebuild_shop_bench()
@@ -1011,59 +1083,8 @@ func _show_settle() -> void:
 
 
 func _play_settle_fx(won: bool) -> void:
-	if _settle_card == null:
-		return
-	_settle_card.pivot_offset = _settle_card.size * 0.5
-	_settle_card.scale = Vector2(0.86, 0.86)
-	_settle_card.modulate = Color(1, 1, 1, 0)
-	var tw := create_tween().set_parallel(true)
-	(
-		tw
-		. tween_property(_settle_card, "scale", Vector2.ONE, 0.36)
-		. set_trans(Tween.TRANS_BACK)
-		. set_ease(Tween.EASE_OUT)
-	)
-	tw.tween_property(_settle_card, "modulate:a", 1.0, 0.18)
-	_settle_title.pivot_offset = _settle_title.size * 0.5
-	_settle_title.scale = Vector2(0.6, 0.6)
-	var tw2 := create_tween()
-	(
-		tw2
-		. tween_property(_settle_title, "scale", Vector2.ONE, 0.5)
-		. set_delay(0.08)
-		. set_trans(Tween.TRANS_ELASTIC)
-		. set_ease(Tween.EASE_OUT)
-	)
-	if won:
-		_sfx.play("win")
-		for i in 8:
-			_spawn_settle_star(i)
-	else:
-		_sfx.play("lose")
-
-
-func _spawn_settle_star(index: int) -> void:
-	var star := TextureRect.new()
-	star.texture = UiArt.hit_spark()
-	star.size = Vector2(52, 52)
-	star.custom_minimum_size = Vector2(52, 52)
-	star.pivot_offset = Vector2(26, 26)
-	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	var center := _settle_card.get_global_rect().get_center() - global_position
-	star.position = center - Vector2(26, 26)
-	star.scale = Vector2(0.35, 0.35)
-	add_child(star)
-	var angle := TAU * float(index) / 8.0 + 0.25
-	var dist := 150.0 + 46.0 * float(index % 2)
-	var target := star.position + Vector2(cos(angle), sin(angle)) * dist
-	var tw := create_tween().set_parallel(true)
-	tw.tween_property(star, "position", target, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(
-		Tween.EASE_OUT
-	)
-	tw.tween_property(star, "scale", Vector2.ONE * 1.15, 0.42)
-	tw.tween_property(star, "modulate:a", 0.0, 0.6).set_delay(0.18)
-	tw.chain().tween_callback(star.queue_free)
+	SettleFx.play(self, _settle_card, _settle_title, won)
+	_sfx.play("win" if won else "lose")
 
 
 func _on_settle_pressed() -> void:
