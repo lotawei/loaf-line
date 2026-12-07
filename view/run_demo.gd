@@ -60,6 +60,7 @@ var _shop_bench_row: HBoxContainer
 var _lineup_panel: VBoxContainer
 var _lineup_hint: Label
 var _bench_row: HBoxContainer
+var _bench_block: VBoxContainer
 var _lineup_actions: HBoxContainer
 var _enemy_slots: Dictionary = {}
 var _player_slots: Dictionary = {}
@@ -266,11 +267,6 @@ func _build_ui() -> void:
 	_lineup_hint.add_theme_font_size_override("font_size", 14)
 	_lineup_hint.add_theme_color_override("font_color", UiArt.COL_PINK.darkened(0.4))
 	_lineup_panel.add_child(_lineup_hint)
-	_lineup_panel.add_child(UnitCard.section_label("备战席 · 6"))
-	_bench_row = HBoxContainer.new()
-	_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bench_row.add_theme_constant_override("separation", 6)
-	_lineup_panel.add_child(_bench_row)
 	_lineup_actions = HBoxContainer.new()
 	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
 	_lineup_actions.add_theme_constant_override("separation", 10)
@@ -305,10 +301,15 @@ func _build_ui() -> void:
 	_board_block.add_child(_player_side_label)
 	_player_slots = _make_board_block(_board_block, true, false)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
+	_bench_block = VBoxContainer.new()
+	_bench_block.name = "BenchBlock"
+	_bench_block.add_theme_constant_override("separation", 4)
+	_board_block.add_child(_bench_block)
+	_bench_block.add_child(UnitCard.section_label("备战席 · 6"))
 	_bench_row = HBoxContainer.new()
 	_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bench_row.add_theme_constant_override("separation", 6)
-	_root.add_child(_bench_row)
+	_bench_block.add_child(_bench_row)
 
 	_log_card = PanelContainer.new()
 	_log_card.add_theme_stylebox_override("panel", UiArt.paper_style(6))
@@ -430,7 +431,7 @@ func _refresh_phase() -> void:
 	_shop_panel.visible = phase == RunLoop.Phase.SHOP
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_board_block.visible = phase == RunLoop.Phase.LINEUP or phase == RunLoop.Phase.BATTLE
-	_bench_row.visible = phase == RunLoop.Phase.LINEUP
+	_bench_block.visible = phase == RunLoop.Phase.LINEUP
 	if phase != RunLoop.Phase.BATTLE:
 		_paused = false
 		_pause_card.visible = false
