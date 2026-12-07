@@ -566,8 +566,7 @@ func _refresh_phase() -> void:
 		_rebuild_event_row()
 		_rebuild_shop()
 		_rebuild_shop_bench()
-		## 商店相位没有 Battle，_refresh_battle_cards() 会直接 return，
-		## 所以这里必须单独重画我方 5 格，否则上阵后棋盘还是「空」（看不到精灵）。
+		## 商店相位没有 Battle，_refresh_battle_cards() 直接 return，必须单独重画我方 5 格
 		_refresh_lineup_field_cards()
 		_btn_go_lineup.disabled = not _run.shop_event_resolved()
 	elif phase == RunLoop.Phase.LINEUP:
@@ -659,7 +658,10 @@ func _rebuild_shop_bench() -> void:
 func _fill_bench_row(row: HBoxContainer) -> void:
 	for child in row.get_children():
 		child.queue_free()
-	for i in RunLoop.BENCH_SLOT_COUNT:
+	## 格数变化时自动收窄，8 格也不会顶出 720 宽
+	var n := RunLoop.BENCH_SLOT_COUNT
+	var slot_w := clampf(floorf((692.0 - 6.0 * float(n - 1)) / float(n)), 60.0, 100.0)
+	for i in n:
 		var btn: Button
 		if i < _run.bench_count():
 			var piece: Dictionary = _run.bench_piece(i)
@@ -668,11 +670,13 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 			var selected := i == _selected_bench
 			if selected:
 				label = ">%s<" % label
-			btn = UnitCard.bench_slot_button(label, _idle_textures.get(unit_id, null), selected)
+			btn = UnitCard.bench_slot_button(
+				label, _idle_textures.get(unit_id, null), selected, slot_w
+			)
 			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
 			var has_sel := _selected_field >= 0
-			btn = UnitCard.bench_slot_button(">空<" if has_sel else "空", null, has_sel)
+			btn = UnitCard.bench_slot_button(">空<" if has_sel else "空", null, has_sel, slot_w)
 			btn.disabled = not has_sel
 			btn.pressed.connect(_on_bench_empty_pressed)
 		row.add_child(btn)
@@ -773,8 +777,7 @@ func _on_buy(index: int) -> void:
 
 
 func _on_auto_place() -> void:
-	## 一键上阵：备战席按战力从高到低填满空位，只填空位、不拆已有阵型
-	var placed := _run.auto_place_best()
+	var placed := _run.auto_place_best()  ## 只填空位，不拆已有阵型
 	_clear_selection()
 	_refresh_phase()
 	if placed > 0:

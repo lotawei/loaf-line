@@ -21,6 +21,17 @@ const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
 
+## 货架按回合爬升的稀有度权重（common / uncommon / rare）。
+## 早期给便宜货滚本金，后期给 rare 留出「找大哥」的引力。
+const _SHOP_WEIGHTS := [
+	[70, 25, 5],
+	[70, 25, 5],
+	[60, 30, 10],
+	[55, 32, 13],
+	[50, 34, 16],
+	[45, 36, 19],
+]
+
 const _LEAN_UNIT_IDS := [
 	"snore_cotton",
 	"possum_flop",
@@ -656,10 +667,16 @@ func _roll_shop() -> void:
 	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
 	if _shop_event.is_empty():
 		_roll_shop_event()
+	var band: Array = _SHOP_WEIGHTS[clampi(_round_index, 0, _SHOP_WEIGHTS.size() - 1)]
+	var buckets := _unit_ids_by_rarity()
 	for _i in SHOP_SLOT_COUNT:
-		var unit_id: String = _LEAN_UNIT_IDS[_rng.randi_range(0, _LEAN_UNIT_IDS.size() - 1)]
+		var rarity := _roll_rarity(band)
+		var pool: Array = buckets.get(rarity, buckets.get("common", []))
+		if pool.is_empty():
+			pool = _LEAN_UNIT_IDS
+		var unit_id := str(pool[_rng.randi_range(0, pool.size() - 1)])
 		var def := _catalog.get_unit(unit_id)
-		var rarity := str(def.get("rarity", "common"))
+		var real_rarity := str(def.get("rarity", "common"))
 		(
 			_shop
 			. append(
@@ -667,11 +684,36 @@ func _roll_shop() -> void:
 					"unit_id": unit_id,
 					"name": str(def.get("name", unit_id)),
 					"star": 1,
-					"price": RunEconomy.price_for_rarity(rarity),
+					"price": RunEconomy.price_for_rarity(real_rarity),
 					"sold": false,
 				}
 			)
 		)
+
+
+func _roll_rarity(band: Array) -> String:
+	var total := 0
+	for w in band:
+		total += int(w)
+	var pick := _rng.randi_range(1, maxi(total, 1))
+	var acc := 0
+	var keys := ["common", "uncommon", "rare"]
+	for i in band.size():
+		acc += int(band[i])
+		if pick <= acc:
+			return str(keys[i])
+	return "common"
+
+
+func _unit_ids_by_rarity() -> Dictionary:
+	var out: Dictionary = {"common": [], "uncommon": [], "rare": []}
+	for unit_id in _LEAN_UNIT_IDS:
+		var def := _catalog.get_unit(str(unit_id))
+		var rarity := str(def.get("rarity", "common"))
+		if not out.has(rarity):
+			out[rarity] = []
+		out[rarity].append(str(unit_id))
+	return out
 
 
 func _make_piece(unit_id: String, star: int) -> Dictionary:
@@ -759,13 +801,15 @@ func _merge_once() -> bool:
 
 
 func _star_multiplier(star: int) -> float:
+	## 3★ = 4.2×：9 张本体换 1 格 4.2×，对比「3 个 2★ 占 3 格 = 5.7×」，
+	## 合成后腾出的 2 格再放 2 只 1.9× ⇒ 8.0× 总战力，攒大件才划算。
 	match clampi(star, 1, MAX_STAR):
 		1:
 			return 1.0
 		2:
-			return 1.8
+			return 1.9
 		_:
-			return 3.2
+			return 4.2
 
 
 func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> void:

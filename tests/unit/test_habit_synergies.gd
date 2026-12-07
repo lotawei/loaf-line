@@ -14,7 +14,7 @@ func test_nap_2_yawn_after_action_applies_drowsy_to_enemy_adjacent() -> void:
 	## 2 午睡：午睡棋子行动后打哈欠，对面相邻一只犯困。
 	var battle := Battle.new(_catalog())
 	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, "snore_cotton")
-	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "snore_cotton")
+	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "sloth_mochi")
 	battle.place(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "hamster_cheek")
 	battle.place(Battle.Side.ENEMY, Board.Slot.FRONT_RIGHT, "hamster_cheek")
 	assert_true(battle.active_habit_tier(Battle.Side.PLAYER, "nap") >= 2, "玩家应激活午睡 2")
@@ -33,7 +33,7 @@ func test_glutton_2_shares_treat_when_anyone_faints() -> void:
 	## 2 贪吃：有人阵亡时贪吃鬼分小鱼干给还站着的队友。
 	var battle := Battle.new(_catalog())
 	battle.place(Battle.Side.PLAYER, Board.Slot.BACK_LEFT, "hamster_cheek")
-	battle.place(Battle.Side.PLAYER, Board.Slot.BACK_RIGHT, "hamster_cheek")
+	battle.place(Battle.Side.PLAYER, Board.Slot.BACK_RIGHT, "redpanda_bamboo")
 	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, "otter_towel")
 	battle.place(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "sparrow_chorus")
 	assert_true(battle.active_habit_tier(Battle.Side.PLAYER, "glutton") >= 2)
@@ -76,7 +76,7 @@ func test_soggy_2_puddle_makes_target_slip() -> void:
 	## 2 湿漉漉：行动/受击留水洼；踩到或打过会滑倒推迟一拍并带湿。
 	var battle := Battle.new(_catalog())
 	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, "otter_towel")
-	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "otter_towel")
+	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "duck_boots")
 	battle.place(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "hamster_cheek")
 	assert_true(battle.active_habit_tier(Battle.Side.PLAYER, "soggy") >= 2)
 	battle.start()
@@ -128,11 +128,16 @@ func test_playdead_2_grants_play_dead_to_playdead_habit_units() -> void:
 	## 2 装死：装死标签棋子致死可翻肚皮（系伤授予，不依赖单个技能补丁）。
 	var battle := Battle.new(_catalog())
 	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, "possum_flop")
-	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "possum_flop")
+	battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, "bunny_slipper")
 	battle.place(Battle.Side.ENEMY, Board.Slot.BACK_LEFT, "sparrow_chorus")
 	battle.place(Battle.Side.ENEMY, Board.Slot.BACK_RIGHT, "sparrow_chorus")
 	assert_true(battle.active_habit_tier(Battle.Side.PLAYER, "playdead") >= 2)
 	battle.start()
+	## 兔子血比负鼠厚，不压血可能 50 拍内不死
+	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+		var u: Combatant = battle.get_combatant(Battle.Side.PLAYER, slot)
+		if u != null:
+			u.hp = 1
 	_step_until_event(battle, "play_dead", 50)
 	assert_true(_has_event(battle.events(), "play_dead"), "装死系伤下致死应翻肚皮")
 	var found_play_dead := false

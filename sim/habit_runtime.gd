@@ -41,10 +41,16 @@ func recompute() -> void:
 	_counts = [{}, {}]
 	_active_tiers = [{}, {}]
 	for side in [0, 1]:
+		## 按「不重复单位」计数：同一 unit_id 在场上只贡献一次羁绊点数。
+		## 若按只累加，堆 5 只同名单位就能同时拉满两条羁绊，羁绊系统会退化成升星附属品。
+		var seen: Array = []
 		for slot in range(Board.SLOT_COUNT):
 			var unit: Combatant = _lines[side][slot]
 			if unit == null:
 				continue
+			if seen.has(unit.unit_id):
+				continue
+			seen.append(unit.unit_id)
 			for habit_id in unit.habits:
 				var key := str(habit_id)
 				_counts[side][key] = int(_counts[side].get(key, 0)) + 1

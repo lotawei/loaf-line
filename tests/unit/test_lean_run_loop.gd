@@ -52,18 +52,18 @@ func test_lean_roster_uses_official_six_names() -> void:
 
 func test_economy_constants_match_design() -> void:
 	assert_eq(RunEconomy.STARTING_GOLD, 10, "开局金钱 10")
-	assert_eq(RunEconomy.GOLD_PER_ROUND, 12, "每回合发金 12")
+	assert_eq(RunEconomy.GOLD_PER_ROUND, 6, "每回合发金 6（12 金一回合能买光货架，没有取舍）")
 	assert_eq(RunEconomy.INTEREST_PER_STACK, 5, "每 5 金计 1 利息")
 	assert_eq(RunEconomy.INTEREST_CAP, 5, "利息上限 +5")
 	assert_eq(RunEconomy.REROLL_COST, 1, "刷新 1 金")
-	assert_eq(RunEconomy.GOLD_PER_WIN, 1, "每胜额外 1 金")
+	assert_eq(RunEconomy.GOLD_PER_WIN, 2, "每胜额外 2 金")
 	assert_eq(RunEconomy.sell_refund(1, 1), 1, "1★ 退原价")
-	assert_eq(RunEconomy.sell_refund(1, 2), 3, "2★ 退 3 本体价")
-	assert_eq(RunEconomy.sell_refund(2, 3), 18, "3★ 退 9 本体价")
+	assert_eq(RunEconomy.sell_refund(1, 2), 2, "2★ 只退 2 本体价（合出用了 3 个）")
+	assert_eq(RunEconomy.sell_refund(2, 3), 8, "3★ 只退 4 本体价（合出用了 9 个）")
 	assert_eq(RunEconomy.STARTING_HEARTS, 6, "开局 6 心")
 	assert_eq(RunEconomy.WINS_TO_CLEAR, 8, "满 8 胜通关")
 	assert_eq(RunEconomy.SHOP_SLOT_COUNT, 5, "货架 5 格")
-	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 6, "备战席 6 格")
+	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 8, "备战席 8 格（攒 3★ 要同时放 2 个 2★）")
 	assert_eq(RunEconomy.price_for_rarity("common"), 1)
 	assert_eq(RunEconomy.price_for_rarity("uncommon"), 2)
 	assert_eq(RunEconomy.price_for_rarity("rare"), 3)
@@ -209,8 +209,8 @@ func test_payout_applies_interest_then_round_gold() -> void:
 	run.debug("set_gold", {"amount": 23})
 	_force_win_battle(run)
 	assert_true(run.return_to_shop())
-	## 结算时 23 金 → 利息 4；发回合金 12 + 胜利奖励 1 → 40
-	assert_eq(int(run.snapshot()["gold"]), 40)
+	## 结算时 23 金 → 利息 4；发回合金 6 + 胜利奖励 2 → 35
+	assert_eq(int(run.snapshot()["gold"]), 35)
 
 
 func _force_win_battle(run: RunLoop) -> void:

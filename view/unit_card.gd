@@ -172,7 +172,9 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	return btn
 
 
-static func bench_slot_button(text: String, tex: Texture2D, selected: bool) -> Button:
+static func bench_slot_button(
+	text: String, tex: Texture2D, selected: bool, width := 78.0
+) -> Button:
 	var btn := Button.new()
 	UiArt.style_button(btn, "primary" if selected else "paper")
 	btn.add_theme_font_size_override("font_size", 11)
@@ -182,5 +184,6 @@ static func bench_slot_button(text: String, tex: Texture2D, selected: bool) -> B
 		btn.icon = tex
 		btn.add_theme_constant_override("icon_max_width", 32)
 	btn.text = text
-	btn.custom_minimum_size = Vector2(100, 80)
+	## 宽度由调用方按格数算（720 宽下 8 格约 78，6 格可给 100）
+	btn.custom_minimum_size = Vector2(width, 80)
 	return btn

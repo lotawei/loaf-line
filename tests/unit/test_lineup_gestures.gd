@@ -90,20 +90,28 @@ func test_recall_to_bench_keeps_piece_without_selling() -> void:
 func test_recall_fails_when_bench_full_without_losing_piece() -> void:
 	var run := _loop()
 	_skip_event(run)
-	for unit_id in [
+	## 商店事件可能已经塞了棋子进备战席，所以按「填到满」而不是写死数量
+	var ids := [
 		"snore_cotton",
 		"possum_flop",
 		"hamster_cheek",
 		"corgi_wiggle",
 		"otter_towel",
 		"sparrow_chorus",
-	]:
-		assert_true(bool(run.debug("add_bench", {"unit_id": unit_id, "star": 1})))
+	]
+	var k := 0
+	while run.bench_count() < RunLoop.BENCH_SLOT_COUNT and k < 24:
+		assert_true(bool(run.debug("add_bench", {"unit_id": ids[k % ids.size()], "star": 1})))
+		k += 1
+	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT, "备战席应已填满")
 	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	assert_true(bool(run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})))
-	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT)
+	var placed_id := run.field_unit_id(Board.Slot.FRONT_LEFT)
+	while run.bench_count() < RunLoop.BENCH_SLOT_COUNT and k < 40:
+		assert_true(bool(run.debug("add_bench", {"unit_id": ids[k % ids.size()], "star": 1})))
+		k += 1
+	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT, "重新填满")
 	assert_false(run.recall_field_to_bench(Board.Slot.FRONT_LEFT))
-	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "snore_cotton")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), placed_id, "撤回失败不能丢棋子")
 
 
 func test_bench_onto_occupied_displaces_to_bench() -> void:
