@@ -133,10 +133,12 @@ func after_action(actor: Combatant) -> void:
 	_try_puddle_slip_on_actor(actor)
 
 
-func on_hit_resolved(attacker: Combatant, target: Combatant, _amount: int) -> void:
+func on_hit_resolved(
+	attacker: Combatant, target: Combatant, _amount: int, allow_fur_drop: bool = true
+) -> void:
 	if target == null:
 		return
-	if target.has_habit("fluffy") and active_tier(target.side, "fluffy") >= 2:
+	if allow_fur_drop and target.has_habit("fluffy") and active_tier(target.side, "fluffy") >= 2:
 		_drop_fur(target)
 	if target.has_habit("soggy") and active_tier(target.side, "soggy") >= 2:
 		_leave_puddle(target.side, target.slot, target)
@@ -485,7 +487,8 @@ func _try_fur_block(target: Combatant, amount: int) -> int:
 		if not adjacent_slots(ball_slot).has(target.slot):
 			continue
 		_fur_balls.remove_at(i)
-		var blocked := mini(amount, FUR_BLOCK_CAP)
+		var cap := int(effect_param(target.side, "drop_fur_on_hit", "blocks", FUR_BLOCK_CAP))
+		var blocked := mini(amount, maxi(cap, 0))
 		(
 			_emit
 			. call(
