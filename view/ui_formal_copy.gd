@@ -11,6 +11,9 @@ static func all_strings() -> PackedStringArray:
 	_append_unique(out, BoardViewLayout.enemy_deploying_label())
 	_append_unique(out, RunPhaseChrome.lineup_deploy_hint())
 	_append_unique(out, RunPhaseChrome.empty_field_fight_hint())
+	## 空格位的站位提示（前 / 后）
+	_append_unique(out, EmptySlotMark.station_text(Board.Slot.FRONT_LEFT))
+	_append_unique(out, EmptySlotMark.station_text(Board.Slot.BACK_LEFT))
 	for text in _chrome_strings():
 		_append_unique(out, text)
 	for text in _settle_strings():

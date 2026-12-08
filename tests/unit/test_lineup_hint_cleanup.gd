@@ -36,7 +36,7 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	var expected := {
 		Board.Slot.FRONT_LEFT: "呼噜棉棉★1",
 		Board.Slot.FRONT_RIGHT: "负鼠翻车★1",
-		Board.Slot.BACK_LEFT: "空",
+		Board.Slot.BACK_LEFT: "后",
 		Board.Slot.BACK_MIDDLE: "麻雀合唱★1",
 		Board.Slot.BACK_RIGHT: "仓鼠腮帮★1",
 	}
@@ -46,7 +46,7 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
 		assert_eq(name_l.text, expected[slot])
 		assert_true(name_l.text.find("布阵中") < 0)
-		if expected[slot] == "空":
+		if expected[slot] == EmptySlotMark.station_text(slot):
 			for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
 				var lab: Label = panel.find_child(child_name, true, false)
 				assert_eq(lab.text, "", "空位叠字不得留在 %s" % child_name)

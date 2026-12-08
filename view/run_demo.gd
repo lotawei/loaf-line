@@ -641,7 +641,8 @@ func _refresh_lineup_field_cards() -> void:
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
 		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
 		_paint_idle_card(_player_slots[slot], unit_id, 1, 1, star)
-		UnitCard.set_state(_player_slots[slot], unit_id != "", slot == _selected_field)
+		var placeable := _selected_bench >= 0 and unit_id == ""
+		UnitCard.set_state(_player_slots[slot], unit_id != "", slot == _selected_field, placeable)
 	_refresh_lineup_enemy_cards()
 
 
@@ -677,13 +678,9 @@ func _paint_idle_card(
 	if decal != null:
 		decal.text = ""
 	if unit_id == "":
-		sprite.texture = null
-		name_l.text = "空"
-		name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
-		name_l.visible = true
-		panel.modulate = Color(1, 1, 1, 1)
-		BattleFx.hide_card_overlays(panel)
+		EmptySlotMark.paint_empty(panel)
 		return
+	EmptySlotMark.sync(panel, true, false)
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = _idle_textures.get(unit_id, null)
 	name_l.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]

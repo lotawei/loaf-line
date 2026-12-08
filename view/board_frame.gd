@@ -8,9 +8,11 @@ extends RefCounted
 const COL_PLATE := Color("F2E4CB")
 const PLATE_ALPHA := 0.98
 const RADIUS := 24
-## 格位填充：敌方要能看清（0.30），我方低一档保持敌我区分（0.16）
-const FILL_ENEMY := 0.30
-const FILL_PLAYER := 0.16
+## 格位填充：两区用同一套「暖白 + 一档明度」，只留一档细微差别区分敌我。
+## 之前 0.30 / 0.16 差了一倍，敌方三连格读成一块实心板、我方读成散点，
+## 上 3 下 2 的排布就被看成「上下没对齐」——先把这个明度差压平。
+const FILL_ENEMY := 0.26
+const FILL_PLAYER := 0.20
 
 
 static func plate() -> PanelContainer:

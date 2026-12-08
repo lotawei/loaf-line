@@ -67,6 +67,9 @@ static func build(
 	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spark.visible = false
 	sprite.add_child(spark)
+	## 空格位的站位记号（极淡「+」+ 前/后）：只加子节点，不动既有节点路径
+	EmptySlotMark.attach(sprite)
+	panel.set_meta("board_slot", slot)
 	col.add_child(sprite)
 	for child_name in ["Name", "Hp", "Bar", "Status"]:
 		match child_name:
@@ -160,7 +163,9 @@ static func build(
 
 
 ## 占用 / 空位 / 选中的层级：明度 + 投影，不出现描边。
-static func set_state(panel: PanelContainer, occupied: bool, selected := false) -> void:
+static func set_state(
+	panel: PanelContainer, occupied: bool, selected := false, placeable := false
+) -> void:
 	var base := float(panel.get_meta("fill_alpha", 0.16))
 	var style: StyleBoxFlat
 	if selected:
@@ -176,6 +181,8 @@ static func set_state(panel: PanelContainer, occupied: bool, selected := false) 
 	panel.add_theme_stylebox_override("panel", style)
 	panel.pivot_offset = panel.size * 0.5
 	panel.scale = Vector2(1.04, 1.04) if selected else Vector2.ONE
+	## 空格记号只在「选中 / 手上正拿着一只棋」时提亮
+	EmptySlotMark.sync(panel, occupied, selected or placeable)
 
 
 static func _slot_style(alpha: float, elevated: bool) -> StyleBoxFlat:

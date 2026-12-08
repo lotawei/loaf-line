@@ -70,7 +70,11 @@ func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:
 	var mid: Label = demo._enemy_slots[Board.Slot.BACK_MIDDLE].get_node("VBoxContainer/Name")
 	assert_eq(mid.text, "仓鼠腮帮★1")
 	var empty: Label = demo._enemy_slots[Board.Slot.FRONT_RIGHT].get_node("VBoxContainer/Name")
-	assert_eq(empty.text, "空", "空的敌格保持空位样式")
+	assert_eq(empty.text, "前", "空的敌格只留站位提示（前排）")
+	assert_eq(empty.get_theme_font_size("font_size"), EmptySlotMark.STATION_FONT, "站位提示 9~10px")
+	assert_true(empty.get_theme_color("font_color").a <= 0.40, "空位提示平时要淡（alpha<=0.40）")
+	var back_empty: Label = demo._enemy_slots[Board.Slot.BACK_LEFT].get_node("VBoxContainer/Name")
+	assert_eq(back_empty.text, "后", "后排空格提示「后」")
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
 		for child in panel.get_children():
