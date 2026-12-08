@@ -32,13 +32,13 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
-	## 第 2 回合敌阵：前左呼噜棉棉、前右负鼠翻车、后中麻雀合唱；其余空。
+	## 第 2 回合敌阵：前左呼噜棉棉、前右负鼠翻车、后中麻雀合唱、后右仓鼠腮帮；仅后左空。
 	var expected := {
 		Board.Slot.FRONT_LEFT: "呼噜棉棉★1",
 		Board.Slot.FRONT_RIGHT: "负鼠翻车★1",
 		Board.Slot.BACK_LEFT: "空",
 		Board.Slot.BACK_MIDDLE: "麻雀合唱★1",
-		Board.Slot.BACK_RIGHT: "空",
+		Board.Slot.BACK_RIGHT: "仓鼠腮帮★1",
 	}
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]

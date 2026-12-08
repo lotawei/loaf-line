@@ -48,58 +48,62 @@ const _ENEMY_PLANS := {
 	1:
 	[
 		{"slot": 0, "unit_id": "possum_flop", "star": 1},
-		{"slot": 3, "unit_id": "hamster_cheek", "star": 1}
+		{"slot": 3, "unit_id": "hamster_cheek", "star": 1},
 	],
 	2:
 	[
 		{"slot": 0, "unit_id": "snore_cotton", "star": 1},
 		{"slot": 1, "unit_id": "possum_flop", "star": 1},
 		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
 	],
 	3:
 	[
 		{"slot": 0, "unit_id": "otter_towel", "star": 1},
 		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
 		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
 		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
 	],
 	4:
 	[
-		{"slot": 0, "unit_id": "possum_flop", "star": 1},
-		{"slot": 1, "unit_id": "otter_towel", "star": 1},
-		{"slot": 2, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 3, "unit_id": "hamster_cheek", "star": 1},
-		{"slot": 4, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 0, "unit_id": "otter_towel", "star": 1},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
+		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
+		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 4, "unit_id": "hamster_cheek", "star": 2},
 	],
 	5:
 	[
-		{"slot": 0, "unit_id": "snore_cotton", "star": 1},
-		{"slot": 1, "unit_id": "possum_flop", "star": 1},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
+		{"slot": 0, "unit_id": "otter_towel", "star": 2},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 2, "unit_id": "possum_flop", "star": 2},
+		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 4, "unit_id": "sparrow_chorus", "star": 1},
 	],
 	6:
 	[
 		{"slot": 0, "unit_id": "otter_towel", "star": 2},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
+		{"slot": 1, "unit_id": "possum_flop", "star": 2},
+		{"slot": 2, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 4, "unit_id": "sparrow_chorus", "star": 2},
 	],
 	7:
 	[
-		{"slot": 0, "unit_id": "possum_flop", "star": 2},
-		{"slot": 1, "unit_id": "otter_towel", "star": 2},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 0, "unit_id": "otter_towel", "star": 2},
+		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
+		{"slot": 2, "unit_id": "possum_flop", "star": 2},
+		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 4, "unit_id": "sparrow_chorus", "star": 1},
 	],
 	8:
 	[
 		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
-		{"slot": 1, "unit_id": "otter_towel", "star": 2},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
+		{"slot": 1, "unit_id": "possum_flop", "star": 2},
+		{"slot": 2, "unit_id": "otter_towel", "star": 2},
+		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
+		{"slot": 4, "unit_id": "sparrow_chorus", "star": 2},
 	],
 }
 
