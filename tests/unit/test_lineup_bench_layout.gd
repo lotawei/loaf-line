@@ -12,7 +12,7 @@ func test_lineup_shows_player_bench_below_boards_and_no_enemy_bench() -> void:
 	assert_false(demo._shop_bench_row.is_visible_in_tree(), "商店备战席不得带到上阵屏")
 	var titles := _visible_bench_titles(demo)
 	assert_eq(titles.size(), 1, "上阵屏只能有一处备战席，不得再摆敌方备战席；实为 %s" % str(titles))
-	assert_eq(titles[0], "备战席 · 6")
+	assert_eq(titles[0], "备战席 · 8")
 	assert_true(_is_under(demo._bench_row, demo._lineup_actions), "我方备战席应在回商店/开战按钮之下")
 	assert_true(_is_under(demo._bench_row, demo._enemy_side_label), "我方备战席不得压在敌方侧标签上方")
 	assert_true(
@@ -110,9 +110,10 @@ func _bench_button_named(demo: Node, official_name: String) -> Button:
 func _empty_bench_button(demo: Node) -> Button:
 	for child in demo._bench_row.get_children():
 		if child is Button:
-			var t := str((child as Button).text)
-			if t.find("空") >= 0:
-				return child
+			var btn := child as Button
+			## 空格位不再写「空」字，只留一个淡「+」；用空文本或「+」判定
+			if btn.icon == null and (str(btn.text) == "+" or str(btn.text).find("空") >= 0):
+				return btn
 	return null
 
 

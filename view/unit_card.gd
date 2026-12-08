@@ -285,9 +285,12 @@ static func bench_slot_button(
 	btn.add_theme_stylebox_override("pressed", _bench_style(pick, 0.12 if empty else 0.30))
 	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.12 if empty else 0.34))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
-	btn.add_theme_font_size_override("font_size", 10)
-	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
-	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.52))
+	## 空格位不写「空」字，只留一个很淡的「+」：占位感靠明度分层，不靠文字
+	btn.add_theme_font_size_override("font_size", 16 if empty else 10)
+	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.34 if empty else 0.86))
+	btn.add_theme_color_override(
+		"font_disabled_color", Color(UiArt.COL_INK, 0.28 if empty else 0.52)
+	)
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:

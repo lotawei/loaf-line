@@ -289,7 +289,7 @@ func _build_ui() -> void:
 	_bench_block.name = "BenchBlock"
 	_bench_block.add_theme_constant_override("separation", 4)
 	_board_block.add_child(_bench_block)
-	_bench_block.add_child(UnitCard.section_label("备战席 · 6"))
+	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.BENCH_SLOT_COUNT))
 	_bench_row = HBoxContainer.new()
 	_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_bench_row.add_theme_constant_override("separation", 6)
@@ -629,7 +629,7 @@ func _fill_bench_row(row: HBoxContainer) -> void:
 			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
 			var has_sel := _selected_field >= 0
-			btn = UnitCard.bench_slot_button("空", null, false, slot_w)
+			btn = UnitCard.bench_slot_button("+", null, false, slot_w)
 			btn.disabled = not has_sel
 			btn.pressed.connect(_on_bench_empty_pressed)
 		row.add_child(btn)

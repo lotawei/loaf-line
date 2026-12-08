@@ -172,7 +172,7 @@ func _actions(hooks: Dictionary) -> void:
 func _bench() -> void:
 	bench_title = Label.new()
 	bench_title.name = "BenchTitle"
-	bench_title.text = "备战席 · 6"
+	bench_title.text = "备战席 · %d" % RunEconomy.BENCH_SLOT_COUNT
 	bench_title.add_theme_font_size_override("font_size", 11)
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
