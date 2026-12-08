@@ -20,7 +20,11 @@ static func format_event(ev: Dictionary, skill_names: Dictionary) -> String:
 				% [who, str(ev.get("amount", ev.get("damage", "?")))]
 			)
 		"heal":
-			line = "[color=#3F7D2E]治疗[/color] %s +%s" % [who, str(ev.get("amount", "?"))]
+			## 满血单位被治疗时 healed 返回 0：这种「+0」不该入流，整条丢掉
+			var healed := int(ev.get("amount", 0))
+			if healed <= 0:
+				return ""
+			line = "[color=#3F7D2E]治疗[/color] %s +%d" % [who, healed]
 		"faint":
 			line = "[color=#A33B4D]倒下[/color] %s" % who
 		"basic_attack":
