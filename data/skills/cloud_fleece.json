@@ -1,6 +1,7 @@
 {
   "id": "cloud_fleece",
   "name": "云朵毛",
+  "vfx": "impact_burst",
   "trigger": "on_hit_taken",
   "effects": [
     {

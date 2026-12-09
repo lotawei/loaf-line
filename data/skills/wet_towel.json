@@ -1,6 +1,7 @@
 {
   "id": "wet_towel",
   "name": "湿毛巾",
+  "vfx": "slash_arc",
   "trigger": "as_action",
   "effects": [
     {

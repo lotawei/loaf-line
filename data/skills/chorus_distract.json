@@ -1,6 +1,7 @@
 {
   "id": "chorus_distract",
   "name": "合唱干扰",
+  "vfx": "impact_burst",
   "trigger": "after_basic_attack",
   "effects": [
     {

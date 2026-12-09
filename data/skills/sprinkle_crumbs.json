@@ -1,6 +1,7 @@
 {
   "id": "sprinkle_crumbs",
   "name": "撒面包屑",
+  "vfx": "heal_rise",
   "trigger": "as_action",
   "effects": [
     {

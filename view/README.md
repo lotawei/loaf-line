@@ -26,3 +26,18 @@ godot --path .
 - 反馈消费对齐调度器：`kind`（bubble / float_number / status_icon / pose / squash / decal / haptic）
 - AnimHooks 仅用 tick / hit / cancel；不调用不存在的 `on_event`
 - 创可贴规则数据仍未落 sim：只展示文案，`bandage_rules_applied=false`
+
+## 技能特效层（程序化占位）
+
+`view/vfx_player.gd` + `view/vfx_library.gd` + `view/vfx_effects.gd`：数据只给 id（`data/skills/*.json` 的 `vfx`），表现层用 `Node2D` + `_draw()` 现场画，不引任何贴图/粒子资源。
+
+| vfx_id | 画面 | 现用技能举例 |
+| --- | --- | --- |
+| `slash_arc` | 沿攻击方向弯出的弧线斩击，扫过后淡出 | 滑梯撞击、踩水坑 |
+| `impact_burst` | 命中点星型冲击 + 扩散环 | 毛线球、合唱干扰 |
+| `heal_rise` | 向上飘的柔光粒子 + 底部柔光圈 | 抱枕午睡、分小鱼干 |
+| `shield_ping` | 朝出手方向的护盾半环，半径轻微内收 | 借围巾、雨衣 |
+
+- 技能没写 `vfx`、或写了表里没有的 id：按事件类型回退（普攻→斩击、技能/命中→星爆），不报错、不影响技能出手。
+- `run_demo.gd` 只在 `_present_event()` 的 basic_attack / skill / hit 三处各加一行调用，其余逻辑都在上面三个文件里。
+- 目前是**程序化占位特效**：无美术图、无粒子贴图、无音效联动、无命中顿帧；商业级还需美术出序列帧或着色器、按技能区分形态与配色、与动画表逐帧对齐。
