@@ -1,6 +1,7 @@
 {
   "id": "box_hide",
   "name": "钻纸箱",
+  "vfx": "shield_ping",
   "trigger": "on_battle_start",
   "effects": [
     {

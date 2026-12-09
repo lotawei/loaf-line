@@ -1,6 +1,7 @@
 {
   "id": "slide_bump",
   "name": "滑梯撞击",
+  "vfx": "slash_arc",
   "trigger": "as_action",
   "effects": [
     {

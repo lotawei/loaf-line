@@ -1,0 +1,186 @@
+class_name VfxEffect
+extends Node2D
+
+## 程序化占位特效：四套都靠 Node2D + _draw() 现场画，不引任何贴图/粒子资源。
+## 只负责把「从哪打到哪」演完并 queue_free()；不读模拟状态、不改战斗数值。
+## 坐标用调用方给的本地坐标（VfxPlayer 会先减去自身 global_position）。
+
+const KIND_SLASH_ARC := "slash_arc"
+const KIND_IMPACT_BURST := "impact_burst"
+const KIND_HEAL_RISE := "heal_rise"
+const KIND_SHIELD_PING := "shield_ping"
+
+## 每套特效活多久（秒）——最长不到 0.8 秒，不挡玩家看下一拍
+const LIFE := {
+	KIND_SLASH_ARC: 0.34,
+	KIND_IMPACT_BURST: 0.42,
+	KIND_HEAL_RISE: 0.78,
+	KIND_SHIELD_PING: 0.52,
+}
+const COL_SLASH := Color("FFF3DC")
+const COL_SPARK := Color("EE8640")
+const COL_HEAL := Color("9ED98A")
+const COL_SHIELD := Color("7EC8C4")
+## 暖垫 16 的描边色：纸底上浅色特效必须压一道深底，否则整片糊掉
+const COL_INK := Color("3B2A28")
+
+const ARC_SAMPLES := 18
+const BURST_RAYS := 12
+const BURST_INNER := 3.0
+const BURST_OUTER := 26.0
+const HEAL_BITS := 8
+const EPSILON := 0.0001
+
+var kind: String = KIND_IMPACT_BURST
+var from_pos := Vector2.ZERO
+var to_pos := Vector2.ZERO
+
+var _age := 0.0
+var _phase := 0.0
+var _bits: Array[Vector3] = []
+var _rng := RandomNumberGenerator.new()
+
+
+## 构造后立刻 setup；未知 kind 一律当 impact_burst，绝不因为数据写错就不出画面。
+func setup(p_kind: String, from_global: Vector2, to_global: Vector2) -> VfxEffect:
+	kind = p_kind if LIFE.has(p_kind) else KIND_IMPACT_BURST
+	from_pos = from_global
+	to_pos = to_global
+	_rng.seed = hash("%s|%s" % [Vector2i(from_pos), Vector2i(to_pos)])
+	_phase = _rng.randf() * TAU
+	_bits.clear()
+	for i in HEAL_BITS:
+		_bits.append(
+			Vector3(_rng.randf_range(-16.0, 16.0), _rng.randf_range(-6.0, 10.0), _rng.randf())
+		)
+	return self
+
+
+func life_sec() -> float:
+	return float(LIFE.get(kind, LIFE[KIND_IMPACT_BURST]))
+
+
+## 主方向：出手者指向目标；两点重合（命中点特效）时取右上，保证星芒不是死的。
+func dir_to_target() -> Vector2:
+	var delta := to_pos - from_pos
+	if delta.length_squared() <= EPSILON:
+		return Vector2.RIGHT.rotated(-PI * 0.25)
+	return delta.normalized()
+
+
+func _process(delta: float) -> void:
+	_age += delta
+	if _age >= life_sec():
+		queue_free()
+		return
+	queue_redraw()
+
+
+func _draw() -> void:
+	var t := clampf(_age / life_sec(), 0.0, 1.0)
+	match kind:
+		KIND_SLASH_ARC:
+			_draw_slash_arc(t)
+		KIND_HEAL_RISE:
+			_draw_heal_rise(t)
+		KIND_SHIELD_PING:
+			_draw_shield_ping(t)
+		_:
+			_draw_impact_burst(t)
+
+
+## 一道弧线斩击：沿攻击方向弯出一条弧，刀光从起点扫到终点再淡出。
+func _draw_slash_arc(t: float) -> void:
+	var pts := _arc_points()
+	if pts.size() < 2:
+		return
+	var head := clampf(t * 1.7, 0.0, 1.0)
+	var tail := clampf(head - 0.55, 0.0, 1.0)
+	var first := int(tail * float(pts.size() - 1))
+	var last := int(head * float(pts.size() - 1))
+	if last <= first:
+		return
+	var slice := pts.slice(first, last + 1)
+	var alpha := 1.0 - t
+	## 纸底上先压深底再上暖橙，最后一道白只当刀锋高光
+	draw_polyline(slice, Color(COL_INK, alpha * 0.8), 10.0, true)
+	draw_polyline(slice, Color(COL_SPARK, alpha), 6.5, true)
+	draw_polyline(slice, Color(COL_SLASH, alpha * 0.95), 2.5, true)
+
+
+## 命中点星型冲击 + 扩散环：射线从内圈炸到外圈，环同时撑开。
+func _draw_impact_burst(t: float) -> void:
+	var origin := to_pos
+	var ease_out := 1.0 - pow(1.0 - t, 3.0)
+	var alpha := 1.0 - t
+	for i in BURST_RAYS:
+		var angle := TAU * float(i) / float(BURST_RAYS) + _phase
+		var axis := Vector2.RIGHT.rotated(angle)
+		var reach := lerpf(BURST_INNER, BURST_OUTER, ease_out)
+		var inner := origin + axis * (reach * 0.25)
+		var outer := origin + axis * reach
+		draw_line(inner, outer, Color(COL_INK, alpha * 0.8), 4.0, true)
+		draw_line(inner, outer, Color(COL_SPARK, alpha), 2.4, true)
+	draw_arc(origin, 6.0 + 34.0 * ease_out, 0.0, TAU, 28, Color(COL_INK, alpha * 0.75), 4.0, true)
+	draw_arc(origin, 6.0 + 34.0 * ease_out, 0.0, TAU, 28, Color(COL_SPARK, alpha * 0.95), 2.2, true)
+	draw_circle(origin, 2.5 + 6.0 * (1.0 - t), Color(COL_INK, alpha * 0.85))
+	draw_circle(origin, 1.0 + 4.5 * (1.0 - t), Color(COL_SPARK, alpha))
+
+
+## 向上飘的柔光粒子：一圈柔光打底，几颗小光点各自错拍上浮。
+func _draw_heal_rise(t: float) -> void:
+	var origin := to_pos
+	var alpha := 1.0 - t
+	for i in _bits.size():
+		var bit := _bits[i]
+		var own := clampf(t + (bit.z - 0.5) * 0.35, 0.0, 1.0)
+		var rise := 36.0 * own
+		var pos := origin + Vector2(bit.x, bit.y - rise)
+		var local_alpha := alpha * (0.5 + 0.5 * bit.z)
+		var radius := 3.4 + 1.8 * sin(own * PI)
+		draw_circle(pos, radius + 1.5, Color(COL_INK, local_alpha * 0.7))
+		draw_circle(pos, radius, Color(COL_HEAL, local_alpha))
+		draw_circle(pos, radius * 0.45, Color(COL_SLASH, local_alpha * 0.9))
+	draw_arc(origin, 13.0 + 10.0 * t, 0.0, TAU, 20, Color(COL_INK, alpha * 0.45), 5.0, true)
+	draw_arc(origin, 13.0 + 10.0 * t, 0.0, TAU, 20, Color(COL_HEAL, alpha * 0.8), 3.0, true)
+
+
+## 护盾半环 + 轻微内缩：半圆朝出手方向撑住，半径回收一点点当作「弹回」。
+func _draw_shield_ping(t: float) -> void:
+	var origin := to_pos
+	var facing := (-dir_to_target()).angle()
+	var ease_out := 1.0 - pow(1.0 - t, 2.0)
+	var alpha := (1.0 - t) * 0.95
+	var radius := lerpf(34.0, 26.0, ease_out)
+	var half := PI * 0.5
+	draw_arc(
+		origin, radius, facing - half, facing + half, 24, Color(COL_INK, alpha * 0.8), 7.5, true
+	)
+	draw_arc(origin, radius, facing - half, facing + half, 24, Color(COL_SHIELD, alpha), 4.5, true)
+	draw_arc(
+		origin,
+		radius - 5.0,
+		facing - PI * 0.42,
+		facing + PI * 0.42,
+		20,
+		Color(COL_SLASH, alpha * 0.7),
+		1.5,
+		true
+	)
+
+
+## 二次贝塞尔弯出刀弧，控制点在两点的中垂方向偏移。
+func _arc_points() -> PackedVector2Array:
+	var gap := from_pos.distance_to(to_pos)
+	var mid := (from_pos + to_pos) * 0.5
+	var ctrl := mid + dir_to_target().orthogonal() * clampf(gap * 0.32, 16.0, 56.0)
+	var pts := PackedVector2Array()
+	for i in ARC_SAMPLES + 1:
+		var s := float(i) / float(ARC_SAMPLES)
+		pts.append(_quad_point(from_pos, ctrl, to_pos, s))
+	return pts
+
+
+static func _quad_point(a: Vector2, b: Vector2, c: Vector2, s: float) -> Vector2:
+	var inv := 1.0 - s
+	return a * inv * inv + b * 2.0 * inv * s + c * s * s

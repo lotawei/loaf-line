@@ -45,6 +45,7 @@ var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
 ## 攻击冲刺：只动 sprite.position，不碰任何战斗数值
 var _lunge: AttackLunge = AttackLunge.new()
+var _vfx: VfxPlayer = VfxPlayer.new()  ## 技能特效：id 来自 data/skills 的 vfx
 
 var _root: VBoxContainer
 var _hud_bar: HudBar
@@ -114,6 +115,8 @@ func _ready() -> void:
 	_shell = IosShell.new()
 	_sfx = Sfx.new()
 	add_child(_sfx)
+	_vfx.panel_provider = _side_slot_panel
+	add_child(_vfx)
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
@@ -1001,6 +1004,7 @@ func _present_event(ev: Dictionary) -> void:
 			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
 		"basic_attack":
 			_fx.play(side, slot, &"attack")
+			_vfx.play_event("basic_attack", ev)
 			_lunge_attack(
 				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
 			)
@@ -1008,13 +1012,15 @@ func _present_event(ev: Dictionary) -> void:
 		"skill":
 			_fx.play_skill(side, slot)
 			_show_skill_banner(side, slot, str(ev.get("skill_id", "")))
+			_vfx.play_event("skill", ev, _catalog)
 			_sfx.play("skill")
 		"hit":
 			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_fx.play(side, slot, &"hit")
+			_vfx.play_event("hit", ev)
 			var hit_key := "%d:%d" % [side, slot]
 			_fx.push_flash(hit_key, 0.32, "hit")
-			_fx.push_spark(hit_key, 0.34)
+			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
 			_fx.push_hit_flash(hit_key, 0.12)
 			_pad_shake_frames = maxi(_pad_shake_frames, 2)
 			_sfx.play("hit")

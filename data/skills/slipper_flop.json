@@ -1,6 +1,7 @@
 {
   "id": "slipper_flop",
   "name": "拖鞋躺平",
+  "vfx": "impact_burst",
   "trigger": "on_hit_taken",
   "effects": [
     {

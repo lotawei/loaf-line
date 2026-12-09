@@ -6,6 +6,7 @@
 
 可选字段：
 
+- `vfx`：表现层播哪套特效。目前可选 `slash_arc`（弧线斩击）/ `impact_burst`（命中星爆）/ `heal_rise`（上浮柔光）/ `shield_ping`（护盾半环）。**可省略**：省略或写了未登记的值，表现层回退到按事件类型的默认特效，不影响技能出手。表现层实现在 `view/vfx_library.gd`，数据里只放 id。
 - `act_interval`：每隔 N 次行动机会才打出（树懒年糕两拍才打一下）。
 - `start_effects`：开战时的场上物或准备效果（毛线球出场）。
 - `revive_effects`：装死爬起时的效果（狸猫饱嗝）。

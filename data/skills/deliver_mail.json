@@ -1,6 +1,7 @@
 {
   "id": "deliver_mail",
   "name": "送信",
+  "vfx": "impact_burst",
   "trigger": "as_action",
   "effects": [
     {

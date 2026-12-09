@@ -1,6 +1,7 @@
 {
   "id": "bathtub_soak",
   "name": "泡澡",
+  "vfx": "heal_rise",
   "trigger": "on_battle_start",
   "effects": [
     {
