@@ -23,9 +23,9 @@ const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
 
-## 货架按回合爬升的稀有度权重（common / uncommon / rare）。
-## 早期给便宜货滚本金，后期给 rare 留出「找大哥」的引力。
-const _SHOP_WEIGHTS := [
+## 货架按回合爬升的稀有度权重（common / uncommon / rare）来自 data/stages/shop_weights.json。
+## 保留一份同值兜底：读表失败时不至于让整局商店崩掉，但仍会 push_warning 提示修数据。
+const _FALLBACK_SHOP_WEIGHTS := [
 	[70, 25, 5],
 	[70, 25, 5],
 	[60, 30, 10],
@@ -43,72 +43,13 @@ const _LEAN_UNIT_IDS := [
 	"sparrow_chorus",
 ]
 
-## round → [{slot, unit_id, star}, ...]；只用精益六只。
-const _ENEMY_PLANS := {
-	1:
-	[
-		{"slot": 0, "unit_id": "possum_flop", "star": 1},
-		{"slot": 3, "unit_id": "hamster_cheek", "star": 1},
-	],
-	2:
-	[
-		{"slot": 0, "unit_id": "snore_cotton", "star": 1},
-		{"slot": 1, "unit_id": "possum_flop", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
-	],
-	3:
-	[
-		{"slot": 0, "unit_id": "otter_towel", "star": 1},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 1},
-	],
-	4:
-	[
-		{"slot": 0, "unit_id": "otter_towel", "star": 1},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 1},
-		{"slot": 2, "unit_id": "corgi_wiggle", "star": 1},
-		{"slot": 3, "unit_id": "sparrow_chorus", "star": 1},
-		{"slot": 4, "unit_id": "hamster_cheek", "star": 2},
-	],
-	5:
-	[
-		{"slot": 0, "unit_id": "otter_towel", "star": 2},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
-		{"slot": 2, "unit_id": "possum_flop", "star": 2},
-		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 4, "unit_id": "sparrow_chorus", "star": 1},
-	],
-	6:
-	[
-		{"slot": 0, "unit_id": "otter_towel", "star": 2},
-		{"slot": 1, "unit_id": "possum_flop", "star": 2},
-		{"slot": 2, "unit_id": "snore_cotton", "star": 2},
-		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 4, "unit_id": "sparrow_chorus", "star": 2},
-	],
-	7:
-	[
-		{"slot": 0, "unit_id": "otter_towel", "star": 2},
-		{"slot": 1, "unit_id": "snore_cotton", "star": 2},
-		{"slot": 2, "unit_id": "possum_flop", "star": 2},
-		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 4, "unit_id": "sparrow_chorus", "star": 1},
-	],
-	8:
-	[
-		{"slot": 0, "unit_id": "snore_cotton", "star": 2},
-		{"slot": 1, "unit_id": "possum_flop", "star": 2},
-		{"slot": 2, "unit_id": "otter_towel", "star": 2},
-		{"slot": 3, "unit_id": "corgi_wiggle", "star": 2},
-		{"slot": 4, "unit_id": "sparrow_chorus", "star": 2},
-	],
-}
+## round → [{slot, unit_id, star}, ...] 的敌阵表在 data/stages/enemy_plans.json；
+## 代码里不再保留具体敌阵清单，读不到时用 _fallback_enemy_plan() 兜底。
 
 var _catalog: UnitCatalog
 var _rng: RandomNumberGenerator
+var _enemy_plans: Dictionary = {}
+var _shop_weights: Array = []
 var _phase: int = Phase.SHOP
 var _gold: int = 0
 var _hearts: int = 0
@@ -134,8 +75,27 @@ func _init(catalog: UnitCatalog) -> void:
 	_catalog = catalog
 	_event_catalog = ShopEventCatalog.new()
 	_event_catalog.load_all()
+	load_stage_tables()
 	_rng = RandomNumberGenerator.new()
 	_field = [null, null, null, null, null]
+
+
+func load_stage_tables() -> void:
+	## 敌阵与货架权重默认从 data/stages 读；读不到就回退并留警告，不让缺数据静默改玩法。
+	var stages := StageCatalog.new()
+	var enemy_plans := stages.load_enemy_plans()
+	var shop_weights := stages.load_shop_weights()
+	if enemy_plans.is_empty():
+		push_warning("RunLoop: 读不到 data/stages/enemy_plans.json，回退到最简敌阵")
+	if shop_weights.is_empty():
+		push_warning("RunLoop: 读不到 data/stages/shop_weights.json，回退到内置权重")
+	apply_stage_tables(enemy_plans, shop_weights)
+
+
+func apply_stage_tables(enemy_plans: Dictionary, shop_weights: Array) -> void:
+	## 换表入口：默认表来自 data/stages，测试与关卡配置也走这里，改表即改行为。
+	_enemy_plans = enemy_plans.duplicate(true)
+	_shop_weights = shop_weights.duplicate(true)
 
 
 func start_run(seed_value: int = 1) -> void:
@@ -355,6 +315,7 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 ## —— 一键上阵 ——
 func piece_power(piece: Dictionary) -> float:
 	## 粗略战力：攻速加权 (atk*2 + hp) × 星级倍率。只用于自动上阵排序，不进战斗结算。
+	## 星级倍率直接调 _star_multiplier()，与开战结算同一份数字。
 	var unit_id := str(piece.get("unit_id", ""))
 	if unit_id == "":
 		return 0.0
@@ -362,8 +323,7 @@ func piece_power(piece: Dictionary) -> float:
 	if def.is_empty():
 		return 0.0
 	var star := int(piece.get("star", 1))
-	## 星级倍率与战斗层保持一致（sim/battle 里 2★≈1.8×、3★≈3.2×）
-	var mult := 1.8 if star == 2 else (3.2 if star >= 3 else 1.0)
+	var mult := _star_multiplier(star)
 	return (float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))) * mult
 
 
@@ -408,7 +368,7 @@ func sell_field(slot: int) -> bool:
 
 
 func sell_bench(index: int) -> bool:
-	## 备战席出售：退款按本体重数算（1★原价，2★三倍，3★九倍）
+	## 备战席出售：退款按本体重数算（1★ 1×、2★ 2×、3★ 4×），低于重攒成本。
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
 	if index < 0 or index >= _bench.size():
@@ -673,7 +633,7 @@ func _roll_shop() -> void:
 	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
 	if _shop_event.is_empty():
 		_roll_shop_event()
-	var band: Array = _SHOP_WEIGHTS[clampi(_round_index, 0, _SHOP_WEIGHTS.size() - 1)]
+	var band: Array = _shop_weight_band()
 	var buckets := _unit_ids_by_rarity()
 	## 同一货架最多 2 张同名：6 只的小池子里有放回抽 5 张很容易「5 张一模一样」像 bug，
 	## 但严格不重复又会掐死攒 3★ 的唯一路径（一排最多 1 张，升星只会更慢）。
@@ -710,6 +670,15 @@ func _roll_shop() -> void:
 				}
 			)
 		)
+
+
+func _shop_weight_band() -> Array:
+	## 按回合取档（沿用旧索引：round 1 落在第 2 档，超出档位取最后一档）。
+	var bands: Array = _shop_weights if not _shop_weights.is_empty() else _FALLBACK_SHOP_WEIGHTS
+	var band: Variant = bands[clampi(_round_index, 0, bands.size() - 1)]
+	if typeof(band) != TYPE_ARRAY:
+		return _FALLBACK_SHOP_WEIGHTS[0]
+	return band
 
 
 func _roll_rarity(band: Array) -> String:
@@ -856,4 +825,37 @@ func _place_enemy_lineup(battle: Battle) -> void:
 
 
 func _enemy_plan_for_round() -> Array:
-	return _ENEMY_PLANS.get(clampi(_round_index, 1, 8), _ENEMY_PLANS[8])
+	## 本回合敌阵来自 data/stages/enemy_plans.json；回合超出表长时取最后一档。
+	if _enemy_plans.is_empty():
+		return _fallback_enemy_plan(_round_index)
+	var round_index := mini(maxi(_round_index, 1), _max_enemy_plan_round())
+	var plan: Variant = _enemy_plans.get(round_index, [])
+	if typeof(plan) != TYPE_ARRAY:
+		return _fallback_enemy_plan(round_index)
+	return (plan as Array).duplicate(true)
+
+
+func _max_enemy_plan_round() -> int:
+	var top := 1
+	for key in _enemy_plans.keys():
+		top = maxi(top, int(key))
+	return top
+
+
+func _fallback_enemy_plan(round_index: int) -> Array:
+	## 读不到敌阵表时的兜底：用精益六只按回合数摆一条最简敌阵，保证还能开战。
+	var count := clampi(round_index, 1, Board.SLOT_COUNT)
+	var star := 1 if round_index <= 4 else 2
+	var plan: Array = []
+	for slot in count:
+		(
+			plan
+			. append(
+				{
+					"slot": slot,
+					"unit_id": str(_LEAN_UNIT_IDS[slot % _LEAN_UNIT_IDS.size()]),
+					"star": star,
+				}
+			)
+		)
+	return plan

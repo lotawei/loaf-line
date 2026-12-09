@@ -20,7 +20,7 @@ func _fill_bench(run: RunLoop) -> void:
 	run._bench.clear()
 	run._bench.append({"unit_id": "snore_cotton", "star": 1})  # 2*2+5 = 9
 	run._bench.append({"unit_id": "possum_flop", "star": 1})  # 2*1+4 = 6
-	run._bench.append({"unit_id": "corgi_wiggle", "star": 2})  # 2*2+3 = 7 * 1.8
+	run._bench.append({"unit_id": "corgi_wiggle", "star": 2})  # 2*2+3 = 7 * 1.9
 
 
 func test_piece_power_prefers_stronger_piece() -> void:
@@ -30,6 +30,32 @@ func test_piece_power_prefers_stronger_piece() -> void:
 		run.piece_power({"unit_id": "corgi_wiggle", "star": 1}),
 		"2★ 战力必须高于 1★"
 	)
+
+
+func _base_power(run: RunLoop, unit_id: String) -> float:
+	var def := run._catalog.get_unit(unit_id)
+	return float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))
+
+
+func test_piece_power_uses_battle_star_multiplier() -> void:
+	## 单一来源：一键上阵的星级倍率必须就是开战用的 _star_multiplier，不再写第二份数字。
+	var run := _loop()
+	assert_almost_eq(run._star_multiplier(2), 1.9, 0.0001, "战斗层 2★ 倍率 1.9")
+	assert_almost_eq(run._star_multiplier(3), 4.2, 0.0001, "战斗层 3★ 倍率 4.2")
+	for unit_id in ["corgi_wiggle", "snore_cotton"]:
+		var base := _base_power(run, unit_id)
+		assert_almost_eq(
+			run.piece_power({"unit_id": unit_id, "star": 2}),
+			base * 1.9,
+			0.0001,
+			"%s 2★ 战力须用战斗层 1.9 倍率" % unit_id
+		)
+		assert_almost_eq(
+			run.piece_power({"unit_id": unit_id, "star": 3}),
+			base * 4.2,
+			0.0001,
+			"%s 3★ 战力须用战斗层 4.2 倍率" % unit_id
+		)
 
 
 func test_auto_place_fills_empty_slots_only() -> void:

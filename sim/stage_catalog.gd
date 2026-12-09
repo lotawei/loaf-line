@@ -1,9 +1,11 @@
 class_name StageCatalog
 extends RefCounted
 
-## 从 data/stages 加载组合测试关。纯数据，无节点依赖。
+## 从 data/stages 加载组合测试关、回合敌阵表与货架权重表。纯数据，无节点依赖。
 
 const STAGES_DIR := "res://data/stages"
+const ENEMY_PLANS_FILE := "res://data/stages/enemy_plans.json"
+const SHOP_WEIGHTS_FILE := "res://data/stages/shop_weights.json"
 
 var _stages: Dictionary = {}
 
@@ -38,6 +40,57 @@ func has_stage(stage_id: String) -> bool:
 
 func get_stage(stage_id: String) -> Dictionary:
 	return _stages.get(stage_id, {}).duplicate(true)
+
+
+## 回合敌阵表：round(int) → [{slot, unit_id, star}]。缺文件或格式不对返回 {}。
+func load_enemy_plans() -> Dictionary:
+	var out: Dictionary = {}
+	var parsed := _read_json(ENEMY_PLANS_FILE)
+	var rounds: Variant = parsed.get("rounds", null)
+	if typeof(rounds) != TYPE_DICTIONARY:
+		return out
+	var table: Dictionary = rounds
+	for key in table.keys():
+		var round_index := int(str(key))
+		if round_index < 1:
+			continue
+		var raw_entries: Variant = table[key]
+		if typeof(raw_entries) != TYPE_ARRAY:
+			continue
+		var entries: Array = []
+		for raw_entry in raw_entries as Array:
+			if typeof(raw_entry) != TYPE_DICTIONARY:
+				continue
+			var entry: Dictionary = raw_entry
+			(
+				entries
+				. append(
+					{
+						"slot": int(entry.get("slot", -1)),
+						"unit_id": str(entry.get("unit_id", "")),
+						"star": int(entry.get("star", 1)),
+					}
+				)
+			)
+		out[round_index] = entries
+	return out
+
+
+## 货架稀有度权重表：[[common, uncommon, rare], ...]，按档位顺序。缺文件返回 []。
+func load_shop_weights() -> Array:
+	var parsed := _read_json(SHOP_WEIGHTS_FILE)
+	var raw_bands: Variant = parsed.get("weights", null)
+	if typeof(raw_bands) != TYPE_ARRAY:
+		return []
+	var out: Array = []
+	for raw_band in raw_bands as Array:
+		if typeof(raw_band) != TYPE_ARRAY:
+			return []
+		var band: Array = []
+		for raw_weight in raw_band as Array:
+			band.append(int(raw_weight))
+		out.append(band)
+	return out
 
 
 func apply_to_battle(battle: Battle, stage_id: String) -> void:
