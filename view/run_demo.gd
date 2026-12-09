@@ -1020,7 +1020,7 @@ func _present_event(ev: Dictionary) -> void:
 			_vfx.play_event("hit", ev)
 			var hit_key := "%d:%d" % [side, slot]
 			_fx.push_flash(hit_key, 0.32, "hit")
-			_fx.push_spark(hit_key, 0.34)
+			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
 			_fx.push_hit_flash(hit_key, 0.12)
 			_pad_shake_frames = maxi(_pad_shake_frames, 2)
 			_sfx.play("hit")
