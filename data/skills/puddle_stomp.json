@@ -1,6 +1,7 @@
 {
   "id": "puddle_stomp",
   "name": "踩水坑",
+  "vfx": "slash_arc",
   "trigger": "as_action",
   "effects": [
     {

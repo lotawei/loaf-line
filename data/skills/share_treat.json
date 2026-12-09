@@ -1,6 +1,7 @@
 {
   "id": "share_treat",
   "name": "分小鱼干",
+  "vfx": "heal_rise",
   "trigger": "on_battle_start_or_ally_hurt",
   "effects": [
     {

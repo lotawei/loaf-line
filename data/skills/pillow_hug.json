@@ -1,6 +1,7 @@
 {
   "id": "pillow_hug",
   "name": "抱枕午睡",
+  "vfx": "heal_rise",
   "trigger": "on_battle_start",
   "effects": [
     {

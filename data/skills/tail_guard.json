@@ -1,6 +1,7 @@
 {
   "id": "tail_guard",
   "name": "摇尾巴吸伤",
+  "vfx": "shield_ping",
   "trigger": "on_front_ally_hit",
   "effects": [
     {

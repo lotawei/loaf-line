@@ -1,6 +1,7 @@
 {
   "id": "lend_scarf",
   "name": "借围巾",
+  "vfx": "shield_ping",
   "trigger": "as_action",
   "effects": [
     {

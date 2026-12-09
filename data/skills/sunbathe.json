@@ -1,6 +1,7 @@
 {
   "id": "sunbathe",
   "name": "晒太阳",
+  "vfx": "heal_rise",
   "trigger": "on_battle_start",
   "effects": [
     {

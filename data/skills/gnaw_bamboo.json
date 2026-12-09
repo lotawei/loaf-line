@@ -1,6 +1,7 @@
 {
   "id": "gnaw_bamboo",
   "name": "啃竹子",
+  "vfx": "heal_rise",
   "trigger": "as_action",
   "effects": [
     {

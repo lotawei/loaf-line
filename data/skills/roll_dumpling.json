@@ -1,6 +1,7 @@
 {
   "id": "roll_dumpling",
   "name": "团子滚撞",
+  "vfx": "slash_arc",
   "trigger": "as_action",
   "effects": [
     {

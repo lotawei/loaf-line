@@ -1,6 +1,7 @@
 {
   "id": "yarn_tangle",
   "name": "毛线球",
+  "vfx": "impact_burst",
   "trigger": "as_action",
   "start_effects": [
     {
