@@ -2,7 +2,7 @@
 
 - **优先级**：P0（阻断，试玩即事故）
 - **位置**：`sim/habit_runtime.gd:121 on_hit_resolved`、`:438 _drop_fur`、`:455 _try_fur_block`；`sim/battle.gd:453 _on_ally_hurt`；`data/skills/share_treat.json`
-- **状态**：未修（本次只提意见）
+- **状态**：**已修（2026-12-08）** —— 毛团挡伤封顶改读 `data/habits/fluffy.json` 的 `blocks: 1`（原来硬编码 2）；伤害被完全挡下时不再补新毛（`on_hit_resolved(..., allow_fur_drop=false)`）；同一次命中只结算一次挡伤。**残留**：`share_treat.json` 仍无冷却字段，但配合毛团封顶后已不再造成死锁（40 局 0 卡死）。
 
 ## 现象
 

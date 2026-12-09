@@ -8,11 +8,11 @@
 
 ```gdscript
 func save(_slot: String, _payload: Dictionary) -> Error:
-    return ERR_UNAVAILABLE
+	return ERR_UNAVAILABLE
 func load(_slot: String) -> Dictionary:
-    return {}
+	return {}
 func clear(_slot: String) -> Error:
-    return ERR_UNAVAILABLE
+	return ERR_UNAVAILABLE
 ```
 
 全项目没有任何调用方，`RunLoop` 状态只活在内存。

@@ -2,7 +2,7 @@
 
 - **优先级**：P0（把 P0-01 的死锁从「逻辑 bug」放大成「玩家以为死机」）
 - **位置**：`sim/run_loop.gd:426 step_battle`；对照 `sim/battle.gd:168 run_until_end(max_beats=100)`
-- **状态**：未修
+- **状态**：**已修（2026-12-08）** —— `RunLoop.MAX_BEATS = 90`，`step_battle()` 内 `beat_count() >= MAX_BEATS` 时 `force_finish()`，UI 一定会收场。
 
 ## 现象
 

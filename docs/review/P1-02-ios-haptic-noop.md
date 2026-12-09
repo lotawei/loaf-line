@@ -8,12 +8,12 @@
 
 ```gdscript
 func play_haptic(kind: StringName) -> void:
-    if not haptic_enabled: return
-    var key := String(kind)
-    if not ALLOWED_HAPTICS.has(key): return
-    _haptic_log.append(key)
-    if not is_ios(): return
-    ## iOS 桥接后置：UIImpactFeedbackStyle* / UINotificationFeedbackType*
+	if not haptic_enabled: return
+	var key := String(kind)
+	if not ALLOWED_HAPTICS.has(key): return
+	_haptic_log.append(key)
+	if not is_ios(): return
+	## iOS 桥接后置：UIImpactFeedbackStyle* / UINotificationFeedbackType*
 ```
 
 即使 `is_ios()` 为真，也只是**掉进注释然后返回**。而 `test_ios_haptic.gd` 断言的是 `haptic_log()`，所以测试绿、玩家摸不到。
