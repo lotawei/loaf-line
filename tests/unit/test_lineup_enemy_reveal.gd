@@ -77,10 +77,15 @@ func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:
 	assert_eq(back_empty.text, "后", "后排空格提示「后」")
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
-		for child in panel.get_children():
-			assert_false(child is Button, "敌方格只读，不能点选移动或替换")
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
 		assert_true(name_l.text.find("布阵中") < 0, "有棋或空位都不要再写布阵中")
+	## 敌方格可点开只读说明，但不能改布阵
+	var field_before: String = demo._run.field_unit_id(Board.Slot.FRONT_LEFT)
+	demo._on_enemy_slot_pressed(Board.Slot.FRONT_LEFT)
+	await get_tree().process_frame
+	assert_eq(demo._run.field_unit_id(Board.Slot.FRONT_LEFT), field_before, "敌方只读说明不改布阵")
+	assert_eq(demo._selected_field, -1)
+	assert_eq(demo._selected_bench, -1)
 	var player_btn := false
 	for child in demo._player_slots[Board.Slot.FRONT_LEFT].get_children():
 		if child is Button:
