@@ -195,6 +195,11 @@ static func _slot_style(alpha: float, elevated: bool) -> StyleBoxFlat:
 
 
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
+	var unit_id := str(offer.get("unit_id", ""))
+	var item_id := str(offer.get("item_id", ""))
+	if tex == null and unit_id == "" and item_id != "":
+		## 纯饰品 / 零食没有棋子立绘，按 item id 取占位图标，避免货架空白
+		tex = ItemArt.texture_for(item_id)
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(120, 184)
 	btn.add_theme_stylebox_override("normal", _shop_style(0.97))

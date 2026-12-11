@@ -29,8 +29,9 @@ static func fill(
 			var unit_id := str(piece.get("unit_id", ""))
 			var selected_here := i == selected
 			if unit_id == "":
+				var item_id := str(piece.get("item_id", ""))
 				btn = UnitCard.bench_slot_button(
-					item_label(str(piece.get("item_id", ""))), null, false, slot_w
+					item_label(item_id), ItemArt.texture_for(item_id), false, slot_w
 				)
 				_mark_loose_item(btn, selected_here)
 			else:
