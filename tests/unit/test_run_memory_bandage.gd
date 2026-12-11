@@ -107,3 +107,32 @@ func _has_event(events: Array, type_name: String) -> bool:
 		if str(ev.get("type", "")) == type_name:
 			return true
 	return false
+
+
+func test_bandage_fainted_stays_off_field_when_bench_full() -> void:
+	var run := _loop()
+	_skip_event(run)
+	## 用 3★ 填满备战席，避免三合一；再上场一只，补满备战，然后阵亡。
+	for _i in RunLoop.BENCH_SLOT_COUNT:
+		assert_true(run.debug("add_bench", {"unit_id": "otter_towel", "star": 3}))
+	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT)
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT - 1)
+	assert_true(run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3}))
+	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT, "备战席再次满员")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel")
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT).mark_fainted()
+	run.debug("finish_battle", {"won": false})
+	assert_true(bool(run.settle_info()["bandage_rules_applied"]))
+	## 阵亡棋子不得因备战满而回到场上任何格
+	for slot in Board.SLOT_COUNT:
+		assert_eq(run.field_unit_id(slot), "", "备战满时阵亡棋子仍不占场上站位")
+	var found := false
+	for i in run.bench_count():
+		var piece := run.bench_piece(i)
+		if str(piece.get("unit_id", "")) == "otter_towel" and bool(piece.get("bandage", false)):
+			found = true
+	assert_true(found, "备战满时阵亡棋子应软溢出进备战席且带创可贴")
+	assert_gte(run.bench_count(), RunLoop.BENCH_SLOT_COUNT, "允许短暂超过备战席上限")

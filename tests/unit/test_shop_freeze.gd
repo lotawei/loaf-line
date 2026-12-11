@@ -63,3 +63,18 @@ func test_frozen_offer_carries_to_next_shop_and_clears_when_bought() -> void:
 		"买走后该格恢复为空/已售"
 	)
 	assert_false(bool(after.get("frozen", false)), "买走后不再冻结")
+
+
+func test_freeze_chip_wired_for_touch() -> void:
+	var run := _loop()
+	_skip_event(run)
+	var btn := Button.new()
+	add_child_autofree(btn)
+	var changed := {"ok": false}
+	ShopFreezeGestures.wire_offer(btn, run, 0, func() -> void: changed["ok"] = true)
+	var chip: Button = btn.get_node_or_null("FreezeChip") as Button
+	assert_true(chip != null, "触屏应有显式冻结按钮")
+	ShopFreezeGestures.annotate_frozen(btn, false)
+	chip.pressed.emit()
+	assert_true(bool(changed["ok"]), "冻按钮应能切换冻结")
+	assert_true(bool(run.shop_offers()[0].get("frozen", false)))

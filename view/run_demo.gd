@@ -1,8 +1,6 @@
 extends Control
-const SHOP_FREEZE_GESTURES := preload("res://view/shop_freeze_gestures.gd")
 
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
-## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 五态动画挂 art/units。
 
 ## —— 手感调参区（改这里就够了）——
 ## 一拍多少秒：0.9 ≈ 每回合 8~35 秒；想更快就 0.7，想看清每个动作就 1.2
@@ -566,7 +564,6 @@ func _rebuild_event_row() -> void:
 	var pending := state == "pending"
 	_btn_accept_event.visible = pending
 	_btn_skip_event.visible = pending
-	## 商店页只留一个 accent 主 CTA（去上阵）；接受事件降成淡底无框，与之不再同强
 	UiArt.style_button(_btn_accept_event, "paper")
 	match state:
 		"pending":
@@ -606,8 +603,9 @@ func _rebuild_shop() -> void:
 			UnitCard.mark_sold(btn)
 		else:
 			btn.pressed.connect(_on_buy.bind(i))
-			SHOP_FREEZE_GESTURES.wire_offer(btn, _run, i, Callable(self, "_refresh_phase"))
-			SHOP_FREEZE_GESTURES.annotate_frozen(btn, bool(offer.get("frozen", false)))
+			ShopFreezeGestures.wire_offer_button(
+				btn, _run, i, Callable(self, "_refresh_phase"), bool(offer.get("frozen", false))
+			)
 		_shop_row.add_child(btn)
 
 
@@ -622,7 +620,6 @@ func _rebuild_shop_bench() -> void:
 func _fill_bench_row(row: HBoxContainer) -> void:
 	for child in row.get_children():
 		child.queue_free()
-	## 格数变化时自动收窄，8 格也不会顶出 720 宽
 	var n := RunLoop.BENCH_SLOT_COUNT
 	var slot_w := clampf(floorf((628.0 - 8.0 * float(n - 1)) / float(n)), 56.0, 100.0)
 	for i in n:
@@ -656,7 +653,6 @@ func _refresh_lineup_field_cards() -> void:
 
 
 func _refresh_lineup_enemy_cards() -> void:
-	## 上阵即展示本回合敌阵；空位保持空，不用「布阵中」遮住已上场的敌棋。
 	for slot in Board.SLOT_COUNT:
 		var piece: Dictionary = _run.enemy_field_piece(slot)
 		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
@@ -752,12 +748,12 @@ func _on_auto_place() -> void:
 func _on_sell() -> void:
 	var price := 0
 	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
-		price = _run.sell_price_for_field(_selected_field)
+		price = _run.sell_price_for("field", _selected_field)
 		if not _run.sell_field(_selected_field):
 			_append_log("[color=#B3465C]出售失败[/color]")
 			return
 	elif _selected_bench >= 0:
-		price = _run.sell_price_for_bench(_selected_bench)
+		price = _run.sell_price_for("bench", _selected_bench)
 		if not _run.sell_bench(_selected_bench):
 			_append_log("[color=#B3465C]出售失败[/color]")
 			return
@@ -776,10 +772,10 @@ func _refresh_sell_button() -> void:
 	var price := 0
 	var has_pick := false
 	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
-		price = _run.sell_price_for_field(_selected_field)
+		price = _run.sell_price_for("field", _selected_field)
 		has_pick = true
 	elif _selected_bench >= 0 and _selected_bench < _run.bench_count():
-		price = _run.sell_price_for_bench(_selected_bench)
+		price = _run.sell_price_for("bench", _selected_bench)
 		has_pick = true
 	_btn_sell.disabled = not has_pick
 	_btn_sell.text = ("出售 +%d 金" % price) if has_pick else "出售"
@@ -1198,7 +1194,6 @@ func _set_speed(v: float) -> void:
 
 
 func _append_log(line: String) -> void:
-	## 战斗流水只留最近 3 条：信息密度收住，不抢棋盘的视觉重心
 	_log_lines.append(line)
 	while _log_lines.size() > 3:
 		_log_lines.pop_front()

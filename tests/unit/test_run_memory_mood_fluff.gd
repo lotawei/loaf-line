@@ -81,3 +81,36 @@ func test_adjacent_pair_two_battles_triggers_fluff_heal() -> void:
 		),
 		"结算应提到并肩绒球"
 	)
+
+
+func test_fed_glutton_mood_discounts_snack_when_present() -> void:
+	var run := _loop()
+	_skip(run)
+	assert_true(run.debug("set_gold", {"amount": 20}))
+	## 先刷出零食，再点小情绪减价（模拟「下回合已有零食」）
+	assert_true(run.debug("prime_snack_mood", {}))
+	assert_true(run.reroll_shop())
+	var snack_idx := -1
+	var base_price := 0
+	for i in run.shop_offers().size():
+		var offer: Dictionary = run.shop_offers()[i]
+		if str(offer.get("item_id", "")) == "dried_fish":
+			snack_idx = i
+			base_price = int(offer.get("price", 2))
+			break
+	assert_gte(snack_idx, 0, "有零食时应能看到小鱼干")
+	## force 已在 reroll 消费；减价标记应仍在本回合商店生效
+	var paid := run.shop_price_for_offer(run.shop_offers()[snack_idx])
+	assert_eq(paid, maxi(1, base_price - 1), "有零食则售价少 1 金（最低 1）")
+
+
+func test_fed_glutton_mood_forces_snack_when_absent() -> void:
+	var run := _loop()
+	_skip(run)
+	assert_true(run.debug("prime_snack_mood", {}))
+	assert_true(run.reroll_shop())
+	var has_snack := false
+	for offer in run.shop_offers():
+		if str(offer.get("item_id", "")) == "dried_fish":
+			has_snack = true
+	assert_true(has_snack, "无零食时必刷出 1 件小鱼干")

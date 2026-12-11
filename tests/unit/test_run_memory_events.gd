@@ -83,3 +83,53 @@ func test_handled_event_does_not_reappear_same_shop_visit() -> void:
 	## 同一次商店拜访：事件保持已处理，不重新弹
 	assert_ne(str(run.shop_event().get("state", "")), "pending")
 	assert_eq(str(run.shop_event().get("id", "")), first_id)
+
+
+func test_shower_applies_wet_to_all_at_battle_start() -> void:
+	var run := _loop()
+	_accept(run, "shower")
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var any_wet := false
+	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
+		for slot in Board.SLOT_COUNT:
+			var unit = run.battle().get_combatant(side, slot)
+			if unit == null or not unit.is_alive():
+				continue
+			assert_true(unit.has_status("wet"), "阵雨：全场开局带湿")
+			any_wet = true
+	assert_true(any_wet, "场上应有单位可断言湿状态")
+
+
+func test_nap_bell_heals_nap_units() -> void:
+	var run := _loop()
+	_accept(run, "nap_bell")
+	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var player := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	## 午睡单位开场回 1 血；满血时看 heal 事件
+	var healed := false
+	for ev in run.battle().events():
+		if (
+			str(ev.get("type", "")) == "heal"
+			and str(ev.get("source", "")) == "nap_bell"
+			and int(ev.get("slot", -1)) == Board.Slot.FRONT_LEFT
+		):
+			healed = true
+	assert_true(healed or player.hp >= player.max_hp, "午睡单位应回一点血（或已满血）")
+	assert_true(healed, "集体午睡铃应对午睡单位发出回血事件")
+
+
+func test_catnip_tea_nap_yawn_has_no_fail_roll() -> void:
+	## 猫薄荷茶「必触发」：当前 yawn 为 after_basic_attack，技能数据无失败判定。
+	## 本测锁定这一事实；若日后加入 fail_chance，须让 guaranteed 真正生效。
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	var skill := catalog.get_skill("yawn")
+	assert_eq(str(skill.get("trigger", "")), "after_basic_attack")
+	assert_false(skill.has("fail_chance"), "午睡哈欠本来就没有失败判定")
+	assert_false(skill.has("chance"), "午睡哈欠本来就没有概率失败字段")
