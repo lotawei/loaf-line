@@ -45,6 +45,25 @@ func get_skill(skill_id: String) -> Dictionary:
 	return _skills.get(skill_id, {}).duplicate(true)
 
 
+func get_skill_for_star(skill_id: String, star: int) -> Dictionary:
+	## 按星级合并 by_star 改模；不为单只角色写死分支。
+	var base := get_skill(skill_id)
+	if base.is_empty():
+		return {}
+	var by_star: Variant = base.get("by_star", {})
+	if typeof(by_star) != TYPE_DICTIONARY:
+		return base
+	var key := str(clampi(star, 1, 3))
+	if not (by_star as Dictionary).has(key):
+		return base
+	var morph: Dictionary = (by_star as Dictionary)[key]
+	var out := base.duplicate(true)
+	for field in morph.keys():
+		out[field] = morph[field]
+	out.erase("by_star")
+	return out
+
+
 func habit_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for key in _habits.keys():

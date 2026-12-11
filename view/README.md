@@ -25,7 +25,7 @@ godot --path .
 - 正式 64×64 精灵：`art/units/<id>/` 五态横条表 + `animation.json`（idle 循环 / attack / skill / hit / faint 停末帧；概念 maps-v2 不当战斗精灵）
 - 反馈消费对齐调度器：`kind`（bubble / float_number / status_icon / pose / squash / decal / haptic）
 - AnimHooks 仅用 tick / hit / cancel；不调用不存在的 `on_event`
-- 创可贴规则数据仍未落 sim：只展示文案，`bandage_rules_applied=false`
+- 创可贴等一局记忆已落 sim；结算文案仅在规则真正生效时出现
 
 ## 技能特效层（程序化占位）
 

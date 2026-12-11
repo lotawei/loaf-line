@@ -21,7 +21,7 @@ var sell: Button
 var go: Button
 var hint: Label
 var bench_title: Label
-var bench_row: HBoxContainer
+var bench_row: Container
 
 
 func build(parent: Control, hooks: Dictionary) -> void:
@@ -176,10 +176,12 @@ func _bench() -> void:
 	bench_title.add_theme_font_size_override("font_size", 11)
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
-	bench_row = HBoxContainer.new()
+	bench_row = GridContainer.new()
 	bench_row.name = "ShopBenchRow"
-	bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	bench_row.add_theme_constant_override("separation", 8)
+	(bench_row as GridContainer).columns = RunEconomy.BENCH_SLOT_COUNT
+	bench_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	bench_row.add_theme_constant_override("h_separation", 8)
+	bench_row.add_theme_constant_override("v_separation", 6)
 	body.add_child(bench_row)
 
 

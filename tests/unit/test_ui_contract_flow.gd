@@ -49,11 +49,12 @@ func test_settle_loss_keeps_official_bandage_and_return_shop_only() -> void:
 	_skip_shop_event_if_needed(run)
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
+	run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT).mark_fainted()
 	run.debug("finish_battle", {"won": false})
 	assert_eq(run.settle_actions(), ["回商店"])
 	assert_eq(str(run.settle_info()["title"]), "本场落败")
 	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。")
-	assert_false(bool(run.settle_info()["bandage_rules_applied"]))
+	assert_true(bool(run.settle_info()["bandage_rules_applied"]))
 
 
 func test_formal_lean_sprites_are_present() -> void:

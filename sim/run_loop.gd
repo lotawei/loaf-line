@@ -63,8 +63,24 @@ var _last_battle_won: bool = false
 var _had_fainted_allies: bool = false
 var _settle_note: String = ""
 var _event_catalog: ShopEventCatalog
+var _item_catalog: ItemCatalog
 var _shop_event: Dictionary = {}
 var _accepted_effect: String = ""
+var _bandage_rules_applied: bool = false
+var _next_piece_uid: int = 1
+var _mood_notes: Array = []
+var _fluff_note: String = ""
+var _prev_adjacent_pairs: Array = []  ## [{a, b}] 上一场相邻 uid 对
+var _shop_frozen: Array = []  ## 与货架等长的 bool
+var _carried_frozen_offers: Array = []  ## 带到下一口商店的冻结货品
+var _shop_item_offers_forced: Array = []  ## 本回合强制插入的饰品 id
+var _pending_battle_flags: Dictionary = {}  ## 事件/小情绪带到下场的标记
+var _glutton_shop_discount: int = 0  ## 本回合贪吃购买减金
+var _playdead_shop_discount: int = 0
+var _force_snack_next_shop: bool = false
+var _snack_price_bonus: int = 0  ## 负值表示减价
+var _event_resolved_this_visit: bool = false
+var _memory: RunMemory
 
 
 static func lean_unit_ids() -> Array:
@@ -75,6 +91,9 @@ func _init(catalog: UnitCatalog) -> void:
 	_catalog = catalog
 	_event_catalog = ShopEventCatalog.new()
 	_event_catalog.load_all()
+	_item_catalog = ItemCatalog.new()
+	_item_catalog.load_all()
+	_memory = RunMemory.new(self)
 	load_stage_tables()
 	_rng = RandomNumberGenerator.new()
 	_field = [null, null, null, null, null]
@@ -113,6 +132,20 @@ func start_run(seed_value: int = 1) -> void:
 	_settle_note = ""
 	_shop_event = {}
 	_accepted_effect = ""
+	_bandage_rules_applied = false
+	_mood_notes.clear()
+	_fluff_note = ""
+	_prev_adjacent_pairs.clear()
+	_shop_frozen.clear()
+	_carried_frozen_offers.clear()
+	_shop_item_offers_forced.clear()
+	_pending_battle_flags.clear()
+	_glutton_shop_discount = 0
+	_playdead_shop_discount = 0
+	_force_snack_next_shop = false
+	_snack_price_bonus = 0
+	_event_resolved_this_visit = false
+	_next_piece_uid = 1
 	_roll_shop()
 
 
@@ -147,6 +180,8 @@ func accept_shop_event() -> bool:
 	_gold -= cost
 	_shop_event["state"] = "accepted"
 	_accepted_effect = str(_shop_event.get("effect", ""))
+	_event_resolved_this_visit = true
+	_memory.apply_accepted_event_to_shop()
 	return true
 
 
@@ -156,7 +191,56 @@ func skip_shop_event() -> bool:
 	if _shop_event.is_empty() or str(_shop_event.get("state", "")) != "pending":
 		return false
 	_shop_event["state"] = "skipped"
+	_event_resolved_this_visit = true
 	return true
+
+
+func toggle_freeze_shop_slot(index: int) -> bool:
+	## 冻结/取消冻结货架格，花费 0 金。
+	if _phase != Phase.SHOP:
+		return false
+	if index < 0 or index >= _shop.size():
+		return false
+	var offer: Dictionary = _shop[index]
+	if offer.is_empty() or bool(offer.get("sold", false)):
+		return false
+	var frozen := not bool(offer.get("frozen", false))
+	offer["frozen"] = frozen
+	_shop[index] = offer
+	_memory.ensure_shop_frozen_flags()
+	_shop_frozen[index] = frozen
+	return true
+
+
+func shop_price_modifier_for_unit(unit_id: String) -> int:
+	## 本回合购买修正（负数为减价）。供事件/小情绪查询。
+	var def := _catalog.get_unit(unit_id)
+	if def.is_empty():
+		## 可能是饰品
+		var item: Dictionary = _item_catalog.get_item(unit_id)
+		if not item.is_empty() and _item_catalog.is_snack(unit_id):
+			return _snack_price_bonus
+		return 0
+	var mod := 0
+	if _glutton_shop_discount != 0 and "glutton" in def.get("habits", []):
+		mod += _glutton_shop_discount
+	if _playdead_shop_discount != 0 and "playdead" in def.get("habits", []):
+		mod += _playdead_shop_discount
+	return mod
+
+
+func shop_price_for_offer(offer: Dictionary) -> int:
+	var base := int(offer.get("price", 0))
+	var unit_id := str(offer.get("unit_id", ""))
+	var item_id := str(offer.get("item_id", ""))
+	var mod := 0
+	if unit_id != "":
+		mod = shop_price_modifier_for_unit(unit_id)
+	elif item_id != "":
+		mod = shop_price_modifier_for_unit(item_id)
+		if _snack_price_bonus != 0 and _item_catalog.is_snack(item_id):
+			mod = _snack_price_bonus
+	return maxi(1, base + mod)
 
 
 func go_to_lineup() -> bool:
@@ -164,6 +248,8 @@ func go_to_lineup() -> bool:
 		return false
 	if not shop_event_resolved():
 		return false
+	## 本回合商店离开后，小情绪零食减价不再带到上阵之后
+	_snack_price_bonus = 0
 	_phase = Phase.LINEUP
 	return true
 
@@ -235,7 +321,7 @@ func settle_info() -> Dictionary:
 		"won": _last_battle_won,
 		"title": _settle_title(),
 		"consequence": _settle_note,
-		"bandage_rules_applied": false,
+		"bandage_rules_applied": _bandage_rules_applied,
 		"can_skip_shop": false,
 	}
 
@@ -259,24 +345,36 @@ func _settle_title() -> String:
 
 
 func buy_shop_slot(index: int) -> bool:
-	if _phase != Phase.SHOP:
-		return false
-	if index < 0 or index >= _shop.size():
+	if _phase != Phase.SHOP or index < 0 or index >= _shop.size():
 		return false
 	var offer: Dictionary = _shop[index]
-	if offer.is_empty() or bool(offer.get("sold", false)):
+	var item_id := str(offer.get("item_id", ""))
+	var unit_id := str(offer.get("unit_id", ""))
+	if (
+		offer.is_empty()
+		or bool(offer.get("sold", false))
+		or (item_id == "" and unit_id == "")
+		or (item_id == "" and _bench.size() >= BENCH_SLOT_COUNT and not _has_open_field_slot())
+	):
 		return false
-	if _bench.size() >= BENCH_SLOT_COUNT and not _has_open_field_slot():
-		return false
-	var price := int(offer.get("price", 0))
+	var price := shop_price_for_offer(offer)
 	if _gold < price:
 		return false
 	_gold -= price
-	var piece := _make_piece(str(offer.get("unit_id", "")), int(offer.get("star", 1)))
+	if item_id != "":
+		_memory.receive_item(item_id)
+	else:
+		var piece := _make_piece(unit_id, int(offer.get("star", 1)))
+		_receive_piece(piece)
+		try_merge()
 	offer["sold"] = true
+	offer["frozen"] = false
+	offer["unit_id"] = ""
+	offer["item_id"] = ""
+	offer["name"] = ""
 	_shop[index] = offer
-	_receive_piece(piece)
-	try_merge()
+	_memory.ensure_shop_frozen_flags()
+	_shop_frozen[index] = false
 	return true
 
 
@@ -299,6 +397,9 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 	if slot < 0 or slot >= Board.SLOT_COUNT:
 		return false
 	var piece: Dictionary = _bench[bench_index]
+	if _is_loose_item(piece):
+		## 纯饰品不是棋子：只能装到该格上没带饰品的棋，不能占站位、不能换下棋子。
+		return _memory.equip_loose_item_on_field(bench_index, slot)
 	var displaced: Variant = _field[slot]
 	_bench.remove_at(bench_index)
 	_field[slot] = piece
@@ -327,6 +428,17 @@ func piece_power(piece: Dictionary) -> float:
 	return (float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))) * mult
 
 
+func _equip_bench_loose_item(item_index: int, target_index: int) -> bool:
+	## 备战席纯饰品 → 备战席上没带饰品的棋。每只最多 1 件。
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return false
+	return _memory.equip_loose_item_on_bench(item_index, target_index)
+
+
+func _is_loose_item(piece: Dictionary) -> bool:
+	return str(piece.get("unit_id", "")) == "" and str(piece.get("item_id", "")) != ""
+
+
 func auto_place_best() -> int:
 	## 一键上阵：空位从备战席按战力从高到低填。返回实际上了几只。
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
@@ -339,6 +451,8 @@ func auto_place_best() -> int:
 		return 0
 	var picks: Array = []
 	for i in _bench.size():
+		if _is_loose_item(_bench[i]):
+			continue
 		picks.append({"i": i, "piece": _bench[i], "power": piece_power(_bench[i])})
 	picks.sort_custom(func(a, b): return float(a["power"]) > float(b["power"]))
 	var take := mini(empty_slots.size(), picks.size())
@@ -379,16 +493,17 @@ func sell_bench(index: int) -> bool:
 	return true
 
 
-func sell_price_for_bench(index: int) -> int:
-	if index < 0 or index >= _bench.size():
-		return 0
-	return _refund_for(_bench[index])
-
-
-func sell_price_for_field(slot: int) -> int:
-	if slot < 0 or slot >= Board.SLOT_COUNT or _field[slot] == null:
-		return 0
-	return _refund_for(_field[slot] as Dictionary)
+func sell_price_for(kind: String, index: int) -> int:
+	## kind: "bench" | "field"
+	if kind == "bench":
+		if index < 0 or index >= _bench.size():
+			return 0
+		return _refund_for(_bench[index])
+	if kind == "field":
+		if index < 0 or index >= Board.SLOT_COUNT or _field[index] == null:
+			return 0
+		return _refund_for(_field[index] as Dictionary)
+	return 0
 
 
 func _refund_for(piece: Dictionary) -> int:
@@ -467,11 +582,16 @@ func begin_battle() -> bool:
 		_place_starred(_battle, Battle.Side.PLAYER, slot, piece as Dictionary)
 	_place_enemy_lineup(_battle)
 	_battle.start()
-	_apply_accepted_event_to_battle()
+	_memory.apply_accepted_event_to_battle()
+	_memory.apply_opening_fluff_and_items()
+	_memory.apply_pending_event_flags_to_battle()
 	_phase = Phase.BATTLE
 	_last_battle_won = false
 	_had_fainted_allies = false
+	_bandage_rules_applied = false
 	_settle_note = ""
+	_mood_notes.clear()
+	_fluff_note = ""
 	return true
 
 
@@ -496,6 +616,7 @@ func forfeit_battle() -> bool:
 		return false
 	_last_battle_won = false
 	_had_fainted_allies = _any_player_fainted_or_missing() or _has_any_field_unit()
+	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 	return true
 
@@ -512,33 +633,69 @@ func return_to_shop() -> bool:
 	_settle_note = ""
 	_shop_event = {}
 	_accepted_effect = ""
+	_event_resolved_this_visit = false
+	_glutton_shop_discount = 0
+	_playdead_shop_discount = 0
+	## 把仍冻结的货品带到下一回合
+	_carried_frozen_offers.clear()
+	for offer in _shop:
+		if (
+			typeof(offer) == TYPE_DICTIONARY
+			and bool(offer.get("frozen", false))
+			and not bool(offer.get("sold", false))
+		):
+			_carried_frozen_offers.append((offer as Dictionary).duplicate(true))
+	_shop.clear()
 	_roll_shop()
 	return true
 
 
 func debug(op: String, args: Dictionary = {}) -> Variant:
+	## 测试钩子：单出口，避免 max-returns。
+	var result: Variant = false
 	match op:
 		"add_bench":
-			return _debug_add_bench(str(args.get("unit_id", "")), int(args.get("star", 1)))
+			result = _debug_add_bench(
+				str(args.get("unit_id", "")),
+				int(args.get("star", 1)),
+				bool(args.get("skip_merge", false))
+			)
 		"set_gold":
 			_gold = maxi(int(args.get("amount", 0)), 0)
-			return true
+			result = true
 		"finish_battle":
 			_debug_finish_battle(bool(args.get("won", false)))
-			return true
+			result = true
 		"force_shop_event":
-			return _debug_force_shop_event(str(args.get("id", "")))
+			result = _debug_force_shop_event(str(args.get("id", "")))
+		"mark_mood_yawned":
+			result = _memory.debug_mark_mood_yawned(int(args.get("slot", -1)))
+		"prime_snack_mood":
+			## 测试用：模拟「贪吃被分过小鱼干」后的下一口商店效果
+			_force_snack_next_shop = true
+			_snack_price_bonus = -1
+			result = true
+		"equip_item", "set_field_item":
+			result = _memory.debug_equip_item(
+				int(args.get("slot", -1)), str(args.get("item_id", ""))
+			)
+		"equip_bench_item":
+			result = _memory.debug_equip_bench_item(
+				int(args.get("index", -1)), str(args.get("item_id", ""))
+			)
 		_:
-			return false
+			result = false
+	return result
 
 
-func _debug_add_bench(unit_id: String, star: int) -> bool:
+func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> bool:
 	if _bench.size() >= BENCH_SLOT_COUNT:
 		return false
 	if unit_id not in _LEAN_UNIT_IDS:
 		return false
 	_bench.append(_make_piece(unit_id, star))
-	try_merge()
+	if not skip_merge:
+		try_merge()
 	return true
 
 
@@ -546,20 +703,20 @@ func _debug_finish_battle(player_won: bool) -> void:
 	if _phase != Phase.BATTLE:
 		return
 	_last_battle_won = player_won
-	_had_fainted_allies = not player_won
+	_had_fainted_allies = _any_player_fainted_or_missing()
+	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 
 
 func _apply_settle_outcome() -> void:
+	_settle_note = _memory.compose_settle_note()
 	if _last_battle_won:
 		_wins += 1
-		_settle_note = ""
 		if _wins >= WINS_TO_CLEAR:
 			_phase = Phase.RUN_CLEAR
 			return
 	else:
 		_hearts = maxi(_hearts - 1, 0)
-		_settle_note = BANDAGE_COPY if _had_fainted_allies else ""
 		if _hearts <= 0:
 			_phase = Phase.RUN_OVER
 			return
@@ -571,6 +728,7 @@ func _settle_from_battle() -> void:
 		return
 	_last_battle_won = _battle.winner() == &"player"
 	_had_fainted_allies = _any_player_fainted_or_missing()
+	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 
 
@@ -604,19 +762,6 @@ func _debug_force_shop_event(event_id: String) -> bool:
 	return true
 
 
-func _apply_accepted_event_to_battle() -> void:
-	if _battle == null:
-		return
-	if _accepted_effect != "open_wet_all":
-		return
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in Board.SLOT_COUNT:
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null or not unit.is_alive():
-				continue
-			unit.apply_status("wet", 2)
-
-
 func _roll_shop_event() -> void:
 	## 每回合最多一条；精益环每回合都出，便于契约演示。状态 pending，未默认生效。
 	var ev := _event_catalog.pick_random(_rng)
@@ -629,16 +774,57 @@ func _roll_shop_event() -> void:
 
 
 func _roll_shop() -> void:
+	## 保留冻结格，其余重抽；可插入强制饰品与小情绪必刷零食。
+	var kept: Array = []
+	for offer in _shop:
+		if (
+			typeof(offer) == TYPE_DICTIONARY
+			and bool(offer.get("frozen", false))
+			and not bool(offer.get("sold", false))
+		):
+			kept.append((offer as Dictionary).duplicate(true))
+	for offer2 in _carried_frozen_offers:
+		kept.append((offer2 as Dictionary).duplicate(true))
+	_carried_frozen_offers.clear()
 	_shop.clear()
 	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
 	if _shop_event.is_empty():
 		_roll_shop_event()
 	var band: Array = _shop_weight_band()
 	var buckets := _unit_ids_by_rarity()
-	## 同一货架最多 2 张同名：6 只的小池子里有放回抽 5 张很容易「5 张一模一样」像 bug，
-	## 但严格不重复又会掐死攒 3★ 的唯一路径（一排最多 1 张，升星只会更慢）。
 	var taken: Dictionary = {}
-	for _i in SHOP_SLOT_COUNT:
+	for k in kept:
+		var uid := str(k.get("unit_id", ""))
+		if uid != "":
+			taken[uid] = int(taken.get(uid, 0)) + 1
+		_shop.append(k)
+	## 强制饰品（纸箱到货等）
+	for forced in _shop_item_offers_forced:
+		if _shop.size() >= SHOP_SLOT_COUNT:
+			break
+		_shop.append(_memory.make_item_offer(str(forced)))
+	_shop_item_offers_forced.clear()
+	## 小情绪：若无零食则必刷 1 件小鱼干（货架满则替换未冻结格）
+	if _force_snack_next_shop:
+		var has_snack := false
+		for o in _shop:
+			if str(o.get("item_id", "")) == "dried_fish":
+				has_snack = true
+				break
+		if not has_snack:
+			if _shop.size() < SHOP_SLOT_COUNT:
+				_shop.append(_memory.make_item_offer("dried_fish"))
+			else:
+				for i in _shop.size():
+					var slot_offer: Dictionary = _shop[i]
+					if bool(slot_offer.get("frozen", false)):
+						continue
+					if bool(slot_offer.get("sold", false)):
+						continue
+					_shop[i] = _memory.make_item_offer("dried_fish")
+					break
+		_force_snack_next_shop = false
+	while _shop.size() < SHOP_SLOT_COUNT:
 		var rarity := _roll_rarity(band)
 		var pool: Array = buckets.get(rarity, buckets.get("common", []))
 		if pool.is_empty():
@@ -648,28 +834,40 @@ func _roll_shop() -> void:
 			if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
 				fresh.append(unit_id)
 		if fresh.is_empty():
-			## 该稀有度池都抽满了：先看全池还有没有名额，整池都满才退回重复
-			for unit_id in _LEAN_UNIT_IDS:
-				if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
-					fresh.append(unit_id)
+			for unit_id2 in _LEAN_UNIT_IDS:
+				if int(taken.get(unit_id2, 0)) < SHOP_MAX_COPIES:
+					fresh.append(unit_id2)
 		if fresh.is_empty():
 			fresh = pool
-		var unit_id := str(fresh[_rng.randi_range(0, fresh.size() - 1)])
-		taken[unit_id] = int(taken.get(unit_id, 0)) + 1
-		var def := _catalog.get_unit(unit_id)
+		var pick := str(fresh[_rng.randi_range(0, fresh.size() - 1)])
+		taken[pick] = int(taken.get(pick, 0)) + 1
+		var def := _catalog.get_unit(pick)
 		var real_rarity := str(def.get("rarity", "common"))
 		(
 			_shop
 			. append(
 				{
-					"unit_id": unit_id,
-					"name": str(def.get("name", unit_id)),
+					"unit_id": pick,
+					"item_id": "",
+					"name": str(def.get("name", pick)),
 					"star": 1,
 					"price": RunEconomy.price_for_rarity(real_rarity),
 					"sold": false,
+					"frozen": false,
 				}
 			)
 		)
+	## 普通货架偶尔可出小鱼干（约 15%）
+	if _rng.randi_range(1, 100) <= 15:
+		for i in _shop.size():
+			var o2: Dictionary = _shop[i]
+			if bool(o2.get("frozen", false)):
+				continue
+			if str(o2.get("item_id", "")) != "":
+				continue
+			_shop[i] = _memory.make_item_offer("dried_fish")
+			break
+	_memory.ensure_shop_frozen_flags()
 
 
 func _shop_weight_band() -> Array:
@@ -707,7 +905,17 @@ func _unit_ids_by_rarity() -> Dictionary:
 
 
 func _make_piece(unit_id: String, star: int) -> Dictionary:
-	return {"unit_id": unit_id, "star": clampi(star, 1, MAX_STAR)}
+	var uid := _next_piece_uid
+	_next_piece_uid += 1
+	return {
+		"unit_id": unit_id,
+		"star": clampi(star, 1, MAX_STAR),
+		"uid": uid,
+		"item_id": "",
+		"bandage": false,
+		"mood_fed": false,
+		"mood_yawned": false,
+	}
 
 
 func _receive_piece(piece: Dictionary) -> void:
@@ -738,6 +946,8 @@ func _merge_once() -> bool:
 	var groups: Dictionary = {}
 	for i in _bench.size():
 		var piece: Dictionary = _bench[i]
+		if _is_loose_item(piece):
+			continue
 		var key := "%s#%d" % [str(piece.get("unit_id", "")), int(piece.get("star", 1))]
 		if not groups.has(key):
 			groups[key] = {"bench": [], "field": []}
@@ -775,11 +985,41 @@ func _merge_once() -> bool:
 		if take_bench.size() + take_field.size() < 3:
 			continue
 		take_bench.sort()
+		var inherited_items: Array = []
+		for idx_b in take_bench:
+			var bp: Dictionary = _bench[int(idx_b)]
+			var iid := str(bp.get("item_id", ""))
+			if iid != "":
+				inherited_items.append(iid)
+		for slot_f in take_field:
+			var fp: Dictionary = _field[int(slot_f)]
+			var iid2 := str(fp.get("item_id", ""))
+			if iid2 != "":
+				inherited_items.append(iid2)
 		for i in range(take_bench.size() - 1, -1, -1):
 			_bench.remove_at(int(take_bench[i]))
 		for slot in take_field:
 			_field[int(slot)] = null
 		var merged := _make_piece(unit_id, star + 1)
+		if not inherited_items.is_empty():
+			merged["item_id"] = str(inherited_items[0])
+			## 多余饰品回备战席（允许软溢出），不装到场上其他棋。
+			for extra_i in range(1, inherited_items.size()):
+				(
+					_bench
+					. append(
+						{
+							"unit_id": "",
+							"star": 0,
+							"uid": _next_piece_uid,
+							"item_id": str(inherited_items[extra_i]),
+							"bandage": false,
+							"mood_fed": false,
+							"mood_yawned": false,
+						}
+					)
+				)
+				_next_piece_uid += 1
 		if not take_field.is_empty():
 			_field[int(take_field[0])] = merged
 		elif _bench.size() < BENCH_SLOT_COUNT:
@@ -808,12 +1048,29 @@ func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> 
 	var def := _catalog.get_unit(unit_id)
 	var mult := _star_multiplier(star)
 	var scaled_hp := maxi(1, int(round(float(int(def.get("hp", 1))) * mult)))
-	battle.place(side, slot, unit_id, scaled_hp)
+	var skill_def := _catalog.get_skill_for_star(str(def.get("skill_id", "")), star)
+	battle.place_with_skill(side, slot, unit_id, scaled_hp, skill_def)
 	var unit := battle.get_combatant(side, slot)
 	if unit != null:
 		unit.atk = maxi(1, int(round(float(int(def.get("atk", 1))) * mult)))
 		unit.max_hp = scaled_hp
-		unit.hp = scaled_hp
+		var hp_now := scaled_hp
+		if side == Battle.Side.PLAYER and bool(piece.get("bandage", false)):
+			hp_now = maxi(1, scaled_hp - 1)
+			unit.enable_bandage_first_skill()
+			piece["bandage"] = false
+		unit.hp = hp_now
+		## 小情绪：被哈欠过 → 伸懒腰 + 推迟首动 + 薄护盾
+		if side == Battle.Side.PLAYER and bool(piece.get("mood_yawned", false)):
+			unit._mark_stretch_ready()
+			unit.apply_status("drowsy", 1)
+			unit._add_shield(1)
+			piece["mood_yawned"] = false
+		## 写下 uid 供并肩追踪
+		unit.set_meta_uid(int(piece.get("uid", 0)))
+		var item_id := str(piece.get("item_id", ""))
+		if item_id != "":
+			unit.set_item_id(item_id)
 
 
 func _place_enemy_lineup(battle: Battle) -> void:

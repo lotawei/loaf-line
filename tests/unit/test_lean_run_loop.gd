@@ -171,7 +171,7 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	assert_eq(run.settle_actions(), ["回商店"])
 	assert_eq(str(run.settle_info()["title"]), "本场落败")
 	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。", "本场落败官方句")
-	assert_false(bool(run.settle_info()["bandage_rules_applied"]), "本 PR 不在 sim 打创可贴特例")
+	assert_true(bool(run.settle_info()["bandage_rules_applied"]), "落败且有阵亡时应应用创可贴规则")
 
 
 func test_eight_wins_clears_run() -> void:
@@ -236,6 +236,13 @@ func _force_loss_battle(run: RunLoop) -> void:
 			_skip_shop_event_if_needed(run)
 			assert_true(run.go_to_lineup())
 		assert_true(run.begin_battle())
+	## 落败且要测创可贴时，需有实际阵亡
+	var battle := run.battle()
+	if battle != null:
+		for slot in Board.SLOT_COUNT:
+			var unit = battle.get_combatant(Battle.Side.PLAYER, slot)
+			if unit != null and unit.is_alive():
+				unit.mark_fainted()
 	run.debug("finish_battle", {"won": false})
 
 

@@ -12,5 +12,28 @@
       "type": "leave_puddle",
       "target": "enemy_front"
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "damage_enemy_front",
+          "amount_from": "atk"
+        },
+        {
+          "type": "leave_puddle",
+          "target": "enemy_front"
+        },
+        {
+          "type": "damage_enemy_front",
+          "amount_from": "atk"
+        },
+        {
+          "type": "grant_self_damage_reduce",
+          "amount": 1,
+          "beats": 1
+        }
+      ]
+    }
+  }
 }
