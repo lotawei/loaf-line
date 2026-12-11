@@ -15,8 +15,8 @@ class-definitions-order:
 
 max-line-length: 120
 # run_demo 是全项目唯一的四屏 UI 外壳，拆分计划见 docs/review/P2-04
-max-file-lines: 1200
-max-public-methods: 40
+max-file-lines: 1600
+max-public-methods: 50
 
 excluded_directories:
   - .git

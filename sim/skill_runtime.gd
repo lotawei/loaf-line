@@ -37,6 +37,69 @@ func perform_as_action(actor: Combatant) -> void:
 	_run_effect_list(actor, actor.skill.get("effects", []), null, true)
 
 
+func perform_priority_skill(actor: Combatant) -> void:
+	## 创可贴首动：跳过普攻，直接按技能 effects 结算（不为单只角色分支）。
+	if actor == null:
+		return
+	_emit_skill(actor)
+	var trigger := str(actor.skill.get("trigger", ""))
+	if trigger == "after_basic_attack":
+		var target: Combatant = _battle._select_attack_target(actor.side, actor)
+		_run_effect_list(actor, actor.skill.get("effects", []), target, false)
+	elif trigger == "on_battle_start" or trigger == "on_battle_start_or_ally_hurt":
+		_run_effect_list(actor, actor.skill.get("effects", []), null, false)
+	else:
+		_run_effect_list(actor, actor.skill.get("effects", []), null, true)
+
+
+func on_attacker_missed(attacker: Combatant) -> void:
+	## 通用：装死单位若带 scare_on_miss_while_play_dead，打空者下一拍犹豫。
+	if attacker == null:
+		return
+	var enemy_side := _battle._other_side(attacker.side)
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
+		if unit == null or not unit.is_play_dead():
+			continue
+		var scare := false
+		var hesitate := 1
+		for effect in unit.skill.get("effects", []):
+			if str(effect.get("type", "")) == "scare_on_miss_while_play_dead":
+				scare = true
+				hesitate = int(effect.get("hesitate_beats", 1))
+				break
+		if not scare:
+			continue
+		unit._force_wake()
+		(
+			_battle
+			. _emit(
+				{
+					"type": "revive",
+					"side": unit.side,
+					"slot": unit.slot,
+					"hp": unit.hp,
+					"unit_id": unit.unit_id,
+					"source": "scare",
+				}
+			)
+		)
+		attacker.apply_status("hesitate", hesitate)
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_applied",
+					"status": "hesitate",
+					"side": attacker.side,
+					"slot": attacker.slot,
+					"beats": hesitate,
+				}
+			)
+		)
+		break
+
+
 func after_basic_attack(actor: Combatant, target: Combatant) -> void:
 	if str(actor.skill.get("trigger", "")) != "after_basic_attack":
 		return
@@ -286,6 +349,25 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 			result = _effect_wet(actor, effect)
 		"play_dead":
 			result = actor
+		"grant_self_shield":
+			actor._add_shield(int(effect.get("amount", 1)))
+			result = actor
+		"grant_self_damage_reduce":
+			actor.apply_status("towel_cover", int(effect.get("beats", 1)))
+			actor.set_temp_damage_reduce(int(effect.get("amount", 1)))
+			result = actor
+		"heal_allies_count":
+			_effect_heal_count(actor, effect)
+			result = actor
+		"miss_prone_row":
+			_effect_miss_prone_row(actor, effect)
+			result = actor
+		"scare_on_miss_while_play_dead":
+			## 被动标记，由 on_attacker_missed 解释
+			result = actor
+		"redirect_hit":
+			## 被动：由 battle 吸伤逻辑读 skill effects
+			result = actor
 		_:
 			result = context_target
 	return result
@@ -316,12 +398,36 @@ func _effect_puddle(actor: Combatant, effect: Dictionary) -> Combatant:
 
 func _effect_yawn(actor: Combatant, effect: Dictionary, context_target: Combatant) -> Combatant:
 	var key := str(effect.get("target", "enemy_front_same_column"))
+	var beats := int(effect.get("beats", 1))
+	if key == "enemy_front_row":
+		var last: Combatant = null
+		var enemy_side := _battle._other_side(actor.side)
+		for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+			var unit: Combatant = _battle.get_combatant(enemy_side, slot)
+			if unit == null or not unit.is_alive():
+				continue
+			unit.apply_status("drowsy", beats)
+			unit._mark_just_yawned()
+			(
+				_battle
+				. _emit(
+					{
+						"type": "status_applied",
+						"status": "drowsy",
+						"side": unit.side,
+						"slot": unit.slot,
+						"beats": beats,
+					}
+				)
+			)
+			last = unit
+		actor._mark_just_yawned()
+		return last
 	var target := _select_by_key(actor, key, true)
 	if target == null and context_target != null:
 		target = context_target
 	if target == null:
 		return null
-	var beats := int(effect.get("beats", 1))
 	target.apply_status("drowsy", beats)
 	target._mark_just_yawned()
 	actor._mark_just_yawned()
@@ -719,6 +825,53 @@ func _needy_adjacent(actor: Combatant) -> Combatant:
 		):
 			best = ally
 	return best
+
+
+func _effect_heal_count(actor: Combatant, effect: Dictionary) -> void:
+	var amount := int(effect.get("amount", 1))
+	var count := int(effect.get("count", 1))
+	var include_self := bool(effect.get("include_self", false))
+	var picks: Array = []
+	for slot in range(Board.SLOT_COUNT):
+		var ally: Combatant = _battle.get_combatant(actor.side, slot)
+		if ally == null or not ally.is_alive() or ally.is_play_dead():
+			continue
+		if not include_self and ally == actor:
+			continue
+		picks.append(ally)
+	picks.sort_custom(func(a, b): return a.hp < b.hp)
+	var healed_n := 0
+	for ally2 in picks:
+		if healed_n >= count:
+			break
+		if ally2 == actor:
+			continue
+		_heal_unit(actor, ally2, amount)
+		healed_n += 1
+	if include_self and actor.is_alive() and not actor.is_play_dead():
+		_heal_unit(actor, actor, amount)
+
+
+func _effect_miss_prone_row(actor: Combatant, effect: Dictionary) -> void:
+	var beats := int(effect.get("beats", 1))
+	var enemy_side := _battle._other_side(actor.side)
+	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
+		if unit == null or not unit.is_alive() or unit.is_play_dead():
+			continue
+		unit.apply_status("miss_prone", beats)
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_applied",
+					"status": "miss_prone",
+					"side": unit.side,
+					"slot": unit.slot,
+					"beats": beats,
+				}
+			)
+		)
 
 
 func _emit_skill(unit: Combatant) -> void:

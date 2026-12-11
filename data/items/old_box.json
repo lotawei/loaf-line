@@ -1,0 +1,7 @@
+{
+  "id": "old_box",
+  "name": "旧纸箱",
+  "kind": "trinket",
+  "price": 2,
+  "summary": "开场钻进去一拍，不可被选为目标。仅纸箱到货事件后出现。"
+}

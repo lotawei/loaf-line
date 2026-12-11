@@ -35,13 +35,23 @@ func _init(catalog: UnitCatalog) -> void:
 
 
 func place(side: int, slot: int, unit_id: String, hp_override: int = -1) -> void:
+	var def := _catalog.get_unit(unit_id)
+	var skill_def := _catalog.get_skill(str(def.get("skill_id", "")))
+	place_with_skill(side, slot, unit_id, hp_override, skill_def)
+
+
+func place_with_skill(
+	side: int, slot: int, unit_id: String, hp_override: int, skill_def: Dictionary
+) -> void:
 	assert(side == Side.PLAYER or side == Side.ENEMY)
 	assert(slot >= 0 and slot < Board.SLOT_COUNT)
 	var def := _catalog.get_unit(unit_id)
 	assert(not def.is_empty(), "unknown unit %s" % unit_id)
-	var skill_def := _catalog.get_skill(str(def.get("skill_id", "")))
 	var unit := Combatant.new()
-	unit.setup(def, side, slot, skill_def)
+	var skill := (
+		skill_def if not skill_def.is_empty() else _catalog.get_skill(str(def.get("skill_id", "")))
+	)
+	unit.setup(def, side, slot, skill)
 	if hp_override > 0:
 		unit.hp = mini(hp_override, unit.max_hp)
 	_lines[side][slot] = unit
@@ -241,9 +251,18 @@ func _perform_action(actor: Combatant) -> void:
 				"unit_id": actor.unit_id,
 			}
 		)
+		## 装死吓一跳：对面打空时由技能效果钩子处理
+		_skills.on_attacker_missed(actor)
 		return
 	var trigger := str(actor.skill.get("trigger", ""))
+	## 创可贴：无失败判定时首动优先放技能（跳过本次普攻，直接结算技能效果）
+	if actor.has_bandage_first_skill() and trigger != "as_action" and trigger != "":
+		actor.consume_bandage_first_skill()
+		_skills.perform_priority_skill(actor)
+		return
 	if trigger == "as_action":
+		if actor.has_bandage_first_skill():
+			actor.consume_bandage_first_skill()
 		_perform_as_action_skill(actor)
 		return
 	_perform_basic_attack(actor)
@@ -332,10 +351,16 @@ func _trigger_battle_start_heals() -> void:
 
 
 func _do_heal_lowest_ally(healer: Combatant) -> void:
-	var amount := 1
+	## 优先走通用效果列表（含 3 星 heal_allies_count），否则回退单奶最低。
 	for effect in healer.skill.get("effects", []):
-		if str(effect.get("type", "")) == "heal_lowest_ally":
-			amount = int(effect.get("amount", 1))
+		var et := str(effect.get("type", ""))
+		if et == "heal_allies_count":
+			_skills._effect_heal_count(healer, effect)
+			return
+	var amount := 1
+	for effect2 in healer.skill.get("effects", []):
+		if str(effect2.get("type", "")) == "heal_lowest_ally":
+			amount = int(effect2.get("amount", 1))
 			break
 	var lowest: Combatant = null
 	for slot in range(Board.SLOT_COUNT):
@@ -374,7 +399,19 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 	if _is_front(target.slot):
 		var guard := _find_tail_guard(target.side)
 		if guard != null and guard != target:
-			var absorbed: int = (remaining + 1) / 2
+			var absorb_ratio := 0.5
+			var reflect_ratio := 0.0
+			var front_allies := 1
+			for effect in guard.skill.get("effects", []):
+				if str(effect.get("type", "")) == "redirect_hit":
+					absorb_ratio = float(effect.get("absorb_ratio", 0.5))
+					reflect_ratio = float(effect.get("reflect_ratio", 0.0))
+					front_allies = int(effect.get("front_allies", 1))
+					break
+			## front_allies>=2 时两只前排都可被护；当前目标本就在前排
+			var absorbed: int = int(round(float(remaining) * absorb_ratio))
+			if absorbed <= 0:
+				absorbed = (remaining + 1) / 2
 			absorbed = mini(absorbed, remaining)
 			var front_part := remaining - absorbed
 			_emit(
@@ -389,11 +426,14 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 			if front_part > 0:
 				_deal_direct(attacker, target, front_part)
 			if absorbed > 0:
-				var guard_dmg := absorbed  # A/B: 同一次命中只结算一次减伤
+				var guard_dmg := absorbed
 				if guard_dmg > 0:
 					_deal_direct(attacker, guard, guard_dmg)
 				else:
 					_habits.on_hit_resolved(attacker, guard, 0)
+				if reflect_ratio > 0.0 and attacker != null and attacker.is_alive():
+					var reflected := maxi(1, int(round(float(absorbed) * reflect_ratio)))
+					_deal_direct(guard, attacker, reflected)
 			_combos.on_tail_guard(guard, target)
 			return
 	_deal_direct(attacker, target, remaining)

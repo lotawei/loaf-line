@@ -10,5 +10,21 @@
       "revive_hp": 1,
       "once": true
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "play_dead",
+          "beats": 1,
+          "revive_hp": 1,
+          "once": true
+        },
+        {
+          "type": "scare_on_miss_while_play_dead",
+          "hesitate_beats": 1
+        }
+      ]
+    }
+  }
 }

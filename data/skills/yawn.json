@@ -9,5 +9,20 @@
       "target": "enemy_front_same_column",
       "beats": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "delay_action",
+          "target": "enemy_front_row",
+          "beats": 1
+        },
+        {
+          "type": "grant_self_shield",
+          "amount": 1
+        }
+      ]
+    }
+  }
 }

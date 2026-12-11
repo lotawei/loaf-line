@@ -63,6 +63,8 @@ func test_reroll_never_stacks_more_than_two_copies() -> void:
 			if int(count) == 2:
 				saw_pair = true
 		for unit_id in ids:
+			if unit_id == "":
+				continue  # 零食/饰品格（如小鱼干）unit_id 为空
 			assert_true(unit_id in LEAN_IDS, "货架只出精益六只：%s" % unit_id)
 	assert_true(saw_pair, "50 次刷新里应出现过同名 2 张（封顶不是禁重复）")
 
@@ -73,5 +75,8 @@ func test_shelf_offers_keep_price_by_rarity() -> void:
 	for _i in 20:
 		run.reroll_shop()
 		for offer in run.shop_offers():
+			if str(offer.get("item_id", "")) != "":
+				assert_gte(int(offer.get("price", -1)), 1, "饰品/零食应有售价")
+				continue
 			assert_eq(int(offer.get("price", -1)), 1, "精益六只全是 common，售价 1")
 			assert_eq(int(offer.get("star", 0)), 1)

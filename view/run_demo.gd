@@ -1,4 +1,5 @@
 extends Control
+const SHOP_FREEZE_GESTURES := preload("res://view/shop_freeze_gestures.gd")
 
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
 ## 表现层只消费 RunLoop / Battle；战斗底栏仅暂停+速度；正式 64×64 五态动画挂 art/units。
@@ -591,17 +592,22 @@ func _rebuild_shop() -> void:
 		child.queue_free()
 	var offers: Array = _run.shop_offers()
 	for i in offers.size():
-		var offer: Dictionary = offers[i]
+		var offer: Dictionary = (offers[i] as Dictionary).duplicate(true)
 		var unit_id := str(offer.get("unit_id", ""))
-		var btn: Button = UnitCard.shop_offer_button(
-			offer,
-			_idle_textures.get(unit_id, null),
-			RunDemoGestures.preferred_row_hint(_catalog, unit_id)
-		)
-		if bool(offer.get("sold", false)):
+		var item_id := str(offer.get("item_id", ""))
+		offer["price"] = _run.shop_price_for_offer(offer)
+		var hint := ""
+		if unit_id != "":
+			hint = RunDemoGestures.preferred_row_hint(_catalog, unit_id)
+		elif item_id != "":
+			hint = "零食" if item_id == "dried_fish" else "饰品"
+		var btn: Button = UnitCard.shop_offer_button(offer, _idle_textures.get(unit_id, null), hint)
+		if bool(offer.get("sold", false)) or (unit_id == "" and item_id == ""):
 			UnitCard.mark_sold(btn)
 		else:
 			btn.pressed.connect(_on_buy.bind(i))
+			SHOP_FREEZE_GESTURES.wire_offer(btn, _run, i, Callable(self, "_refresh_phase"))
+			SHOP_FREEZE_GESTURES.annotate_frozen(btn, bool(offer.get("frozen", false)))
 		_shop_row.add_child(btn)
 
 

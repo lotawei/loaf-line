@@ -37,6 +37,10 @@ var _hanging: bool = false
 var _charged: bool = false
 var _last_attacker_side: int = -1
 var _last_attacker_slot: int = -1
+var _bandage_first_skill: bool = false
+var _piece_uid: int = 0
+var _item_id: String = ""
+var _temp_damage_reduce: int = 0
 
 
 func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> void:
@@ -75,6 +79,10 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_charged = false
 	_last_attacker_side = -1
 	_last_attacker_slot = -1
+	_bandage_first_skill = false
+	_piece_uid = 0
+	_item_id = ""
+	_temp_damage_reduce = 0
 
 
 func has_habit(habit_id: String) -> bool:
@@ -115,7 +123,12 @@ func is_untargetable() -> bool:
 
 func can_act() -> bool:
 	return (
-		is_alive() and not _play_dead and not has_status("drowsy") and not _hidden and not _slipper
+		is_alive()
+		and not _play_dead
+		and not has_status("drowsy")
+		and not has_status("hesitate")
+		and not _hidden
+		and not _slipper
 	)
 
 
@@ -147,11 +160,12 @@ func consume_status_for_action() -> String:
 		return "slipper"
 	if _bathing and not _bath_skipped:
 		return "bath"
-	if has_status("drowsy"):
-		_statuses["drowsy"] = int(_statuses["drowsy"]) - 1
-		if int(_statuses["drowsy"]) <= 0:
-			_statuses.erase("drowsy")
-		return "drowsy"
+	for status_name in ["hesitate", "drowsy"]:
+		if has_status(status_name):
+			_statuses[status_name] = int(_statuses[status_name]) - 1
+			if int(_statuses[status_name]) <= 0:
+				_statuses.erase(status_name)
+			return status_name
 	return ""
 
 
@@ -243,6 +257,9 @@ func consume_stretch_bonus() -> int:
 func _mark_acted() -> void:
 	_acted = true
 	_just_yawned = false
+	if has_status("towel_cover"):
+		clear_status("towel_cover")
+		_temp_damage_reduce = 0
 
 
 func _mark_just_yawned() -> void:
@@ -309,6 +326,8 @@ func _damage_reduce() -> int:
 	var n := 0
 	if _bathing:
 		n += _bath_damage_reduce
+	if has_status("towel_cover"):
+		n += _temp_damage_reduce
 	return n
 
 
@@ -337,6 +356,45 @@ func _is_charged() -> bool:
 
 func _set_charged(on: bool) -> void:
 	_charged = on
+
+
+func set_temp_damage_reduce(amount: int) -> void:
+	_temp_damage_reduce = maxi(0, amount)
+
+
+func set_meta_uid(uid: int) -> void:
+	_piece_uid = uid
+
+
+func meta_uid() -> int:
+	return _piece_uid
+
+
+func set_item_id(item_id: String) -> void:
+	_item_id = item_id
+
+
+func item_id() -> String:
+	return _item_id
+
+
+func enable_bandage_first_skill() -> void:
+	_bandage_first_skill = true
+
+
+func has_bandage_first_skill() -> bool:
+	return _bandage_first_skill
+
+
+func consume_bandage_first_skill() -> bool:
+	## 消费一次「首动优先技能 / 判定必成」。返回是否刚消费。
+	if not _bandage_first_skill:
+		return false
+	_bandage_first_skill = false
+	_piece_uid = 0
+	_item_id = ""
+	_temp_damage_reduce = 0
+	return true
 
 
 func mark_fainted() -> void:

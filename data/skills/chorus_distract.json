@@ -9,5 +9,16 @@
       "target": "attack_target",
       "beats": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "miss_prone_row",
+          "target": "enemy_front_row",
+          "beats": 1
+        }
+      ]
+    }
+  }
 }

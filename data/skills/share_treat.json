@@ -8,5 +8,17 @@
       "type": "heal_lowest_ally",
       "amount": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "heal_allies_count",
+          "count": 2,
+          "amount": 1,
+          "include_self": true
+        }
+      ]
+    }
+  }
 }
