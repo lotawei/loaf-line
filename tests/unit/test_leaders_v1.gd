@@ -73,6 +73,7 @@ func test_bath_lifeguard_opens_puddle_on_player_back_middle() -> void:
 
 
 func test_park_ranger_readies_back_support_skills() -> void:
+	## 热身机制是 act_interval 的 _charged；巡查员只预充能，不挂创可贴首动。
 	var run := _loop()
 	run.start_run(7)
 	run.apply_leader("park_ranger")
@@ -86,5 +87,120 @@ func test_park_ranger_readies_back_support_skills() -> void:
 	assert_true(run.begin_battle())
 	var corgi := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
 	var sparrow := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_RIGHT)
-	assert_true(corgi.has_bandage_first_skill() or corgi._is_charged(), "摇尾巴第一拍准备好")
-	assert_true(sparrow.has_bandage_first_skill() or sparrow._is_charged(), "合唱第一拍准备好")
+	assert_true(corgi._is_charged(), "摇尾巴应预充能（跳过热身）")
+	assert_true(sparrow._is_charged(), "合唱应预充能（跳过热身）")
+	assert_false(corgi.has_bandage_first_skill(), "巡查员不得挂 bandage_first_skill")
+	assert_false(sparrow.has_bandage_first_skill(), "巡查员不得挂 bandage_first_skill")
+
+
+func test_park_ranger_keeps_back_item_after_action_and_settle() -> void:
+	## 回归：后排戴饰品，行动并结算后饰品仍在（不得借用会清 item_id 的创可贴钩子）。
+	var run := _loop()
+	run.start_run(7)
+	run.apply_leader("park_ranger")
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	## 前排放肉盾，后排放戴饰品的柯基（起始宠）
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	var corgi_idx := -1
+	var otter_idx := -1
+	for i in run.bench_count():
+		var id := str(run.bench_piece(i).get("unit_id", ""))
+		if id == "corgi_wiggle" and corgi_idx < 0:
+			corgi_idx = i
+		elif id == "otter_towel":
+			otter_idx = i
+	assert_gte(corgi_idx, 0)
+	assert_gte(otter_idx, 0)
+	run.place_from_bench(otter_idx, Board.Slot.FRONT_LEFT)
+	## 下标可能因移除而变
+	corgi_idx = -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "corgi_wiggle":
+			corgi_idx = i
+			break
+	run.place_from_bench(corgi_idx, Board.Slot.BACK_LEFT)
+	assert_true(run.debug("equip_item", {"slot": Board.Slot.BACK_LEFT, "item_id": "bow"}))
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var corgi := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	assert_eq(corgi.item_id(), "bow")
+	assert_false(corgi.has_bandage_first_skill())
+	assert_true(corgi._is_charged())
+	## 推若干拍，让后排有机会出手 / 吸伤
+	for _i in 12:
+		if run.battle().is_finished():
+			break
+		run.step_battle()
+	corgi = run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	if corgi != null and corgi.is_alive():
+		assert_eq(corgi.item_id(), "bow", "行动后战斗单位仍应保留饰品")
+	run.debug("finish_battle", {"won": true})
+	var kept := false
+	var field_piece: Variant = run.field_piece(Board.Slot.BACK_LEFT)
+	if (
+		typeof(field_piece) == TYPE_DICTIONARY
+		and str(field_piece.get("unit_id", "")) == "corgi_wiggle"
+	):
+		assert_eq(str(field_piece.get("item_id", "")), "bow", "结算后场上仍保留饰品")
+		kept = true
+	for i in run.bench_count():
+		var b: Dictionary = run.bench_piece(i)
+		if str(b.get("unit_id", "")) == "corgi_wiggle" and str(b.get("item_id", "")) == "bow":
+			kept = true
+			break
+	assert_true(kept, "行动并结算后，戴蝴蝶结的柯基仍应保留 bow")
+
+
+func test_park_ranger_chorus_still_basic_then_skill() -> void:
+	## 回归：合唱仍是 after_basic_attack——先普攻再触发，不被创可贴优先技能路径改掉。
+	var run := _loop()
+	run.start_run(7)
+	run.apply_leader("park_ranger")
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	var sparrow_idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "sparrow_chorus":
+			sparrow_idx = i
+			break
+	assert_gte(sparrow_idx, 0, "备战席应有麻雀（起始柯基之外）")
+	run.place_from_bench(sparrow_idx, Board.Slot.BACK_MIDDLE)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var sparrow := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_MIDDLE)
+	assert_eq(sparrow.unit_id, "sparrow_chorus")
+	assert_false(sparrow.has_bandage_first_skill(), "合唱不得挂创可贴首动")
+	var saw_basic := false
+	var saw_chorus := false
+	for _i in 40:
+		if run.battle().is_finished():
+			break
+		var before := run.battle().events().size()
+		run.step_battle()
+		var new_ev: Array = run.battle().events().slice(before)
+		var beat_basic := false
+		var beat_chorus := false
+		for ev in new_ev:
+			var et := str(ev.get("type", ""))
+			if (
+				et == "basic_attack"
+				and int(ev.get("side", -1)) == Battle.Side.PLAYER
+				and int(ev.get("slot", -1)) == Board.Slot.BACK_MIDDLE
+			):
+				beat_basic = true
+			if (
+				et == "skill"
+				and str(ev.get("skill_id", "")) == "chorus_distract"
+				and int(ev.get("side", -1)) == Battle.Side.PLAYER
+			):
+				beat_chorus = true
+		if beat_basic:
+			saw_basic = true
+		if beat_chorus:
+			saw_chorus = true
+			assert_true(beat_basic, "合唱触发的同一拍应先有普攻")
+			break
+	assert_true(saw_basic, "麻雀应有普攻")
+	assert_true(saw_chorus, "麻雀应触发合唱")

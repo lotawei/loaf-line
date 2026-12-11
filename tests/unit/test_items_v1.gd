@@ -287,19 +287,49 @@ func test_lemon_slice_wakes_drowsy_on_friendly_lick() -> void:
 	assert_false(lemon.has_status("drowsy"), "柠檬被舔应提前醒（清 drowsy）")
 
 
-func test_bow_expands_tail_guard_front_coverage() -> void:
-	## 吸伤多覆盖一个站位：front_allies 提到 2（沿用 3 星尾摇字段）。
+func test_bow_makes_tail_guard_absorb_twice() -> void:
+	## 选「摇尾巴多吸一次」：同一击按 absorb_ratio 再吸一轮（沿用 0.5），不改棋盘/拍子/新数值。
+	## 装备前后前排承伤应有可观测差异。
+	var without := _tail_guard_hit_split(false)
+	var with_bow := _tail_guard_hit_split(true)
+	assert_lt(with_bow["front_lost"], without["front_lost"], "蝴蝶结多吸一次后前排应少掉血")
+	assert_gt(with_bow["guard_lost"], without["guard_lost"], "蝴蝶结多吸一次后柯基应多承伤")
+	assert_eq(
+		with_bow["front_lost"] + with_bow["guard_lost"],
+		without["front_lost"] + without["guard_lost"],
+		"总伤害仍守恒"
+	)
+
+
+func _tail_guard_hit_split(equip_bow: bool) -> Dictionary:
 	var run := _loop()
 	_skip(run)
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
-	run.place_from_bench(0, Board.Slot.BACK_LEFT)
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.debug("equip_item", {"slot": Board.Slot.BACK_LEFT, "item_id": "bow"})
+	run.place_from_bench(0, Board.Slot.BACK_LEFT)
+	if equip_bow:
+		run.debug("equip_item", {"slot": Board.Slot.BACK_LEFT, "item_id": "bow"})
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
-	var guard := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
-	assert_eq(run.battle()._tail_guard_front_allies(guard), 2, "蝴蝶结应让吸伤覆盖 2 个前排站位")
+	var battle := run.battle()
+	## 清掉开场事件里的杂伤，改用固定攻击力砸前排
+	var front := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	var guard := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	var front_before := front.hp
+	var guard_before := guard.hp
+	var attacker := battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	if attacker == null:
+		battle.place_with_skill(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "sparrow_chorus", 5, {})
+		attacker = battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	attacker.atk = 4
+	battle._apply_damage(attacker, front, 4)
+	front = battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	guard = battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	return {
+		"front_lost": front_before - front.hp,
+		"guard_lost": guard_before - guard.hp,
+	}
 
 
 func test_shop_roll_can_offer_new_trinkets_not_only_dried_fish() -> void:

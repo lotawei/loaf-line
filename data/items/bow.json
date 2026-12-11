@@ -3,5 +3,5 @@
   "name": "蝴蝶结",
   "kind": "trinket",
   "price": 2,
-  "summary": "摇尾巴多吸一次，或吸伤多覆盖一个站位。柯基摇摇。"
+  "summary": "摇尾巴多吸一次（同一击再按 absorb_ratio 吸一轮）。柯基摇摇。"
 }

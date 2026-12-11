@@ -546,6 +546,8 @@ func apply_leader_battle_passives() -> void:
 		r._battle._habits.register_puddle(Battle.Side.PLAYER, Board.Slot.BACK_MIDDLE)
 	elif passive == "back_support_ready":
 		## 公园巡查员：我方后排摇尾巴/望风/合唱第一拍准备好。
+		## 热身 = act_interval 的 _charged；只预充能，绝不挂 bandage_first_skill
+		##（后者会清 item_id，并让 after_basic_attack / on_front_ally_hit 跳过普攻）。
 		const SUPPORT := ["tail_guard", "lookout", "chorus_distract"]
 		for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
 			var unit: Combatant = r._battle.get_combatant(Battle.Side.PLAYER, slot)
@@ -553,7 +555,6 @@ func apply_leader_battle_passives() -> void:
 				continue
 			if not SUPPORT.has(unit.skill_id):
 				continue
-			unit.enable_bandage_first_skill()
 			unit._set_charged(true)
 
 
