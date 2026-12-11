@@ -1,0 +1,183 @@
+class_name RunDemoSkillInfo
+extends RefCounted
+
+## run_demo 的技能说明接线：面板、货架「?」、选中同步、敌方/战斗只读。
+## 不改模拟规则；把逻辑从 run_demo 抽走以守住 max-file-lines。
+
+var panel: SkillInfoPanel
+var _demo: Node
+var _shop_offer_index: int = -1
+
+
+func setup(host: Control, demo: Node) -> void:
+	_demo = demo
+	panel = SkillInfoPanel.new()
+	panel.name = "SkillInfoPanel"
+	host.add_child(panel)
+	panel.buy_pressed.connect(_on_buy_from_panel)
+	panel.closed.connect(func() -> void: _shop_offer_index = -1)
+
+
+func wire_shop_button(btn: Button, index: int) -> void:
+	ShopInfoChip.wire(btn, index, Callable(self, "open_shop_offer"))
+
+
+func open_shop_offer(index: int) -> void:
+	var run: RunLoop = _demo._run
+	var offers: Array = run.shop_offers()
+	if index < 0 or index >= offers.size():
+		return
+	var offer: Dictionary = offers[index]
+	if bool(offer.get("sold", false)):
+		return
+	_shop_offer_index = index
+	var unit_id := str(offer.get("unit_id", ""))
+	var item_id := str(offer.get("item_id", ""))
+	var price := run.shop_price_for_offer(offer)
+	var model: Dictionary
+	var tex: Texture2D = null
+	if unit_id != "":
+		model = SkillInfoCopy.build(_demo._catalog, unit_id, 1, {"price": price})
+		tex = _demo._idle_textures.get(unit_id, null)
+	elif item_id != "":
+		model = SkillInfoCopy.build_item(item_id, price)
+		tex = ItemArt.texture_for(item_id)
+	else:
+		return
+	panel.show_model(model, "shop", tex)
+
+
+func sync_selection() -> void:
+	## 备战席 / 我方棋盘选中时弹出；取消选中则关闭（商店「?」独占时除外）。
+	var run: RunLoop = _demo._run
+	var phase := int(run.snapshot()["phase"])
+	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
+		return
+	var bench: int = int(_demo._selected_bench)
+	var field: int = int(_demo._selected_field)
+	if field >= 0:
+		_shop_offer_index = -1
+		var piece: Dictionary = run.field_piece(field)
+		_show_piece(piece, "select", "我方")
+		return
+	if bench >= 0 and bench < run.bench_count():
+		_shop_offer_index = -1
+		var bp: Dictionary = run.bench_piece(bench)
+		if str(bp.get("unit_id", "")) == "" and str(bp.get("item_id", "")) != "":
+			var model := SkillInfoCopy.build_item(str(bp.get("item_id", "")))
+			panel.show_model(model, "select", ItemArt.texture_for(str(bp.get("item_id", ""))))
+			return
+		_show_piece(bp, "select", "我方")
+		return
+	## 无选中：若不是商店说明，关掉
+	if _shop_offer_index < 0:
+		panel.close_panel()
+
+
+func handle_board_press(is_player: bool, slot: int) -> bool:
+	## 返回 true 表示已处理（战斗只读 / 敌方只读），调用方不要再走布阵。
+	var phase := int(_demo._run.snapshot()["phase"])
+	if phase == RunLoop.Phase.BATTLE:
+		show_battle_slot(is_player, slot)
+		return true
+	if not is_player:
+		if phase == RunLoop.Phase.LINEUP:
+			show_enemy_slot(slot)
+		return true
+	return false
+
+
+func show_enemy_slot(slot: int) -> void:
+	var piece: Dictionary = _demo._run.enemy_field_piece(slot)
+	if str(piece.get("unit_id", "")) == "":
+		return
+	_shop_offer_index = -1
+	_show_piece(piece, "readonly", "敌方")
+
+
+func show_battle_slot(is_player: bool, slot: int) -> void:
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var side := Battle.Side.PLAYER if is_player else Battle.Side.ENEMY
+	var unit: Combatant = battle.get_combatant(side, slot)
+	if unit == null:
+		return
+	var unit_id := unit.unit_id
+	var star := _guess_star(unit)
+	var opts := {
+		"hp_now": unit.hp,
+		"side_label": "我方" if is_player else "敌方",
+	}
+	var item_id := unit.item_id()
+	if item_id != "":
+		opts["item_id"] = item_id
+	## 战斗中攻血以单位当前值为准（已含星级缩放）
+	var model := SkillInfoCopy.build(_demo._catalog, unit_id, star, opts)
+	## 用实战 atk/hp 覆盖（避免再乘一次）
+	model["atk"] = unit.atk
+	model["hp"] = unit.max_hp
+	model["hp_now"] = unit.hp
+	## 技能正文里的当前伤害跟实战 atk
+	if str(model.get("unit_id", "")) == "otter_towel":
+		var body := str(model.get("skill_body", ""))
+		model["skill_body"] = _replace_current_damage(body, unit.atk)
+	_shop_offer_index = -1
+	panel.show_model(model, "readonly", _demo._idle_textures.get(unit_id, null))
+
+
+func close_panel() -> void:
+	_shop_offer_index = -1
+	panel.close_panel()
+
+
+func _show_piece(piece: Dictionary, mode: String, side_label: String) -> void:
+	var unit_id := str(piece.get("unit_id", ""))
+	if unit_id == "":
+		return
+	var star := int(piece.get("star", 1))
+	var opts := {"side_label": side_label}
+	var item_id := str(piece.get("item_id", ""))
+	if item_id != "":
+		opts["item_id"] = item_id
+	var model := SkillInfoCopy.build(_demo._catalog, unit_id, star, opts)
+	panel.show_model(model, mode, _demo._idle_textures.get(unit_id, null))
+
+
+func _on_buy_from_panel() -> void:
+	if _shop_offer_index < 0:
+		return
+	var idx := _shop_offer_index
+	close_panel()
+	if _demo.has_method("_on_buy"):
+		_demo._on_buy(idx)
+
+
+func _guess_star(unit: Combatant) -> int:
+	## 用攻血反推星级，便于说明面板展示 ★N；对不上就当 1。
+	var def: Dictionary = _demo._catalog.get_unit(unit.unit_id)
+	var base_atk := int(def.get("atk", 1))
+	var base_hp := int(def.get("hp", 1))
+	for star in [3, 2, 1]:
+		if (
+			SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk
+			and SkillInfoCopy.scaled_stat(base_hp, star) == unit.max_hp
+		):
+			return star
+	## 创可贴开场 -1 血：只比 atk
+	for star in [3, 2, 1]:
+		if SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk:
+			return star
+	return 1
+
+
+func _replace_current_damage(body: String, atk: int) -> String:
+	var key := "当前伤害 "
+	var i := body.find(key)
+	if i < 0:
+		return body
+	var start := i + key.length()
+	var end := start
+	while end < body.length() and body[end] >= "0" and body[end] <= "9":
+		end += 1
+	return body.substr(0, start) + str(atk) + body.substr(end)

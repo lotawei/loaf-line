@@ -107,6 +107,7 @@ var _float_text: Dictionary = {}
 var _float_ttl: Dictionary = {}
 var _skill_banner: SkillBanner
 var _skill_stage: CenterContainer
+var _skill_info: RunDemoSkillInfo
 
 
 func _ready() -> void:
@@ -123,6 +124,8 @@ func _ready() -> void:
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
+	_skill_info = RunDemoSkillInfo.new()
+	_skill_info.setup(self, self)  ## 技能说明浮层，勿再堆进本文件
 	_run.start_run(1)
 	if pending_leader_id != "":
 		_run.apply_leader(pending_leader_id)
@@ -248,7 +251,7 @@ func _build_ui() -> void:
 	board_plate.add_child(_board_block)
 	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
 	_board_block.add_child(_enemy_side_label)
-	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_player_slot_pressed)
+	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_enemy_slot_pressed)
 	_enemy_wrap = _board_block.get_child(_board_block.get_child_count() - 1) as Control
 	## 技能横幅常驻在敌我之间：空场时显示 VS 回合胶囊，施放时炸开技能名
 	_skill_stage = CenterContainer.new()
@@ -259,7 +262,7 @@ func _build_ui() -> void:
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
 	_player_side_label = _side_label(BoardViewLayout.player_side_label(), UiArt.COL_TEAL)
 	_board_block.add_child(_player_side_label)
-	_player_slots = BoardBuilder.block(_board_block, true, false, _on_player_slot_pressed)
+	_player_slots = BoardBuilder.block(_board_block, true, false, _on_player_board_pressed)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
@@ -610,6 +613,7 @@ func _rebuild_shop() -> void:
 			ShopFreezeGestures.wire_offer_button(
 				btn, _run, i, Callable(self, "_refresh_phase"), bool(offer.get("frozen", false))
 			)
+			_skill_info.wire_shop_button(btn, i)
 		_shop_row.add_child(btn)
 
 
@@ -657,45 +661,7 @@ func _refresh_lineup_enemy_cards() -> void:
 func _paint_idle_card(
 	panel: PanelContainer, unit_id: String, hp: int, max_hp: int, star: int = 1
 ) -> void:
-	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
-	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
-	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
-	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Control = panel.find_child("Decal", true, false)
-	var bubble: Label = panel.find_child("Bubble", true, false)
-	var flo: Label = panel.find_child("Float", true, false)
-	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")
-	BattleFx.reset_sprite(sprite)
-	## 战斗会把精灵压暗(self_modulate=0.55 倒地色)，回商店必须清干净，否则「看不到精灵」
-	sprite.self_modulate = Color(1, 1, 1, 1)
-	sprite.visible = true
-	## 空位不能留落地投影：没有棋子时那团柔影会被读成「格子里的脏点」
-	if pedestal != null:
-		pedestal.visible = unit_id != ""
-	if decal != null:
-		BattleFx._apply_decal_node(decal, "")
-	if unit_id == "":
-		EmptySlotMark.paint_empty(panel)
-		return
-	EmptySlotMark.sync(panel, true, false)
-	panel.modulate = Color(1, 1, 1, 1)
-	sprite.texture = _idle_textures.get(unit_id, null)
-	name_l.text = "%s★%d" % [RunNames.unit(_catalog, unit_id), star]
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
-	name_l.visible = true
-	## 未受伤的待机卡不摆血条：只留精灵和暗名字，战斗里再由 BattleFx 打开
-	hp_l.text = ""
-	hp_l.visible = false
-	bar.max_value = maxi(max_hp, 1)
-	bar.value = hp
-	bar.visible = false
-	st.text = ""
-	st.visible = false
-	bubble.text = ""
-	bubble.visible = false
-	flo.text = ""
-	flo.visible = false
+	IdleCardPainter.paint(panel, unit_id, hp, max_hp, star, _catalog, _idle_textures)
 
 
 func _on_accept_event() -> void:
@@ -723,6 +689,8 @@ func _on_buy(index: int) -> void:
 					_selected_field = slot
 		_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
 		_refresh_phase()
+		if _skill_info != null:
+			_skill_info.sync_selection()
 	else:
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
 
@@ -804,6 +772,8 @@ func _sanitize_selection() -> void:
 func _clear_selection() -> void:
 	_selected_bench = -1
 	_selected_field = -1
+	if _skill_info != null:
+		_skill_info.close_panel()
 
 
 func _on_go_lineup() -> void:
@@ -828,6 +798,11 @@ func _on_bench_pressed(index: int) -> void:
 				_clear_selection()
 				_refresh_phase()
 				return
+	## 再点同一只：取消选中并关闭说明（与棋盘「先点再点」一致）
+	if _selected_bench == index:
+		_clear_selection()
+		_refresh_selection_chrome()
+		return
 	var intent: Dictionary = RunDemoGestures.resolve_bench_piece_press(index)
 	_selected_field = -1
 	_selected_bench = int(intent.get("bench", index))
@@ -843,6 +818,24 @@ func _on_bench_empty_pressed() -> void:
 		_refresh_phase()
 	else:
 		_lineup_hint.text = "备战席已满，无法撤回"
+
+
+func _on_enemy_slot_pressed(slot: int) -> void:
+	_skill_info.handle_board_press(false, slot)
+
+
+func _on_player_board_pressed(slot: int) -> void:
+	if _skill_info.handle_board_press(true, slot):
+		return
+	_on_player_slot_pressed(slot)
+
+
+func _on_board_slot_pressed(is_player: bool, slot: int) -> void:
+	## 测试与截图脚本可直接调；正式点击走上面两个入口。
+	if is_player:
+		_on_player_board_pressed(slot)
+	else:
+		_on_enemy_slot_pressed(slot)
 
 
 func _on_player_slot_pressed(slot: int) -> void:
@@ -886,6 +879,7 @@ func _refresh_selection_chrome() -> void:
 	else:
 		_rebuild_bench()
 		_refresh_lineup_field_cards()
+	_skill_info.sync_selection()
 
 
 func _on_fight() -> void:

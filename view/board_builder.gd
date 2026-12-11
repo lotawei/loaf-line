@@ -53,9 +53,8 @@ static func block(
 		row.custom_minimum_size = Vector2(row_width, ROW_HEIGHT)
 		wrap.add_child(row)
 		for slot in row_slots:
-			slots[slot] = UnitCard.build(
-				row, is_player and not preview_only, int(slot), on_press, fill
-			)
+			## 敌我都可点：敌方/战斗点开只读说明；布阵逻辑由回调自己区分 is_player。
+			slots[slot] = UnitCard.build(row, not preview_only, int(slot), on_press, fill)
 	return slots
 
 

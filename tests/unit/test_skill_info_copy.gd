@@ -1,0 +1,96 @@
+extends GutTest
+
+## 角色技能说明文案：数值跟星级倍率，六只瘦循环对齐文案底稿，不改模拟规则。
+
+
+func _catalog() -> UnitCatalog:
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	return catalog
+
+
+func test_star_multiplier_matches_run_loop() -> void:
+	var run := RunLoop.new(_catalog())
+	assert_almost_eq(SkillInfoCopy.star_multiplier(1), run._star_multiplier(1), 0.0001)
+	assert_almost_eq(SkillInfoCopy.star_multiplier(2), run._star_multiplier(2), 0.0001)
+	assert_almost_eq(SkillInfoCopy.star_multiplier(3), run._star_multiplier(3), 0.0001)
+
+
+func test_hamster_one_star_stats_and_copy() -> void:
+	var info := SkillInfoCopy.build(_catalog(), "hamster_cheek", 1, {})
+	assert_eq(str(info.get("name", "")), "仓鼠腮帮")
+	assert_eq(int(info.get("atk", -1)), 2)
+	assert_eq(int(info.get("hp", -1)), 3)
+	assert_eq(str(info.get("skill_name", "")), "分小鱼干")
+	assert_true(str(info.get("skill_body", "")).find("治疗 1") >= 0)
+	assert_true(str(info.get("skill_body", "")).find("生命最低") >= 0)
+	assert_true(str(info.get("star3", "")).find("两只") >= 0)
+	var ladder: Array = info.get("stat_ladder", [])
+	assert_eq(ladder.size(), 3)
+	assert_eq(int((ladder[0] as Dictionary).get("atk", -1)), 2)
+	assert_eq(int((ladder[0] as Dictionary).get("hp", -1)), 3)
+	assert_eq(int((ladder[1] as Dictionary).get("atk", -1)), 4)
+	assert_eq(int((ladder[1] as Dictionary).get("hp", -1)), 6)
+	assert_eq(int((ladder[2] as Dictionary).get("atk", -1)), 8)
+	assert_eq(int((ladder[2] as Dictionary).get("hp", -1)), 13)
+
+
+func test_otter_three_star_scaled_stats() -> void:
+	var info := SkillInfoCopy.build(_catalog(), "otter_towel", 3, {})
+	assert_eq(int(info.get("atk", -1)), 8)
+	assert_eq(int(info.get("hp", -1)), 21)
+	assert_eq(str(info.get("skill_name", "")), "湿毛巾")
+	assert_true(str(info.get("skill_body", "")).find("等于自身攻击") >= 0)
+	assert_true(str(info.get("skill_body", "")).find("当前伤害 8") >= 0)
+
+
+func test_sparrow_miss_copy_says_must_miss() -> void:
+	var info := SkillInfoCopy.build(_catalog(), "sparrow_chorus", 1, {})
+	assert_eq(str(info.get("skill_name", "")), "合唱干扰")
+	var body := str(info.get("skill_body", ""))
+	assert_true(body.find("必定打空") >= 0, "麻雀按代码写必定打空，不要写更容易")
+	assert_true(body.find("更容易") < 0)
+
+
+func test_six_lean_units_have_full_fields() -> void:
+	var catalog := _catalog()
+	for unit_id in RunLoop.lean_unit_ids():
+		var info := SkillInfoCopy.build(catalog, unit_id, 1, {})
+		assert_false(str(info.get("name", "")).is_empty(), unit_id)
+		assert_false(str(info.get("skill_name", "")).is_empty(), unit_id)
+		assert_false(str(info.get("skill_trigger", "")).is_empty(), unit_id)
+		assert_false(str(info.get("skill_body", "")).is_empty(), unit_id)
+		assert_false(str(info.get("star3", "")).is_empty(), unit_id)
+		assert_gt((info.get("habits", []) as Array).size(), 0, unit_id)
+		assert_eq(str(info.get("rarity_label", "")), "常见", unit_id)
+
+
+func test_non_shop_unit_still_builds_from_data() -> void:
+	## 其余 18 只不进商店池，但敌方/战斗可能出现：同一套字段从数据生成。
+	var info := SkillInfoCopy.build(_catalog(), "penguin_slide", 2, {})
+	assert_false(info.is_empty())
+	assert_eq(str(info.get("name", "")), str(_catalog().get_unit("penguin_slide").get("name", "")))
+	assert_false(str(info.get("skill_name", "")).is_empty())
+	assert_eq(int(info.get("atk", -1)), SkillInfoCopy.scaled_stat(4, 2))
+
+
+func test_battle_hp_shows_current_over_max() -> void:
+	var info := SkillInfoCopy.build(_catalog(), "otter_towel", 2, {"hp_now": 7, "side_label": "我方"})
+	assert_eq(int(info.get("atk", -1)), 4)
+	assert_eq(int(info.get("hp", -1)), 10)
+	assert_eq(int(info.get("hp_now", -1)), 7)
+	assert_eq(str(info.get("side_label", "")), "我方")
+
+
+func test_item_line_when_equipped() -> void:
+	var info := SkillInfoCopy.build(_catalog(), "corgi_wiggle", 1, {"item_id": "bow"})
+	assert_eq(str(info.get("item_name", "")), "蝴蝶结")
+	assert_true(str(info.get("item_summary", "")).find("吸") >= 0)
+
+
+func test_rarity_and_row_labels() -> void:
+	assert_eq(SkillInfoCopy.rarity_label("common"), "常见")
+	assert_eq(SkillInfoCopy.rarity_label("uncommon"), "少见")
+	assert_eq(SkillInfoCopy.rarity_label("rare"), "稀有")
+	var info := SkillInfoCopy.build(_catalog(), "otter_towel", 1, {})
+	assert_eq(str(info.get("row_label", "")), "前")
