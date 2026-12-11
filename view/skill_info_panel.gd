@@ -13,6 +13,15 @@ const COL_HEAL := Color("3F6F3A")
 const COL_STATUS := Color("3A7A8C")
 const COL_STAR3_BG := Color("F6C7B0")
 
+## 面板落位：上阵/战斗浮在上半部；商店的我方棋盘在上半部，改停在棋盘下方、备战席上方。
+const DOCK_UPPER := "upper"
+const DOCK_SHOP := "shop"
+const UPPER_TOP := 168.0
+const UPPER_HEIGHT := 520.0
+## 商店我方棋子格底边约 662，备战席标题约 1235：面板落在两者之间
+const SHOP_TOP := 676.0
+const SHOP_BOTTOM := 1228.0
+
 var _card: PanelContainer
 var _scroll: ScrollContainer
 var _body: VBoxContainer
@@ -23,6 +32,7 @@ var _foot_hint: Label
 var _open: bool = false
 var _mode: String = ""  ## shop / select / readonly
 var _portrait: TextureRect
+var _dock: String = DOCK_UPPER
 
 
 func _ready() -> void:
@@ -46,6 +56,28 @@ func get_title_text() -> String:
 
 func has_buy_button() -> bool:
 	return _buy_btn != null and _buy_btn.visible
+
+
+func set_dock(dock: String) -> void:
+	_dock = dock
+	_apply_dock()
+
+
+func get_dock() -> String:
+	return _dock
+
+
+func _apply_dock() -> void:
+	if _card == null:
+		return
+	if _dock == DOCK_SHOP:
+		_card.offset_top = SHOP_TOP
+		_card.offset_bottom = SHOP_BOTTOM
+		_scroll.custom_minimum_size = Vector2(0, 0)
+	else:
+		_card.offset_top = UPPER_TOP
+		_card.offset_bottom = UPPER_TOP + UPPER_HEIGHT
+		_scroll.custom_minimum_size = Vector2(0, 360)
 
 
 func show_model(model: Dictionary, mode: String, portrait: Texture2D = null) -> void:
@@ -156,6 +188,7 @@ func _build() -> void:
 	_foot_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
 	_foot_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(_foot_hint)
+	_apply_dock()
 
 
 func _paint(model: Dictionary, portrait: Texture2D) -> void:
@@ -379,7 +412,9 @@ func _frame_style() -> StyleBoxFlat:
 	return s
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
+	## 用 _input 而不是 _unhandled_input：面板外的空白多半被底板/容器吃掉，到不了 unhandled。
+	## 只观察、不吞事件，这一下点击照常落到下面的格子或按钮。
 	if not _open:
 		return
 	if event is InputEventMouseButton:

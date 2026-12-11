@@ -31,6 +31,7 @@ func open_shop_offer(index: int) -> void:
 	if bool(offer.get("sold", false)):
 		return
 	_shop_offer_index = index
+	_apply_dock()
 	var unit_id := str(offer.get("unit_id", ""))
 	var item_id := str(offer.get("item_id", ""))
 	var price := run.shop_price_for_offer(offer)
@@ -47,12 +48,21 @@ func open_shop_offer(index: int) -> void:
 	panel.show_model(model, "shop", tex)
 
 
+func _apply_dock() -> void:
+	## 商店的我方棋盘在屏幕上半部：面板停到棋盘下方。上阵/战斗保持上半部。
+	var phase := int(_demo._run.snapshot()["phase"])
+	panel.set_dock(
+		SkillInfoPanel.DOCK_SHOP if phase == RunLoop.Phase.SHOP else SkillInfoPanel.DOCK_UPPER
+	)
+
+
 func sync_selection() -> void:
 	## 备战席 / 我方棋盘选中时弹出；取消选中则关闭（商店「?」独占时除外）。
 	var run: RunLoop = _demo._run
 	var phase := int(run.snapshot()["phase"])
 	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
 		return
+	_apply_dock()
 	var bench: int = int(_demo._selected_bench)
 	var field: int = int(_demo._selected_field)
 	if field >= 0:
@@ -92,6 +102,7 @@ func show_enemy_slot(slot: int) -> void:
 	if str(piece.get("unit_id", "")) == "":
 		return
 	_shop_offer_index = -1
+	_apply_dock()
 	_show_piece(piece, "readonly", "敌方")
 
 
@@ -123,6 +134,7 @@ func show_battle_slot(is_player: bool, slot: int) -> void:
 		var body := str(model.get("skill_body", ""))
 		model["skill_body"] = _replace_current_damage(body, unit.atk)
 	_shop_offer_index = -1
+	_apply_dock()
 	panel.show_model(model, "readonly", _demo._idle_textures.get(unit_id, null))
 
 

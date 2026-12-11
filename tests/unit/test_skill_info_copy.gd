@@ -1,5 +1,7 @@
 extends GutTest
 
+const CODE_WORD := "[A-Za-z]+_[A-Za-z_]+"
+
 ## 角色技能说明文案：数值跟星级倍率，六只瘦循环对齐文案底稿，不改模拟规则。
 
 
@@ -94,3 +96,33 @@ func test_rarity_and_row_labels() -> void:
 	assert_eq(SkillInfoCopy.rarity_label("rare"), "稀有")
 	var info := SkillInfoCopy.build(_catalog(), "otter_towel", 1, {})
 	assert_eq(str(info.get("row_label", "")), "前")
+
+
+func _has_code_word(text: String) -> bool:
+	var re := RegEx.new()
+	re.compile(CODE_WORD)
+	return re.search(text) != null
+
+
+func test_bow_summary_is_player_readable_chinese() -> void:
+	var bow := SkillInfoCopy.build_item("bow", 2)
+	var summary := str(bow.get("skill_body", ""))
+	assert_true(summary.find("absorb_ratio") < 0, "蝴蝶结说明不要出现 absorb_ratio")
+	assert_false(_has_code_word(summary), "蝴蝶结说明不要出现代码词：%s" % summary)
+	assert_true(summary.find("多吸一次") >= 0)
+	var worn := SkillInfoCopy.build(_catalog(), "corgi_wiggle", 1, {"item_id": "bow"})
+	assert_true(str(worn.get("item_summary", "")).find("absorb_ratio") < 0, "戴蝴蝶结的棋子说明也不要代码词")
+
+
+func test_all_item_summaries_have_no_code_words() -> void:
+	var items := ItemCatalog.new()
+	items.load_all()
+	var ids: Array = items.all_ids()
+	assert_eq(ids.size(), 10)
+	for item_id in ids:
+		var info := SkillInfoCopy.build_item(str(item_id))
+		for key in ["skill_body", "item_summary"]:
+			var text := str(info.get(key, ""))
+			assert_false(_has_code_word(text), "%s 的 %s 有代码词：%s" % [item_id, key, text])
+		var worn := SkillInfoCopy.build(_catalog(), "corgi_wiggle", 1, {"item_id": str(item_id)})
+		assert_false(_has_code_word(str(worn.get("item_summary", ""))), str(item_id))

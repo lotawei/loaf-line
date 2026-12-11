@@ -205,5 +205,6 @@ func test_panel_floats_in_upper_half() -> void:
 	assert_true(panel.is_open())
 	var card: Control = panel.get_card()
 	assert_not_null(card)
-	## 面板主体应在屏幕上半部（不挡我方棋盘/备战席/底栏）
-	assert_lt(card.global_position.y + card.size.y, 900.0, "面板底部应在上半区")
+	## 商店的我方棋盘在上半部：面板改停在棋盘下方，底部仍在备战席之上
+	assert_gte(card.global_position.y, 662.0, "商店面板顶部应在我方棋子格之下")
+	assert_lt(card.global_position.y + card.size.y, 1235.0, "商店面板底部应在备战席之上")

@@ -55,6 +55,11 @@ const HABIT_TIER2 := {
 	"playdead": "2 件：首次归零翻肚皮，复活时 1 血",
 }
 
+## 饰品数据 summary 里的代码词换成玩家能看懂的中文；数据文件本身不改。
+const ITEM_SUMMARY_COPY := {
+	"bow": "摇尾巴多吸一次（同一击再按一半吸一轮）。柯基摇摇。",
+}
+
 const TRIGGER_LABEL := {
 	"after_basic_attack": "普攻之后",
 	"on_lethal": "第一次要倒下时",
@@ -170,8 +175,12 @@ static func build(
 		var item: Dictionary = items.get_item(item_id)
 		out["item_id"] = item_id
 		out["item_name"] = str(item.get("name", item_id))
-		out["item_summary"] = str(item.get("summary", ""))
+		out["item_summary"] = item_summary_text(item_id, str(item.get("summary", "")))
 	return out
+
+
+static func item_summary_text(item_id: String, raw: String) -> String:
+	return str(ITEM_SUMMARY_COPY.get(item_id, raw))
 
 
 static func build_item(item_id: String, price: int = -1) -> Dictionary:
@@ -192,11 +201,11 @@ static func build_item(item_id: String, price: int = -1) -> Dictionary:
 		"stat_ladder": [],
 		"skill_name": "",
 		"skill_trigger": "",
-		"skill_body": str(item.get("summary", "")),
+		"skill_body": item_summary_text(item_id, str(item.get("summary", ""))),
 		"star3": "",
 		"habits": [],
 		"item_name": str(item.get("name", item_id)),
-		"item_summary": str(item.get("summary", "")),
+		"item_summary": item_summary_text(item_id, str(item.get("summary", ""))),
 	}
 	if price >= 0:
 		out["price"] = price
