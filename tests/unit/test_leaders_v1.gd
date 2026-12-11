@@ -204,3 +204,38 @@ func test_park_ranger_chorus_still_basic_then_skill() -> void:
 			break
 	assert_true(saw_basic, "麻雀应有普攻")
 	assert_true(saw_chorus, "麻雀应触发合唱")
+
+
+func test_park_ranger_does_not_grant_bandage_first_skill() -> void:
+	## 总调度书面决定：热身只指 act_interval 的 _charged。
+	## 巡查员只预充能，不给后排摇尾巴 / 合唱挂 bandage 首动。
+	## 望风不在六只商店池，debug 不能放入，这里不扩池。
+	var run := _loop()
+	run.start_run(7)
+	run.apply_leader("park_ranger")
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
+	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	var sparrow_idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "sparrow_chorus":
+			sparrow_idx = i
+			break
+	assert_gte(sparrow_idx, 0)
+	run.place_from_bench(sparrow_idx, Board.Slot.BACK_RIGHT)
+	var corgi_idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "corgi_wiggle":
+			corgi_idx = i
+			break
+	assert_gte(corgi_idx, 0)
+	run.place_from_bench(corgi_idx, Board.Slot.BACK_LEFT)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var corgi := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	var sparrow := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_RIGHT)
+	assert_eq(corgi.skill_id, "tail_guard")
+	assert_eq(sparrow.skill_id, "chorus_distract")
+	assert_false(corgi.has_bandage_first_skill(), "巡查员不会给摇尾巴挂 bandage 首动")
+	assert_false(sparrow.has_bandage_first_skill(), "巡查员不会给合唱挂 bandage 首动")
