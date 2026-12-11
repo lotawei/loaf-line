@@ -3,7 +3,25 @@ extends RefCounted
 
 ## 备战席一排格子的绘制：商店屏与上阵屏共用。
 ## 备战席上限仍是 8；创可贴回席、三合一多余饰品等可让它暂时软溢出，
-## 溢出的格子排到下一行（每行 8 格），保证玩家看得见、点得到。只画，不改规则。
+## 溢出的格子留在同一排水平滚动里，保证玩家看得见、点得到。只画，不改规则。
+
+const SLOT_WIDTH := 72.0
+const SLOT_SEP := 8
+
+
+static func make_scroll_row(name: String = "BenchRow") -> Dictionary:
+	var scroll := ScrollContainer.new()
+	scroll.name = "%sScroll" % name
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.custom_minimum_size = Vector2(0, 92)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var row := HBoxContainer.new()
+	row.name = name
+	row.add_theme_constant_override("separation", SLOT_SEP)
+	row.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	scroll.add_child(row)
+	return {"scroll": scroll, "row": row}
 
 
 static func fill(
@@ -18,9 +36,7 @@ static func fill(
 		child.queue_free()
 	var cap := RunLoop.BENCH_SLOT_COUNT
 	var n := maxi(cap, run.bench_count())
-	if row is GridContainer:
-		(row as GridContainer).columns = cap
-	var slot_w := clampf(floorf((628.0 - 8.0 * float(cap - 1)) / float(cap)), 56.0, 100.0)
+	var slot_w := SLOT_WIDTH
 	var buttons: Array = []
 	for i in n:
 		var btn: Button

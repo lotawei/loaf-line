@@ -2,6 +2,8 @@ extends Control
 
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
 
+signal exit_to_title
+
 ## —— 手感调参区（改这里就够了）——
 ## 一拍多少秒：0.9 ≈ 每回合 8~35 秒；想更快就 0.7，想看清每个动作就 1.2
 const BEAT_INTERVAL_SEC := 0.9
@@ -178,12 +180,7 @@ func _build_ui() -> void:
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
-	## 实景底图压在纸纹之上：3D 小屋渲染图（art/ui/room_bg.jpg），缺图时自动退回纯纸纹
-	var room := UiArt.room_background()
-	if room.texture != null:
-		## 压到 0.65：窗户/台灯/沙发这些高对比实景只当氛围，不和棋盘抢阅读
-		room.modulate = Color(0.68, 0.68, 0.68, 1.0)
-		add_child(room)
+	## v1.0：去掉 3D 房间底图，只留纸纹。
 	## 上下柔光压暗：HUD 与贴底 sheet 在亮墙上也有对比，不出现硬边
 	add_child(UiArt.scrim_top(300))
 	add_child(UiArt.scrim_bottom(340))
@@ -292,12 +289,9 @@ func _build_ui() -> void:
 	_bench_block.add_theme_constant_override("separation", 4)
 	_board_block.add_child(_bench_block)
 	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.BENCH_SLOT_COUNT))
-	_bench_row = GridContainer.new()
-	(_bench_row as GridContainer).columns = RunLoop.BENCH_SLOT_COUNT
-	_bench_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	_bench_row.add_theme_constant_override("h_separation", 6)
-	_bench_row.add_theme_constant_override("v_separation", 6)
-	_bench_block.add_child(_bench_row)
+	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
+	_bench_row = bench_host["row"]
+	_bench_block.add_child(bench_host["scroll"])
 
 	## —— 商店：贴底半透明 sheet，棋盘从上面透出来 ——
 	_shop_sheet = ShopSheet.new()
@@ -396,6 +390,7 @@ func _build_ui() -> void:
 	_settle_note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.6))
 	_settle_panel.add_child(_settle_note)
 	_settle_btn = Button.new()
+	_settle_btn.name = "SettlePrimaryBtn"
 	_settle_btn.custom_minimum_size = Vector2(260, 52)
 	_settle_btn.add_theme_font_size_override("font_size", 16)
 	_settle_btn.pressed.connect(_on_settle_pressed)
@@ -403,6 +398,7 @@ func _build_ui() -> void:
 	var settle_row := CenterContainer.new()
 	settle_row.add_child(_settle_btn)
 	_settle_panel.add_child(settle_row)
+	RunEndChrome.build(_settle_panel, _on_back_to_title)
 
 	_pause_card = PanelContainer.new()
 	_pause_card.add_theme_stylebox_override("panel", UiArt.paper_style(16, 0.97))
@@ -1099,6 +1095,7 @@ func _show_settle() -> void:
 	_settle_note.text = ("%s\n%s" % [note, stats]) if note != "" else stats
 	var actions: Array = _run.settle_actions()
 	_settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
+	RunEndChrome.apply(_settle_panel, int(snap["phase"]))
 	_battle_bar.visible = false
 	## 棋盘保留在场上（死亡单位维持倒地姿势），由玩家点「回商店」才进入下一场
 	var settle_key := "%d:%d" % [int(snap["round_index"]), int(snap["phase"])]
@@ -1122,6 +1119,10 @@ func _show_settle() -> void:
 func _play_settle_fx(won: bool) -> void:
 	SettleFx.play(self, _settle_card, _settle_title, won)
 	_sfx.play("win" if won else "lose")
+
+
+func _on_back_to_title() -> void:
+	exit_to_title.emit()
 
 
 func _on_settle_pressed() -> void:

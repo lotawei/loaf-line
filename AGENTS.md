@@ -27,7 +27,7 @@
 
 ## 官方入口
 
-- 官方主场景：`view/run_demo.tscn`（`project.godot` 的 `main_scene`）。`godot --path .` 进的就是这一套：商店 → 上阵 → 战场 → 结算。
+- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 开始冒险 → `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法仍以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
 - `view/main.gd` / `view/main.tscn` 是旧的最小战斗演示，属遗留。新功能不要往那里加，不要维护两套界面。
 
 ## 已锁定，不要自行改

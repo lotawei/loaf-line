@@ -176,13 +176,9 @@ func _bench() -> void:
 	bench_title.add_theme_font_size_override("font_size", 11)
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
-	bench_row = GridContainer.new()
-	bench_row.name = "ShopBenchRow"
-	(bench_row as GridContainer).columns = RunEconomy.BENCH_SLOT_COUNT
-	bench_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	bench_row.add_theme_constant_override("h_separation", 8)
-	bench_row.add_theme_constant_override("v_separation", 6)
-	body.add_child(bench_row)
+	var host: Dictionary = BenchRowView.make_scroll_row("ShopBenchRow")
+	bench_row = host["row"]
+	body.add_child(host["scroll"])
 
 
 func _ghost_button(text: String, min_size: Vector2) -> Button:

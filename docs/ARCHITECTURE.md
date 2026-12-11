@@ -25,7 +25,8 @@
 
 | 场景 | 地位 | 用法 |
 | --- | --- | --- |
-| `view/run_demo.tscn` | **官方入口**（`project.godot` 的 `main_scene`） | 界面契约四屏：商店 → 上阵 → 战场 → 结算。新界面功能只加在这一条链上。 |
+| `view/app_shell.tscn` | **官方启动入口**（`project.godot` 的 `main_scene`） | 标题 / 设置 / 进入一趟。带队人选角预留在外壳，这一刀不展示。 |
+| `view/run_demo.tscn` | **一趟四屏**（由外壳挂入） | 界面契约四屏：商店 → 上阵 → 战场 → 结算。一趟内新界面优先拆独立脚本。 |
 | `view/main.tscn` + `view/main.gd` | **遗留**：旧的最小战斗演示（约 700 行） | 不要往这里加新功能，不要同步维护两套界面。 |
 
 表现层目录说明见 [view/README.md](../view/README.md)，平台层见 [platform/README.md](../platform/README.md)。

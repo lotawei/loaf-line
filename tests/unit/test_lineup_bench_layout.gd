@@ -57,7 +57,10 @@ func test_shop_keeps_its_own_bench_row() -> void:
 	await get_tree().process_frame
 	assert_true(demo._shop_panel.visible)
 	assert_true(demo._shop_bench_row.is_visible_in_tree(), "商店屏自己的备战席仍在")
-	assert_eq(demo._shop_bench_row.get_parent(), demo._shop_panel, "不要把商店备战席挪走上阵")
+	var shop_bench_host: Node = demo._shop_bench_row.get_parent()
+	if shop_bench_host is ScrollContainer:
+		shop_bench_host = shop_bench_host.get_parent()
+	assert_eq(shop_bench_host, demo._shop_panel, "不要把商店备战席挪走上阵")
 	assert_false(demo._bench_row.is_visible_in_tree(), "上阵备战席在商店屏应隐藏")
 	_free_demo(demo)
 

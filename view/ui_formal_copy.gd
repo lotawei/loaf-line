@@ -41,6 +41,14 @@ static func _chrome_strings() -> PackedStringArray:
 			"回商店",
 			"开战",
 			"去上阵",
+			"开始冒险",
+			"设置",
+			"音效",
+			"开",
+			"关",
+			"返回",
+			"趴趴战线",
+			"Loaf Line",
 			"接受 1 金",
 			"跳过",
 			"刷新 1 金",
@@ -85,6 +93,7 @@ static func _settle_strings() -> PackedStringArray:
 			"本趟通关",
 			"冒险失败",
 			"再来一局",
+			"回标题",
 		]
 	)
 
