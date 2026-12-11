@@ -42,21 +42,25 @@ func play_event(event_type: String, ev: Dictionary, catalog: UnitCatalog = null)
 			skill_def = catalog.get_skill(str(unit_def.get("skill_id", "")))
 			wanted = VfxLibrary.vfx_for_skill(skill_def)
 	var vfx_id := VfxLibrary.resolve_for_event(event_type, wanted)
-	var pts := endpoints(ev, _pos_of, skill_def)
+	var pts := endpoints(ev, _pos_of, skill_def, _occupied_of)
 	return play(vfx_id, pts[0], pts[1])
 
 
 ## 纯函数：事件 → 两个屏幕坐标点。
-## 有 target_side 就打出「出手→受击」；技能无该字段时用技能 effects.target 推表现落点；否则原地。
+## 有 target_side 就打出「出手→受击」；技能无该字段时用技能 effects.target 推表现落点，
+## 并按 occupied_of 沿偏好顺序避开画面上的空位；否则原地。
 static func endpoints(
-	ev: Dictionary, pos_of: Callable, skill_def: Dictionary = {}
+	ev: Dictionary,
+	pos_of: Callable,
+	skill_def: Dictionary = {},
+	occupied_of: Callable = Callable(),
 ) -> Array[Vector2]:
 	var actor := _point_of(ev, "side", "slot", pos_of)
 	if ev.has("target_side"):
 		return [actor, _point_of(ev, "target_side", "target_slot", pos_of)]
 	if not skill_def.is_empty():
 		var hint := VfxTargeting.presentation_target(
-			int(ev.get("side", 0)), int(ev.get("slot", 0)), skill_def
+			int(ev.get("side", 0)), int(ev.get("slot", 0)), skill_def, occupied_of
 		)
 		if not hint.is_empty() and pos_of.is_valid():
 			var landed: Variant = pos_of.call(int(hint.get("side", 0)), int(hint.get("slot", 0)))
@@ -87,6 +91,14 @@ static func center_of(node: Variant) -> Vector2:
 	if sprite != null:
 		return sprite.global_position + sprite.size * 0.5
 	return panel.global_position + panel.size * 0.5
+
+
+## 特效层自己判断画面占用：复用已有 panel_provider 取卡片，看卡片立绘是否还在。
+## 不需要 run_demo 额外接入。
+func _occupied_of(side: int, slot: int) -> bool:
+	if not panel_provider.is_valid():
+		return false
+	return VfxTargeting.panel_occupied(panel_provider.call(side, slot))
 
 
 func _pos_of(side: int, slot: int) -> Vector2:
