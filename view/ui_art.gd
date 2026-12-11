@@ -197,12 +197,36 @@ static func grabber_style() -> StyleBoxFlat:
 
 
 static func nameplate_style() -> StyleBoxFlat:
+	## 名字牌：垫子下方的浅纸小牌，不要透明到贴在脚上。
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(COL_PAPER, 0.0)
-	s.content_margin_left = 2
-	s.content_margin_right = 2
-	s.content_margin_top = 0
-	s.content_margin_bottom = 0
+	s.bg_color = Color(COL_CARD, 0.96)
+	s.set_corner_radius_all(4)
+	s.border_width_left = 2
+	s.border_width_top = 2
+	s.border_width_right = 2
+	s.border_width_bottom = 2
+	s.border_color = COL_WOOD_DARK
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 1
+	s.content_margin_bottom = 2
+	return s
+
+
+static func wood_pad_style(fill_alpha := 0.22, radius := 8) -> StyleBoxFlat:
+	## 棋盘木垫：小圆角 + 木描边。空位靠垫子本身，不要灰色大凹槽。
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(COL_CREAM, maxf(fill_alpha, 0.55))
+	s.set_corner_radius_all(radius)
+	s.border_width_left = 2
+	s.border_width_top = 2
+	s.border_width_right = 2
+	s.border_width_bottom = 2
+	s.border_color = COL_WOOD_DARK
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
 	return s
 
 

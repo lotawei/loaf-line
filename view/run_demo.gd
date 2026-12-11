@@ -180,10 +180,7 @@ func _build_ui() -> void:
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
-	## v1.0：去掉 3D 房间底图，只留纸纹。
-	## 上下柔光压暗：HUD 与贴底 sheet 在亮墙上也有对比，不出现硬边
-	add_child(UiArt.scrim_top(300))
-	add_child(UiArt.scrim_bottom(340))
+	## v1.0：纸纹底，无房间图/scrim。
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -235,30 +232,6 @@ func _build_ui() -> void:
 	)
 	hint_chip.add_child(_lineup_hint)
 	_lineup_panel.add_child(hint_chip)
-	_lineup_actions = HBoxContainer.new()
-	_lineup_actions.alignment = BoxContainer.ALIGNMENT_END
-	_lineup_actions.add_theme_constant_override("separation", 10)
-	_lineup_panel.add_child(_lineup_actions)
-	var back_shop := Button.new()
-	back_shop.text = "回商店"
-	back_shop.custom_minimum_size = Vector2(120, 48)
-	back_shop.pressed.connect(_on_back_shop)
-	UiArt.style_button(back_shop, "paper")
-	_lineup_actions.add_child(back_shop)
-	var lineup_auto := Button.new()
-	lineup_auto.name = "BtnAutoPlaceLineup"
-	lineup_auto.text = "一键上阵"
-	lineup_auto.custom_minimum_size = Vector2(132, 48)
-	lineup_auto.pressed.connect(_on_auto_place)
-	UiArt.style_button(lineup_auto, "paper")
-	_lineup_actions.add_child(lineup_auto)
-	_btn_fight = Button.new()
-	_btn_fight.text = "开战 →"
-	_btn_fight.custom_minimum_size = Vector2(184, 54)
-	_btn_fight.add_theme_font_size_override("font_size", 17)
-	_btn_fight.pressed.connect(_on_fight)
-	UiArt.style_button(_btn_fight, "primary")
-	_lineup_actions.add_child(_btn_fight)
 
 	## —— 棋盘（上阵 / 战场共用） ——
 	## 整块棋盘铺在自己的暖白磨砂底盘上：格子读在受控表面上，不再和背景照片打架。
@@ -293,7 +266,34 @@ func _build_ui() -> void:
 	_bench_row = bench_host["row"]
 	_bench_block.add_child(bench_host["scroll"])
 
-	## —— 商店：贴底半透明 sheet，棋盘从上面透出来 ——
+	## 上阵主操作在备战席下方（回商店 / 开战）
+	_lineup_actions = HBoxContainer.new()
+	_lineup_actions.name = "LineupActions"
+	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
+	_lineup_actions.add_theme_constant_override("separation", 10)
+	_root.add_child(_lineup_actions)
+	var back_shop := Button.new()
+	back_shop.text = "回商店"
+	back_shop.custom_minimum_size = Vector2(120, 48)
+	back_shop.pressed.connect(_on_back_shop)
+	UiArt.style_button(back_shop, "paper")
+	_lineup_actions.add_child(back_shop)
+	var lineup_auto := Button.new()
+	lineup_auto.name = "BtnAutoPlaceLineup"
+	lineup_auto.text = "一键上阵"
+	lineup_auto.custom_minimum_size = Vector2(132, 48)
+	lineup_auto.pressed.connect(_on_auto_place)
+	UiArt.style_button(lineup_auto, "paper")
+	_lineup_actions.add_child(lineup_auto)
+	_btn_fight = Button.new()
+	_btn_fight.text = "开战"
+	_btn_fight.custom_minimum_size = Vector2(184, 54)
+	_btn_fight.add_theme_font_size_override("font_size", 17)
+	_btn_fight.pressed.connect(_on_fight)
+	UiArt.style_button(_btn_fight, "primary")
+	_lineup_actions.add_child(_btn_fight)
+
+	## 商店整屏木框
 	_shop_sheet = ShopSheet.new()
 	(
 		_shop_sheet
@@ -457,13 +457,12 @@ func _refresh_phase() -> void:
 	_skill_banner.set_idle_text("VS · 第 %d 回合" % int(snap["round_index"]))
 	_skill_stage.visible = phase != RunLoop.Phase.SHOP
 	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
+	_lineup_actions.visible = phase == RunLoop.Phase.LINEUP
 	_board_block.visible = (
 		phase == RunLoop.Phase.SHOP
 		or phase == RunLoop.Phase.LINEUP
 		or phase == RunLoop.Phase.BATTLE
 		or phase == RunLoop.Phase.SETTLE
-		or phase == RunLoop.Phase.RUN_CLEAR
-		or phase == RunLoop.Phase.RUN_OVER
 	)
 	_bench_block.visible = phase == RunLoop.Phase.LINEUP
 	## 商店 / 布阵不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
@@ -489,10 +488,13 @@ func _refresh_phase() -> void:
 		or phase == RunLoop.Phase.RUN_CLEAR
 		or phase == RunLoop.Phase.RUN_OVER
 	)
-	var modal_on := _settle_card.visible or _pause_card.visible
+	var run_end_page := RunEndChrome.present_full_page(
+		_settle_card, _modal_dim, _board_block.get_parent(), phase, _hud_bar
+	)
+	var modal_on := (_settle_card.visible and not run_end_page) or _pause_card.visible
 	_modal_dim.visible = modal_on
 	_modal_layer.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if modal_on else Control.MOUSE_FILTER_IGNORE
+		Control.MOUSE_FILTER_STOP if modal_on or run_end_page else Control.MOUSE_FILTER_IGNORE
 	)
 	_refresh_sell_button()
 	if not _settle_card.visible:

@@ -11,8 +11,8 @@ extends Control
 const NODE_NAME := "EmptyMark"
 const STATION_FONT := 10
 const UNIT_FONT := 11
-const ALPHA_IDLE_CROSS := 0.38
-const ALPHA_IDLE_TEXT := 0.32
+const ALPHA_IDLE_CROSS := 0.12
+const ALPHA_IDLE_TEXT := 0.40
 const ALPHA_ACTIVE := 0.70
 const ARM_LEN := 14.0
 const STROKE := 2.0
@@ -87,8 +87,10 @@ func is_active() -> bool:
 
 
 func _draw() -> void:
-	## 两笔短线拼出「+」，不带任何圆点/框线：够淡就不会和棋子抢注意力。
-	var col := cross_color(_active)
+	## 可放置时才画极淡十字；平时只靠木垫与站位字，不要灰色大加号。
+	if not _active:
+		return
+	var col := cross_color(true)
 	var center := size * 0.5
 	draw_line(center - Vector2(ARM_LEN, 0.0), center + Vector2(ARM_LEN, 0.0), col, STROKE, true)
 	draw_line(center - Vector2(0.0, ARM_LEN), center + Vector2(0.0, ARM_LEN), col, STROKE, true)

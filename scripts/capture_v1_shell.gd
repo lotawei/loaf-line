@@ -1,6 +1,6 @@
 extends SceneTree
 
-## 真渲染截屏（配合 xvfb）：标题 / 设置 / 商店 / 上阵备战席 / 整趟结束。
+## 真渲染截屏（配合 xvfb）：标题 / 设置 / 商店 / 上阵备战席 / 战斗 / 整趟结束。
 
 const OUT := "/workspace/v1-shell-check"
 
@@ -14,6 +14,7 @@ func _run() -> void:
 	root.size = Vector2i(720, 1560)
 	await _capture_shell_title_settings()
 	await _capture_shop_and_lineup()
+	await _capture_battle()
 	await _capture_run_end()
 	quit(0)
 
@@ -66,12 +67,35 @@ func _capture_shop_and_lineup() -> void:
 	if scroll != null:
 		scroll.scroll_horizontal = 9999
 	await _shot(demo, "03-shop-bench-scroll")
+	if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+		run.debug("add_bench", {"unit_id": "snore_cotton", "star": 2})
+		run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
 	run.go_to_lineup()
 	demo._refresh_phase()
 	var lineup_scroll: ScrollContainer = demo._bench_row.get_parent() as ScrollContainer
 	if lineup_scroll != null:
 		lineup_scroll.scroll_horizontal = 9999
 	await _shot(demo, "04-lineup-bench-scroll")
+	demo.queue_free()
+	await process_frame
+
+
+func _capture_battle() -> void:
+	var demo: Control = load("res://view/run_demo.tscn").instantiate()
+	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(demo)
+	await process_frame
+	var run: RunLoop = demo._run
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})
+	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 2})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
+	run.go_to_lineup()
+	run.begin_battle()
+	demo._refresh_phase()
+	await _shot(demo, "06-battle")
 	demo.queue_free()
 	await process_frame
 

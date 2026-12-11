@@ -1,8 +1,8 @@
 class_name RunEndChrome
 extends RefCounted
 
-## 整趟结束表现：保留「再来一局」，增加「回标题」；给本趟收获留空位。
-## 不改模拟层 settle_actions；中途结算不出现回标题与收获空位。
+## 整趟结束表现：整页纸纹（标题木牌、收获空位、再来一局、回标题）。
+## 中途结算仍是弹层；不改模拟层 settle_actions。
 
 
 static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
@@ -11,15 +11,22 @@ static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
 	## 插在主按钮行之前：标题/备注 → 收获空位 → 再来一局 → 回标题
 	var insert_at := maxi(settle_panel.get_child_count() - 1, 0)
 
+	var mascot := _mascot_row()
+	mascot.name = "RunEndMascot"
+	mascot.visible = false
+	settle_panel.add_child(mascot)
+	settle_panel.move_child(mascot, insert_at)
+	insert_at += 1
+
 	var harvest := PanelContainer.new()
 	harvest.name = "RunHarvestSlot"
 	harvest.visible = false
-	harvest.custom_minimum_size = Vector2(0, 88)
+	harvest.custom_minimum_size = Vector2(0, 120)
 	harvest.add_theme_stylebox_override("panel", UiArt.wood_frame_style(12, 0.96))
 	## 空位：不要写「后置」，不要编奖励文案。
 	var spacer := Control.new()
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spacer.custom_minimum_size = Vector2(0, 64)
+	spacer.custom_minimum_size = Vector2(0, 96)
 	harvest.add_child(spacer)
 	settle_panel.add_child(harvest)
 	settle_panel.move_child(harvest, insert_at)
@@ -45,10 +52,67 @@ static func apply(settle_panel: VBoxContainer, phase: int) -> void:
 	var run_end := phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER
 	var harvest := settle_panel.get_node_or_null("RunHarvestSlot") as Control
 	var back_row := settle_panel.get_node_or_null("BackToTitleRow") as Control
-	var back := settle_panel.get_node_or_null("BtnBackToTitle") as Button
+	var back := settle_panel.find_child("BtnBackToTitle", true, false) as Button
+	var mascot := settle_panel.get_node_or_null("RunEndMascot") as Control
 	if harvest != null:
 		harvest.visible = run_end
 	if back_row != null:
 		back_row.visible = run_end
 	if back != null:
 		back.visible = run_end
+	if mascot != null:
+		mascot.visible = run_end
+
+
+static func present_full_page(
+	settle_card: PanelContainer,
+	modal_dim: CanvasItem,
+	board_host: CanvasItem,
+	phase: int,
+	hud: CanvasItem = null
+) -> bool:
+	## 整趟结束：整页纸纹，不压暗战场。中途结算返回 false，继续用弹层。
+	var run_end := phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER
+	if not run_end:
+		settle_card.custom_minimum_size = Vector2(540, 0)
+		settle_card.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		settle_card.offset_left = 0
+		settle_card.offset_top = 0
+		settle_card.offset_right = 0
+		settle_card.offset_bottom = 0
+		if hud != null:
+			hud.visible = true
+		return false
+	if modal_dim != null:
+		modal_dim.visible = false
+	if board_host != null:
+		board_host.visible = false
+	if hud != null:
+		hud.visible = false
+	settle_card.visible = true
+	settle_card.custom_minimum_size = Vector2(640, 1400)
+	var style := UiArt.wood_frame_style(28, 1.0)
+	style.bg_color = Color(UiArt.COL_PAPER, 1.0)
+	settle_card.add_theme_stylebox_override("panel", style)
+	return true
+
+
+static func _mascot_row() -> Control:
+	var frame := PanelContainer.new()
+	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(10, 1.0))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 16)
+	frame.add_child(row)
+	for unit_id in ["corgi_wiggle", "snore_cotton", "sparrow_chorus"]:
+		var tex := UnitSprites.load_idle_texture(str(unit_id))
+		var sprite := TextureRect.new()
+		sprite.custom_minimum_size = Vector2(80, 80)
+		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		if tex != null:
+			sprite.texture = tex
+		row.add_child(sprite)
+	return frame

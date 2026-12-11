@@ -1,8 +1,8 @@
 class_name HudBar
 extends HBoxContainer
 
-## 顶部 HUD：两枚半透明悬浮胶囊（左：标题 + 心/胜 · 右：回合 + 金币大字）。
-## 不是整条横杆 —— 中间留空，让房间背景透上来。
+## 顶部 HUD：两侧木框小牌（左：标题 + 心/胜 · 右：回合 + 金币）。
+## v3：不要两端大圆角胶囊。
 
 var _sub: RichTextLabel
 var _round: Label
@@ -26,9 +26,7 @@ func _left_pill() -> void:
 	pill.name = "HudLeft"
 	pill.custom_minimum_size = Vector2(320, 76)
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	pill.add_theme_stylebox_override(
-		"panel", _pill_style(Color(UiArt.COL_CARD, 0.74), 22, 12, Vector2(16, 16))
-	)
+	pill.add_theme_stylebox_override("panel", _frame_style())
 	add_child(pill)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 1)
@@ -56,9 +54,7 @@ func _right_pill() -> void:
 	pill.name = "HudRight"
 	pill.custom_minimum_size = Vector2(158, 0)
 	pill.size_flags_horizontal = Control.SIZE_SHRINK_END
-	pill.add_theme_stylebox_override(
-		"panel", _pill_style(Color(UiArt.COL_CARD, 0.82), 22, 12, Vector2(10, 16))
-	)
+	pill.add_theme_stylebox_override("panel", _frame_style())
 	add_child(pill)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 0)
@@ -100,15 +96,7 @@ func refresh(snap: Dictionary) -> void:
 	_gold.text = str(int(snap["gold"]))
 
 
-func _pill_style(fill: Color, radius: int, pad_v: int, pad_h: Vector2) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.set_corner_radius_all(radius)
-	s.content_margin_left = int(pad_h.x)
-	s.content_margin_right = int(pad_h.x)
-	s.content_margin_top = pad_v - 4
-	s.content_margin_bottom = pad_v
-	s.shadow_color = Color(UiArt.COL_INK, 0.14)
-	s.shadow_size = 10
-	s.shadow_offset = Vector2(0, 4)
+func _frame_style() -> StyleBoxFlat:
+	var s := UiArt.wood_frame_style(12, 0.98)
+	s.set_corner_radius_all(8)
 	return s

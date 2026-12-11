@@ -1,7 +1,7 @@
 extends GutTest
 
-## 空格位观感：极淡「+」+ 9~10px 站位提示，平时安静、可放置时提亮；
-## 敌我两区同宽同轴；整屏不出现描边框线。
+## 空格位观感：木垫为主，十字极淡；9~10px 站位提示平时安静、可放置时提亮。
+## 敌我两区同宽同轴；v3 木垫允许木色描边。
 
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 
@@ -33,8 +33,8 @@ func test_empty_slot_has_quiet_station_mark() -> void:
 	assert_eq(name_l.text, "后", "空格写站位提示，不再写「空」")
 	assert_eq(name_l.get_theme_font_size("font_size"), 10, "站位提示 9~10px")
 	var alpha := name_l.get_theme_color("font_color").a
-	assert_between(alpha, 0.30, 0.40, "平时整体 alpha 落在 0.30~0.40")
-	assert_between(EmptySlotMark.ALPHA_IDLE_CROSS, 0.30, 0.40, "「+」平时也在同一档")
+	assert_between(alpha, 0.30, 0.45, "站位字平时可读但偏淡")
+	assert_lte(EmptySlotMark.ALPHA_IDLE_CROSS, 0.20, "十字须更淡，木垫才是空位主视觉")
 	demo.queue_free()
 
 
@@ -98,12 +98,10 @@ func test_both_zones_share_one_frame_geometry() -> void:
 	demo.queue_free()
 
 
-func test_no_hard_border_lines_on_board_frames_or_slots() -> void:
+func test_board_slots_use_wood_pad_borders() -> void:
 	var demo := _boot()
 	await get_tree().process_frame
 	var panels: Array = [
-		demo._board_block.find_child("EnemyZone", true, false),
-		demo._board_block.find_child("PlayerZone", true, false),
 		demo._player_slots[Board.Slot.FRONT_LEFT],
 		demo._enemy_slots[Board.Slot.BACK_LEFT],
 	]
@@ -112,14 +110,6 @@ func test_no_hard_border_lines_on_board_frames_or_slots() -> void:
 		assert_not_null(card)
 		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
 		assert_not_null(sb)
-		assert_eq(
-			[
-				sb.border_width_left,
-				sb.border_width_top,
-				sb.border_width_right,
-				sb.border_width_bottom
-			],
-			[0, 0, 0, 0],
-			"%s 不得描边" % card.name
-		)
+		assert_gte(sb.border_width_left, 2, "%s 须木垫描边" % card.name)
+		assert_lte(sb.corner_radius_top_left, 12, "%s 不要大圆角灰槽" % card.name)
 	demo.queue_free()

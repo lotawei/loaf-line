@@ -13,7 +13,7 @@ func test_lineup_shows_player_bench_below_boards_and_no_enemy_bench() -> void:
 	var titles := _visible_bench_titles(demo)
 	assert_eq(titles.size(), 1, "上阵屏只能有一处备战席，不得再摆敌方备战席；实为 %s" % str(titles))
 	assert_eq(titles[0], "备战席 · 8")
-	assert_true(_is_under(demo._bench_row, demo._lineup_actions), "我方备战席应在回商店/开战按钮之下")
+	assert_true(_is_under(demo._lineup_actions, demo._bench_row), "回商店/开战应在备战席下方底部")
 	assert_true(_is_under(demo._bench_row, demo._enemy_side_label), "我方备战席不得压在敌方侧标签上方")
 	assert_true(
 		_is_under(demo._bench_row, demo._enemy_slots[Board.Slot.FRONT_LEFT]),

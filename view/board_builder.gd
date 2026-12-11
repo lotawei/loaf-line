@@ -62,7 +62,7 @@ static func block(
 static func _zone_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(UiArt.COL_CARD, 0.10)
-	style.set_corner_radius_all(28)
+	style.set_corner_radius_all(10)
 	style.content_margin_left = ZONE_PAD
 	style.content_margin_right = ZONE_PAD
 	style.content_margin_top = ZONE_PAD

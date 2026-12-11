@@ -28,13 +28,21 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	col.add_theme_constant_override("separation", 18)
 	card.add_child(col)
 
-	var title := Label.new()
-	title.name = "TitleMain"
-	title.text = "趴趴战线"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 42)
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(title)
+	var plaque := PanelContainer.new()
+	plaque.name = "TitlePlaque"
+	plaque.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
+	col.add_child(plaque)
+	var plaque_col := VBoxContainer.new()
+	plaque_col.add_theme_constant_override("separation", 4)
+	plaque.add_child(plaque_col)
+
+	var title_l := Label.new()
+	title_l.name = "TitleMain"
+	title_l.text = "趴趴战线"
+	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_l.add_theme_font_size_override("font_size", 42)
+	title_l.add_theme_color_override("font_color", UiArt.COL_INK)
+	plaque_col.add_child(title_l)
 
 	var sub := Label.new()
 	sub.name = "TitleSub"
@@ -42,7 +50,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", 18)
 	sub.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	col.add_child(sub)
+	plaque_col.add_child(sub)
 
 	var shelf := _mascot_shelf()
 	col.add_child(shelf)
@@ -69,10 +77,14 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 
 func _mascot_shelf() -> Control:
-	## 轻量装饰：用已有六只 idle 立绘摆两排，不引入新资源。
+	## 木架装饰：用已有六只 idle 立绘摆两排，不引入新资源。
+	var frame := PanelContainer.new()
+	frame.name = "TitleShelf"
+	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(12, 1.0))
 	var wrap := VBoxContainer.new()
 	wrap.add_theme_constant_override("separation", 8)
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
+	frame.add_child(wrap)
 	var rows := [
 		["snore_cotton", "otter_towel"],
 		["corgi_wiggle", "hamster_cheek", "sparrow_chorus"],
@@ -93,4 +105,4 @@ func _mascot_shelf() -> Control:
 			if tex != null:
 				sprite.texture = tex
 			row.add_child(sprite)
-	return wrap
+	return frame
