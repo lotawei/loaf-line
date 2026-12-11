@@ -195,25 +195,13 @@ func apply_opening_fluff_and_items() -> void:
 		r._battle._skills.friendly_interact(left, right)
 		r._battle._skills.friendly_interact(right, left)
 		r._pending_battle_flags["fluff_triggered"] = true
-	## 饰品开场
+	## 饰品开场（按 item id，不为单只角色分支）
 	for slot in Board.SLOT_COUNT:
 		var unit: Combatant = r._battle.get_combatant(Battle.Side.PLAYER, slot)
 		if unit == null or not unit.is_alive():
 			continue
-		var item := unit.item_id()
-		if item == "dried_fish":
-			activate_dried_fish(unit)
-		elif item == "old_box":
-			unit._enter_hide(1)
-			r._battle._emit(
-				{
-					"type": "hide",
-					"side": unit.side,
-					"slot": unit.slot,
-					"unit_id": unit.unit_id,
-					"source": "old_box"
-				}
-			)
+		activate_opening_item(unit)
+	apply_leader_battle_passives()
 
 
 func activate_dried_fish(owner: Combatant) -> void:
@@ -358,6 +346,8 @@ func receive_item(item_id: String) -> void:
 		var d: Dictionary = piece
 		if str(d.get("item_id", "")) == "":
 			d["item_id"] = item_id
+			if item_id == "bandage":
+				d["bandage"] = true
 			r._field[slot] = d
 			return
 	for i in r._bench.size():
@@ -366,6 +356,8 @@ func receive_item(item_id: String) -> void:
 			continue
 		if str(b.get("item_id", "")) == "":
 			b["item_id"] = item_id
+			if item_id == "bandage":
+				b["bandage"] = true
 			r._bench[i] = b
 			return
 	## 无处可装：作为纯饰品进备战席。席满也追加（软溢出，界面会画出溢出格），不丢饰品。
@@ -416,6 +408,158 @@ func apply_accepted_event_to_shop() -> void:
 			pass
 
 
+func activate_opening_item(unit: Combatant) -> void:
+	var item := unit.item_id()
+	match item:
+		"dried_fish":
+			activate_dried_fish(unit)
+		"old_box":
+			unit._enter_hide(1)
+			r._battle._emit(
+				{
+					"type": "hide",
+					"side": unit.side,
+					"slot": unit.slot,
+					"unit_id": unit.unit_id,
+					"source": "old_box"
+				}
+			)
+		"yarn_ball":
+			activate_yarn_ball(unit)
+		"warm_pad":
+			activate_warm_pad(unit)
+		"mini_boots":
+			## raincoat 免疫滑倒，沿用 grant_raincoat / _apply_slip 消耗雨衣。
+			unit.apply_status("raincoat", 2)
+			(
+				r
+				. _battle
+				. _emit(
+					{
+						"type": "status_applied",
+						"status": "raincoat",
+						"side": unit.side,
+						"slot": unit.slot,
+						"beats": 2,
+						"source": "mini_boots",
+					}
+				)
+			)
+		"bandage":
+			## 开战规则已由 piece.bandage 在 _place_starred 落地；此处无额外数值。
+			pass
+		"bell_collar", "small_quilt", "lemon_slice", "bow":
+			## 战斗中钩子生效，开场无瞬时效果。
+			pass
+		_:
+			pass
+
+
+func activate_yarn_ball(owner: Combatant) -> void:
+	## 开场登记 yarn token（size 1）；向前一格缠脚 drowsy 1（yarn_tangle.tangle_beats）。
+	## 同侧有贪吃则 grow +1，接毛线意面接口（hedgehog 不在商店池时仍可测饰品路径）。
+	r._battle._habits._register_token("yarn", owner.side, owner.slot, 1)
+	var target := _yarn_forward_target(owner)
+	if target != null:
+		target.apply_status("drowsy", 1)
+		target._mark_just_yawned()
+		(
+			r
+			. _battle
+			. _emit(
+				{
+					"type": "status_applied",
+					"status": "drowsy",
+					"side": target.side,
+					"slot": target.slot,
+					"beats": 1,
+					"source": "yarn_ball",
+				}
+			)
+		)
+	var has_glutton := false
+	for slot in Board.SLOT_COUNT:
+		var ally: Combatant = r._battle.get_combatant(owner.side, slot)
+		if ally != null and ally.is_alive() and ally.has_habit("glutton"):
+			has_glutton = true
+			break
+	if has_glutton:
+		r._battle._habits._grow_token("yarn", 1)
+
+
+func _yarn_forward_target(owner: Combatant) -> Combatant:
+	## 向前一格：后排→同列前排敌？己方后→己方前，再对敌前；己方前→敌前同列。
+	var enemy_side := Battle.Side.ENEMY if owner.side == Battle.Side.PLAYER else Battle.Side.PLAYER
+	var forward_ally := -1
+	match owner.slot:
+		Board.Slot.BACK_LEFT:
+			forward_ally = Board.Slot.FRONT_LEFT
+		Board.Slot.BACK_RIGHT:
+			forward_ally = Board.Slot.FRONT_RIGHT
+		Board.Slot.BACK_MIDDLE:
+			forward_ally = Board.Slot.FRONT_LEFT
+		_:
+			forward_ally = -1
+	if forward_ally >= 0:
+		var ahead: Combatant = r._battle.get_combatant(owner.side, forward_ally)
+		if ahead != null and ahead.is_alive() and not ahead.is_untargetable():
+			## 球先滚到己方前格：不缠友军，改砸对面同列。
+			pass
+	var enemy_slot := owner.slot
+	match owner.slot:
+		Board.Slot.BACK_LEFT, Board.Slot.FRONT_LEFT:
+			enemy_slot = Board.Slot.FRONT_LEFT
+		Board.Slot.BACK_RIGHT, Board.Slot.FRONT_RIGHT:
+			enemy_slot = Board.Slot.FRONT_RIGHT
+		Board.Slot.BACK_MIDDLE:
+			enemy_slot = Board.Slot.FRONT_LEFT
+	var enemy: Combatant = r._battle.get_combatant(enemy_side, enemy_slot)
+	if enemy != null and enemy.is_alive() and not enemy.is_untargetable():
+		return enemy
+	return r._battle._select_enemy_front(owner.side, false)
+
+
+func activate_warm_pad(owner: Combatant) -> void:
+	## 午睡单位：午睡被 + 护盾 1（team_nap_blanket.shield）。
+	if not owner.has_habit("nap"):
+		return
+	owner._add_shield(1)
+	owner.apply_status("nap_blanket", 1)
+	(
+		r
+		. _battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": "nap_blanket",
+				"side": owner.side,
+				"slot": owner.slot,
+				"source": "warm_pad",
+			}
+		)
+	)
+
+
+func apply_leader_battle_passives() -> void:
+	if r._battle == null:
+		return
+	var passive := str(r._leader_passive_id)
+	if passive == "opening_puddle_back_middle":
+		## 浴场救生员：我方后中水洼（棋盘无前排中格，总调度拍板）。
+		r._battle._habits.register_puddle(Battle.Side.PLAYER, Board.Slot.BACK_MIDDLE)
+	elif passive == "back_support_ready":
+		## 公园巡查员：我方后排摇尾巴/望风/合唱第一拍准备好。
+		const SUPPORT := ["tail_guard", "lookout", "chorus_distract"]
+		for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
+			var unit: Combatant = r._battle.get_combatant(Battle.Side.PLAYER, slot)
+			if unit == null or not unit.is_alive():
+				continue
+			if not SUPPORT.has(unit.skill_id):
+				continue
+			unit.enable_bandage_first_skill()
+			unit._set_charged(true)
+
+
 func debug_mark_mood_yawned(slot: int) -> bool:
 	if slot < 0 or slot >= Board.SLOT_COUNT:
 		return false
@@ -434,6 +578,8 @@ func debug_equip_item(slot: int, item_id: String) -> bool:
 		return false
 	var piece: Dictionary = (r._field[slot] as Dictionary).duplicate(true)
 	piece["item_id"] = item_id
+	if item_id == "bandage":
+		piece["bandage"] = true
 	r._field[slot] = piece
 	return true
 
@@ -483,6 +629,8 @@ func debug_equip_bench_item(index: int, item_id: String) -> bool:
 		return false
 	var piece: Dictionary = (r._bench[index] as Dictionary).duplicate(true)
 	piece["item_id"] = item_id
+	if item_id == "bandage":
+		piece["bandage"] = true
 	r._bench[index] = piece
 	return true
 

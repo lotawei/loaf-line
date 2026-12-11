@@ -1,8 +1,21 @@
-# 饰品 / 零食（精简接口）
+# 饰品 / 零食
 
-本目录只放本局商店可用的零食与纸箱接口，不做完整饰品系统或带队人。
+本目录放本局商店可用的零食与饰品。规则由 `sim/item_catalog.gd` 与 `sim/run_memory.gd` 解释。
 
-- `dried_fish` 小鱼干：可在商店刷出；开场投喂相邻。
-- `old_box` 旧纸箱：仅「纸箱到货」接受后出现在本回合货架。
+- 每只棋最多带 1 件；三合一继承 1 件，多余回备战席。
+- 价格统一 2 金（沿用小鱼干 / 旧纸箱）。
+- `old_box` 旧纸箱仅「纸箱到货」接受后出现；其余已实现饰品可在普通货架约 15% 槽位出现。
+- 图标为程序化占位（暖垫 16 + `#3B2A28` 描边），不是美术定稿。
 
-每只棋最多带 1 件；三合一继承 1 件，多余的回备战席。
+| id | 名 | kind |
+| --- | --- | --- |
+| dried_fish | 小鱼干 | snack |
+| old_box | 旧纸箱 | trinket |
+| yarn_ball | 毛线球 | trinket |
+| warm_pad | 暖垫 | trinket |
+| mini_boots | 迷你雨靴 | trinket |
+| bandage | 创可贴 | trinket |
+| bell_collar | 铃铛项圈 | trinket |
+| small_quilt | 小被子 | trinket |
+| lemon_slice | 柠檬片 | trinket |
+| bow | 蝴蝶结 | trinket |

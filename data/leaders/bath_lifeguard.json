@@ -1,0 +1,8 @@
+{
+  "id": "bath_lifeguard",
+  "name": "浴场救生员",
+  "starter_unit_id": "otter_towel",
+  "starter_name": "水獭毛巾",
+  "passive": "战场开场我方后中就有一滩水，湿漉漉线路开局即转。",
+  "passive_id": "opening_puddle_back_middle"
+}

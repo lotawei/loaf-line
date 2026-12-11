@@ -3,6 +3,7 @@ extends Control
 ## 界面契约演示：商店 / 上阵 / 战场 / 结算四屏对齐美化稿。
 
 signal exit_to_title
+signal replay_requested
 
 ## —— 手感调参区（改这里就够了）——
 ## 一拍多少秒：0.9 ≈ 每回合 8~35 秒；想更快就 0.7，想看清每个动作就 1.2
@@ -29,6 +30,7 @@ const COL_ACCENT := Color("EE8640")
 const COL_TEAL := Color("7EC8C4")
 const COL_PINK := Color("F29AA8")
 
+var pending_leader_id: String = ""
 var _catalog: UnitCatalog
 var _run: RunLoop
 var _hooks: AnimHooks
@@ -122,6 +124,8 @@ func _ready() -> void:
 	_cache_idle_textures()
 	_build_ui()
 	_run.start_run(1)
+	if pending_leader_id != "":
+		_run.apply_leader(pending_leader_id)
 	_refresh_phase()
 
 
@@ -1124,19 +1128,11 @@ func _play_settle_fx(won: bool) -> void:
 
 
 func _on_back_to_title() -> void:
-	exit_to_title.emit()
+	RunEndChrome.handle_back_to_title(self)
 
 
 func _on_settle_pressed() -> void:
-	var phase := int(_run.snapshot()["phase"])
-	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
-		_run.start_run(int(_run.snapshot()["round_index"]) + 1)
-		_append_log("[color=#2F7E7A]再来一局[/color]")
-		_refresh_phase()
-		return
-	if _run.return_to_shop():
-		_append_log("回商店")
-		_refresh_phase()
+	RunEndChrome.handle_settle_pressed(self)
 
 
 func _toggle_log() -> void:

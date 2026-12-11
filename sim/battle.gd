@@ -408,6 +408,7 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 					reflect_ratio = float(effect.get("reflect_ratio", 0.0))
 					front_allies = int(effect.get("front_allies", 1))
 					break
+			front_allies = _tail_guard_front_allies(guard, front_allies)
 			## front_allies>=2 时两只前排都可被护；当前目标本就在前排
 			var absorbed: int = int(round(float(remaining) * absorb_ratio))
 			if absorbed <= 0:
@@ -527,6 +528,14 @@ func _on_ally_hurt(side: int, hurt: Combatant) -> void:
 		if str(unit.skill.get("trigger", "")) != "on_battle_start_or_ally_hurt":
 			continue
 		_do_heal_lowest_ally(unit)
+
+
+func _tail_guard_front_allies(guard: Combatant, base: int = 1) -> int:
+	## 蝴蝶结：吸伤多覆盖一个站位（提到 2，沿用 3 星 tail_guard.front_allies）。
+	var n := base
+	if guard != null and guard.item_id() == "bow":
+		n = maxi(n, 2)
+	return n
 
 
 func _find_tail_guard(side: int) -> Combatant:

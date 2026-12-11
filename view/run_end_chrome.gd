@@ -116,3 +116,19 @@ static func _mascot_row() -> Control:
 			sprite.texture = tex
 		row.add_child(sprite)
 	return frame
+
+
+static func handle_settle_pressed(demo: Node) -> void:
+	var run: RunLoop = demo._run
+	var phase := int(run.snapshot()["phase"])
+	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+		demo._append_log("[color=#2F7E7A]再来一局[/color]")
+		demo.replay_requested.emit()
+		return
+	if run.return_to_shop():
+		demo._append_log("回商店")
+		demo._refresh_phase()
+
+
+static func handle_back_to_title(demo: Node) -> void:
+	demo.exit_to_title.emit()

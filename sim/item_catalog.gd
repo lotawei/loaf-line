@@ -1,9 +1,11 @@
 class_name ItemCatalog
 extends RefCounted
 
-## 零食 / 纸箱接口。只读 JSON，不做完整饰品系统。
+## 零食 / 饰品接口。只读 JSON。旧纸箱不进普通货架池。
 
 const DIR := "res://data/items"
+## 仅事件投放，不进普通 15% 货架池。
+const EVENT_ONLY_IDS := ["old_box"]
 
 var _by_id: Dictionary = {}
 var _ids: Array[String] = []
@@ -41,3 +43,19 @@ func get_item(item_id: String) -> Dictionary:
 
 func is_snack(item_id: String) -> bool:
 	return str(get_item(item_id).get("kind", "")) == "snack"
+
+
+func is_trinket(item_id: String) -> bool:
+	return str(get_item(item_id).get("kind", "")) == "trinket"
+
+
+func shopable_ids() -> Array[String]:
+	## 普通货架可刷的零食/饰品（排除仅事件投放）。
+	var out: Array[String] = []
+	for item_id in _ids:
+		if item_id in EVENT_ONLY_IDS:
+			continue
+		if get_item(item_id).is_empty():
+			continue
+		out.append(item_id)
+	return out

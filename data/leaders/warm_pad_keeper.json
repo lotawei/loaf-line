@@ -1,0 +1,8 @@
+{
+  "id": "warm_pad_keeper",
+  "name": "暖垫店长",
+  "starter_unit_id": "snore_cotton",
+  "starter_name": "呼噜棉棉",
+  "passive": "每回合商店至少出现一件零食或小饰品。",
+  "passive_id": "shop_guaranteed_item"
+}

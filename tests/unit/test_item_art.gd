@@ -81,7 +81,7 @@ func test_unknown_item_has_no_art_but_does_not_crash() -> void:
 func test_item_art_uses_warm16_and_ink_stroke() -> void:
 	var palette := _palette_colors()
 	var ink := Color("3B2A28")
-	for item_id in ["dried_fish", "old_box"]:
+	for item_id in ItemArt.IDS:
 		var img := ItemArt.image_for(item_id)
 		assert_not_null(img, "%s 应有图像" % item_id)
 		if img == null:
