@@ -1,8 +1,8 @@
 class_name ShopSheet
 extends RefCounted
 
-## 贴底商店 sheet：grabber 条 + 左对齐标题 + 事件带 + 货架 + 单个主 CTA。
-## 半透明底板（默认 0.88），上方圆角，向上投影；整块不描边。
+## 商店整屏木框：事件带 + 货架 + 备战席 + 底部「去上阵」。
+## 不再做贴底半透明 sheet；冻结仍走长按手势。
 
 var card: PanelContainer
 var body: VBoxContainer
@@ -27,8 +27,8 @@ var bench_row: Container
 func build(parent: Control, hooks: Dictionary) -> void:
 	card = PanelContainer.new()
 	card.name = "ShopCard"
-	card.add_theme_stylebox_override("panel", _sheet_style())
-	card.size_flags_vertical = Control.SIZE_SHRINK_END
+	card.add_theme_stylebox_override("panel", _frame_style())
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	parent.add_child(card)
 
 	body = VBoxContainer.new()
@@ -36,35 +36,25 @@ func build(parent: Control, hooks: Dictionary) -> void:
 	body.add_theme_constant_override("separation", 8)
 	card.add_child(body)
 
-	_grabber()
 	_header(hooks)
 	_event_band(hooks)
 	_shelf()
-	_actions(hooks)
+	_secondary_actions(hooks)
+	_bench()
+	_go_row(hooks)
 	hint = Label.new()
 	hint.name = "ShopHint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hint.add_theme_font_size_override("font_size", 10)
 	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(hint)
-	_bench()
 
 
-func _sheet_style() -> StyleBoxFlat:
-	var style := UiArt.sheet_style(18, 0.94)
-	style.bg_color = Color(UiArt.COL_PAPER, 0.94)
+func _frame_style() -> StyleBoxFlat:
+	var style := UiArt.wood_frame_style(16, 1.0)
+	style.bg_color = Color(UiArt.COL_PAPER, 1.0)
+	style.set_corner_radius_all(10)
 	return style
-
-
-func _grabber() -> void:
-	var center := CenterContainer.new()
-	center.custom_minimum_size = Vector2(0, 10)
-	body.add_child(center)
-	var bar := Panel.new()
-	bar.custom_minimum_size = Vector2(56, 5)
-	bar.add_theme_stylebox_override("panel", UiArt.grabber_style())
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.add_child(bar)
 
 
 func _header(hooks: Dictionary) -> void:
@@ -77,7 +67,7 @@ func _header(hooks: Dictionary) -> void:
 	row.add_child(stack)
 	title = Label.new()
 	title.name = "ShopTitle"
-	title.text = "商店"
+	title.text = "货架"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_font_size_override("font_size", 20)
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -96,9 +86,7 @@ func _header(hooks: Dictionary) -> void:
 func _event_band(hooks: Dictionary) -> void:
 	event_panel = PanelContainer.new()
 	event_panel.name = "EventBand"
-	event_panel.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_SURFACE, 0.42), 14, 10)
-	)
+	event_panel.add_theme_stylebox_override("panel", UiArt.wood_frame_style(10, 0.98))
 	body.add_child(event_panel)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
@@ -125,16 +113,11 @@ func _shelf() -> void:
 	var head := HBoxContainer.new()
 	body.add_child(head)
 	var label := Label.new()
-	label.text = "货架"
+	label.text = "点一张买入 · 长按冻结"
 	label.add_theme_font_size_override("font_size", 11)
 	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
-	var tip := Label.new()
-	tip.text = "点一张买入"
-	tip.add_theme_font_size_override("font_size", 10)
-	tip.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	head.add_child(tip)
 	offers_row = HBoxContainer.new()
 	offers_row.name = "OffersRow"
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -142,7 +125,7 @@ func _shelf() -> void:
 	body.add_child(offers_row)
 
 
-func _actions(hooks: Dictionary) -> void:
+func _secondary_actions(hooks: Dictionary) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	body.add_child(row)
@@ -159,14 +142,6 @@ func _actions(hooks: Dictionary) -> void:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
-	go = Button.new()
-	go.name = "BtnGoLineup"
-	go.text = "去上阵 →"
-	go.custom_minimum_size = Vector2(176, 50)
-	go.add_theme_font_size_override("font_size", 16)
-	UiArt.style_button(go, "primary")
-	go.pressed.connect(hooks["on_go"])
-	row.add_child(go)
 
 
 func _bench() -> void:
@@ -176,13 +151,23 @@ func _bench() -> void:
 	bench_title.add_theme_font_size_override("font_size", 11)
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
-	bench_row = GridContainer.new()
-	bench_row.name = "ShopBenchRow"
-	(bench_row as GridContainer).columns = RunEconomy.BENCH_SLOT_COUNT
-	bench_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	bench_row.add_theme_constant_override("h_separation", 8)
-	bench_row.add_theme_constant_override("v_separation", 6)
-	body.add_child(bench_row)
+	var host: Dictionary = BenchRowView.make_scroll_row("ShopBenchRow")
+	bench_row = host["row"]
+	body.add_child(host["scroll"])
+
+
+func _go_row(hooks: Dictionary) -> void:
+	var row := CenterContainer.new()
+	row.name = "ShopGoRow"
+	body.add_child(row)
+	go = Button.new()
+	go.name = "BtnGoLineup"
+	go.text = "去上阵"
+	go.custom_minimum_size = Vector2(260, 52)
+	go.add_theme_font_size_override("font_size", 16)
+	UiArt.style_button(go, "primary")
+	go.pressed.connect(hooks["on_go"])
+	row.add_child(go)
 
 
 func _ghost_button(text: String, min_size: Vector2) -> Button:

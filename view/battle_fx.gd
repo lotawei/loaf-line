@@ -330,7 +330,7 @@ func paint_battle_card(
 	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	var flashing := flash_left.has(key)
 	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
-	style.set_border_width_all(0)
+	## 保留木垫描边；只改填充与投影做闪白/高亮
 	if is_hit and flashing:
 		style.bg_color = Color(col_pink, 0.32)
 		style.shadow_color = Color(col_pink, 0.30)

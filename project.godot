@@ -16,7 +16,7 @@ config/name_localized={
 }
 config/description="萌系像素小动物 · 单机 Roguelike 自走棋（iOS 优先、竖屏）"
 config/version="0.1.0"
-run/main_scene="res://view/run_demo.tscn"
+run/main_scene="res://view/app_shell.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
 config/icon="res://icon.svg"
 

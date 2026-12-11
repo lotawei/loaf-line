@@ -26,7 +26,7 @@ static func build(
 	panel.clip_contents = true
 	## 静止填充由调用方给（敌方格位更实、我方更淡），状态切换时按同一档位加减。
 	panel.set_meta("fill_alpha", fill_alpha)
-	panel.add_theme_stylebox_override("panel", UiArt.card_style(fill_alpha, 20, false))
+	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_style(fill_alpha, 8))
 	var col := VBoxContainer.new()
 	col.name = "VBoxContainer"
 	col.add_theme_constant_override("separation", 1)
@@ -91,6 +91,7 @@ static func build(
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 				name_l.add_theme_font_size_override("font_size", 11)
 				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
+				name_l.add_theme_stylebox_override("normal", UiArt.nameplate_style())
 				col.add_child(name_l)
 			"Hp":
 				var hp_l := Label.new()
@@ -160,17 +161,17 @@ static func build(
 	return panel
 
 
-## 占用 / 空位 / 选中的层级：明度 + 投影，不出现描边。
+## 占用 / 空位 / 选中：木垫描边为主，选中时加 accent 投影。
 static func set_state(
 	panel: PanelContainer, occupied: bool, selected := false, placeable := false
 ) -> void:
 	var base := float(panel.get_meta("fill_alpha", 0.16))
 	var style: StyleBoxFlat
 	if selected:
-		style = UiArt.card_style(0.0, 20, true)
-		style.bg_color = Color(UiArt.COL_ACCENT, 0.18)
+		style = UiArt.wood_pad_style(0.7, 8)
+		style.bg_color = Color(UiArt.COL_ACCENT, 0.28)
 		style.shadow_color = Color(UiArt.COL_ACCENT, 0.45)
-		style.shadow_size = 16
+		style.shadow_size = 12
 		style.shadow_offset = Vector2(0, 0)
 	elif occupied:
 		style = _slot_style(minf(base + 0.12, 0.44), true)
@@ -184,13 +185,11 @@ static func set_state(
 
 
 static func _slot_style(alpha: float, elevated: bool) -> StyleBoxFlat:
-	## 格子只靠柔投影从底盘上托起来：白色 16% 的填充在暖白底盘上几乎不可见，
-	## 支撑「这是一格」的是投影边缘，不是描边线。投影同时从半透明填充里透出来，
-	## 让空格读成一格格浅下沉的凹槽，而不是和底盘糊成一片。
-	var s := UiArt.card_style(alpha, 20, false)
-	s.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.40 if elevated else 0.38)
-	s.shadow_size = 13 if elevated else 12
-	s.shadow_offset = Vector2(0, 5 if elevated else 5)
+	## v3 木垫：小圆角 + 木描边。空位靠垫子，不要灰色大凹槽。
+	var s := UiArt.wood_pad_style(alpha, 8)
+	s.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.28 if elevated else 0.18)
+	s.shadow_size = 8 if elevated else 4
+	s.shadow_offset = Vector2(0, 3)
 	return s
 
 

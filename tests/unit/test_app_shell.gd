@@ -1,0 +1,189 @@
+extends GutTest
+
+## v1.0 外壳：启动进标题；设置只接 Sfx；开始冒险进商店；整趟结束可回标题。
+## 带队人选角这一刀不做，只留入口位置。
+
+const APP_SHELL := preload("res://view/app_shell.tscn")
+const RUN_DEMO := preload("res://view/run_demo.tscn")
+
+
+func test_project_main_scene_is_app_shell() -> void:
+	var main := str(ProjectSettings.get_setting("application/run/main_scene", ""))
+	assert_eq(main, "res://view/app_shell.tscn", "启动须进外壳标题，不再直接进 run_demo")
+
+
+func test_shell_opens_on_title_not_shop() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	assert_true(shell.has_method("is_on_title") and shell.is_on_title(), "启动应停在标题页")
+	assert_false(shell.has_method("is_in_run") and shell.is_in_run(), "标题页不应已开一趟")
+	var start_btn: Button = shell.find_child("BtnStartAdventure", true, false) as Button
+	var settings_btn: Button = shell.find_child("BtnSettings", true, false) as Button
+	assert_not_null(start_btn, "须有「开始冒险」")
+	assert_not_null(settings_btn, "须有「设置」")
+	assert_eq(start_btn.text, "开始冒险")
+	assert_eq(settings_btn.text, "设置")
+	var title: Label = shell.find_child("TitleMain", true, false) as Label
+	assert_not_null(title)
+	assert_eq(title.text, "趴趴战线")
+	var sub: Label = shell.find_child("TitleSub", true, false) as Label
+	assert_not_null(sub)
+	assert_eq(sub.text, "Loaf Line")
+	## 原型底部「预留 / 进度位置（后置）」不得做成玩家文案
+	var tree_text := _collect_label_text(shell)
+	assert_true(tree_text.find("预留") < 0, "不要展示预留框文案")
+	assert_true(tree_text.find("后置") < 0, "不要展示后置字样")
+	assert_true(tree_text.find("进度位置") < 0, "不要展示进度占位文案")
+
+
+func test_start_adventure_enters_shop_without_leader_picker() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	var start_btn: Button = shell.find_child("BtnStartAdventure", true, false) as Button
+	start_btn.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(shell.is_in_run(), "开始冒险应进入一趟")
+	assert_false(shell.is_on_title())
+	var demo: Node = shell.find_child("RunDemo", true, false)
+	assert_not_null(demo, "应挂上官方 run_demo")
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP, "带队人未做：直接进商店")
+	var tree_text := _collect_label_text(shell)
+	assert_true(tree_text.find("暖垫店长") < 0, "不要展示不能生效的带队人选择")
+	assert_true(tree_text.find("剪影") < 0, "不要展示剪影占位文案")
+
+
+func test_settings_toggles_sfx_mute_and_returns() -> void:
+	var was_muted := Sfx.muted
+	Sfx.muted = false
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnSettings", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_true(shell.has_method("is_on_settings") and shell.is_on_settings())
+	var off_btn: Button = shell.find_child("BtnSfxOff", true, false) as Button
+	assert_not_null(off_btn, "设置须有音效关")
+	off_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_true(Sfx.muted, "关音效应接到现有 Sfx.muted")
+	var on_btn: Button = shell.find_child("BtnSfxOn", true, false) as Button
+	on_btn.pressed.emit()
+	await get_tree().process_frame
+	assert_false(Sfx.muted, "开音效应清掉静音")
+	(shell.find_child("BtnSettingsBack", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	assert_true(shell.is_on_title(), "返回应回标题")
+	Sfx.muted = was_muted
+
+
+func test_run_end_has_replay_and_back_to_title_without_fake_loot() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var demo: Node = shell.find_child("RunDemo", true, false)
+	assert_not_null(demo)
+	## 直接把模拟层推到整趟通关，只测外壳按钮
+	_force_run_clear(demo)
+	demo._refresh_phase()
+	await get_tree().process_frame
+	assert_eq(str(demo._run.settle_info().get("title", "")), "本趟通关")
+	assert_eq(demo._run.settle_actions(), ["再来一局"], "模拟层动作仍只有再来一局")
+	var replay: Button = demo.find_child("SettlePrimaryBtn", true, false) as Button
+	var back: Button = demo.find_child("BtnBackToTitle", true, false) as Button
+	assert_not_null(replay)
+	assert_not_null(back, "整趟结束须有回标题")
+	assert_eq(replay.text, "再来一局")
+	assert_eq(back.text, "回标题")
+	var harvest := demo.find_child("RunHarvestSlot", true, false)
+	assert_not_null(harvest, "须留本趟收获空位")
+	var harvest_text := _collect_label_text(harvest)
+	assert_true(harvest_text.find("后置") < 0, "空位不要写后置")
+	assert_true(harvest_text.find("成就") < 0, "不要编成就")
+	assert_true(harvest_text.find("奖励") < 0, "不要编奖励")
+	back.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(shell.is_on_title(), "回标题应回到外壳标题页")
+	assert_false(shell.is_in_run())
+
+
+func test_mid_settle_keeps_only_return_shop() -> void:
+	var demo: Node = RUN_DEMO.instantiate()
+	add_child_autofree(demo)
+	await get_tree().process_frame
+	var run: RunLoop = demo._run
+	run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT).mark_fainted()
+	run.debug("finish_battle", {"won": false})
+	demo._refresh_phase()
+	await get_tree().process_frame
+	assert_eq(str(run.settle_info()["title"]), "本场落败")
+	var primary: Button = demo.find_child("SettlePrimaryBtn", true, false) as Button
+	assert_not_null(primary)
+	assert_eq(primary.text, "回商店")
+	var back: Button = demo.find_child("BtnBackToTitle", true, false) as Button
+	assert_true(back == null or not back.is_visible_in_tree(), "中途结算不要回标题")
+	var harvest := demo.find_child("RunHarvestSlot", true, false) as Control
+	assert_true(harvest == null or not harvest.is_visible_in_tree(), "中途结算不要展示收获空位")
+
+
+func test_leader_entry_hook_exists_but_is_not_shown() -> void:
+	## 代码里留以后插入选带队人的位置；现在不要画出来。
+	assert_true(
+		(
+			ResourceLoader.exists("res://view/app_shell.gd")
+			or ResourceLoader.exists("res://view/app_shell.tscn")
+		),
+		"外壳须存在"
+	)
+	var script := load("res://view/app_shell.gd")
+	assert_not_null(script)
+	var src := (script as GDScript).source_code
+	assert_true(src.find("_after_leader_pick") >= 0 or src.find("选带队人") >= 0, "须留带队人插入点")
+
+
+func _force_run_clear(demo: Node) -> void:
+	var run: RunLoop = demo._run
+	while int(run.snapshot()["phase"]) != RunLoop.Phase.RUN_CLEAR:
+		var phase := int(run.snapshot()["phase"])
+		if phase == RunLoop.Phase.SHOP:
+			if str(run.shop_event().get("state", "")) == "pending":
+				run.skip_shop_event()
+			if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+				run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
+				run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+			assert_true(run.go_to_lineup())
+		elif phase == RunLoop.Phase.LINEUP:
+			assert_true(run.begin_battle())
+		elif phase == RunLoop.Phase.BATTLE:
+			run.debug("finish_battle", {"won": true})
+		elif phase == RunLoop.Phase.SETTLE:
+			assert_true(run.return_to_shop())
+		else:
+			assert_true(false, "unexpected phase %d" % phase)
+			return
+
+
+func _collect_label_text(node: Node) -> String:
+	var parts: PackedStringArray = PackedStringArray()
+	_walk_labels(node, parts)
+	return "\n".join(parts)
+
+
+func _walk_labels(node: Node, parts: PackedStringArray) -> void:
+	if node is Label:
+		parts.append((node as Label).text)
+	elif node is Button:
+		parts.append((node as Button).text)
+	for child in node.get_children():
+		_walk_labels(child, parts)

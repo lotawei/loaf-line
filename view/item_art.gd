@@ -39,17 +39,29 @@ static func image_for(item_id: String) -> Image:
 	if not IDS.has(key):
 		return null
 	if not _cache.has(key):
-		var img: Image
-		match key:
-			"dried_fish":
-				img = _draw_dried_fish()
-			"old_box":
-				img = _draw_old_box()
-			_:
-				return null
-		_outline(img)
+		var img := _load_prototype(key)
+		if img == null:
+			match key:
+				"dried_fish":
+					img = _draw_dried_fish()
+				"old_box":
+					img = _draw_old_box()
+				_:
+					return null
+			_outline(img)
 		_cache[key] = img
 	return (_cache[key] as Image).duplicate()
+
+
+static func _load_prototype(key: String) -> Image:
+	## 优先用原型目录拷进 art/items 的正式向图标；缺文件时退回程序占位。
+	var path := "res://art/items/%s_64.png" % key
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path)
+	if tex == null:
+		return null
+	return tex.get_image()
 
 
 static func _blank() -> Image:

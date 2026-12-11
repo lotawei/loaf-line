@@ -61,13 +61,9 @@ static func make_background() -> TextureRect:
 
 
 static func room_background() -> TextureRect:
-	## 实景底图（Blender 渲染的等距小屋）。cover 铺满不拉伸。
+	## 已弃用：v1.0 去掉 3D 房间底图。保留函数以免旧调用崩，但不再挂贴图。
 	var bg := TextureRect.new()
 	bg.name = "RoomBg"
-	var path := "res://art/ui/room_bg.jpg"
-	if ResourceLoader.exists(path):
-		bg.texture = load(path)
-	bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bg
@@ -131,13 +127,8 @@ static func card_style(alpha := 0.30, radius := 20, shadow := true) -> StyleBoxF
 
 
 static func paper_style(pad := 10, alpha := 0.96) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(COL_CARD, alpha)
-	s.set_corner_radius_all(24)
-	s.content_margin_left = pad
-	s.content_margin_right = pad
-	s.content_margin_top = pad - 2
-	s.content_margin_bottom = pad - 2
+	## 结算等浮层：木框切角，不要四角铆钉。
+	var s := wood_frame_style(pad, alpha)
 	s.shadow_color = Color(COL_INK, 0.20)
 	s.shadow_size = 16
 	s.shadow_offset = Vector2(0, 6)
@@ -167,6 +158,26 @@ static func soft_panel_style(fill: Color, radius := 16, pad := 10) -> StyleBoxFl
 	return s
 
 
+static func wood_frame_style(pad := 16, alpha := 1.0) -> StyleBoxFlat:
+	## v3 木框纸面：切角小圆、木色描边。不要铆钉、不要四角小圆点。
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(COL_CARD, alpha)
+	s.set_corner_radius_all(10)
+	s.border_width_left = 3
+	s.border_width_top = 3
+	s.border_width_right = 3
+	s.border_width_bottom = 3
+	s.border_color = COL_WOOD_DARK
+	s.content_margin_left = pad
+	s.content_margin_right = pad
+	s.content_margin_top = pad - 2
+	s.content_margin_bottom = pad - 2
+	s.shadow_color = Color(COL_INK, 0.14)
+	s.shadow_size = 10
+	s.shadow_offset = Vector2(0, 4)
+	return s
+
+
 static func chip_style(fill: Color) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = fill
@@ -186,12 +197,36 @@ static func grabber_style() -> StyleBoxFlat:
 
 
 static func nameplate_style() -> StyleBoxFlat:
+	## 名字牌：垫子下方的浅纸小牌，不要透明到贴在脚上。
 	var s := StyleBoxFlat.new()
-	s.bg_color = Color(COL_PAPER, 0.0)
-	s.content_margin_left = 2
-	s.content_margin_right = 2
-	s.content_margin_top = 0
-	s.content_margin_bottom = 0
+	s.bg_color = Color(COL_CARD, 0.96)
+	s.set_corner_radius_all(4)
+	s.border_width_left = 2
+	s.border_width_top = 2
+	s.border_width_right = 2
+	s.border_width_bottom = 2
+	s.border_color = COL_WOOD_DARK
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 1
+	s.content_margin_bottom = 2
+	return s
+
+
+static func wood_pad_style(fill_alpha := 0.22, radius := 8) -> StyleBoxFlat:
+	## 棋盘木垫：小圆角 + 木描边。空位靠垫子本身，不要灰色大凹槽。
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(COL_CREAM, maxf(fill_alpha, 0.55))
+	s.set_corner_radius_all(radius)
+	s.border_width_left = 2
+	s.border_width_top = 2
+	s.border_width_right = 2
+	s.border_width_bottom = 2
+	s.border_color = COL_WOOD_DARK
+	s.content_margin_left = 4
+	s.content_margin_right = 4
+	s.content_margin_top = 4
+	s.content_margin_bottom = 4
 	return s
 
 
@@ -215,37 +250,44 @@ static func bar_fill_style(heal := false) -> StyleBoxFlat:
 
 ## —— 按钮：主 CTA 实心 accent，其余淡底无框 ——
 static func button_styles(kind := "primary") -> Dictionary:
+	## 切角木框按钮：主 CTA 实心 accent，其余纸面。不要两端圆点/铆钉装饰。
 	var primary := kind == "primary"
-	var face := COL_ACCENT if primary else Color(COL_CARD, 0.74)
+	var face := COL_ACCENT if primary else Color(COL_CARD, 0.96)
 	var font := COL_CARD if primary else Color(COL_INK, 0.90)
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = face
-	normal.set_corner_radius_all(26)
-	normal.content_margin_left = 20
-	normal.content_margin_right = 20
-	normal.content_margin_top = 7
-	normal.content_margin_bottom = 9
+	normal.set_corner_radius_all(8)
+	normal.border_width_left = 3
+	normal.border_width_top = 3
+	normal.border_width_right = 3
+	normal.border_width_bottom = 3
+	normal.border_color = COL_WOOD_DARK if not primary else Color(COL_WOOD_DARK, 0.85)
+	normal.content_margin_left = 18
+	normal.content_margin_right = 18
+	normal.content_margin_top = 8
+	normal.content_margin_bottom = 10
 	if primary:
-		normal.shadow_color = Color(COL_ACCENT, 0.40)
-		normal.shadow_size = 10
-		normal.shadow_offset = Vector2(0, 5)
+		normal.shadow_color = Color(COL_ACCENT, 0.34)
+		normal.shadow_size = 8
+		normal.shadow_offset = Vector2(0, 4)
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = face.lightened(0.10) if primary else Color(COL_CARD, 0.78)
+	hover.bg_color = face.lightened(0.08) if primary else Color(COL_CARD, 1.0)
 
 	var pressed := normal.duplicate() as StyleBoxFlat
-	pressed.bg_color = face.darkened(0.08) if primary else Color(COL_CARD, 0.40)
+	pressed.bg_color = face.darkened(0.08) if primary else Color(COL_CREAM, 0.90)
 	pressed.shadow_offset = Vector2(0, 1)
-	pressed.content_margin_top = 9
-	pressed.content_margin_bottom = 7
+	pressed.content_margin_top = 10
+	pressed.content_margin_bottom = 8
 
 	var disabled := normal.duplicate() as StyleBoxFlat
-	disabled.bg_color = Color(COL_ACCENT, 0.42) if primary else Color(COL_CARD, 0.24)
+	disabled.bg_color = Color(COL_ACCENT, 0.42) if primary else Color(COL_CARD, 0.40)
 	disabled.shadow_size = 0
+	disabled.border_color = Color(COL_WOOD_DARK, 0.45)
 
 	var focus := StyleBoxFlat.new()
 	focus.bg_color = Color(0, 0, 0, 0)
-	focus.set_corner_radius_all(26)
+	focus.set_corner_radius_all(8)
 
 	return {
 		"normal": normal,

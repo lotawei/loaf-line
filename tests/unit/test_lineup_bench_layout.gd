@@ -13,7 +13,7 @@ func test_lineup_shows_player_bench_below_boards_and_no_enemy_bench() -> void:
 	var titles := _visible_bench_titles(demo)
 	assert_eq(titles.size(), 1, "上阵屏只能有一处备战席，不得再摆敌方备战席；实为 %s" % str(titles))
 	assert_eq(titles[0], "备战席 · 8")
-	assert_true(_is_under(demo._bench_row, demo._lineup_actions), "我方备战席应在回商店/开战按钮之下")
+	assert_true(_is_under(demo._lineup_actions, demo._bench_row), "回商店/开战应在备战席下方底部")
 	assert_true(_is_under(demo._bench_row, demo._enemy_side_label), "我方备战席不得压在敌方侧标签上方")
 	assert_true(
 		_is_under(demo._bench_row, demo._enemy_slots[Board.Slot.FRONT_LEFT]),
@@ -57,7 +57,10 @@ func test_shop_keeps_its_own_bench_row() -> void:
 	await get_tree().process_frame
 	assert_true(demo._shop_panel.visible)
 	assert_true(demo._shop_bench_row.is_visible_in_tree(), "商店屏自己的备战席仍在")
-	assert_eq(demo._shop_bench_row.get_parent(), demo._shop_panel, "不要把商店备战席挪走上阵")
+	var shop_bench_host: Node = demo._shop_bench_row.get_parent()
+	if shop_bench_host is ScrollContainer:
+		shop_bench_host = shop_bench_host.get_parent()
+	assert_eq(shop_bench_host, demo._shop_panel, "不要把商店备战席挪走上阵")
 	assert_false(demo._bench_row.is_visible_in_tree(), "上阵备战席在商店屏应隐藏")
 	_free_demo(demo)
 
