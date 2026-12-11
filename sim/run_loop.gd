@@ -397,6 +397,9 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 	if slot < 0 or slot >= Board.SLOT_COUNT:
 		return false
 	var piece: Dictionary = _bench[bench_index]
+	if _is_loose_item(piece):
+		## 纯饰品不是棋子：只能装到该格上没带饰品的棋，不能占站位、不能换下棋子。
+		return _memory.equip_loose_item_on_field(bench_index, slot)
 	var displaced: Variant = _field[slot]
 	_bench.remove_at(bench_index)
 	_field[slot] = piece
@@ -425,6 +428,17 @@ func piece_power(piece: Dictionary) -> float:
 	return (float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))) * mult
 
 
+func _equip_bench_loose_item(item_index: int, target_index: int) -> bool:
+	## 备战席纯饰品 → 备战席上没带饰品的棋。每只最多 1 件。
+	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
+		return false
+	return _memory.equip_loose_item_on_bench(item_index, target_index)
+
+
+func _is_loose_item(piece: Dictionary) -> bool:
+	return str(piece.get("unit_id", "")) == "" and str(piece.get("item_id", "")) != ""
+
+
 func auto_place_best() -> int:
 	## 一键上阵：空位从备战席按战力从高到低填。返回实际上了几只。
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
@@ -437,6 +451,8 @@ func auto_place_best() -> int:
 		return 0
 	var picks: Array = []
 	for i in _bench.size():
+		if _is_loose_item(_bench[i]):
+			continue
 		picks.append({"i": i, "piece": _bench[i], "power": piece_power(_bench[i])})
 	picks.sort_custom(func(a, b): return float(a["power"]) > float(b["power"]))
 	var take := mini(empty_slots.size(), picks.size())
@@ -930,6 +946,8 @@ func _merge_once() -> bool:
 	var groups: Dictionary = {}
 	for i in _bench.size():
 		var piece: Dictionary = _bench[i]
+		if _is_loose_item(piece):
+			continue
 		var key := "%s#%d" % [str(piece.get("unit_id", "")), int(piece.get("star", 1))]
 		if not groups.has(key):
 			groups[key] = {"bench": [], "field": []}

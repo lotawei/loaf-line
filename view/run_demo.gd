@@ -62,10 +62,10 @@ var _btn_skip_event: Button
 var _shop_row: HBoxContainer
 var _shop_actions: HBoxContainer
 var _btn_go_lineup: Button
-var _shop_bench_row: HBoxContainer
+var _shop_bench_row: Container
 var _lineup_panel: VBoxContainer
 var _lineup_hint: Label
-var _bench_row: HBoxContainer
+var _bench_row: Container
 var _bench_block: VBoxContainer
 var _lineup_actions: HBoxContainer
 var _enemy_slots: Dictionary = {}
@@ -292,9 +292,11 @@ func _build_ui() -> void:
 	_bench_block.add_theme_constant_override("separation", 4)
 	_board_block.add_child(_bench_block)
 	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.BENCH_SLOT_COUNT))
-	_bench_row = HBoxContainer.new()
-	_bench_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_bench_row.add_theme_constant_override("separation", 6)
+	_bench_row = GridContainer.new()
+	(_bench_row as GridContainer).columns = RunLoop.BENCH_SLOT_COUNT
+	_bench_row.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_bench_row.add_theme_constant_override("h_separation", 6)
+	_bench_row.add_theme_constant_override("v_separation", 6)
 	_bench_block.add_child(_bench_row)
 
 	## —— 商店：贴底半透明 sheet，棋盘从上面透出来 ——
@@ -617,28 +619,17 @@ func _rebuild_shop_bench() -> void:
 	_fill_bench_row(_shop_bench_row)
 
 
-func _fill_bench_row(row: HBoxContainer) -> void:
-	for child in row.get_children():
-		child.queue_free()
-	var n := RunLoop.BENCH_SLOT_COUNT
-	var slot_w := clampf(floorf((628.0 - 8.0 * float(n - 1)) / float(n)), 56.0, 100.0)
-	for i in n:
-		var btn: Button
-		if i < _run.bench_count():
-			var piece: Dictionary = _run.bench_piece(i)
-			var unit_id := str(piece.get("unit_id", ""))
-			var label := "%s★%d" % [RunNames.unit(_catalog, unit_id), int(piece.get("star", 1))]
-			var selected := i == _selected_bench
-			btn = UnitCard.bench_slot_button(
-				label, _idle_textures.get(unit_id, null), selected, slot_w
+func _fill_bench_row(row: Container) -> void:
+	var buttons := BenchRowView.fill(
+		row, _run, _catalog, _selected_bench, _idle_textures, _selected_field >= 0
+	)
+	for btn in buttons:
+		if (btn as Button).has_meta("bench_index"):
+			(btn as Button).pressed.connect(
+				_on_bench_pressed.bind(int((btn as Button).get_meta("bench_index")))
 			)
-			btn.pressed.connect(_on_bench_pressed.bind(i))
 		else:
-			var has_sel := _selected_field >= 0
-			btn = UnitCard.bench_slot_button("+", null, false, slot_w)
-			btn.disabled = not has_sel
-			btn.pressed.connect(_on_bench_empty_pressed)
-		row.add_child(btn)
+			(btn as Button).pressed.connect(_on_bench_empty_pressed)
 
 
 func _refresh_lineup_field_cards() -> void:
@@ -829,6 +820,12 @@ func _on_back_shop() -> void:
 
 
 func _on_bench_pressed(index: int) -> void:
+	if _selected_bench >= 0 and _selected_bench != index and _selected_bench < _run.bench_count():
+		if str(_run.bench_piece(_selected_bench).get("unit_id", "")) == "":
+			if _run._equip_bench_loose_item(_selected_bench, index):
+				_clear_selection()
+				_refresh_phase()
+				return
 	var intent: Dictionary = RunDemoGestures.resolve_bench_piece_press(index)
 	_selected_field = -1
 	_selected_bench = int(intent.get("bench", index))

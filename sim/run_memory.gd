@@ -368,19 +368,19 @@ func receive_item(item_id: String) -> void:
 			b["item_id"] = item_id
 			r._bench[i] = b
 			return
-	if r._bench.size() < RunLoop.BENCH_SLOT_COUNT:
-		r._bench.append(
-			{
-				"unit_id": "",
-				"star": 0,
-				"uid": r._next_piece_uid,
-				"item_id": item_id,
-				"bandage": false,
-				"mood_fed": false,
-				"mood_yawned": false
-			}
-		)
-		r._next_piece_uid += 1
+	## 无处可装：作为纯饰品进备战席。席满也追加（软溢出，界面会画出溢出格），不丢饰品。
+	r._bench.append(
+		{
+			"unit_id": "",
+			"star": 0,
+			"uid": r._next_piece_uid,
+			"item_id": item_id,
+			"bandage": false,
+			"mood_fed": false,
+			"mood_yawned": false
+		}
+	)
+	r._next_piece_uid += 1
 
 
 func apply_accepted_event_to_shop() -> void:
@@ -435,6 +435,46 @@ func debug_equip_item(slot: int, item_id: String) -> bool:
 	var piece: Dictionary = (r._field[slot] as Dictionary).duplicate(true)
 	piece["item_id"] = item_id
 	r._field[slot] = piece
+	return true
+
+
+func _is_loose_item(piece: Dictionary) -> bool:
+	return str(piece.get("unit_id", "")) == "" and str(piece.get("item_id", "")) != ""
+
+
+func equip_loose_item_on_field(item_index: int, slot: int) -> bool:
+	## 纯饰品装到场上该格的棋：目标须是棋子且没带饰品；空格或已带饰品则拒绝，饰品留在备战席。
+	if item_index < 0 or item_index >= r._bench.size():
+		return false
+	if slot < 0 or slot >= Board.SLOT_COUNT or r._field[slot] == null:
+		return false
+	var item: Dictionary = r._bench[item_index]
+	var target: Dictionary = r._field[slot]
+	if not _is_loose_item(item):
+		return false
+	if str(target.get("unit_id", "")) == "" or str(target.get("item_id", "")) != "":
+		return false
+	target["item_id"] = str(item.get("item_id", ""))
+	r._field[slot] = target
+	r._bench.remove_at(item_index)
+	return true
+
+
+func equip_loose_item_on_bench(item_index: int, target_index: int) -> bool:
+	## 纯饰品装到备战席另一格的棋：目标须是棋子且没带饰品。
+	if item_index < 0 or item_index >= r._bench.size():
+		return false
+	if target_index < 0 or target_index >= r._bench.size() or target_index == item_index:
+		return false
+	var item: Dictionary = r._bench[item_index]
+	var target: Dictionary = r._bench[target_index]
+	if not _is_loose_item(item) or _is_loose_item(target):
+		return false
+	if str(target.get("unit_id", "")) == "" or str(target.get("item_id", "")) != "":
+		return false
+	target["item_id"] = str(item.get("item_id", ""))
+	r._bench[target_index] = target
+	r._bench.remove_at(item_index)
 	return true
 
 
