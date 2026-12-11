@@ -1054,6 +1054,10 @@ func _refresh_battle_cards() -> void:
 			if unit == null:
 				_paint_idle_card(panel, "", 0, 1)
 				_fx.clear_card_fx(panel)
+				## 空格上的地面贴花（如开场水洼）仍要画出来；其余瞬时层照旧清掉。
+				var ground: String = _fx.decal_id_of(key)
+				if ground != "":
+					BattleFx._apply_decal_node(panel.find_child("Decal", true, false), ground)
 				continue
 			(
 				_fx

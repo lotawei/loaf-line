@@ -120,6 +120,7 @@ func _show_title() -> void:
 
 
 func _show_leader() -> void:
+	_leader_screen.clear_selection()
 	_title.visible = false
 	_settings.visible = false
 	_leader.visible = true

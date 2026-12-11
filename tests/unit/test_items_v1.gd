@@ -91,8 +91,21 @@ func test_mini_boots_grants_raincoat_slip_immunity() -> void:
 	assert_true(unit.has_status("raincoat"), "迷你雨靴开场应有雨衣免疫滑倒")
 
 
-func test_bandage_item_pre_equips_bandage_flag_for_next_battle() -> void:
-	## 预先戴上：piece.bandage=true，开战少 1 血 + 首动技能（已有创可贴规则）。
+func _win_without_faint(run: RunLoop) -> void:
+	var battle := run.battle()
+	for slot in Board.SLOT_COUNT:
+		var enemy: Combatant = battle.get_combatant(Battle.Side.ENEMY, slot)
+		if enemy != null and enemy.is_alive():
+			enemy.mark_fainted()
+	var guard := 0
+	while not battle.is_finished() and guard < 200:
+		guard += 1
+		if not run.step_battle():
+			break
+
+
+func test_bandage_item_equip_does_not_apply_defeat_consequence_early() -> void:
+	## 装备创可贴饰品本身不挂落败后果：本场没阵亡，下场开局血量不减、不开首动技能。
 	var run := _loop()
 	_skip(run)
 	run.debug("add_bench", {"unit_id": "possum_flop", "star": 1})
@@ -100,11 +113,120 @@ func test_bandage_item_pre_equips_bandage_flag_for_next_battle() -> void:
 	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "bandage"}))
 	var piece := run.field_piece(Board.Slot.FRONT_LEFT)
 	assert_eq(str(piece.get("item_id", "")), "bandage")
-	assert_true(bool(piece.get("bandage", false)), "戴创可贴饰品应预先挂上 bandage 标记")
+	assert_false(bool(piece.get("bandage", false)), "装备当下不应挂上落败后的 bandage 标记")
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	var unit := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
-	assert_true(unit.has_bandage_first_skill() or unit.hp < unit.max_hp, "应走已落地创可贴开场规则")
+	assert_eq(unit.hp, unit.max_hp, "戴着创可贴但没阵亡，开局不应少血")
+	assert_false(unit.has_bandage_first_skill(), "戴着创可贴但没阵亡，不应开 bandage 首动")
+	_win_without_faint(run)
+	assert_true(bool(run.settle_info()["won"]), "本场应胜利")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "possum_flop", "没阵亡应留在原位")
+	piece = run.field_piece(Board.Slot.FRONT_LEFT)
+	assert_eq(str(piece.get("item_id", "")), "bandage", "存活后仍戴着创可贴饰品")
+	assert_false(bool(piece.get("bandage", false)), "没阵亡就不应带落败标记")
+	assert_true(run.return_to_shop())
+	_skip(run)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	unit = run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_eq(unit.hp, unit.max_hp, "下一场开局血量不减")
+	assert_false(unit.has_bandage_first_skill(), "下一场不开 bandage 首动")
+
+
+func test_bandage_item_wearer_faints_then_gets_existing_bandage_consequence() -> void:
+	## 戴着创可贴阵亡：按现有创可贴规则回备战席；再上场时下场开局少 1 血 + 首动技能。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "bandage"}))
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var unit := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_eq(unit.hp, unit.max_hp, "阵亡前不应少血")
+	unit.mark_fainted()
+	run.debug("finish_battle", {"won": false})
+	assert_true(bool(run.settle_info()["bandage_rules_applied"]))
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "")
+	var idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "snore_cotton":
+			idx = i
+	assert_gte(idx, 0, "戴创可贴阵亡的棋子应回备战席")
+	assert_true(bool(run.bench_piece(idx).get("bandage", false)), "阵亡后按现有规则挂 bandage")
+	assert_true(run.return_to_shop())
+	_skip(run)
+	run.place_from_bench(idx, Board.Slot.FRONT_LEFT)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	unit = run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_eq(unit.hp, 4, "再上场时下场开局少 1 点血（5 → 4）")
+	assert_true(unit.has_bandage_first_skill(), "再上场时开 bandage 首动")
+
+
+func _loose_bandage_index(run: RunLoop) -> int:
+	for i in run.bench_count():
+		var b := run.bench_piece(i)
+		if str(b.get("unit_id", "")) == "" and str(b.get("item_id", "")) == "bandage":
+			return i
+	return -1
+
+
+func test_bandage_item_all_equip_paths_agree_no_early_flag() -> void:
+	## 购买自动装配、备战席调试装配、纯饰品拖装：装备创可贴都不提前挂落败标记。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run._memory.receive_item("bandage")
+	assert_eq(str(run.bench_piece(0).get("item_id", "")), "bandage", "购买应装到没带饰品的棋子")
+	assert_false(bool(run.bench_piece(0).get("bandage", false)), "receive_item 不应提前挂 bandage")
+
+	var run2 := _loop()
+	_skip(run2)
+	run2.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	assert_true(run2.debug("equip_bench_item", {"index": 0, "item_id": "bandage"}))
+	assert_false(bool(run2.bench_piece(0).get("bandage", false)), "备战席装配不应提前挂 bandage")
+
+	var run3 := _loop()
+	_skip(run3)
+	run3.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run3.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
+	run3.place_from_bench(1, Board.Slot.FRONT_LEFT)
+	run3.debug("equip_bench_item", {"index": 0, "item_id": "dried_fish"})
+	run3.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
+	run3._memory.receive_item("bandage")
+	var loose := _loose_bandage_index(run3)
+	assert_gte(loose, 0, "无处可装时创可贴应作为纯饰品进备战席")
+	run3.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	var bare := -1
+	for i in run3.bench_count():
+		if str(run3.bench_piece(i).get("unit_id", "")) == "sparrow_chorus":
+			bare = i
+	assert_gte(bare, 0)
+	assert_true(run3._equip_bench_loose_item(loose, bare), "纯饰品应能装到备战席棋子")
+	bare = -1
+	for i in run3.bench_count():
+		if str(run3.bench_piece(i).get("unit_id", "")) == "sparrow_chorus":
+			bare = i
+	assert_gte(bare, 0, "装备后麻雀仍在备战席")
+	assert_eq(str(run3.bench_piece(bare).get("item_id", "")), "bandage")
+	assert_false(bool(run3.bench_piece(bare).get("bandage", false)), "纯饰品装备不应挂落败标记")
+
+	var run4 := _loop()
+	_skip(run4)
+	run4.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run4.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run4.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
+	run4._memory.receive_item("bandage")
+	loose = _loose_bandage_index(run4)
+	assert_gte(loose, 0)
+	(run4._field[Board.Slot.FRONT_LEFT] as Dictionary)["item_id"] = ""
+	assert_true(run4.place_from_bench(loose, Board.Slot.FRONT_LEFT))
+	assert_eq(str(run4.field_piece(Board.Slot.FRONT_LEFT).get("item_id", "")), "bandage")
+	assert_false(
+		bool(run4.field_piece(Board.Slot.FRONT_LEFT).get("bandage", false)), "纯饰品装到场上不应挂落败标记"
+	)
 
 
 func test_bell_collar_allows_second_lively_joiner() -> void:

@@ -156,13 +156,32 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	return card
 
 
+func clear_selection() -> void:
+	## 每次进入选择页都从「没选」开始：没选不能出发，也不带上一趟的选择。
+	_select("")
+
+
 func _select(leader_id: String) -> void:
 	_selected = leader_id
 	_btn_go.disabled = _selected == ""
 	for id in _cards.keys():
 		var card: PanelContainer = _cards[id]
-		var emphasis := 1.0 if str(id) == leader_id else 0.72
-		card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(16, emphasis))
+		card.add_theme_stylebox_override("panel", _card_style(str(id) == leader_id))
+
+
+static func _card_style(selected: bool) -> StyleBoxFlat:
+	## 仍是木框卡：选中时描边换成 accent 并加粗，底色铺一层暖 accent，投影改 accent。
+	## 不加小圆点、不加圆圈标记。
+	var style := UiArt.wood_frame_style(16, 1.0)
+	if not selected:
+		return style
+	style.border_color = UiArt.COL_ACCENT
+	style.set_border_width_all(6)
+	style.bg_color = UiArt.COL_CARD.lerp(UiArt.COL_ACCENT, 0.22)
+	style.shadow_color = Color(UiArt.COL_ACCENT, 0.45)
+	style.shadow_size = 16
+	style.shadow_offset = Vector2(0, 0)
+	return style
 
 
 func _on_go() -> void:

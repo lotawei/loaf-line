@@ -346,8 +346,6 @@ func receive_item(item_id: String) -> void:
 		var d: Dictionary = piece
 		if str(d.get("item_id", "")) == "":
 			d["item_id"] = item_id
-			if item_id == "bandage":
-				d["bandage"] = true
 			r._field[slot] = d
 			return
 	for i in r._bench.size():
@@ -356,8 +354,6 @@ func receive_item(item_id: String) -> void:
 			continue
 		if str(b.get("item_id", "")) == "":
 			b["item_id"] = item_id
-			if item_id == "bandage":
-				b["bandage"] = true
 			r._bench[i] = b
 			return
 	## 无处可装：作为纯饰品进备战席。席满也追加（软溢出，界面会画出溢出格），不丢饰品。
@@ -446,7 +442,8 @@ func activate_opening_item(unit: Combatant) -> void:
 				)
 			)
 		"bandage":
-			## 开战规则已由 piece.bandage 在 _place_starred 落地；此处无额外数值。
+			## 创可贴饰品装备时不挂落败后果；戴着它的棋子阵亡后，
+			## 由 apply_bandage_and_memory_from_battle 按现有创可贴规则处理。
 			pass
 		"bell_collar", "small_quilt", "lemon_slice", "bow":
 			## 战斗中钩子生效，开场无瞬时效果。
@@ -578,8 +575,6 @@ func debug_equip_item(slot: int, item_id: String) -> bool:
 		return false
 	var piece: Dictionary = (r._field[slot] as Dictionary).duplicate(true)
 	piece["item_id"] = item_id
-	if item_id == "bandage":
-		piece["bandage"] = true
 	r._field[slot] = piece
 	return true
 
@@ -629,8 +624,6 @@ func debug_equip_bench_item(index: int, item_id: String) -> bool:
 		return false
 	var piece: Dictionary = (r._bench[index] as Dictionary).duplicate(true)
 	piece["item_id"] = item_id
-	if item_id == "bandage":
-		piece["bandage"] = true
 	r._bench[index] = piece
 	return true
 

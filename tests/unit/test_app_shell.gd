@@ -223,3 +223,72 @@ func _fake_click() -> InputEventMouseButton:
 	ev.pressed = true
 	ev.button_index = MOUSE_BUTTON_LEFT
 	return ev
+
+
+func _card_style(shell: Node, leader_id: String) -> StyleBoxFlat:
+	var card: PanelContainer = (
+		shell.find_child("LeaderCard_%s" % leader_id, true, false) as PanelContainer
+	)
+	return card.get_theme_stylebox("panel") as StyleBoxFlat
+
+
+func test_selected_leader_card_has_clear_selected_look() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("LeaderCard_park_ranger", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	var picked := _card_style(shell, "park_ranger")
+	var other := _card_style(shell, "bath_lifeguard")
+	assert_eq(picked.border_color, UiArt.COL_ACCENT, "选中卡用 accent 木框描边")
+	assert_gt(picked.border_width_left, other.border_width_left, "选中卡描边更粗")
+	assert_ne(picked.bg_color, other.bg_color, "选中卡底色与未选中不同")
+	assert_ne(other.border_color, UiArt.COL_ACCENT, "未选中卡保持原木框描边")
+	## 改选另一位：旧的选中表现要收回
+	(shell.find_child("LeaderCard_bath_lifeguard", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	assert_eq(_card_style(shell, "bath_lifeguard").border_color, UiArt.COL_ACCENT)
+	assert_ne(_card_style(shell, "park_ranger").border_color, UiArt.COL_ACCENT, "改选后原卡不再是选中态")
+
+
+func test_replay_returns_to_leader_picker_without_previous_selection() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	await _start_run_via_leader(shell, "park_ranger")
+	var demo: Node = shell.find_child("RunDemo", true, false)
+	_force_run_clear(demo)
+	demo._refresh_phase()
+	await get_tree().process_frame
+	(demo.find_child("SettlePrimaryBtn", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(shell.is_on_leader(), "再来一局回到带队人选择页")
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_true(go.disabled, "再来一局后没重新选，不能出发")
+	for leader_id in ["warm_pad_keeper", "park_ranger", "bath_lifeguard"]:
+		assert_ne(_card_style(shell, leader_id).border_color, UiArt.COL_ACCENT, "再来一局后不保留上次选中")
+
+
+func test_leader_back_then_start_again_clears_selection() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("LeaderCard_park_ranger", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	(shell.find_child("BtnLeaderBack", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_true(go.disabled, "重新进入选择页时不保留上次选中")
