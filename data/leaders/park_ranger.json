@@ -1,0 +1,8 @@
+{
+  "id": "park_ranger",
+  "name": "公园巡查员",
+  "starter_unit_id": "corgi_wiggle",
+  "starter_name": "柯基摇摇",
+  "passive": "后排辅助技能（摇尾巴、望风、合唱）第一拍就准备好，不用热身。",
+  "passive_id": "back_support_ready"
+}

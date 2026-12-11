@@ -203,8 +203,87 @@ func try_pounce(actor: Combatant) -> void:
 			_pounce_with_squeezers(actor, target)
 
 
+func apply_lemon_on_lick(source: Combatant, target: Combatant) -> void:
+	## 柠檬片：被舔到酸得弹起来——清 drowsy（提前醒）。装死反击仍走 friendly_interact。
+	if source == null or target == null:
+		return
+	var sour := source.item_id() == "lemon_slice" or target.item_id() == "lemon_slice"
+	if not sour:
+		return
+	if target.has_status("drowsy"):
+		target.clear_status("drowsy")
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_cleared",
+					"status": "drowsy",
+					"side": target.side,
+					"slot": target.slot,
+					"source": "lemon_slice",
+				}
+			)
+		)
+	if source.has_status("drowsy"):
+		source.clear_status("drowsy")
+
+
+func _apply_drowsy_with_items(unit: Combatant, beats: int) -> void:
+	## 小被子：被哈欠时改为回 1 血（dried_fish/fluff 量）再睡 1 拍（无半拍系统）。
+	if unit == null or beats <= 0:
+		return
+	if unit.item_id() == "small_quilt":
+		var healed := unit.heal(1)
+		if healed > 0:
+			(
+				_battle
+				. _emit(
+					{
+						"type": "heal",
+						"side": unit.side,
+						"slot": unit.slot,
+						"amount": healed,
+						"source": "small_quilt",
+					}
+				)
+			)
+		unit.apply_status("drowsy", maxi(1, beats))
+		unit._mark_just_yawned()
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_applied",
+					"status": "drowsy",
+					"side": unit.side,
+					"slot": unit.slot,
+					"beats": maxi(1, beats),
+					"source": "small_quilt",
+				}
+			)
+		)
+		return
+	unit.apply_status("drowsy", beats)
+	unit._mark_just_yawned()
+	(
+		_battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": "drowsy",
+				"side": unit.side,
+				"slot": unit.slot,
+				"beats": beats,
+			}
+		)
+	)
+
+
 func friendly_interact(source: Combatant, target: Combatant) -> bool:
-	if source == null or target == null or not target.is_play_dead():
+	if source == null or target == null:
+		return false
+	apply_lemon_on_lick(source, target)
+	if not target.is_play_dead():
 		return false
 	target._force_wake()
 	(
@@ -406,20 +485,7 @@ func _effect_yawn(actor: Combatant, effect: Dictionary, context_target: Combatan
 			var unit: Combatant = _battle.get_combatant(enemy_side, slot)
 			if unit == null or not unit.is_alive():
 				continue
-			unit.apply_status("drowsy", beats)
-			unit._mark_just_yawned()
-			(
-				_battle
-				. _emit(
-					{
-						"type": "status_applied",
-						"status": "drowsy",
-						"side": unit.side,
-						"slot": unit.slot,
-						"beats": beats,
-					}
-				)
-			)
+			_apply_drowsy_with_items(unit, beats)
 			last = unit
 		actor._mark_just_yawned()
 		return last
@@ -428,21 +494,8 @@ func _effect_yawn(actor: Combatant, effect: Dictionary, context_target: Combatan
 		target = context_target
 	if target == null:
 		return null
-	target.apply_status("drowsy", beats)
-	target._mark_just_yawned()
+	_apply_drowsy_with_items(target, beats)
 	actor._mark_just_yawned()
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "drowsy",
-				"side": target.side,
-				"slot": target.slot,
-				"beats": beats,
-			}
-		)
-	)
 	return target
 
 

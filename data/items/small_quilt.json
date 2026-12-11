@@ -1,0 +1,7 @@
+{
+  "id": "small_quilt",
+  "name": "小被子",
+  "kind": "trinket",
+  "price": 2,
+  "summary": "被哈欠时改为回一点血，再睡半拍。把哈欠从减益变成一次小睡。"
+}

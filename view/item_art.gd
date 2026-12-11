@@ -8,7 +8,18 @@ extends RefCounted
 
 const INK := Color("3B2A28")
 const SIZE := 64
-const IDS := ["dried_fish", "old_box"]
+const IDS := [
+	"dried_fish",
+	"old_box",
+	"yarn_ball",
+	"warm_pad",
+	"mini_boots",
+	"bandage",
+	"bell_collar",
+	"small_quilt",
+	"lemon_slice",
+	"bow",
+]
 
 static var _cache: Dictionary = {}
 
@@ -46,6 +57,22 @@ static func image_for(item_id: String) -> Image:
 					img = _draw_dried_fish()
 				"old_box":
 					img = _draw_old_box()
+				"yarn_ball":
+					img = _draw_yarn_ball()
+				"warm_pad":
+					img = _draw_warm_pad()
+				"mini_boots":
+					img = _draw_mini_boots()
+				"bandage":
+					img = _draw_bandage()
+				"bell_collar":
+					img = _draw_bell_collar()
+				"small_quilt":
+					img = _draw_small_quilt()
+				"lemon_slice":
+					img = _draw_lemon_slice()
+				"bow":
+					img = _draw_bow()
 				_:
 					return null
 			_outline(img)
@@ -174,4 +201,93 @@ static func _draw_old_box() -> Image:
 	## 旧痕
 	_rect(img, 17, 40, 22, 41, deep)
 	_rect(img, 39, 47, 42, 48, deep)
+	return img
+
+
+static func _draw_yarn_ball() -> Image:
+	var img := _blank()
+	var yarn := Color("EE8640")
+	var hi := Color("F6C7B0")
+	_fill_ellipse(img, 32.0, 34.0, 18.0, 16.0, yarn)
+	_fill_ellipse(img, 26.0, 28.0, 6.0, 4.0, hi)
+	for y in range(24, 46):
+		_put(img, 28 + ((y * 3) % 5), y, Color("B5784E"))
+	return img
+
+
+static func _draw_warm_pad() -> Image:
+	var img := _blank()
+	var pad := Color("E8B889")
+	var stitch := Color("B5784E")
+	_rect(img, 14, 22, 50, 50, pad)
+	_rect(img, 18, 26, 46, 46, Color("F6C7B0"))
+	for x in range(20, 46, 4):
+		_put(img, x, 28, stitch)
+		_put(img, x, 44, stitch)
+	return img
+
+
+static func _draw_mini_boots() -> Image:
+	var img := _blank()
+	var boot := Color("3F6F3A")
+	var sole := Color("3B2A28")
+	_rect(img, 18, 20, 30, 42, boot)
+	_rect(img, 34, 20, 46, 42, boot)
+	_rect(img, 16, 42, 32, 50, sole)
+	_rect(img, 32, 42, 48, 50, sole)
+	return img
+
+
+static func _draw_bandage() -> Image:
+	var img := _blank()
+	var pad := Color("FFF3DC")
+	var cross := Color("C85A6A")
+	_rect(img, 18, 26, 46, 42, pad)
+	_rect(img, 28, 20, 36, 48, pad)
+	_rect(img, 30, 24, 34, 44, cross)
+	_rect(img, 22, 30, 42, 34, cross)
+	return img
+
+
+static func _draw_bell_collar() -> Image:
+	var img := _blank()
+	var strap := Color("6A4338")
+	var bell := Color("F5D15A")
+	_rect(img, 12, 24, 52, 30, strap)
+	_fill_ellipse(img, 32.0, 40.0, 10.0, 10.0, bell)
+	_rect(img, 30, 48, 34, 52, Color("B5784E"))
+	return img
+
+
+static func _draw_small_quilt() -> Image:
+	var img := _blank()
+	var quilt := Color("7EC8C4")
+	var sq := Color("FFF3DC")
+	_rect(img, 14, 18, 50, 50, quilt)
+	_rect(img, 18, 22, 30, 34, sq)
+	_rect(img, 34, 34, 46, 46, sq)
+	return img
+
+
+static func _draw_lemon_slice() -> Image:
+	var img := _blank()
+	var rind := Color("F5D15A")
+	var pulp := Color("FFF3DC")
+	_fill_ellipse(img, 32.0, 32.0, 18.0, 18.0, rind)
+	_fill_ellipse(img, 32.0, 32.0, 13.0, 13.0, pulp)
+	_put(img, 32, 24, Color("E8B889"))
+	_put(img, 40, 32, Color("E8B889"))
+	_put(img, 32, 40, Color("E8B889"))
+	_put(img, 24, 32, Color("E8B889"))
+	return img
+
+
+static func _draw_bow() -> Image:
+	var img := _blank()
+	var ribbon := Color("C85A6A")
+	var knot := Color("6A4338")
+	_rect(img, 8, 26, 26, 38, ribbon)
+	_rect(img, 38, 26, 56, 38, ribbon)
+	_fill_ellipse(img, 32.0, 32.0, 7.0, 7.0, knot)
+	_rect(img, 30, 38, 34, 48, ribbon)
 	return img

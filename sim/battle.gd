@@ -401,19 +401,24 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 		if guard != null and guard != target:
 			var absorb_ratio := 0.5
 			var reflect_ratio := 0.0
-			var front_allies := 1
 			for effect in guard.skill.get("effects", []):
 				if str(effect.get("type", "")) == "redirect_hit":
 					absorb_ratio = float(effect.get("absorb_ratio", 0.5))
 					reflect_ratio = float(effect.get("reflect_ratio", 0.0))
-					front_allies = int(effect.get("front_allies", 1))
 					break
-			## front_allies>=2 时两只前排都可被护；当前目标本就在前排
-			var absorbed: int = int(round(float(remaining) * absorb_ratio))
-			if absorbed <= 0:
-				absorbed = (remaining + 1) / 2
-			absorbed = mini(absorbed, remaining)
-			var front_part := remaining - absorbed
+			## 蝴蝶结：同一击再吸一轮（沿用 absorb_ratio，不新造数值）。
+			var absorb_times := _tail_guard_absorb_times(guard)
+			var absorbed := 0
+			var front_part := remaining
+			for _i in absorb_times:
+				if front_part <= 0:
+					break
+				var chunk: int = int(round(float(front_part) * absorb_ratio))
+				if chunk <= 0:
+					chunk = (front_part + 1) / 2
+				chunk = mini(chunk, front_part)
+				absorbed += chunk
+				front_part -= chunk
 			_emit(
 				{
 					"type": "skill",
@@ -527,6 +532,13 @@ func _on_ally_hurt(side: int, hurt: Combatant) -> void:
 		if str(unit.skill.get("trigger", "")) != "on_battle_start_or_ally_hurt":
 			continue
 		_do_heal_lowest_ally(unit)
+
+
+func _tail_guard_absorb_times(guard: Combatant) -> int:
+	## 蝴蝶结选「摇尾巴多吸一次」：默认 1 次，戴蝴蝶结 2 次；比例仍用 redirect_hit.absorb_ratio。
+	if guard != null and guard.item_id() == "bow":
+		return 2
+	return 1
 
 
 func _find_tail_guard(side: int) -> Combatant:

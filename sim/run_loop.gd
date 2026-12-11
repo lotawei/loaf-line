@@ -81,6 +81,9 @@ var _force_snack_next_shop: bool = false
 var _snack_price_bonus: int = 0  ## 负值表示减价
 var _event_resolved_this_visit: bool = false
 var _memory: RunMemory
+var _leader_catalog: LeaderCatalog
+var _leader_id: String = ""
+var _leader_passive_id: String = ""
 
 
 static func lean_unit_ids() -> Array:
@@ -93,6 +96,8 @@ func _init(catalog: UnitCatalog) -> void:
 	_event_catalog.load_all()
 	_item_catalog = ItemCatalog.new()
 	_item_catalog.load_all()
+	_leader_catalog = LeaderCatalog.new()
+	_leader_catalog.load_all()
 	_memory = RunMemory.new(self)
 	load_stage_tables()
 	_rng = RandomNumberGenerator.new()
@@ -146,7 +151,25 @@ func start_run(seed_value: int = 1) -> void:
 	_snack_price_bonus = 0
 	_event_resolved_this_visit = false
 	_next_piece_uid = 1
+	_leader_id = ""
+	_leader_passive_id = ""
 	_roll_shop()
+
+
+func apply_leader(leader_id: String) -> bool:
+	## 开局选带队人：写入被动，起始宠物 1 星进备战席，不扣金。
+	var def: Dictionary = _leader_catalog.get_leader(leader_id)
+	if def.is_empty():
+		return false
+	_leader_id = leader_id
+	_leader_passive_id = str(def.get("passive_id", ""))
+	var starter := str(def.get("starter_unit_id", ""))
+	if starter != "":
+		_debug_add_bench(starter, 1, true)
+	## 暖垫店长：立刻保证本回合货架有零食/饰品
+	if _leader_passive_id == "shop_guaranteed_item":
+		_ensure_shop_has_item_offer()
+	return true
 
 
 func snapshot() -> Dictionary:
@@ -158,6 +181,7 @@ func snapshot() -> Dictionary:
 		"round_index": _round_index,
 		"interest": RunEconomy.interest_for_gold(_gold),
 		"event_applied": _shop_event.get("state", "") == "accepted",
+		"leader_id": _leader_id,
 	}
 
 
@@ -366,7 +390,7 @@ func buy_shop_slot(index: int) -> bool:
 	else:
 		var piece := _make_piece(unit_id, int(offer.get("star", 1)))
 		_receive_piece(piece)
-		try_merge()
+		_try_merge()
 	offer["sold"] = true
 	offer["frozen"] = false
 	offer["unit_id"] = ""
@@ -409,7 +433,7 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 			_bench.insert(bench_index, displaced)
 		else:
 			_bench.append(displaced)
-	try_merge()
+	_try_merge()
 	return true
 
 
@@ -464,7 +488,7 @@ func auto_place_best() -> int:
 	drop.reverse()
 	for i in drop:
 		_bench.remove_at(i)
-	try_merge()
+	_try_merge()
 	return take
 
 
@@ -526,7 +550,7 @@ func recall_field_to_bench(slot: int) -> bool:
 	var piece: Dictionary = _field[slot]
 	_field[slot] = null
 	_bench.append(piece)
-	try_merge()
+	_try_merge()
 	return true
 
 
@@ -563,7 +587,7 @@ func _editable_distinct_slots(slot_a: int, slot_b: int) -> bool:
 	return slot_a != slot_b
 
 
-func try_merge() -> void:
+func _try_merge() -> void:
 	var safety := 0
 	while safety < 32:
 		safety += 1
@@ -695,7 +719,7 @@ func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> b
 		return false
 	_bench.append(_make_piece(unit_id, star))
 	if not skip_merge:
-		try_merge()
+		_try_merge()
 	return true
 
 
@@ -857,17 +881,45 @@ func _roll_shop() -> void:
 				}
 			)
 		)
-	## 普通货架偶尔可出小鱼干（约 15%）
+	## 普通货架偶尔可出一件零食/饰品（约 15%）；旧纸箱仍只走事件。
 	if _rng.randi_range(1, 100) <= 15:
-		for i in _shop.size():
-			var o2: Dictionary = _shop[i]
-			if bool(o2.get("frozen", false)):
-				continue
-			if str(o2.get("item_id", "")) != "":
-				continue
-			_shop[i] = _memory.make_item_offer("dried_fish")
-			break
+		var pool: Array[String] = _item_catalog.shopable_ids()
+		if not pool.is_empty():
+			var pick := str(pool[_rng.randi_range(0, pool.size() - 1)])
+			for i in _shop.size():
+				var o2: Dictionary = _shop[i]
+				if bool(o2.get("frozen", false)):
+					continue
+				if str(o2.get("item_id", "")) != "":
+					continue
+				_shop[i] = _memory.make_item_offer(pick)
+				break
+	## 暖垫店长：每回合至少一件零食或小饰品
+	if _leader_passive_id == "shop_guaranteed_item":
+		_ensure_shop_has_item_offer()
 	_memory.ensure_shop_frozen_flags()
+
+
+func _ensure_shop_has_item_offer() -> void:
+	## 货架上已有任意 item_id 则跳过；否则插入/替换一件可刷饰品。
+	for o in _shop:
+		if str(o.get("item_id", "")) != "":
+			return
+	var pool: Array[String] = _item_catalog.shopable_ids()
+	if pool.is_empty():
+		pool = ["dried_fish"] as Array[String]
+	var pick := str(pool[_rng.randi_range(0, pool.size() - 1)])
+	if _shop.size() < SHOP_SLOT_COUNT:
+		_shop.append(_memory.make_item_offer(pick))
+		return
+	for i in _shop.size():
+		var slot_offer: Dictionary = _shop[i]
+		if bool(slot_offer.get("frozen", false)):
+			continue
+		if bool(slot_offer.get("sold", false)):
+			continue
+		_shop[i] = _memory.make_item_offer(pick)
+		return
 
 
 func _shop_weight_band() -> Array:

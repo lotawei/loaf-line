@@ -1,7 +1,6 @@
 extends GutTest
 
-## v1.0 外壳：启动进标题；设置只接 Sfx；开始冒险进商店；整趟结束可回标题。
-## 带队人选角这一刀不做，只留入口位置。
+## v1.0 外壳：启动进标题；设置只接 Sfx；开始冒险进带队人；整趟结束可回标题。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
@@ -37,7 +36,7 @@ func test_shell_opens_on_title_not_shop() -> void:
 	assert_true(tree_text.find("进度位置") < 0, "不要展示进度占位文案")
 
 
-func test_start_adventure_enters_shop_without_leader_picker() -> void:
+func test_start_adventure_opens_leader_picker() -> void:
 	var shell: Node = APP_SHELL.instantiate()
 	add_child_autofree(shell)
 	await get_tree().process_frame
@@ -45,14 +44,41 @@ func test_start_adventure_enters_shop_without_leader_picker() -> void:
 	start_btn.pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_true(shell.is_in_run(), "开始冒险应进入一趟")
-	assert_false(shell.is_on_title())
-	var demo: Node = shell.find_child("RunDemo", true, false)
-	assert_not_null(demo, "应挂上官方 run_demo")
-	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP, "带队人未做：直接进商店")
+	assert_true(shell.is_on_leader(), "开始冒险应先选带队人")
+	assert_false(shell.is_in_run())
 	var tree_text := _collect_label_text(shell)
-	assert_true(tree_text.find("暖垫店长") < 0, "不要展示不能生效的带队人选择")
+	assert_true(tree_text.find("暖垫店长") >= 0, "应展示暖垫店长")
+	assert_true(tree_text.find("公园巡查员") >= 0)
+	assert_true(tree_text.find("浴场救生员") >= 0)
 	assert_true(tree_text.find("剪影") < 0, "不要展示剪影占位文案")
+	assert_true(tree_text.find("预留") < 0, "不要展示预留文案")
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_not_null(go)
+	assert_true(go.disabled, "未选不能出发")
+
+
+func test_leader_depart_enters_shop_with_starter() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var card: Control = shell.find_child("LeaderCard_warm_pad_keeper", true, false) as Control
+	assert_not_null(card)
+	card.gui_input.emit(_fake_click())
+	await get_tree().process_frame
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_false(go.disabled)
+	go.pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(shell.is_in_run())
+	var demo: Node = shell.find_child("RunDemo", true, false)
+	assert_not_null(demo)
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP)
+	assert_eq(str(demo._run.snapshot().get("leader_id", "")), "warm_pad_keeper")
+	assert_eq(demo._run.bench_count(), 1)
+	assert_eq(str(demo._run.bench_piece(0).get("unit_id", "")), "snore_cotton")
 
 
 func test_settings_toggles_sfx_mute_and_returns() -> void:
@@ -83,8 +109,7 @@ func test_run_end_has_replay_and_back_to_title_without_fake_loot() -> void:
 	var shell: Node = APP_SHELL.instantiate()
 	add_child_autofree(shell)
 	await get_tree().process_frame
-	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
-	await get_tree().process_frame
+	await _start_run_via_leader(shell, "park_ranger")
 	var demo: Node = shell.find_child("RunDemo", true, false)
 	assert_not_null(demo)
 	## 直接把模拟层推到整趟通关，只测外壳按钮
@@ -137,19 +162,12 @@ func test_mid_settle_keeps_only_return_shop() -> void:
 	assert_true(harvest == null or not harvest.is_visible_in_tree(), "中途结算不要展示收获空位")
 
 
-func test_leader_entry_hook_exists_but_is_not_shown() -> void:
-	## 代码里留以后插入选带队人的位置；现在不要画出来。
-	assert_true(
-		(
-			ResourceLoader.exists("res://view/app_shell.gd")
-			or ResourceLoader.exists("res://view/app_shell.tscn")
-		),
-		"外壳须存在"
-	)
+func test_leader_hooks_still_present() -> void:
 	var script := load("res://view/app_shell.gd")
 	assert_not_null(script)
 	var src := (script as GDScript).source_code
-	assert_true(src.find("_after_leader_pick") >= 0 or src.find("选带队人") >= 0, "须留带队人插入点")
+	assert_true(src.find("_after_leader_pick") >= 0)
+	assert_true(src.find("_on_start_adventure") >= 0)
 
 
 func _force_run_clear(demo: Node) -> void:
@@ -187,3 +205,90 @@ func _walk_labels(node: Node, parts: PackedStringArray) -> void:
 		parts.append((node as Button).text)
 	for child in node.get_children():
 		_walk_labels(child, parts)
+
+
+func _start_run_via_leader(shell: Node, leader_id: String) -> void:
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var card: Control = shell.find_child("LeaderCard_%s" % leader_id, true, false) as Control
+	card.gui_input.emit(_fake_click())
+	await get_tree().process_frame
+	(shell.find_child("BtnLeaderGo", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+
+func _fake_click() -> InputEventMouseButton:
+	var ev := InputEventMouseButton.new()
+	ev.pressed = true
+	ev.button_index = MOUSE_BUTTON_LEFT
+	return ev
+
+
+func _card_style(shell: Node, leader_id: String) -> StyleBoxFlat:
+	var card: PanelContainer = (
+		shell.find_child("LeaderCard_%s" % leader_id, true, false) as PanelContainer
+	)
+	return card.get_theme_stylebox("panel") as StyleBoxFlat
+
+
+func test_selected_leader_card_has_clear_selected_look() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("LeaderCard_park_ranger", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	var picked := _card_style(shell, "park_ranger")
+	var other := _card_style(shell, "bath_lifeguard")
+	assert_eq(picked.border_color, UiArt.COL_ACCENT, "选中卡用 accent 木框描边")
+	assert_gt(picked.border_width_left, other.border_width_left, "选中卡描边更粗")
+	assert_ne(picked.bg_color, other.bg_color, "选中卡底色与未选中不同")
+	assert_ne(other.border_color, UiArt.COL_ACCENT, "未选中卡保持原木框描边")
+	## 改选另一位：旧的选中表现要收回
+	(shell.find_child("LeaderCard_bath_lifeguard", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	assert_eq(_card_style(shell, "bath_lifeguard").border_color, UiArt.COL_ACCENT)
+	assert_ne(_card_style(shell, "park_ranger").border_color, UiArt.COL_ACCENT, "改选后原卡不再是选中态")
+
+
+func test_replay_returns_to_leader_picker_without_previous_selection() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	await _start_run_via_leader(shell, "park_ranger")
+	var demo: Node = shell.find_child("RunDemo", true, false)
+	_force_run_clear(demo)
+	demo._refresh_phase()
+	await get_tree().process_frame
+	(demo.find_child("SettlePrimaryBtn", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_true(shell.is_on_leader(), "再来一局回到带队人选择页")
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_true(go.disabled, "再来一局后没重新选，不能出发")
+	for leader_id in ["warm_pad_keeper", "park_ranger", "bath_lifeguard"]:
+		assert_ne(_card_style(shell, leader_id).border_color, UiArt.COL_ACCENT, "再来一局后不保留上次选中")
+
+
+func test_leader_back_then_start_again_clears_selection() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child_autofree(shell)
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("LeaderCard_park_ranger", true, false) as Control).gui_input.emit(
+		_fake_click()
+	)
+	await get_tree().process_frame
+	(shell.find_child("BtnLeaderBack", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("BtnStartAdventure", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
+	assert_true(go.disabled, "重新进入选择页时不保留上次选中")

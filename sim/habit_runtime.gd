@@ -130,6 +130,9 @@ func after_action(actor: Combatant) -> void:
 		_nap_yawn(actor)
 	if actor.has_habit("soggy") and active_tier(actor.side, "soggy") >= 2:
 		_leave_puddle(actor.side, actor.slot, actor)
+	## 迷你雨靴：湿漉漉走路必留水洼（有 wet 或 soggy 习性时）。
+	if actor.item_id() == "mini_boots" and (actor.has_status("wet") or actor.has_habit("soggy")):
+		_leave_puddle(actor.side, actor.slot, actor)
 	_try_puddle_slip_on_actor(actor)
 
 
@@ -194,7 +197,7 @@ func on_faint(_fainted: Combatant) -> void:
 
 
 func try_join_attack(actor: Combatant, target: Combatant) -> Array:
-	## 返回加入的凑热闹队友列表。
+	## 返回加入的凑热闹队友列表。铃铛项圈：多拉一个（默认 1，有铃铛则 2）。
 	var joiners: Array = []
 	if actor == null or target == null:
 		return joiners
@@ -202,7 +205,12 @@ func try_join_attack(actor: Combatant, target: Combatant) -> Array:
 		return joiners
 	if not actor.has_habit("lively"):
 		return joiners
+	var want := 1
+	if _side_has_item(actor.side, "bell_collar"):
+		want = 2
 	for slot in adjacent_slots(actor.slot):
+		if joiners.size() >= want:
+			break
 		var ally: Combatant = _lines[actor.side][slot]
 		if ally == null or not ally.is_alive() or ally.is_play_dead():
 			continue
@@ -211,8 +219,33 @@ func try_join_attack(actor: Combatant, target: Combatant) -> Array:
 		if ally == actor:
 			continue
 		joiners.append(ally)
-		break
+	## 铃铛：邻格不够时再扫全场凑热闹（让纸箱更容易被挤的接口也走多拉人）。
+	if joiners.size() < want:
+		for slot2 in range(Board.SLOT_COUNT):
+			if joiners.size() >= want:
+				break
+			var ally2: Combatant = _lines[actor.side][slot2]
+			if ally2 == null or not ally2.is_alive() or ally2.is_play_dead():
+				continue
+			if not ally2.has_habit("lively") or ally2 == actor:
+				continue
+			var already := false
+			for j in joiners:
+				if j == ally2:
+					already = true
+					break
+			if already:
+				continue
+			joiners.append(ally2)
 	return joiners
+
+
+func _side_has_item(side: int, item_id: String) -> bool:
+	for slot in range(Board.SLOT_COUNT):
+		var unit: Combatant = _lines[side][slot]
+		if unit != null and unit.is_alive() and unit.item_id() == item_id:
+			return true
+	return false
 
 
 func note_target_hit(actor: Combatant, target: Combatant, beat: int) -> void:
