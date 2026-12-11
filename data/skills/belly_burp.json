@@ -1,6 +1,7 @@
 {
   "id": "belly_burp",
   "name": "装死饱嗝",
+  "vfx": "belly_flop",
   "trigger": "on_lethal",
   "effects": [
     {

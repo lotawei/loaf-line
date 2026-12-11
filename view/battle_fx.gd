@@ -11,7 +11,7 @@ var flash_left: Dictionary = {}
 var flash_kind: Dictionary = {}
 var spark_left: Dictionary = {}
 var hit_flash_left: Dictionary = {}
-var decal_text: Dictionary = {}
+var decal_ids: Dictionary = {}
 var pose_tag: Dictionary = {}
 
 
@@ -32,7 +32,7 @@ func clear() -> void:
 	flash_kind.clear()
 	spark_left.clear()
 	hit_flash_left.clear()
-	decal_text.clear()
+	decal_ids.clear()
 	pose_tag.clear()
 
 
@@ -152,7 +152,14 @@ func push_squash(key: String, frames: int) -> void:
 
 
 func push_decal(key: String, decal_id: String) -> void:
-	decal_text[key] = decal_label(decal_id)
+	var tid := decal_id.strip_edges()
+	if tid == "":
+		return
+	decal_ids[key] = tid
+
+
+func decal_id_of(key: String) -> String:
+	return str(decal_ids.get(key, ""))
 
 
 func push_pose(key: String, pose: String) -> void:
@@ -186,16 +193,9 @@ func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
 		sprite.rotation_degrees = 0.0
 
 
-static func decal_label(decal_id: String) -> String:
-	match decal_id:
-		"puddle":
-			return "水洼"
-		"yawn_cloud":
-			return "哈欠☁"
-		"notes":
-			return "♪"
-		_:
-			return decal_id
+## 旧文字占位已退役；保留函数名避免外部残留调用，一律返回空。
+static func decal_label(_decal_id: String) -> String:
+	return ""
 
 
 static func pose_label(pose: String) -> String:
@@ -263,7 +263,7 @@ func paint_battle_card(
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.find_child("Decal", true, false)
+	var decal: Control = panel.find_child("Decal", true, false)
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
@@ -303,8 +303,7 @@ func paint_battle_card(
 		st.text = " ".join(head)
 	else:
 		st.text = " ".join(marks)
-	decal.text = str(decal_text.get(key, ""))
-	decal.add_theme_color_override("font_color", col_teal)
+	_apply_decal_node(decal, str(decal_ids.get(key, "")))
 	bubble.text = str(bubble_text.get(key, ""))
 	flo.text = str(float_text.get(key, ""))
 	if flo.text.begins_with("+"):
@@ -315,7 +314,6 @@ func paint_battle_card(
 	hp_l.visible = true
 	bar.visible = true
 	st.visible = st.text != ""
-	decal.visible = decal.text != ""
 	bubble.visible = bubble.text != ""
 	flo.visible = flo.text != ""
 	var spark: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Spark")
@@ -355,19 +353,39 @@ func clear_card_fx(panel: PanelContainer) -> void:
 	var spark: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Spark")
 	if spark != null:
 		spark.visible = false
-	var decal: Label = panel.get_node_or_null("VBoxContainer/Decal")
+	var decal: Control = panel.find_child("Decal", true, false)
 	if decal != null:
-		decal.text = ""
+		_apply_decal_node(decal, "")
 
 
 static func hide_card_overlays(panel: PanelContainer) -> void:
-	for child_name in ["Hp", "Status", "Decal", "Bubble", "Float"]:
+	for child_name in ["Hp", "Status", "Bubble", "Float"]:
 		var lab: Label = panel.find_child(child_name, true, false)
 		if lab == null:
 			continue
 		lab.text = ""
 		lab.visible = false
+	var decal: Control = panel.find_child("Decal", true, false)
+	_apply_decal_node(decal, "")
 	var bar: ProgressBar = panel.get_node_or_null("VBoxContainer/Bar")
 	if bar != null:
 		bar.value = 0
 		bar.visible = false
+
+
+static func _apply_decal_node(node: Control, decal_id: String) -> void:
+	if node == null:
+		return
+	var tex_node := node as TextureRect
+	if tex_node == null:
+		## 旧 Label 占位：清空文字并隐藏，避免「水洼」字再冒出来
+		if node is Label:
+			(node as Label).text = ""
+		node.visible = false
+		return
+	if decal_id == "" or not DecalArt.has_art(decal_id):
+		tex_node.texture = null
+		tex_node.visible = false
+		return
+	tex_node.texture = DecalArt.texture_for(decal_id)
+	tex_node.visible = true

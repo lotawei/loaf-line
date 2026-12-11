@@ -29,21 +29,39 @@ func play(vfx_id: String, from_global: Vector2, to_global: Vector2) -> VfxEffect
 	return effect
 
 
-## 事件入口：技能从 data/skills 的 vfx 字段取 id，其余按事件类型兜底。
+## 事件入口：技能从 data/skills 的 vfx 字段取 id；装死事件经棋子 skill_id 取同一字段。
 func play_event(event_type: String, ev: Dictionary, catalog: UnitCatalog = null) -> VfxEffect:
 	var wanted := ""
-	if event_type == "skill" and catalog != null:
-		wanted = VfxLibrary.vfx_for_skill(catalog.get_skill(str(ev.get("skill_id", ""))))
+	var skill_def := {}
+	if catalog != null:
+		if event_type == "skill":
+			skill_def = catalog.get_skill(str(ev.get("skill_id", "")))
+			wanted = VfxLibrary.vfx_for_skill(skill_def)
+		elif event_type == "play_dead":
+			var unit_def := catalog.get_unit(str(ev.get("unit_id", "")))
+			skill_def = catalog.get_skill(str(unit_def.get("skill_id", "")))
+			wanted = VfxLibrary.vfx_for_skill(skill_def)
 	var vfx_id := VfxLibrary.resolve_for_event(event_type, wanted)
-	var pts := endpoints(ev, _pos_of)
+	var pts := endpoints(ev, _pos_of, skill_def)
 	return play(vfx_id, pts[0], pts[1])
 
 
-## 纯函数：事件 → 两个屏幕坐标点。有 target_side 就打出「出手→受击」，否则原地一次。
-static func endpoints(ev: Dictionary, pos_of: Callable) -> Array[Vector2]:
+## 纯函数：事件 → 两个屏幕坐标点。
+## 有 target_side 就打出「出手→受击」；技能无该字段时用技能 effects.target 推表现落点；否则原地。
+static func endpoints(
+	ev: Dictionary, pos_of: Callable, skill_def: Dictionary = {}
+) -> Array[Vector2]:
 	var actor := _point_of(ev, "side", "slot", pos_of)
 	if ev.has("target_side"):
 		return [actor, _point_of(ev, "target_side", "target_slot", pos_of)]
+	if not skill_def.is_empty():
+		var hint := VfxTargeting.presentation_target(
+			int(ev.get("side", 0)), int(ev.get("slot", 0)), skill_def
+		)
+		if not hint.is_empty() and pos_of.is_valid():
+			var landed: Variant = pos_of.call(int(hint.get("side", 0)), int(hint.get("slot", 0)))
+			if landed is Vector2:
+				return [actor, landed]
 	return [actor, actor]
 
 

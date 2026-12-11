@@ -1,7 +1,7 @@
 class_name VfxEffect
 extends Node2D
 
-## 程序化占位特效：四套都靠 Node2D + _draw() 现场画，不引任何贴图/粒子资源。
+## 程序化占位特效：靠 Node2D + _draw() 现场画，不引任何贴图/粒子资源。
 ## 只负责把「从哪打到哪」演完并 queue_free()；不读模拟状态、不改战斗数值。
 ## 坐标用调用方给的本地坐标（VfxPlayer 会先减去自身 global_position）。
 
@@ -9,6 +9,8 @@ const KIND_SLASH_ARC := "slash_arc"
 const KIND_IMPACT_BURST := "impact_burst"
 const KIND_HEAL_RISE := "heal_rise"
 const KIND_SHIELD_PING := "shield_ping"
+const KIND_YAWN_PUFF := "yawn_puff"
+const KIND_BELLY_FLOP := "belly_flop"
 
 ## 每套特效活多久（秒）——最长不到 0.8 秒，不挡玩家看下一拍
 const LIFE := {
@@ -16,11 +18,15 @@ const LIFE := {
 	KIND_IMPACT_BURST: 0.42,
 	KIND_HEAL_RISE: 0.78,
 	KIND_SHIELD_PING: 0.52,
+	KIND_YAWN_PUFF: 0.72,
+	KIND_BELLY_FLOP: 0.68,
 }
 const COL_SLASH := Color("FFF3DC")
 const COL_SPARK := Color("EE8640")
 const COL_HEAL := Color("9ED98A")
 const COL_SHIELD := Color("7EC8C4")
+const COL_YAWN := Color("F3D58A")
+const COL_BELLY := Color("F0B8A0")
 ## 暖垫 16 的描边色：纸底上浅色特效必须压一道深底，否则整片糊掉
 const COL_INK := Color("3B2A28")
 
@@ -85,6 +91,10 @@ func _draw() -> void:
 			_draw_heal_rise(t)
 		KIND_SHIELD_PING:
 			_draw_shield_ping(t)
+		KIND_YAWN_PUFF:
+			_draw_yawn_puff(t)
+		KIND_BELLY_FLOP:
+			_draw_belly_flop(t)
 		_:
 			_draw_impact_burst(t)
 
@@ -167,6 +177,54 @@ func _draw_shield_ping(t: float) -> void:
 		1.5,
 		true
 	)
+
+
+## 侧旁哈欠气点：沿攻击方向（指向犯困目标）偏出几团黄气，对齐 skill_readable。
+func _draw_yawn_puff(t: float) -> void:
+	var origin := from_pos
+	var toward := dir_to_target()
+	## 气点偏在身侧，而不是正中遮脸
+	var side := toward.orthogonal().normalized()
+	if side.y > 0.0:
+		side = -side
+	var alpha := 1.0 - t
+	var drift := 10.0 + 28.0 * t
+	for i in 3:
+		var lag := float(i) * 0.12
+		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
+		if own <= 0.0:
+			continue
+		var along := toward * (8.0 + float(i) * 10.0) * own
+		var pos := origin + side * (14.0 + float(i) * 4.0) + along + Vector2(0, -drift * own * 0.35)
+		var r := 5.0 + float(i) * 1.6 + 2.0 * sin(own * PI)
+		var a := alpha * (1.0 - own * 0.35)
+		draw_circle(pos, r + 1.8, Color(COL_INK, a * 0.75))
+		draw_circle(pos, r, Color(COL_YAWN, a))
+		draw_circle(pos, r * 0.45, Color(COL_SLASH, a * 0.85))
+
+
+## 翻肚皮装死：自身椭圆软环 + 几颗桃气上浮，强调「状态挂在自己身上」。
+func _draw_belly_flop(t: float) -> void:
+	var origin := to_pos
+	var ease := 1.0 - pow(1.0 - t, 2.0)
+	var alpha := (1.0 - t) * 0.95
+	var rx := lerpf(10.0, 22.0, ease)
+	var ry := lerpf(6.0, 12.0, ease)
+	## 软椭圆环（用折线近似）
+	var ring := PackedVector2Array()
+	for i in 24:
+		var a := TAU * float(i) / 24.0 + _phase * 0.1
+		ring.append(origin + Vector2(cos(a) * rx, sin(a) * ry))
+	ring.append(ring[0])
+	draw_polyline(ring, Color(COL_INK, alpha * 0.8), 5.0, true)
+	draw_polyline(ring, Color(COL_BELLY, alpha), 3.0, true)
+	for i in 4:
+		var bit := _bits[i]
+		var own := clampf(t + (bit.z - 0.5) * 0.25, 0.0, 1.0)
+		var pos := origin + Vector2(bit.x * 0.6, bit.y * 0.4 - 22.0 * own)
+		var r := 2.8 + 1.4 * sin(own * PI)
+		draw_circle(pos, r + 1.2, Color(COL_INK, alpha * 0.6))
+		draw_circle(pos, r, Color(COL_BELLY, alpha * 0.9))
 
 
 ## 二次贝塞尔弯出刀弧，控制点在两点的中垂方向偏移。

@@ -125,15 +125,13 @@ static func build(
 	badge.visible = false
 	sprite.add_child(badge)
 
-	var decal := Label.new()
+	var decal := TextureRect.new()
 	decal.name = "Decal"
-	decal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	decal.add_theme_font_size_override("font_size", 10)
-	decal.add_theme_color_override("font_color", UiArt.COL_TEAL)
-	decal.add_theme_color_override("font_outline_color", UiArt.COL_INK)
-	decal.add_theme_constant_override("outline_size", 3)
+	decal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	decal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	decal.custom_minimum_size = Vector2(28, 28)
 	decal.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	decal.offset_top = -16
+	decal.offset_top = -28
 	decal.offset_bottom = 0
 	decal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	decal.visible = false

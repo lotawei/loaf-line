@@ -9,15 +9,18 @@ const SLASH_ARC := "slash_arc"
 const IMPACT_BURST := "impact_burst"
 const HEAL_RISE := "heal_rise"
 const SHIELD_PING := "shield_ping"
+const YAWN_PUFF := "yawn_puff"
+const BELLY_FLOP := "belly_flop"
 
 const DEFAULT_VFX := IMPACT_BURST
-## 事件没指定、技能也没写 vfx 时的兜底：普攻给斩击，命中点给星爆，技能给星爆
+## 事件没指定、技能也没写 vfx 时的兜底：普攻给斩击，命中点给星爆，技能给星爆，装死给翻肚皮
 const EVENT_DEFAULTS := {
 	"basic_attack": SLASH_ARC,
 	"skill": IMPACT_BURST,
 	"hit": IMPACT_BURST,
+	"play_dead": BELLY_FLOP,
 }
-const IDS := [SLASH_ARC, IMPACT_BURST, HEAL_RISE, SHIELD_PING]
+const IDS := [SLASH_ARC, IMPACT_BURST, HEAL_RISE, SHIELD_PING, YAWN_PUFF, BELLY_FLOP]
 
 
 static func all_ids() -> Array[String]:

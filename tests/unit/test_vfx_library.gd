@@ -4,7 +4,8 @@ extends GutTest
 ## 只测能测的部分：表项存在、回退不崩、效果节点可构造且时长有界、事件坐标取法。
 ## 像素长什么样不在这里断言（headless 无渲染），留给手玩。
 
-const FOUR_VFX := ["slash_arc", "impact_burst", "heal_rise", "shield_ping"]
+const CORE_VFX := ["slash_arc", "impact_burst", "heal_rise", "shield_ping"]
+const EXTRA_VFX := ["yawn_puff", "belly_flop"]
 
 
 func _catalog() -> UnitCatalog:
@@ -32,14 +33,18 @@ func _skill_defs() -> Dictionary:
 	return out
 
 
-func test_library_has_the_four_declared_vfx_ids() -> void:
-	for vfx_id in FOUR_VFX:
+func test_library_has_core_and_placeholder_fill_vfx_ids() -> void:
+	for vfx_id in CORE_VFX:
 		assert_true(VfxLibrary.has_vfx(vfx_id), "特效表缺少 %s" % vfx_id)
-	assert_eq(VfxLibrary.all_ids().size(), FOUR_VFX.size())
+	for vfx_id in EXTRA_VFX:
+		assert_true(VfxLibrary.has_vfx(vfx_id), "占位补齐特效缺少 %s" % vfx_id)
+	assert_eq(VfxLibrary.all_ids().size(), CORE_VFX.size() + EXTRA_VFX.size())
 
 
 func test_every_id_builds_a_self_drawing_effect_with_bounded_life() -> void:
-	for vfx_id in FOUR_VFX:
+	var all_ids := CORE_VFX.duplicate()
+	all_ids.append_array(EXTRA_VFX)
+	for vfx_id in all_ids:
 		var effect := VfxLibrary.make(vfx_id, Vector2(10, 10), Vector2(60, 40))
 		assert_not_null(effect, "%s 应能构造节点" % vfx_id)
 		assert_true(effect is VfxEffect, "%s 应是程序化绘制的 Node2D" % vfx_id)
@@ -67,6 +72,7 @@ func test_event_defaults_are_attack_slash_and_hit_burst() -> void:
 	assert_eq(VfxLibrary.resolve_for_event("hit", ""), "impact_burst")
 	assert_eq(VfxLibrary.resolve_for_event("skill", ""), VfxLibrary.DEFAULT_VFX)
 	assert_eq(VfxLibrary.resolve_for_event("basic_attack", "shield_ping"), "shield_ping")
+	assert_eq(VfxLibrary.resolve_for_event("play_dead", ""), "belly_flop")
 
 
 func test_catalog_exposes_skill_vfx_field() -> void:
@@ -74,6 +80,13 @@ func test_catalog_exposes_skill_vfx_field() -> void:
 	var def := catalog.get_skill("slide_bump")
 	assert_false(def.is_empty(), "技能滑梯撞击应存在")
 	assert_eq(str(def.get("vfx", "")), "slash_arc", "vfx 字段必须原样穿过 UnitCatalog")
+
+
+func test_lean_skills_that_needed_placeholders_declare_vfx() -> void:
+	var defs := _skill_defs()
+	assert_eq(str(defs["yawn"].get("vfx", "")), "yawn_puff", "打哈欠应对齐侧旁哈欠气点")
+	assert_eq(str(defs["play_dead"].get("vfx", "")), "belly_flop", "装死应对齐自身状态特效")
+	assert_eq(str(defs["belly_burp"].get("vfx", "")), "belly_flop", "装死饱嗝同属自身装死形态")
 
 
 func test_every_declared_skill_vfx_id_exists_in_library() -> void:
@@ -89,26 +102,24 @@ func test_every_declared_skill_vfx_id_exists_in_library() -> void:
 	assert_gt(declared, 0, "至少要有技能声明 vfx，否则等于没接数据")
 
 
-func test_all_four_vfx_are_used_by_some_skill() -> void:
+func test_all_library_vfx_are_used_by_some_skill() -> void:
 	var defs := _skill_defs()
 	var used := {}
 	for skill_id in defs:
 		var vfx_id := str(defs[skill_id].get("vfx", ""))
 		if vfx_id != "":
 			used[vfx_id] = true
-	for vfx_id in FOUR_VFX:
+	for vfx_id in CORE_VFX:
+		assert_true(used.has(vfx_id), "%s 没有任何技能用它，等于死代码" % vfx_id)
+	for vfx_id in EXTRA_VFX:
 		assert_true(used.has(vfx_id), "%s 没有任何技能用它，等于死代码" % vfx_id)
 
 
 func test_skill_without_vfx_field_falls_back() -> void:
-	var defs := _skill_defs()
-	var bare := ""
-	for skill_id in defs:
-		if not defs[skill_id].has("vfx"):
-			bare = skill_id
-			break
-	assert_ne(bare, "", "至少留一个技能不写 vfx 来验证回退")
-	assert_eq(VfxLibrary.vfx_for_skill(defs[bare]), "", "无 vfx 字段时读不出 id")
+	## 所有 lean 技能都该写 vfx；回退用构造字典验证，不要故意漏该补的技能。
+	var bare := {"id": "synthetic_bare_skill", "name": "无特效样例", "effects": []}
+	assert_false(bare.has("vfx"))
+	assert_eq(VfxLibrary.vfx_for_skill(bare), "", "无 vfx 字段时读不出 id")
 	assert_true(VfxLibrary.has_vfx(VfxLibrary.resolve_for_event("skill", "")), "没有 vfx 也要有特效")
 	assert_true(VfxLibrary.has_vfx(VfxLibrary.resolve_for_event("skill", "nope")), "未知 vfx 也要有回退")
 
@@ -137,3 +148,70 @@ func test_player_endpoints_survive_missing_provider() -> void:
 	assert_eq(pts[1], Vector2.ZERO)
 	var null_pts := VfxPlayer.endpoints({}, Callable())
 	assert_eq(null_pts.size(), 2, "空事件也不许崩")
+
+
+func test_skill_endpoints_follow_effect_target_without_sim_fields() -> void:
+	## 技能事件没有 target_side；表现层按 effects.target + 出手者推落点。
+	var wet := {
+		"id": "wet_towel",
+		"vfx": "slash_arc",
+		"effects":
+		[
+			{"type": "damage_enemy_front", "amount_from": "atk"},
+			{"type": "leave_puddle", "target": "enemy_front"}
+		]
+	}
+	var yawn := {
+		"id": "yawn",
+		"vfx": "yawn_puff",
+		"effects": [{"type": "delay_action", "target": "enemy_front_same_column", "beats": 1}]
+	}
+	var play_dead := {
+		"id": "play_dead",
+		"vfx": "belly_flop",
+		"effects": [{"type": "play_dead", "beats": 1, "revive_hp": 1, "once": true}]
+	}
+	var pos_of := func(side: int, slot: int) -> Vector2:
+		return Vector2(side * 100 + slot * 10, side)
+
+	var wet_pts := VfxPlayer.endpoints(
+		{"type": "skill", "side": 0, "slot": 0, "skill_id": "wet_towel"}, pos_of, wet
+	)
+	assert_eq(wet_pts[0], Vector2(0, 0), "湿毛巾起点是出手者")
+	assert_ne(wet_pts[0], wet_pts[1], "定向斩击不能起终点重合")
+	assert_eq(wet_pts[1], Vector2(100, 1), "enemy_front 落在敌方前排首选格")
+
+	var yawn_left := VfxPlayer.endpoints(
+		{"type": "skill", "side": 0, "slot": 0, "skill_id": "yawn"}, pos_of, yawn
+	)
+	assert_eq(yawn_left[1], Vector2(100, 1), "同列：左列优先敌前左")
+	var yawn_right := VfxPlayer.endpoints(
+		{"type": "skill", "side": 0, "slot": 1, "skill_id": "yawn"}, pos_of, yawn
+	)
+	assert_eq(yawn_right[1], Vector2(110, 1), "同列：右列优先敌前右")
+
+	var self_pts := VfxPlayer.endpoints(
+		{"type": "skill", "side": 0, "slot": 2, "skill_id": "play_dead"}, pos_of, play_dead
+	)
+	assert_eq(self_pts[0], self_pts[1], "自身装死特效留在自己身上")
+	assert_eq(self_pts[0], Vector2(20, 0))
+
+
+func test_play_event_resolves_play_dead_via_unit_skill_vfx() -> void:
+	var catalog := _catalog()
+	var player := VfxPlayer.new()
+	add_child_autofree(player)
+	var panels: Array[PanelContainer] = []
+	player.panel_provider = func(side: int, slot: int) -> Control:
+		var panel := PanelContainer.new()
+		panel.position = Vector2(side * 80, slot * 40)
+		panel.size = Vector2(40, 40)
+		panels.append(panel)
+		return panel
+	var effect := player.play_event(
+		"play_dead", {"type": "play_dead", "side": 0, "slot": 1, "unit_id": "possum_flop"}, catalog
+	)
+	assert_not_null(effect, "装死独立事件也必须播特效")
+	assert_eq(effect.kind, "belly_flop", "应按棋子技能数据的 vfx，而不是按角色名分支")
+	for panel in panels:
+		panel.free()

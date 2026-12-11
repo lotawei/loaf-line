@@ -667,7 +667,7 @@ func _paint_idle_card(
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
-	var decal: Label = panel.find_child("Decal", true, false)
+	var decal: Control = panel.find_child("Decal", true, false)
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
 	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")
@@ -679,7 +679,7 @@ func _paint_idle_card(
 	if pedestal != null:
 		pedestal.visible = unit_id != ""
 	if decal != null:
-		decal.text = ""
+		BattleFx._apply_decal_node(decal, "")
 	if unit_id == "":
 		EmptySlotMark.paint_empty(panel)
 		return
@@ -1004,7 +1004,6 @@ func _present_event(ev: Dictionary) -> void:
 			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
 		"basic_attack":
 			_fx.play(side, slot, &"attack")
-			_vfx.play_event("basic_attack", ev)
 			_lunge_attack(
 				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
 			)
@@ -1012,12 +1011,10 @@ func _present_event(ev: Dictionary) -> void:
 		"skill":
 			_fx.play_skill(side, slot)
 			_show_skill_banner(side, slot, str(ev.get("skill_id", "")))
-			_vfx.play_event("skill", ev, _catalog)
 			_sfx.play("skill")
 		"hit":
 			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_fx.play(side, slot, &"hit")
-			_vfx.play_event("hit", ev)
 			var hit_key := "%d:%d" % [side, slot]
 			_fx.push_flash(hit_key, 0.32, "hit")
 			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
@@ -1034,6 +1031,9 @@ func _present_event(ev: Dictionary) -> void:
 			_lunge.cancel(_card_key(side, slot))
 		_:
 			pass
+	## 特效层统一入口：含装死独立事件；未知类型在库内回退
+	if etype in ["basic_attack", "skill", "hit", "play_dead"]:
+		_vfx.play_event(etype, ev, _catalog)
 	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_catalog))
 	if line != "":
 		_append_log(line)
