@@ -609,7 +609,7 @@ func _rebuild_shop() -> void:
 		if bool(offer.get("sold", false)) or (unit_id == "" and item_id == ""):
 			UnitCard.mark_sold(btn)
 		else:
-			btn.pressed.connect(_on_buy.bind(i))
+			btn.pressed.connect(_on_buy.bind(i, false))  ## 点卡只买入，说明只从「?」打开
 			ShopFreezeGestures.wire_offer_button(
 				btn, _run, i, Callable(self, "_refresh_phase"), bool(offer.get("frozen", false))
 			)
@@ -680,7 +680,7 @@ func _on_skip_event() -> void:
 		_append_log("[color=#B3465C]无法跳过[/color]")
 
 
-func _on_buy(index: int) -> void:
+func _on_buy(index: int, show_info: bool = true) -> void:
 	if _run.buy_shop_slot(index):
 		_selected_bench = _run.bench_count() - 1
 		if _selected_bench < 0:
@@ -689,8 +689,10 @@ func _on_buy(index: int) -> void:
 					_selected_field = slot
 		_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
 		_refresh_phase()
-		if _skill_info != null:
+		if _skill_info != null and show_info:
 			_skill_info.sync_selection()
+		elif _skill_info != null:
+			_skill_info.close_panel()
 	else:
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
 

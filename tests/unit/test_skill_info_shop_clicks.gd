@@ -202,3 +202,29 @@ func test_click_inside_panel_keeps_it_open() -> void:
 	var card: Rect2 = panel.get_card().get_global_rect()
 	await _click(sv, card.position + Vector2(40, card.size.y - 20))
 	assert_true(panel.is_open(), "点面板内部不应关闭")
+
+
+func test_shop_card_real_click_buys_without_opening_info() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	var idx := _ensure_offer(demo, "hamster_cheek")
+	await _settle()
+	var offer_btn: Button = _live_children(demo._shop_row)[idx]
+	var chip: Button = offer_btn.get_node("InfoChip")
+	var center := _center(offer_btn)
+	assert_false(chip.get_global_rect().has_point(center), "卡面中心不应落在「?」上")
+	var gold_before := int(run.snapshot()["gold"])
+	var bench_before: int = run.bench_count()
+	await _click(sv, center)
+	assert_lt(int(run.snapshot()["gold"]), gold_before, "点货架卡仍应买入")
+	assert_eq(run.bench_count(), bench_before + 1, "点货架卡应买到一只")
+	assert_false(_panel(demo).is_open(), "点整张货架卡买入后不应弹出角色说明")
+	## 只有「?」打开说明
+	var idx2 := _ensure_offer(demo, "hamster_cheek")
+	await _settle()
+	var chip2: Button = (_live_children(demo._shop_row)[idx2] as Button).get_node("InfoChip")
+	await _click(sv, _center(chip2))
+	assert_true(_panel(demo).is_open(), "点「?」仍应打开说明")
+	assert_true(_panel(demo).has_buy_button())
