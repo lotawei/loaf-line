@@ -1,0 +1,396 @@
+extends GutTest
+
+## 备战席「?」小签：商店与上阵备战席有内容的格子左上角有货架同款方形「?」，空格没有。
+## 点「?」只开该格说明，不改选中、不装备、不上阵、不换位、不撤回。
+## 全部用 SubViewport 投递真实鼠标按下/抬起，走完整 GUI 命中，不直接调用处理函数。
+
+const RUN_DEMO := preload("res://view/run_demo.tscn")
+
+
+func _mouse(pressed: bool, pos: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = pressed
+	e.position = pos
+	e.global_position = pos
+	return e
+
+
+func _setup() -> Array:
+	var sv := SubViewport.new()
+	sv.size = Vector2i(720, 1560)
+	sv.handle_input_locally = true
+	add_child_autofree(sv)
+	var demo: Node = RUN_DEMO.instantiate()
+	sv.add_child(demo)
+	var run: RunLoop = demo._run
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	demo._refresh_phase()
+	await _settle()
+	return [sv, demo]
+
+
+func _settle() -> void:
+	for _i in 3:
+		await get_tree().process_frame
+
+
+func _click(sv: SubViewport, pos: Vector2) -> void:
+	sv.push_input(_mouse(true, pos), true)
+	await get_tree().process_frame
+	sv.push_input(_mouse(false, pos), true)
+	await _settle()
+
+
+func _center(c: Control) -> Vector2:
+	return c.get_global_rect().get_center()
+
+
+func _body_point(btn: Button) -> Vector2:
+	## 格子本身的点击点：偏右下，避开左上角「?」。
+	var r := btn.get_global_rect()
+	return r.position + Vector2(r.size.x * 0.62, r.size.y * 0.55)
+
+
+func _live_children(row: Node) -> Array:
+	var out: Array = []
+	for c in row.get_children():
+		if not c.is_queued_for_deletion():
+			out.append(c)
+	return out
+
+
+func _bench_buttons(demo: Node, lineup: bool) -> Array:
+	return _live_children(demo._bench_row if lineup else demo._shop_bench_row)
+
+
+func _bench_button(demo: Node, index: int, lineup: bool = false) -> Button:
+	return _bench_buttons(demo, lineup)[index] as Button
+
+
+func _chip(btn: Button) -> Button:
+	return btn.get_node_or_null("InfoChip") as Button
+
+
+func _slot_button(demo: Node, slot: int) -> Button:
+	for c in (demo._player_slots[slot] as Node).get_children():
+		if c is Button:
+			return c
+	return null
+
+
+func _panel(demo: Node) -> SkillInfoPanel:
+	return demo._skill_info.panel
+
+
+func _bench_ids(run: RunLoop) -> Array:
+	var out: Array = []
+	for i in run.bench_count():
+		var p: Dictionary = run.bench_piece(i)
+		out.append("%s/%s" % [str(p.get("unit_id", "")), str(p.get("item_id", ""))])
+	return out
+
+
+func _field_ids(run: RunLoop) -> Array:
+	var out: Array = []
+	for slot in Board.SLOT_COUNT:
+		out.append(run.field_unit_id(slot))
+	return out
+
+
+func _to_lineup(demo: Node) -> void:
+	var run: RunLoop = demo._run
+	assert_true(run.go_to_lineup())
+	demo._clear_selection()
+	demo._refresh_phase()
+	await _settle()
+
+
+func _merge_overflow_items(demo: Node) -> void:
+	## 与 test_bench_overflow_view 相同的造数：三合一后多余饰品回备战席，得到纯饰品格。
+	var run: RunLoop = demo._run
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
+	for _i in RunLoop.BENCH_SLOT_COUNT - 1:
+		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
+	run.debug("equip_bench_item", {"index": run.bench_count() - 1, "item_id": "dried_fish"})
+	run.place_from_bench(run.bench_count() - 1, Board.Slot.BACK_LEFT)
+	demo._refresh_phase()
+
+
+func _loose_indices(run: RunLoop) -> Array:
+	var out: Array = []
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "":
+			out.append(i)
+	return out
+
+
+func _assert_bench_chips(demo: Node, lineup: bool, label: String) -> void:
+	var run: RunLoop = demo._run
+	var buttons := _bench_buttons(demo, lineup)
+	assert_gt(buttons.size(), run.bench_count(), "%s：应同时有有内容的格子和空格" % label)
+	for i in buttons.size():
+		var btn := buttons[i] as Button
+		var chip := _chip(btn)
+		if i < run.bench_count():
+			assert_not_null(chip, "%s：备战席第 %d 格有内容，应有「?」" % [label, i])
+			if chip == null:
+				continue
+			assert_eq(chip.text, "?")
+			var cr := chip.get_global_rect()
+			var br := btn.get_global_rect()
+			assert_lt(cr.position.x - br.position.x, br.size.x * 0.5, "%s：「?」应在格子左上角" % label)
+			assert_lt(cr.position.y - br.position.y, br.size.y * 0.5, "%s：「?」应在格子左上角" % label)
+			assert_almost_eq(cr.size.x, cr.size.y, 4.0, "%s：「?」应是方形小签" % label)
+			var sb := chip.get_theme_stylebox("normal") as StyleBoxFlat
+			assert_not_null(sb, "%s：「?」应使用方形样式" % label)
+			if sb != null:
+				assert_eq(sb.border_color, Color("3B2A28"))
+				assert_eq(sb.border_width_left, 1)
+				assert_lt(sb.corner_radius_top_left, int(cr.size.y * 0.5), "%s：小圆角，不要圆徽章" % label)
+		else:
+			assert_null(chip, "%s：空格「+」不应有「?」" % label)
+
+
+func test_shop_bench_filled_slots_have_chip_and_empty_slots_do_not() -> void:
+	var a := await _setup()
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	demo._refresh_phase()
+	await _settle()
+	_assert_bench_chips(demo, false, "商店")
+
+
+func test_lineup_bench_filled_slots_have_chip_and_empty_slots_do_not() -> void:
+	var a := await _setup()
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	await _to_lineup(demo)
+	_assert_bench_chips(demo, true, "上阵")
+
+
+func test_shop_bench_loose_item_slot_has_chip() -> void:
+	var a := await _setup()
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	_merge_overflow_items(demo)
+	await _settle()
+	var loose := _loose_indices(run)
+	assert_gt(loose.size(), 0, "前提：备战席有纯饰品")
+	for i in loose:
+		assert_not_null(_chip(_bench_button(demo, int(i))), "纯饰品格也应有「?」")
+
+
+func test_bench_keeps_small_slots_and_title() -> void:
+	var a := await _setup()
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	demo._refresh_phase()
+	await _settle()
+	var btn := _bench_button(demo, 0)
+	assert_almost_eq(btn.size.x, BenchRowView.SLOT_WIDTH, 1.0, "备战席仍是小格子")
+	assert_lt(btn.size.y, 120.0, "备战席不要改成货架大卡片")
+
+
+func test_click_bench_chip_opens_info_without_changing_selection() -> void:
+	for lineup in [false, true]:
+		var a := await _setup()
+		var sv: SubViewport = a[0]
+		var demo: Node = a[1]
+		var run: RunLoop = demo._run
+		assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+		assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+		if lineup:
+			await _to_lineup(demo)
+		else:
+			demo._refresh_phase()
+			await _settle()
+		var label := "上阵" if lineup else "商店"
+		var before := _bench_ids(run)
+		var chip := _chip(_bench_button(demo, 1, lineup))
+		assert_not_null(chip, "%s：备战席第 1 格应有「?」" % label)
+		if chip == null:
+			continue
+		await _click(sv, _center(chip))
+		assert_true(_panel(demo).is_open(), "%s：点「?」应打开说明" % label)
+		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应是该格水獭" % label)
+		assert_eq(demo._selected_bench, -1, "%s：点「?」不应选中该格" % label)
+		assert_eq(_bench_ids(run), before, "%s：点「?」不应改变备战席" % label)
+		## 已选中第 0 格时，点第 1 格「?」：选中仍是第 0 格，说明换成第 1 格
+		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
+		assert_eq(demo._selected_bench, 0)
+		chip = _chip(_bench_button(demo, 1, lineup))
+		assert_not_null(chip)
+		if chip == null:
+			continue
+		await _click(sv, _center(chip))
+		assert_eq(demo._selected_bench, 0, "%s：点别格「?」不应改变当前选中" % label)
+		assert_true(_panel(demo).is_open())
+		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应换成该格水獭" % label)
+		assert_eq(_bench_ids(run), before)
+		assert_eq(_field_ids(run), ["", "", "", "", ""], "%s：点「?」不应上阵" % label)
+
+
+func test_click_loose_item_chip_opens_item_info_without_equipping() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	_merge_overflow_items(demo)
+	await _settle()
+	var loose := _loose_indices(run)
+	assert_gt(loose.size(), 0, "前提：备战席有纯饰品")
+	if loose.is_empty():
+		return
+	var li := int(loose[0])
+	## 先选中一只备战席棋子
+	var unit_idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) != "":
+			unit_idx = i
+			break
+	await _click(sv, _body_point(_bench_button(demo, unit_idx)))
+	assert_eq(demo._selected_bench, unit_idx)
+	var before := _bench_ids(run)
+	var chip := _chip(_bench_button(demo, li))
+	assert_not_null(chip, "纯饰品格应有「?」")
+	if chip == null:
+		return
+	await _click(sv, _center(chip))
+	assert_eq(demo._selected_bench, unit_idx, "点纯饰品「?」不应改变选中")
+	assert_eq(_bench_ids(run), before, "点纯饰品「?」不应装备")
+	assert_true(_panel(demo).is_open(), "点纯饰品「?」应打开饰品说明")
+
+
+func test_click_bench_chip_does_not_recall_selected_field_unit() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	await _to_lineup(demo)
+	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
+	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT, "前提：选中场上水獭")
+	var chip := _chip(_bench_button(demo, 0, true))
+	assert_not_null(chip, "上阵备战席应有「?」")
+	if chip == null:
+		return
+	await _click(sv, _center(chip))
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "点「?」不应撤回")
+	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT, "点「?」不应改变场上选中")
+	assert_true(_panel(demo).is_open())
+	assert_true(_panel(demo).get_title_text().find("麻雀") >= 0)
+
+
+func test_click_bench_body_selects_and_opens_then_same_closes() -> void:
+	for lineup in [false, true]:
+		var a := await _setup()
+		var sv: SubViewport = a[0]
+		var demo: Node = a[1]
+		var run: RunLoop = demo._run
+		assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+		if lineup:
+			await _to_lineup(demo)
+		else:
+			demo._refresh_phase()
+			await _settle()
+		var label := "上阵" if lineup else "商店"
+		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
+		assert_eq(demo._selected_bench, 0, "%s：点格子本身应选中" % label)
+		assert_true(_panel(demo).is_open(), "%s：选中时继续弹出说明" % label)
+		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
+		assert_eq(demo._selected_bench, -1, "%s：再点同一只取消选中" % label)
+		assert_false(_panel(demo).is_open(), "%s：取消选中应关闭说明" % label)
+
+
+func test_after_chip_info_click_board_places_selected_bench_by_original_rule() -> void:
+	for lineup in [false, true]:
+		var a := await _setup()
+		var sv: SubViewport = a[0]
+		var demo: Node = a[1]
+		var run: RunLoop = demo._run
+		assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+		assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+		if lineup:
+			await _to_lineup(demo)
+		else:
+			demo._refresh_phase()
+			await _settle()
+		var label := "上阵" if lineup else "商店"
+		## 先点格子本身选中麻雀
+		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
+		assert_eq(demo._selected_bench, 0)
+		## 点另一格「?」看说明，选中仍是麻雀
+		var chip := _chip(_bench_button(demo, 1, lineup))
+		assert_not_null(chip, "%s：备战席第 1 格应有「?」" % label)
+		if chip == null:
+			continue
+		await _click(sv, _center(chip))
+		assert_eq(demo._selected_bench, 0)
+		## 再点棋盘空格：按原规则把选中的麻雀上阵
+		await _click(sv, _center(_slot_button(demo, Board.Slot.BACK_LEFT)))
+		assert_eq(
+			run.field_unit_id(Board.Slot.BACK_LEFT),
+			"sparrow_chorus",
+			"%s：点开说明后再点棋盘仍应上阵选中的棋" % label
+		)
+
+
+func test_after_chip_info_click_other_bench_slot_selects_by_original_rule() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	demo._refresh_phase()
+	await _settle()
+	var chip := _chip(_bench_button(demo, 0))
+	assert_not_null(chip, "备战席第 0 格应有「?」")
+	if chip == null:
+		return
+	await _click(sv, _center(chip))
+	assert_true(_panel(demo).is_open())
+	assert_eq(demo._selected_bench, -1)
+	await _click(sv, _body_point(_bench_button(demo, 1)))
+	assert_eq(demo._selected_bench, 1, "点开说明后再点另一格本身，应按原规则选中")
+	assert_true(_panel(demo).get_title_text().find("水獭") >= 0)
+
+
+func test_after_chip_info_click_empty_bench_recalls_selected_field_unit() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	await _to_lineup(demo)
+	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
+	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT)
+	## 选中后备战席会重画，重新取当前的「?」
+	var chip := _chip(_bench_button(demo, 0, true))
+	assert_not_null(chip, "上阵备战席应有「?」")
+	if chip == null:
+		return
+	await _click(sv, _center(chip))
+	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT)
+	var empty_btn := _bench_button(demo, run.bench_count(), true)
+	assert_true(empty_btn.has_meta("bench_empty"), "前提：下一格是空格")
+	await _click(sv, _center(empty_btn))
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "点开说明后再点空格仍应按原规则撤回")
+	assert_eq(run.bench_count(), 2)
