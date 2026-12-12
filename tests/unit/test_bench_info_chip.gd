@@ -143,13 +143,13 @@ func _assert_bench_chips(demo: Node, lineup: bool, label: String) -> void:
 			assert_not_null(chip, "%s：备战席第 %d 格有内容，应有「?」" % [label, i])
 			if chip == null:
 				continue
-			assert_eq(chip.text, "?")
-			var cr := chip.get_global_rect()
+			assert_eq((_face(chip) as Button).text, "?")
+			var cr := _face(chip).get_global_rect()
 			var br := btn.get_global_rect()
 			assert_lt(cr.position.x - br.position.x, br.size.x * 0.5, "%s：「?」应在格子左上角" % label)
 			assert_lt(cr.position.y - br.position.y, br.size.y * 0.5, "%s：「?」应在格子左上角" % label)
 			assert_almost_eq(cr.size.x, cr.size.y, 4.0, "%s：「?」应是方形小签" % label)
-			var sb := chip.get_theme_stylebox("normal") as StyleBoxFlat
+			var sb := _face(chip).get_theme_stylebox("normal") as StyleBoxFlat
 			assert_not_null(sb, "%s：「?」应使用方形样式" % label)
 			if sb != null:
 				assert_eq(sb.border_color, Color("3B2A28"))
@@ -394,3 +394,92 @@ func test_after_chip_info_click_empty_bench_recalls_selected_field_unit() -> voi
 	await _click(sv, _center(empty_btn))
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "点开说明后再点空格仍应按原规则撤回")
 	assert_eq(run.bench_count(), 2)
+
+
+func _face(chip: Button) -> Control:
+	## 「?」的可见外观：命中区与外观分开时是子节点 InfoChipFace，否则就是小签本身。
+	var face := chip.get_node_or_null("InfoChipFace") as Control
+	return face if face != null else chip
+
+
+func _outside_face_in_slot(face: Control) -> Vector2:
+	## 外观右侧 8px、与外观同高的中线：在外观之外，仍在本格左上区域。
+	var fr := face.get_global_rect()
+	return Vector2(fr.end.x + 8.0, fr.get_center().y)
+
+
+func test_bench_chip_hit_area_is_larger_than_face_and_stays_in_slot() -> void:
+	for lineup in [false, true]:
+		var a := await _setup()
+		var demo: Node = a[1]
+		var run: RunLoop = demo._run
+		assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+		assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+		if lineup:
+			await _to_lineup(demo)
+		else:
+			demo._refresh_phase()
+			await _settle()
+		var label := "上阵" if lineup else "商店"
+		var b0 := _bench_button(demo, 0, lineup)
+		var b1 := _bench_button(demo, 1, lineup)
+		var chip := _chip(b0)
+		assert_not_null(chip, "%s：备战席第 0 格应有「?」" % label)
+		if chip == null:
+			continue
+		var face := _face(chip)
+		var fr := face.get_global_rect()
+		var hr := chip.get_global_rect()
+		var br := b0.get_global_rect()
+		assert_almost_eq(fr.size.x, 23.0, 1.0, "%s：外观宽仍约 23" % label)
+		assert_almost_eq(fr.size.y, 23.0, 1.0, "%s：外观高仍约 23" % label)
+		assert_gte(hr.size.x, 40.0, "%s：「?」可点宽应至少 40" % label)
+		assert_gte(hr.size.y, 40.0, "%s：「?」可点高应至少 40" % label)
+		assert_true(hr.encloses(fr), "%s：可点区域应包住外观" % label)
+		assert_true(br.encloses(hr), "%s：可点区域应留在本格内" % label)
+		assert_false(hr.has_point(_body_point(b0)), "%s：可点区域不应盖住格子主体点击点" % label)
+		assert_true(hr.has_point(_outside_face_in_slot(face)), "%s：外观外的点应在可点区域内" % label)
+		assert_lte(hr.end.x, b1.get_global_rect().position.x, "%s：可点区域不应伸进相邻格" % label)
+
+
+func test_click_outside_bench_chip_face_inside_hit_area_only_opens_info() -> void:
+	for lineup in [false, true]:
+		var a := await _setup()
+		var sv: SubViewport = a[0]
+		var demo: Node = a[1]
+		var run: RunLoop = demo._run
+		assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+		assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+		if lineup:
+			await _to_lineup(demo)
+		else:
+			demo._refresh_phase()
+			await _settle()
+		var label := "上阵" if lineup else "商店"
+		var before := _bench_ids(run)
+		var b1 := _bench_button(demo, 1, lineup)
+		var chip := _chip(b1)
+		assert_not_null(chip, "%s：备战席第 1 格应有「?」" % label)
+		if chip == null:
+			continue
+		var face := _face(chip)
+		var p := _outside_face_in_slot(face)
+		assert_false(face.get_global_rect().has_point(p), "前提：点击点在外观之外")
+		await _click(sv, p)
+		assert_true(_panel(demo).is_open(), "%s：点外观外的可点区域应打开说明" % label)
+		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应是该格水獭" % label)
+		assert_eq(demo._selected_bench, -1, "%s：点外观外的可点区域不应选中该格" % label)
+		assert_eq(_bench_ids(run), before)
+		## 已选中第 0 格时，点第 1 格外观外的可点区域：选中仍是第 0 格
+		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
+		assert_eq(demo._selected_bench, 0)
+		b1 = _bench_button(demo, 1, lineup)
+		chip = _chip(b1)
+		assert_not_null(chip)
+		if chip == null:
+			continue
+		await _click(sv, _outside_face_in_slot(_face(chip)))
+		assert_eq(demo._selected_bench, 0, "%s：点别格外观外的可点区域不应改变当前选中" % label)
+		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应换成该格水獭" % label)
+		assert_eq(_bench_ids(run), before)
+		assert_eq(_field_ids(run), ["", "", "", "", ""], "%s：不应上阵" % label)
