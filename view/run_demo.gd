@@ -629,13 +629,9 @@ func _fill_bench_row(row: Container) -> void:
 	var buttons := BenchRowView.fill(
 		row, _run, _catalog, _selected_bench, _idle_textures, _selected_field >= 0
 	)
-	for btn in buttons:
-		if (btn as Button).has_meta("bench_index"):
-			(btn as Button).pressed.connect(
-				_on_bench_pressed.bind(int((btn as Button).get_meta("bench_index")))
-			)
-		else:
-			(btn as Button).pressed.connect(_on_bench_empty_pressed)
+	_skill_info.wire_bench_buttons(
+		buttons, Callable(self, "_on_bench_pressed"), Callable(self, "_on_bench_empty_pressed")
+	)
 
 
 func _refresh_lineup_field_cards() -> void:

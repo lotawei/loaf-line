@@ -22,6 +22,38 @@ func wire_shop_button(btn: Button, index: int) -> void:
 	ShopInfoChip.wire(btn, index, Callable(self, "open_shop_offer"))
 
 
+func wire_bench_buttons(buttons: Array, on_piece: Callable, on_empty: Callable) -> void:
+	## 备战席接线从 run_demo 挪来：格子本身仍走原处理；有内容的格子加缩小版「?」。
+	for b in buttons:
+		var btn := b as Button
+		if btn.has_meta("bench_index"):
+			var index := int(btn.get_meta("bench_index"))
+			btn.pressed.connect(on_piece.bind(index))
+			ShopInfoChip.wire_bench(btn, index, Callable(self, "open_bench_slot"))
+		else:
+			btn.pressed.connect(on_empty)
+
+
+func open_bench_slot(index: int) -> void:
+	## 备战席「?」：只打开该格说明，不改选中，不装备、不上阵、不换位、不撤回。
+	var run: RunLoop = _demo._run
+	var phase := int(run.snapshot()["phase"])
+	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
+		return
+	if index < 0 or index >= run.bench_count():
+		return
+	_shop_offer_index = -1
+	_apply_dock()
+	var piece: Dictionary = run.bench_piece(index)
+	var item_id := str(piece.get("item_id", ""))
+	if str(piece.get("unit_id", "")) == "":
+		if item_id == "":
+			return
+		panel.show_model(SkillInfoCopy.build_item(item_id), "select", ItemArt.texture_for(item_id))
+		return
+	_show_piece(piece, "select", "我方")
+
+
 func open_shop_offer(index: int) -> void:
 	var run: RunLoop = _demo._run
 	var offers: Array = run.shop_offers()
