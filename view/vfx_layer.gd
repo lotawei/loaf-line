@@ -15,6 +15,8 @@ var core_color := Color.WHITE
 var start_ms := 0
 var life_ms := 100
 var progress := -1.0
+## 这一层挂在光束哪一端：start = 出手者，hit = 受击者。只影响圆心，不改画法。
+var anchor := "start"
 
 var _alpha_from := 1.0
 var _alpha_to := 0.0
@@ -37,6 +39,7 @@ var _origin := Vector2.ZERO
 ## def 是 VfxRecipe.normalize() 出来的整数字段；arc 是这条刀弧的采样点（局部坐标）。
 func setup(def: Dictionary, arc: PackedVector2Array, origin: Vector2) -> VfxLayer:
 	kind = str(def.get("kind", KIND_BLADE))
+	anchor = str(def.get("anchor", "start"))
 	color = def.get("color", Color.WHITE)
 	core_color = def.get("core_color", Color.WHITE)
 	start_ms = int(def.get("start_ms", 0))
@@ -150,6 +153,16 @@ func _slice(from: float, to: float) -> PackedVector2Array:
 	if b <= a:
 		return PackedVector2Array()
 	return _arc.slice(a, b + 1)
+
+
+## 这一层最亮能画到多少（配方 alpha 乘完后的最大通道值）：峰值亮度上限测试用。
+## 加色叠在浅色纸底上很容易糊成纯白，配方参数要受这个数约束。
+func peak_alpha() -> float:
+	var peak := _alpha_from
+	peak = maxf(peak, _alpha_from * minf(_glow_alpha * 1.7, 1.0))
+	peak = maxf(peak, _alpha_from * _core_alpha)
+	peak = maxf(peak, _alpha_from * _ring_alpha)
+	return peak
 
 
 func _eased(t: float) -> float:

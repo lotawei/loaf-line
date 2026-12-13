@@ -44,6 +44,9 @@ const EPSILON := 0.0001
 var kind: String = KIND_IMPACT_BURST
 var from_pos := Vector2.ZERO
 var to_pos := Vector2.ZERO
+## 命中圆心（局部坐标）：默认就是 to_pos，有受击卡片时由 VfxPlayer 传卡片中心进来。
+## 「光圈画在谁身上」只认这一个点，不认 from_pos。
+var hit_pos := Vector2.ZERO
 ## 非空即配方模式（data/vfx/<id>.json）；空表示老的硬编码画法
 var recipe: Dictionary = {}
 ## 命中方卡片：回弹动画只动它的 scale，播完必还原
@@ -60,10 +63,14 @@ var _squash_back_ms := 0.0
 
 
 ## 构造后立刻 setup；未知 kind 一律当 impact_burst，绝不因为数据写错就不出画面。
-func setup(p_kind: String, from_global: Vector2, to_global: Vector2) -> VfxEffect:
+## hit_global 是命中圆心（受击卡片中心）：不给就退回 to_global，绝不用出手者。
+func setup(
+	p_kind: String, from_global: Vector2, to_global: Vector2, hit_global: Vector2 = Vector2.INF
+) -> VfxEffect:
 	kind = p_kind if LIFE.has(p_kind) else KIND_IMPACT_BURST
 	from_pos = from_global
 	to_pos = to_global
+	hit_pos = to_global if hit_global == Vector2.INF else hit_global
 	_rng.seed = hash("%s|%s" % [Vector2i(from_pos), Vector2i(to_pos)])
 	_phase = _rng.randf() * TAU
 	_bits.clear()
@@ -78,12 +85,13 @@ func setup(p_kind: String, from_global: Vector2, to_global: Vector2) -> VfxEffec
 
 
 ## 配方有几层就造几个层节点；错拍、时长、颜色、混合模式都从 JSON 来。
+## 挂点只有两个：start = 出手者，hit = 受击者（hit_pos）。光圈绝不挂到出手者身上。
 func _spawn_layers() -> void:
 	var arc := _arc_points()
 	for entry in recipe.get("layers", []):
 		var def: Dictionary = entry
 		var layer := VfxLayer.new()
-		var anchor := to_pos if str(def.get("anchor", "start")) == "hit" else from_pos
+		var anchor := hit_pos if str(def.get("anchor", "start")) == "hit" else from_pos
 		layer.setup(def, arc, anchor)
 		add_child(layer)
 

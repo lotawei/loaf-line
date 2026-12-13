@@ -8,6 +8,8 @@ extends Node2D
 const MAX_LIVE := 24
 ## 卡片中心与落点差这么多像素以上就当没对上卡片（只做回弹用，找不到就不回弹）
 const TARGET_SNAP_PX := 24.0
+## 「取不到点」的哨兵：Vector2.ZERO 本身是合法坐标，不能拿它当失败
+const INVALID_POINT := Vector2.INF
 
 ## (side: int, slot: int) -> Control（战场卡片面板）。取不到坐标就退回 ZERO，不崩。
 var panel_provider: Callable = Callable()
@@ -33,7 +35,8 @@ func _exit_tree() -> void:
 
 
 ## 最底层接口：给定特效 id 与起止点（全局坐标），放一次就走。
-## target 是命中方卡片（可空）：配方带 impact 时用它做回弹。
+## target 是受击方卡片（可空）：光圈圆心取它、配方带 impact 时也用它做回弹。
+## 受击卡取不到（已被打飞 / 卡片没了）就退回 to_global，绝不用出手者画光圈。
 func play(
 	vfx_id: String, from_global: Vector2, to_global: Vector2, target: Control = null
 ) -> VfxEffect:
@@ -42,7 +45,14 @@ func play(
 		remove_child(oldest)
 		oldest.queue_free()
 	var origin := global_position
-	var effect := VfxLibrary.make(vfx_id, from_global - origin, to_global - origin)
+	var hit_global := to_global
+	if target != null and is_instance_valid(target):
+		var center := center_of(target)
+		if center != Vector2.ZERO:
+			hit_global = center
+	var effect := VfxLibrary.make(
+		vfx_id, from_global - origin, to_global - origin, hit_global - origin
+	)
 	effect.impact_target = target
 	effect.impact_fired.connect(_on_impact)
 	add_child(effect)
@@ -63,7 +73,20 @@ func play_event(event_type: String, ev: Dictionary, catalog: UnitCatalog = null)
 			wanted = VfxLibrary.vfx_for_skill(skill_def)
 	var vfx_id := VfxLibrary.resolve_for_event(event_type, wanted)
 	var pts := endpoints(ev, _pos_of, skill_def, _occupied_of)
-	return play(vfx_id, pts[0], pts[1], _panel_near(pts[1]))
+	return play(vfx_id, pts[0], pts[1], _victim_panel(ev, pts[1]))
+
+
+## 受击方卡片：先按事件里的 target_side / target_slot 精确定位（只看画面上真实存在的卡片），
+## 定位不到（没有该字段 / 该格空了）再按落点就近找一张；都没有就返回 null，光圈退回 to_global。
+func _victim_panel(ev: Dictionary, point: Vector2) -> Control:
+	if ev.has("target_side") and ev.has("target_slot") and panel_provider.is_valid():
+		var side := int(ev.get("target_side", -1))
+		var slot := int(ev.get("target_slot", -1))
+		if valid_cell(side, slot):
+			var panel: Variant = panel_provider.call(side, slot)
+			if panel != null and is_instance_valid(panel):
+				return panel as Control
+	return _panel_near(point)
 
 
 ## 冲击链的表现侧：屏震交给本节点统一驱动（衰减曲线在 VfxImpact 里），
@@ -126,8 +149,15 @@ static func endpoints(
 	occupied_of: Callable = Callable(),
 ) -> Array[Vector2]:
 	var actor := _point_of(ev, "side", "slot", pos_of)
+	if actor == INVALID_POINT:
+		actor = Vector2.ZERO
 	if ev.has("target_side"):
-		return [actor, _point_of(ev, "target_side", "target_slot", pos_of)]
+		var target := _point_of(ev, "target_side", "target_slot", pos_of)
+		## sim 用 -1 表示「没有受击者」：这时不许按 -1 去取卡（会取到随便一张己方卡），
+		## 原地方一回，光圈退回出手者自己的落点。
+		if target != INVALID_POINT:
+			return [actor, target]
+		return [actor, actor]
 	if not skill_def.is_empty():
 		var hint := VfxTargeting.presentation_target(
 			int(ev.get("side", 0)), int(ev.get("slot", 0)), skill_def, occupied_of
@@ -139,15 +169,26 @@ static func endpoints(
 	return [actor, actor]
 
 
+## 棋盘上的合法格子；sim 的 -1（没有目标）与越界值都不算。
+static func valid_cell(side: int, slot: int) -> bool:
+	if side != Battle.Side.ENEMY and side != Battle.Side.PLAYER:
+		return false
+	return slot >= 0 and slot < Board.SLOT_COUNT
+
+
 static func _point_of(
 	ev: Dictionary, side_key: String, slot_key: String, pos_of: Callable
 ) -> Vector2:
 	if not pos_of.is_valid() or not ev.has(side_key):
 		return Vector2.ZERO
-	var found: Variant = pos_of.call(int(ev.get(side_key, 0)), int(ev.get(slot_key, 0)))
+	var side := int(ev.get(side_key, -1))
+	var slot := int(ev.get(slot_key, -1))
+	if not valid_cell(side, slot):
+		return INVALID_POINT
+	var found: Variant = pos_of.call(side, slot)
 	if found is Vector2:
 		return found
-	return Vector2.ZERO
+	return INVALID_POINT
 
 
 ## 卡片的视觉中心：优先取精灵，没有精灵就取面板中心。

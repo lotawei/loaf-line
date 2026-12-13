@@ -55,9 +55,11 @@ static func vfx_for_skill(def: Dictionary) -> String:
 	return vfx_id if has_vfx(vfx_id) else ""
 
 
-static func make(vfx_id: String, from_global: Vector2, to_global: Vector2) -> VfxEffect:
+static func make(
+	vfx_id: String, from_global: Vector2, to_global: Vector2, hit_global: Vector2 = Vector2.INF
+) -> VfxEffect:
 	var resolved := resolve(vfx_id)
 	var effect := VfxEffect.new()
 	effect.name = "Vfx_%s" % resolved
-	effect.setup(resolved, from_global, to_global)
+	effect.setup(resolved, from_global, to_global, hit_global)
 	return effect

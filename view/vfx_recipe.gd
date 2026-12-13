@@ -19,6 +19,8 @@ const KINDS := ["blade", "flash", "residue"]
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
 const SQUASH_MIN := 0.7
+## 单层峰值 alpha 上限：加色层叠在浅色纸底上超过这个值就会把像素角色糊成白块
+const MAX_PEAK_ALPHA := 0.62
 
 
 ## 路径只管自己这一层：id 里出现目录分隔符就当作没有配方，别让数据去别处读文件。

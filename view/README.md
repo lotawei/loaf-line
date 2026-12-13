@@ -49,11 +49,14 @@ godot --path .
 
 | 层 | 作用 | 现取值（slash_arc） |
 | --- | --- | --- |
-| `blade` | 刀身扫过，宽度从粗到细，加色叠出光晕与亮芯 | 0→180ms，`#E8A23C` |
-| `flash` | 起手小火花（`anchor: start`）/ 命中爆点（`anchor: hit`） | 0ms、90ms |
-| `residue` | 扫过后的残留弧光 | 60→420ms，`#F6E3C4` |
+| `blade` | 刀身扫过，宽度从粗到细，加色叠出光晕与亮芯 | 0→130ms，`#E8A23C` |
+| `flash` | 命中光圈两层：暖光晕 + 细亮环（都挂 `anchor: hit`） | 70ms、85ms |
+| `residue` | 扫过后的残留弧光（只画刀弧后半段，不从出手者身上起） | 100→440ms，`#F6E3C4` |
 
-- 每层字段：`kind` / `start_ms` / `life_ms` / `blend`（`add` 用 `BLEND_MODE_ADD`）/ `color` / `alpha_from..to` / `width_from..to` / `ease`。
+- 锚点只有两个：`start`（出手者卡片中心，给刀身/残留）与 `hit`（受击者卡片中心，给一切光圈/白闪）。`hit` 端由 `VfxPlayer` 传受击卡片中心进来，取不到受击卡（被打飞/卡片没了）退回 `to_global`，**绝不用出手者画光圈**——否则会出现「光束朝下、爆炸在上方角色腹部」。
+- 命中光圈不带 `offset`：圆心必须压在光束终点上，否则光圈与刀光分家。
+- 每层字段：`kind` / `anchor` / `start_ms` / `life_ms` / `blend`（`add` 用 `BLEND_MODE_ADD`）/ `color` / `alpha_from..to` / `width_from..to` / `ease`。
+- 加色层叠在浅色纸底上极易糊成纯白：单层峰值 alpha 受 `VfxRecipe.MAX_PEAK_ALPHA` 约束，`width_from` 别回到两位数，峰值糊白像素控制在卡片面积 1% 以内（实测 0.55%）。
 - `impact`：`at_ms`（咬合命中帧）`hitstop_ms` / `squash` / `squash_back_ms` / `shake_px` / `shake_ms`。顿帧上限 80ms，收尾用不吃 `time_scale` 的计时器 + 看门狗，绝不留在 0.05 倍速。
 - 没有对应 JSON → 回退本文件里老的硬编码画法（其它三套特效仍走旧路径）。
 - 现仍是**程序化占位特效**：无美术图、无粒子贴图、无音效联动；商业级还需美术出序列帧或着色器、按技能区分形态与配色。

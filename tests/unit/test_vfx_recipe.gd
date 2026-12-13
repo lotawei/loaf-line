@@ -83,7 +83,7 @@ func test_recipe_effect_builds_one_additive_layer_per_recipe_layer() -> void:
 		assert_gt(layer.life_ms, 0)
 		assert_gte(layer.start_ms, 0)
 		assert_ne(layer.color, Color.WHITE, "颜色必须来自数据")
-	assert_almost_eq(effect.life_sec(), 0.42, 0.001, "总时长来自 total_ms")
+	assert_almost_eq(effect.life_sec(), 0.44, 0.001, "总时长来自 total_ms")
 	effect.free()
 
 
@@ -174,6 +174,88 @@ func test_hit_squashes_card_and_restores_it_even_if_freed_midway() -> void:
 	for i in 12:
 		await get_tree().process_frame
 	assert_almost_eq(Engine.time_scale, 1.0, 0.001, "顿帧不许把时间缩放留在地上")
+
+
+func test_every_flash_layer_is_anchored_to_the_hit_end() -> void:
+	## 缺陷回归：以前的起手白光挂在出手者身上，峰值时「光束往下、光圈在上方角色腹部」。
+	## 光圈/白闪只许挂 hit 端，且不许带偏移，否则圆圈又跟光束终点分家。
+	var recipe := VfxRecipe.load_recipe(SLASH_ID)
+	var flashes := 0
+	for layer in recipe.get("layers", []):
+		if str(layer.get("kind", "")) != "flash":
+			continue
+		flashes += 1
+		assert_eq(str(layer.get("anchor", "")), "hit", "光圈层必须挂受击端，不许挂在出手者身上")
+		assert_eq(layer.get("offset", Vector2.ZERO), Vector2.ZERO, "命中光圈不许偏出光束终点")
+	assert_gte(flashes, 2, "命中至少要有光晕 + 光圈两层")
+
+
+func test_hit_layers_draw_on_the_victim_not_the_attacker() -> void:
+	var from := Vector2(10, 10)
+	var to := Vector2(120, 60)
+	var hit := Vector2(200, 300)
+	var effect := VfxLibrary.make(SLASH_ID, from, to, hit)
+	assert_eq(effect.hit_pos, hit, "命中圆心取受击卡中心")
+	var midpoint := (from + to) * 0.5
+	var flashes := 0
+	for layer in effect.layers():
+		if layer.kind != VfxLayer.KIND_FLASH:
+			continue
+		flashes += 1
+		assert_eq(layer.anchor, "hit")
+		assert_eq(layer._origin, hit, "圆圈必须画在受击者身上")
+		assert_ne(layer._origin, from, "不许画在出手者身上")
+		assert_ne(layer._origin, midpoint, "也不许画在两者中点")
+	assert_gte(flashes, 2)
+	effect.free()
+
+
+func test_hit_anchor_falls_back_to_to_global_without_a_victim_card() -> void:
+	## 受击者被打飞 / 卡片没了：光圈退回 to_global，而不是回到出手者。
+	var player := VfxPlayer.new()
+	add_child_autofree(player)
+	var orphan := player.play(SLASH_ID, Vector2.ZERO, Vector2(0, 120), null)
+	assert_eq(orphan.hit_pos, Vector2(0, 120), "没有受击卡就退回 to_global")
+	var panel := PanelContainer.new()
+	panel.position = Vector2(40, 200)
+	panel.size = Vector2(40, 40)
+	add_child_autofree(panel)
+	var anchored := player.play(SLASH_ID, Vector2.ZERO, Vector2(0, 120), panel)
+	assert_eq(anchored.hit_pos, Vector2(60, 220), "有受击卡就以卡片中心为圆心")
+
+
+func test_peak_alpha_stays_under_the_cap() -> void:
+	## 峰值糊白是「加色层叠太猛」：单层 alpha 与刀宽都受约束，别只调观感数字。
+	var effect := _make_recipe_effect()
+	var blade: VfxLayer = null
+	for layer in effect.layers():
+		assert_lte(
+			layer.peak_alpha(),
+			VfxRecipe.MAX_PEAK_ALPHA,
+			"%s 层峰值 alpha 超过 %.2f 会把像素角色糊白" % [layer.name, VfxRecipe.MAX_PEAK_ALPHA]
+		)
+		if layer.kind == "blade":
+			blade = layer
+	assert_not_null(blade, "配方必须有刀身层")
+	assert_lte(blade._width_from, 7.0, "刀宽不许回到 10（会把角色盖住）")
+	effect.free()
+
+
+func test_invalid_target_side_never_lands_on_another_card() -> void:
+	## sim 用 target_side = -1 表示「没有受击者」；以前会按 -1 取到一张己方卡。
+	var pos_of := func(side: int, slot: int) -> Vector2:
+		return Vector2(float(side * 100 + slot * 10), float(side))
+	var ev := {
+		"type": "pounce",
+		"side": Battle.Side.ENEMY,
+		"slot": Board.Slot.FRONT_LEFT,
+		"target_side": -1,
+		"target_slot": -1,
+	}
+	assert_false(VfxPlayer.valid_cell(-1, Board.Slot.FRONT_LEFT))
+	assert_false(VfxPlayer.valid_cell(Battle.Side.ENEMY, Board.SLOT_COUNT))
+	var pts := VfxPlayer.endpoints(ev, pos_of)
+	assert_eq(pts[1], pts[0], "没有受击者就退回出手者落点")
 
 
 func test_impact_fires_in_recipe_mode_only() -> void:
