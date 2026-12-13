@@ -126,6 +126,10 @@ static func handle_settle_pressed(demo: Node) -> void:
 		demo.replay_requested.emit()
 		return
 	if run.return_to_shop():
+		## 结算收尾、进商店/上阵页之前：阵亡回备战席的棋子自动补位（只填空位、幂等、不碰敌方）。
+		## 补位后旧的开战快照作废，上阵页不再画幽灵格，只留顶部一句提示。
+		var res := SettleAutoPlace.apply(run, demo._pre_battle_field)
+		demo._lineup_notice.show_note(str(res["note"]))
 		demo._append_log("回商店")
 		demo._refresh_phase()
 

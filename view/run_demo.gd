@@ -70,6 +70,7 @@ var _btn_go_lineup: Button
 var _shop_bench_row: Container
 var _lineup_panel: VBoxContainer
 var _lineup_hint: Label
+var _lineup_notice: LineupNotice
 var _bench_row: Container
 var _bench_block: VBoxContainer
 var _lineup_actions: HBoxContainer
@@ -222,6 +223,9 @@ func _build_ui() -> void:
 	_lineup_panel.add_theme_constant_override("separation", 8)
 	_lineup_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_lineup_panel)
+	## 结算自动补位的那句话（可点关闭）：幽灵格不画了，改在这里说明棋子去哪儿了。
+	_lineup_notice = LineupNotice.make()
+	_lineup_panel.add_child(_lineup_notice)
 	_lineup_hint = Label.new()
 	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -543,10 +547,10 @@ func _refresh_phase() -> void:
 		_btn_fight.disabled = not _run.can_begin_battle()
 		if _btn_fight.disabled:
 			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
-		var ghosts := LineupCards.ghost_count(_run, _pre_battle_field)
-		if ghosts > 0:
-			## 棋盘上留的是淡影，靠这句话说清「棋子没丢，是带创可贴回备战席了」
-			_lineup_hint.text = LineupCards.ghost_hint(ghosts)
+		var ghost_hint := SettleAutoPlace.lineup_hint(_run, _pre_battle_field)
+		if ghost_hint != "":
+			## 兜底：没走到自动补位时，棋盘上的淡影也要说清「棋子没丢，是带创可贴回备战席了」
+			_lineup_hint.text = ghost_hint
 	elif phase == RunLoop.Phase.BATTLE:
 		_event_cursor = 0
 		_beat_timer = 0.0
