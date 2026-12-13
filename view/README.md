@@ -54,7 +54,7 @@ godot --path .
 | `residue` | 扫过后的残留弧光（只画刀弧后半段，不从出手者身上起） | 100→440ms，`#F6E3C4` |
 
 - 锚点只有两个：`start`（出手者卡片中心，给刀身/残留）与 `hit`（受击者卡片中心，给一切光圈/白闪）。`hit` 端由 `VfxPlayer` 传受击卡片中心进来，取不到受击卡（被打飞/卡片没了）退回 `to_global`，**绝不用出手者画光圈**——否则会出现「光束朝下、爆炸在上方角色腹部」。
-- 命中光圈不带 `offset`：圆心必须压在光束终点上，否则光圈与刀光分家。
+- 命中光圈的定位只看 `impact.offset_y`：圆心 = 受击卡中心 + (0, offset_y)，光束终点也挪同一个量——光圈下移避开脸部又保持同心。层的 `offset` 一律保持 0，否则光圈与刀光分家。
 - 每层字段：`kind` / `anchor` / `start_ms` / `life_ms` / `blend`（`add` 用 `BLEND_MODE_ADD`）/ `color` / `alpha_from..to` / `width_from..to` / `ease`。
 - 加色层叠在浅色纸底上极易糊成纯白：单层峰值 alpha 受 `VfxRecipe.MAX_PEAK_ALPHA` 约束，`width_from` 别回到两位数，峰值糊白像素控制在卡片面积 1% 以内（实测 0.55%）。
 - `impact`：`at_ms`（咬合命中帧）`hitstop_ms` / `squash` / `squash_back_ms` / `shake_px` / `shake_ms`。顿帧上限 80ms，收尾用不吃 `time_scale` 的计时器 + 看门狗，绝不留在 0.05 倍速。

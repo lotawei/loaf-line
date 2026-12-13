@@ -79,9 +79,21 @@ func setup(
 			Vector3(_rng.randf_range(-16.0, 16.0), _rng.randf_range(-6.0, 10.0), _rng.randf())
 		)
 	recipe = VfxRecipe.load_recipe(kind)
+	_apply_impact_offset()
 	if not recipe.is_empty():
 		_spawn_layers()
 	return self
+
+
+## 配方的 impact.offset_y 要把命中光圈挪离角色脸部；但光束终点必须跟着挪同一个量，
+## 否则光圈和刀光又不同心。这里一次挪两边，绝不只挪圆心。
+func _apply_impact_offset() -> void:
+	var dy := VfxRecipe.impact_offset_y(recipe)
+	if is_zero_approx(dy):
+		return
+	var shift := Vector2(0.0, dy)
+	hit_pos += shift
+	to_pos += shift
 
 
 ## 配方有几层就造几个层节点；错拍、时长、颜色、混合模式都从 JSON 来。

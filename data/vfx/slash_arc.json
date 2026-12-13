@@ -1,6 +1,6 @@
 {
   "id": "slash_arc",
-  "note": "三层配方 + 命中冲击。改观感只改本文件：层数、错拍、时长、混合模式、颜色、顿帧都不在代码里。锚点只有两个：start=出手者（刀身、残留），hit=受击者（一切光圈/白闪）。加色层叠在浅色纸底上极易糊白，单层峰值 alpha 受 VfxRecipe.MAX_PEAK_ALPHA 约束。",
+  "note": "三层配方 + 命中冲击。改观感只改本文件：层数、错拍、时长、混合模式、颜色、顿帧都不在代码里。锚点只有两个：start=出手者（刀身、残留），hit=受击者（一切光圈/白闪）。加色层叠在浅色纸底上极易糊白，单层峰值 alpha 受 VfxRecipe.MAX_PEAK_ALPHA 约束。impact.offset_y 同时挪光圈圆心与光束终点（一起下移避脸，仍同心）。",
   "total_ms": 440,
   "layers": [
     {
@@ -77,6 +77,7 @@
     }
   ],
   "impact": {
+    "offset_y": 14,
     "at_ms": 90,
     "hitstop_ms": 45,
     "squash": 0.94,

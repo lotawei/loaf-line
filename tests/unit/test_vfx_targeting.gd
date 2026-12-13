@@ -170,7 +170,11 @@ func test_player_skill_event_lands_on_occupied_enemy_slot() -> void:
 		demo._catalog
 	)
 	assert_not_null(effect)
-	var want := VfxPlayer.center_of(front_right) - vfx.global_position
+	var want := (
+		VfxPlayer.center_of(front_right)
+		- vfx.global_position
+		+ Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("slash_arc")))
+	)
 	var avoid := VfxPlayer.center_of(front_left) - vfx.global_position
 	assert_ne(want, avoid, "两格中心应不同")
 	assert_eq(effect.to_pos, want, "湿毛巾特效应落到有人的敌前右，而不是空的敌前左")
@@ -201,9 +205,10 @@ func test_basic_attack_ring_is_centered_on_the_victim_card() -> void:
 	var effect := vfx.play_event("basic_attack", ev, demo._catalog)
 	assert_not_null(effect)
 	var victim: PanelContainer = demo._enemy_slots[foe_slot]
-	var want := VfxPlayer.center_of(victim) - vfx.global_position
-	assert_eq(effect.hit_pos, want, "命中光圈圆心必须是受击卡片中心")
-	assert_eq(effect.to_pos, want, "光束终点也落在受击卡片中心")
+	var shift := Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("slash_arc")))
+	var want := VfxPlayer.center_of(victim) - vfx.global_position + shift
+	assert_eq(effect.hit_pos, want, "命中光圈圆心 = 受击卡片中心 + 配方偏移")
+	assert_eq(effect.to_pos, want, "光束终点必须和圆心同一个偏移，保持同心")
 	assert_ne(effect.hit_pos, effect.from_pos, "绝不在出手者身上画光圈")
 	var ring_centers: Array[Vector2] = []
 	for layer in effect.layers():

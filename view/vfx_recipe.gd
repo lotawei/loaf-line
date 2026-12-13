@@ -11,6 +11,8 @@ const LAYER_LIFE_MAX_MS := 800
 const MAX_TOTAL_MS := 1200
 const MAX_HITSTOP_MS := 80
 const MAX_SHAKE_PX := 24.0
+## 命中圆心的上下偏移上限：够把光圈挪到脸下方，又不至于跑到卡片外
+const MAX_IMPACT_OFFSET_Y := 48.0
 const BLEND_ADD := "add"
 const BLEND_MIX := "mix"
 const BLENDS := [BLEND_ADD, BLEND_MIX]
@@ -105,6 +107,15 @@ static func total_ms(recipe: Dictionary) -> int:
 	return total
 
 
+## 命中圆心的下移量：光圈要避开角色脸部，但必须和光束终点同一点。
+## 表现层只认这一个数——圆心与光束终点各挪一次，绝不允许只挪一边。
+static func impact_offset_y(recipe: Dictionary) -> float:
+	var impact: Variant = recipe.get("impact", {})
+	if typeof(impact) != TYPE_DICTIONARY:
+		return 0.0
+	return clampf(float(impact.get("offset_y", 0.0)), -MAX_IMPACT_OFFSET_Y, MAX_IMPACT_OFFSET_Y)
+
+
 static func end_ms(layer: Dictionary) -> int:
 	return int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0))
 
@@ -140,6 +151,8 @@ static func _normalize_layer(entry: Dictionary) -> Dictionary:
 static func _normalize_impact(entry: Dictionary) -> Dictionary:
 	return {
 		"at_ms": maxi(int(entry.get("at_ms", 0)), 0),
+		"offset_y":
+		clampf(float(entry.get("offset_y", 0.0)), -MAX_IMPACT_OFFSET_Y, MAX_IMPACT_OFFSET_Y),
 		"hitstop_ms": clampi(int(entry.get("hitstop_ms", 0)), 0, MAX_HITSTOP_MS),
 		"squash": clampf(float(entry.get("squash", 1.0)), SQUASH_MIN, 1.0),
 		"squash_back_ms": clampi(int(entry.get("squash_back_ms", 120)), 40, 400),

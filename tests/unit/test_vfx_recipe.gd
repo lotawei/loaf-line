@@ -194,8 +194,10 @@ func test_hit_layers_draw_on_the_victim_not_the_attacker() -> void:
 	var from := Vector2(10, 10)
 	var to := Vector2(120, 60)
 	var hit := Vector2(200, 300)
+	var dy := VfxRecipe.impact_offset_y(VfxRecipe.load_recipe(SLASH_ID))
+	var expect := hit + Vector2(0.0, dy)
 	var effect := VfxLibrary.make(SLASH_ID, from, to, hit)
-	assert_eq(effect.hit_pos, hit, "命中圆心取受击卡中心")
+	assert_eq(effect.hit_pos, expect, "命中圆心取受击卡中心再加配方偏移")
 	var midpoint := (from + to) * 0.5
 	var flashes := 0
 	for layer in effect.layers():
@@ -203,25 +205,47 @@ func test_hit_layers_draw_on_the_victim_not_the_attacker() -> void:
 			continue
 		flashes += 1
 		assert_eq(layer.anchor, "hit")
-		assert_eq(layer._origin, hit, "圆圈必须画在受击者身上")
+		assert_eq(layer._origin, expect, "圆圈必须画在受击者身上")
 		assert_ne(layer._origin, from, "不许画在出手者身上")
 		assert_ne(layer._origin, midpoint, "也不许画在两者中点")
 	assert_gte(flashes, 2)
 	effect.free()
 
 
+func test_impact_offset_shifts_ring_and_beam_end_together() -> void:
+	## 光圈要下移避开脸部，但光束终点必须跟圆心挪同一个量，否则又变回「不同心」。
+	var recipe := VfxRecipe.load_recipe(SLASH_ID)
+	var dy := VfxRecipe.impact_offset_y(recipe)
+	assert_gt(dy, 0.0, "slash_arc 的光圈必须向下偏移，别盖住眼睛")
+	var from := Vector2(10, 10)
+	var to := Vector2(120, 60)
+	var card := Vector2(200, 300)
+	var effect := VfxLibrary.make(SLASH_ID, from, to, card)
+	var shift := Vector2(0.0, dy)
+	assert_almost_eq(effect.hit_pos.distance_to(card), dy, 0.001, "圆心到卡片中心 = offset_y")
+	assert_eq(effect.to_pos - to, shift, "光束终点必须挪同一个量")
+	assert_eq(effect.to_pos - to, effect.hit_pos - card, "圆心与终点的偏移必须完全相等")
+	assert_eq(effect.from_pos, from, "出手端不许动")
+	for layer in effect.layers():
+		if layer.kind == VfxLayer.KIND_FLASH:
+			assert_eq(layer._origin, effect.hit_pos, "光圈圆心与光束终点必须同一点")
+	effect.free()
+
+
 func test_hit_anchor_falls_back_to_to_global_without_a_victim_card() -> void:
-	## 受击者被打飞 / 卡片没了：光圈退回 to_global，而不是回到出手者。
+	## 受击者被打飞 / 卡片没了：光圈退回 to_global（同样带偏移），而不是回到出手者。
+	var dy := VfxRecipe.impact_offset_y(VfxRecipe.load_recipe(SLASH_ID))
+	var shift := Vector2(0.0, dy)
 	var player := VfxPlayer.new()
 	add_child_autofree(player)
 	var orphan := player.play(SLASH_ID, Vector2.ZERO, Vector2(0, 120), null)
-	assert_eq(orphan.hit_pos, Vector2(0, 120), "没有受击卡就退回 to_global")
+	assert_eq(orphan.hit_pos, Vector2(0, 120) + shift, "没有受击卡就退回 to_global")
 	var panel := PanelContainer.new()
 	panel.position = Vector2(40, 200)
 	panel.size = Vector2(40, 40)
 	add_child_autofree(panel)
 	var anchored := player.play(SLASH_ID, Vector2.ZERO, Vector2(0, 120), panel)
-	assert_eq(anchored.hit_pos, Vector2(60, 220), "有受击卡就以卡片中心为圆心")
+	assert_eq(anchored.hit_pos, Vector2(60, 220) + shift, "有受击卡就以卡片中心为圆心再加偏移")
 
 
 func test_peak_alpha_stays_under_the_cap() -> void:
