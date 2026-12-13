@@ -1,6 +1,6 @@
 {
   "id": "impact_burst",
-  "note": "普攻命中的星爆：核心白闪（60ms）→ 12 道射线（160ms）→ 扩散环（300ms）。三层全锚在受击者身上（anchor=hit），出手者身上不留任何光圈。射线条数/内外径/宽度都在本文件，代码只负责画。impact.offset_y 把整组星爆略微下移避脸，与 slash_arc 同一套语义。impact 里另外五个数就是受击反馈链：at_ms 那一刻同时起跑 hitflash_ms/hitflash_alpha（受击卡白闪）、jitter_px/jitter_ms（卡片位移抖动，收尾精确归零）、float_delay_ms（伤害数字入场延迟），外加既有的 squash（压扁回弹）。声明了 hitflash 就等于这套反馈归本配方，旧的命中闪白让位，绝不双闪。",
+  "note": "普攻命中的星爆：核心白闪（60ms）→ 12 道射线（160ms）→ 扩散环（300ms）。三层全锚在受击者身上（anchor=hit），出手者身上不留任何光圈。射线条数/内外径/宽度都在本文件，代码只负责画。impact.offset_y 把整组星爆略微下移避脸，与 slash_arc 同一套语义。impact 里另外五个数就是受击反馈链：at_ms 那一刻同时起跑 hitflash_ms/hitflash_alpha（受击卡白闪）、jitter_px/jitter_deg/jitter_ms（卡片位移 + 歪斜同包络抖动，收尾精确归零）、float_delay_ms（伤害数字入场延迟），外加既有的 squash（压扁回弹）。声明了 hitflash 就等于这套反馈归本配方，旧的命中闪白让位，绝不双闪。",
   "total_ms": 340,
   "layers": [
     {
@@ -71,7 +71,8 @@
     "shake_ms": 180,
     "hitflash_ms": 100,
     "hitflash_alpha": 0.55,
-    "jitter_px": 3.0,
+    "jitter_px": 5.0,
+    "jitter_deg": 2.4,
     "jitter_ms": 140,
     "float_delay_ms": 0
   }

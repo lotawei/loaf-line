@@ -12,7 +12,13 @@ extends GutTest
 const ID := "impact_burst"
 const KEY := "%d:%d" % [Battle.Side.ENEMY, Board.Slot.FRONT_LEFT]
 const FLOAT_KEYS := [
-	"hitflash_ms", "hitflash_alpha", "jitter_px", "jitter_ms", "float_delay_ms", "squash"
+	"hitflash_ms",
+	"hitflash_alpha",
+	"jitter_px",
+	"jitter_deg",
+	"jitter_ms",
+	"float_delay_ms",
+	"squash"
 ]
 
 
@@ -64,8 +70,9 @@ func test_recipe_declares_the_whole_hit_feedback_chain() -> void:
 	assert_gt(int(impact.get("hitflash_ms", 0)), 0, "受击白闪必须有正时长")
 	assert_lte(int(impact.get("hitflash_ms", 0)), 200, "白闪超过 200ms 会盖住下一拍")
 	assert_between(float(impact.get("hitflash_alpha", 0.0)), 0.5, 0.8, "白闪峰值要看得见又不糊成白块")
-	assert_gt(float(impact.get("jitter_px", 0.0)), 0.0, "受击卡要有抖动幅度")
-	assert_lte(float(impact.get("jitter_px", 0.0)), 4.0, "抖动超过 4px 会像卡片错位")
+	assert_between(float(impact.get("jitter_px", 0.0)), 4.0, 6.0, "受击位移要 4~6px，少到 3px 在静态对比里看不出来")
+	assert_gt(float(impact.get("jitter_deg", 0.0)), 0.0, "受击卡要歪一下，纯平移读不出「被撞歪」")
+	assert_lte(float(impact.get("jitter_deg", 0.0)), 2.5, "歪斜超过 2.5° 会脱出格子像排版坏了")
 	assert_gt(int(impact.get("jitter_ms", 0)), 0, "抖动要有时长")
 	assert_lte(int(impact.get("jitter_ms", 0)), 200, "抖动超过 200ms 会像卡住")
 	assert_lte(int(impact.get("float_delay_ms", 0)), 60, "伤害数字最多比 impact 晚 60ms")
@@ -85,6 +92,12 @@ func test_recipe_fields_are_normalized_with_the_same_ranges() -> void:
 		0.0001,
 		"合法值不许被 normalize 改掉"
 	)
+	assert_almost_eq(
+		float(_impact().get("jitter_deg", -1.0)),
+		float(raw_impact.get("jitter_deg", 0.0)),
+		0.0001,
+		"合法的歪斜度数不许被 normalize 改掉"
+	)
 	var wild := (
 		VfxRecipe
 		. normalize(
@@ -92,14 +105,26 @@ func test_recipe_fields_are_normalized_with_the_same_ranges() -> void:
 				"id": ID,
 				"layers": [{"kind": "flash", "life_ms": 60}],
 				"impact":
-				{"hitflash_ms": 9999, "hitflash_alpha": 3.0, "jitter_px": 99.0, "jitter_ms": 9999},
+				{
+					"hitflash_ms": 9999,
+					"hitflash_alpha": 3.0,
+					"jitter_px": 99.0,
+					"jitter_deg": 99.0,
+					"jitter_ms": 9999
+				},
 			}
 		)
 	)
 	var impact: Dictionary = wild.get("impact", {})
 	assert_lte(int(impact.get("hitflash_ms", 0)), 200, "越界白闪时长要被夹住")
 	assert_lte(float(impact.get("hitflash_alpha", 0.0)), 1.0, "alpha 不能超过 1")
-	assert_lte(float(impact.get("jitter_px", 0.0)), 4.0, "越界抖动幅度要被夹住")
+	assert_lte(float(impact.get("jitter_px", 0.0)), 6.0, "越界抖动幅度要被夹住")
+	assert_almost_eq(
+		float(impact.get("jitter_deg", 0.0)),
+		VfxRecipe.MAX_JITTER_DEG,
+		0.0001,
+		"越界歪斜必须夹到上界，不能原样丢进画面"
+	)
 	assert_lte(int(impact.get("jitter_ms", 0)), 200, "越界抖动时长要被夹住")
 
 
@@ -125,6 +150,22 @@ func test_jitter_curve_kicks_on_impact_and_lands_on_exact_zero() -> void:
 	assert_lte(VfxHitFeedback.jitter_offset(0.0, px).length(), px + 0.0001, "不许超过配方给的幅度")
 	assert_eq(VfxHitFeedback.jitter_offset(1.0, px), Vector2.ZERO, "收尾必须是精确零，不许残留")
 	assert_eq(VfxHitFeedback.jitter_offset(1.4, px), Vector2.ZERO)
+
+
+## 歪斜与位移共用同一条衰减包络：impact 帧最歪，越往后越小，收尾精确 0。
+func test_jitter_angle_kicks_on_impact_and_lands_on_exact_zero() -> void:
+	var deg := float(_impact().get("jitter_deg", 0.0))
+	var kick := VfxHitFeedback.jitter_angle(0.0, deg)
+	assert_gt(absf(kick), 0.005, "impact 那一帧就要歪出看得见的角度（>0.005 rad）")
+	assert_lte(absf(kick), deg_to_rad(deg) + 0.0001, "歪斜不许超过配方给的度数")
+	assert_gt(
+		absf(VfxHitFeedback.jitter_angle(0.1, deg)),
+		absf(VfxHitFeedback.jitter_angle(0.8, deg)),
+		"歪斜必须跟着同一包络衰减，不能常量歪着"
+	)
+	assert_eq(VfxHitFeedback.jitter_angle(1.0, deg), 0.0, "收尾必须是精确零角度，不许残留")
+	assert_eq(VfxHitFeedback.jitter_angle(1.4, deg), 0.0)
+	assert_eq(VfxHitFeedback.jitter_angle(0.3, 0.0), 0.0, "配方没给度数就一点都不许歪")
 
 
 func test_impact_lights_the_card_then_cleans_it_up() -> void:
@@ -170,6 +211,31 @@ func test_jitter_shoves_the_card_and_returns_to_the_same_position() -> void:
 
 	chain.advance(float(_impact().get("jitter_ms", 0)) + 10.0)
 	assert_eq(panel.position, base, "抖动结束卡片位置必须精确回到原值")
+	assert_eq(panel.rotation, 0.0, "抖动结束卡片角度必须精确回正")
+
+
+## 卡片真的「被撞歪」：impact 帧有角度，衰减着摆，收尾精确回正——不是常量歪着。
+func test_jitter_tilts_the_card_and_returns_to_exact_upright() -> void:
+	var panel := _card()
+	add_child_autofree(panel)
+	panel.position = Vector2(40, 60)
+	var base := panel.position
+	var deg := float(_impact().get("jitter_deg", 0.0))
+	var effect := _fire_impact(panel)
+	var chain := effect.hit_feedback()
+	assert_gt(absf(panel.rotation), 0.005, "impact 帧卡片必须歪着（绝对值 > 0.005 rad）")
+
+	var tilted := 0.0
+	for step in 8:
+		chain.advance(12.0)
+		tilted = maxf(tilted, absf(panel.rotation))
+	assert_gt(tilted, 0.005, "抖动期间要看得见角度")
+	assert_lte(tilted, deg_to_rad(deg) + 0.001, "角度不许超过配方度数")
+	assert_lt(absf(panel.rotation), deg_to_rad(deg) + 0.001, "抖到后段必须已经衰减下去")
+
+	chain.advance(float(_impact().get("jitter_ms", 0)) + 10.0)
+	assert_eq(panel.rotation, 0.0, "jitter_ms 之后 rotation 必须精确是 0.0")
+	assert_eq(panel.position, base, "jitter_ms 之后 position 必须精确回到原值")
 
 
 func test_float_number_enters_at_the_impact_frame() -> void:
@@ -226,13 +292,45 @@ func test_freeing_the_effect_midway_restores_everything() -> void:
 	chain.advance(12.0)
 	assert_true(chain.flash_strength() > 0.0, "前置条件：白闪正在进行")
 	assert_ne(panel.position, base_pos, "前置条件：抖动正在进行")
+	assert_ne(panel.rotation, 0.0, "前置条件：卡片正歪着")
 
 	effect.queue_free()
 	await wait_process_frames(2)
 	assert_eq(panel.position, base_pos, "中途回收也必须把卡片位置放回去")
+	assert_eq(panel.rotation, 0.0, "中途回收也必须把卡片角度精确回正")
 	assert_eq(panel.modulate, Color(1, 1, 1, 1), "中途回收也必须把卡片颜色放回去")
 	assert_eq(flo.scale, base_scale, "中途回收也必须把伤害数字放回去")
 	assert_almost_eq(Engine.time_scale, 1.0, 0.001, "顿帧也不许留在 0.05")
+
+
+## 旧路径：配方没有 jitter_deg（本轮之前的数据）时行为一个字都不许变，只平移不旋转。
+func test_legacy_recipe_without_jitter_deg_only_moves_the_card() -> void:
+	var panel := _card()
+	add_child_autofree(panel)
+	panel.position = Vector2(40, 60)
+	var base := panel.position
+	var legacy := {
+		"hitflash_ms": 60,
+		"hitflash_alpha": 0.55,
+		"jitter_px": 5.0,
+		"jitter_ms": 140,
+		"float_delay_ms": 0,
+		"squash": 0.94,
+	}
+	var chain := VfxHitFeedback.new()
+	add_child_autofree(chain)
+	chain.start(legacy, panel)
+	assert_eq(panel.rotation, 0.0, "老配方没有 jitter_deg，impact 帧不许歪")
+	var moved := 0.0
+	for step in 12:
+		chain.advance(12.0)
+		assert_eq(panel.rotation, 0.0, "老配方全程都不许歪")
+		moved = maxf(moved, panel.position.distance_to(base))
+	assert_gt(moved, 1.0, "老配方的位移行为不许退化")
+	assert_lte(moved, 5.0 + 0.01, "位移仍不许超过配方幅度")
+	chain.advance(20.0)
+	assert_eq(panel.position, base, "老配方抖动结束位置精确回原值")
+	assert_eq(panel.rotation, 0.0)
 
 
 func test_recipe_owns_the_hit_channel_so_legacy_flash_yields() -> void:
