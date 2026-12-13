@@ -142,7 +142,8 @@ static func build(
 	flo.name = "Float"
 	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	flo.add_theme_font_size_override("font_size", 24)
+	## 参数化字号：固定 24px 会让两位数的伤害占掉半张卡，体量由 FloatNumberStyle 决定
+	flo.add_theme_font_size_override("font_size", int(FloatNumberStyle.config()["font_size_max"]))
 	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
 	flo.add_theme_color_override("font_outline_color", Color(UiArt.COL_CARD, 0.9))
 	flo.add_theme_constant_override("outline_size", 5)

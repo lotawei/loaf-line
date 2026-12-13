@@ -1,0 +1,9 @@
+{
+  "id": "float_number",
+  "note": "伤害/治疗跳字的体量。字号不按伤害绝对值线性放大，只按「伤害占目标最大生命的比例」在 font_size_min~font_size_max 之间插值，并硬夹在区间内：玩家侧血量低、挨的绝对伤害往往更大，按绝对值放大就会让「我方挨打」的数字比「敌方挨打」大一圈，读起来像两套规则。ratio_min 及以下一律用最小字号，ratio_max 及以上一律用最大字号。heal_font_size 是治疗数字的固定字号，同样受上下限约束。",
+  "font_size_min": 13,
+  "font_size_max": 20,
+  "ratio_min": 0.05,
+  "ratio_max": 0.5,
+  "heal_font_size": 16
+}

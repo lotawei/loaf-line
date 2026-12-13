@@ -313,6 +313,11 @@ func paint_battle_card(
 	_apply_decal_node(decal, str(decal_ids.get(key, "")))
 	bubble.text = str(bubble_text.get(key, ""))
 	flo.text = str(float_text.get(key, ""))
+	## 跳字体量按「伤害占目标最大生命的比例」取（上下限在 data/vfx/float_number.json），
+	## 绝不按绝对值线性放大：我方血少挨得重，按绝对值放大会比敌方数字大一圈。
+	flo.add_theme_font_size_override(
+		"font_size", FloatNumberStyle.font_size_for_text(flo.text, unit.max_hp)
+	)
 	if flo.text.begins_with("+"):
 		flo.add_theme_color_override("font_color", Color("7DAF5A"))
 	elif flo.text != "":
