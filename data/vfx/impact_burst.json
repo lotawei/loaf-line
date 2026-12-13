@@ -1,0 +1,73 @@
+{
+  "id": "impact_burst",
+  "note": "普攻命中的星爆：核心白闪（60ms）→ 12 道射线（160ms）→ 扩散环（300ms）。三层全锚在受击者身上（anchor=hit），出手者身上不留任何光圈。射线条数/内外径/宽度都在本文件，代码只负责画。impact.offset_y 把整组星爆略微下移避脸，与 slash_arc 同一套语义。",
+  "total_ms": 340,
+  "layers": [
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 60,
+      "blend": "add",
+      "color": "#FFD9A0",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.55,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.12,
+      "core_alpha": 0.55,
+      "core_scale": 0.4,
+      "radius_from": 4.0,
+      "radius_to": 16.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "burst",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 160,
+      "blend": "add",
+      "color": "#F1A24A",
+      "core_color": "#FFEFD2",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.5,
+      "width_from": 2.4,
+      "width_to": 0.6,
+      "radius_from": 6.0,
+      "radius_to": 34.0,
+      "rays": 12,
+      "inner_ratio": 0.34,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 300,
+      "blend": "add",
+      "color": "#F6B667",
+      "core_color": "#FFF3DC",
+      "alpha_from": 0.44,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.1,
+      "core_alpha": 0.0,
+      "core_scale": 0.1,
+      "radius_from": 8.0,
+      "radius_to": 48.0,
+      "ring_alpha": 1.0,
+      "ring_width": 5.5,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 10,
+    "at_ms": 20,
+    "hitstop_ms": 45,
+    "squash": 0.94,
+    "squash_back_ms": 120,
+    "shake_px": 4.5,
+    "shake_ms": 180
+  }
+}

@@ -100,12 +100,21 @@ func _apply_impact_offset() -> void:
 ## 挂点只有两个：start = 出手者，hit = 受击者（hit_pos）。光圈绝不挂到出手者身上。
 func _spawn_layers() -> void:
 	var arc := _arc_points()
+	var facing := _toward_attacker()
 	for entry in recipe.get("layers", []):
 		var def: Dictionary = entry
 		var layer := VfxLayer.new()
 		var anchor := hit_pos if str(def.get("anchor", "start")) == "hit" else from_pos
-		layer.setup(def, arc, anchor)
+		layer.setup(def, arc, anchor, facing)
 		add_child(layer)
+
+
+## 受击者朝向出手者的方向：护盾半环就撑在这一侧。两点重合时退到主方向的反面。
+func _toward_attacker() -> Vector2:
+	var delta := from_pos - hit_pos
+	if delta.length_squared() <= EPSILON:
+		return -dir_to_target()
+	return delta.normalized()
 
 
 func life_sec() -> float:

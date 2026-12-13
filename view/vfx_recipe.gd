@@ -17,12 +17,21 @@ const BLEND_ADD := "add"
 const BLEND_MIX := "mix"
 const BLENDS := [BLEND_ADD, BLEND_MIX]
 const EASES := ["linear", "out_quad", "out_cubic", "in_out_quad"]
-const KINDS := ["blade", "flash", "residue"]
+## 层的画法：刀身 / 命中闪光 / 残留 / 星芒射线 / 上浮颗粒 / 弧段（护盾半环）
+const KINDS := ["blade", "flash", "residue", "burst", "mote", "ring"]
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
 const SQUASH_MIN := 0.7
 ## 单层峰值 alpha 上限：加色层叠在浅色纸底上超过这个值就会把像素角色糊成白块
 const MAX_PEAK_ALPHA := 0.62
+## 星芒射线数量 / 上浮颗粒数量的上限：再多就不是「一眼看清」而是噪点
+const RAYS_MIN := 3
+const RAYS_MAX := 24
+const MOTES_MIN := 1
+const MOTES_MAX := 16
+## 半环的张开角度：小于 20° 看不出是护盾，360° 就是整圈
+const SPAN_MIN_DEG := 20.0
+const SPAN_MAX_DEG := 360.0
 
 
 ## 路径只管自己这一层：id 里出现目录分隔符就当作没有配方，别让数据去别处读文件。
@@ -145,6 +154,14 @@ static func _normalize_layer(entry: Dictionary) -> Dictionary:
 		"radius_from": maxf(float(entry.get("radius_from", 4.0)), 0.0),
 		"radius_to": maxf(float(entry.get("radius_to", 20.0)), 0.0),
 		"ring_alpha": clampf(float(entry.get("ring_alpha", 0.0)), 0.0, 1.0),
+		"ring_width": clampf(float(entry.get("ring_width", 3.0)), 0.5, 8.0),
+		"rays": clampi(int(entry.get("rays", 12)), RAYS_MIN, RAYS_MAX),
+		"inner_ratio": clampf(float(entry.get("inner_ratio", 0.3)), 0.0, 0.9),
+		"motes": clampi(int(entry.get("motes", 6)), MOTES_MIN, MOTES_MAX),
+		"rise_px": clampf(float(entry.get("rise_px", 36.0)), 0.0, 160.0),
+		"spread_px": clampf(float(entry.get("spread_px", 16.0)), 0.0, 80.0),
+		"stagger": clampf(float(entry.get("stagger", 0.6)), 0.0, 1.0),
+		"span_deg": clampf(float(entry.get("span_deg", 180.0)), SPAN_MIN_DEG, SPAN_MAX_DEG),
 	}
 
 

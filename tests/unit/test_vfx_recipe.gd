@@ -100,11 +100,12 @@ func test_layers_are_staggered_in_time() -> void:
 	effect.free()
 
 
-func test_missing_recipe_falls_back_to_legacy_slash_without_error() -> void:
-	assert_false(VfxRecipe.has_recipe("no_such_vfx"), "不存在的 id 没有配方")
-	assert_true(VfxRecipe.load_recipe("no_such_vfx").is_empty(), "缺文件返回空字典而不是崩")
-	var effect := VfxLibrary.make("no_such_vfx", Vector2.ZERO, Vector2(80, 0))
-	assert_not_null(effect, "未知 id 仍要出画面")
+func test_missing_recipe_falls_back_to_legacy_draw_without_error() -> void:
+	## 没有 data/vfx/<id>.json 的特效（哈欠气点 / 翻肚皮）继续走老的硬编码 _draw 画法。
+	assert_false(VfxRecipe.has_recipe("yawn_puff"), "没数据文件就是没配方")
+	assert_true(VfxRecipe.load_recipe("yawn_puff").is_empty(), "缺文件返回空字典而不是崩")
+	var effect := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(80, 0))
+	assert_not_null(effect, "没有配方仍要出画面")
 	assert_true(effect.recipe.is_empty(), "回退路径不读配方")
 	assert_eq(effect.layers().size(), 0, "回退时没有层节点，走旧的 _draw")
 	assert_gt(effect.life_sec(), 0.0)
@@ -285,7 +286,8 @@ func test_invalid_target_side_never_lands_on_another_card() -> void:
 func test_impact_fires_in_recipe_mode_only() -> void:
 	var effect := _make_recipe_effect()
 	assert_true(effect.recipe.has("impact"), "配方模式带冲击块")
-	var legacy := VfxLibrary.make("heal_rise", Vector2.ZERO, Vector2(40, 0))
-	assert_true(legacy.recipe.is_empty(), "其它三套特效不走配方，行为不变")
+	## 还没升级配方的特效（哈欠气点 / 翻肚皮）依旧走老的 _draw 硬编码画法
+	var legacy := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(40, 0))
+	assert_true(legacy.recipe.is_empty(), "没配方的特效行为不变")
 	effect.free()
 	legacy.free()
