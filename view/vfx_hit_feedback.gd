@@ -30,6 +30,11 @@ const JITTER_CYCLES := 2.0
 const JITTER_Y_RATIO := 0.35
 ## 歪斜比位移晚半个身位：先被推、再被撞歪，回弹时才一起收——同一相位会读成「整体平移」
 const JITTER_TILT_LAG := 0.55
+## 卡片基准（布局位 / 角度）记在卡片自己的 metadata 上，并按「同时有几条链在驱动」引用计数：
+## 同一张卡一拍里常被两只敌方单位打中，两条链几乎同时起跑。如果第二条把第一条的中间态
+## 当成自己的基准（position 偏移 5px、rotation 2.4°），各自再「写回原值」，卡片就永久歪着。
+## 数字缩放同理：基准若是 1.38，就会一路 1.38^k 越乘越大 —— 玩家侧挨打最多，数字就最夸张。
+const BASE_META := "hitchain_base"
 
 var hitflash_ms := 0
 var hitflash_alpha := 0.0
@@ -45,11 +50,10 @@ var _float_label: Label = null
 var _flash: TextureRect = null
 var _base_pos := Vector2.ZERO
 var _base_rot := 0.0
-var _float_base_scale := Vector2.ONE
-var _float_base_modulate := Color(1, 1, 1, 1)
-var _float_base_pivot := Vector2.ZERO
 var _float_started := false
 var _float_done := false
+## 本链是否正在驱动卡片的基准（见 _begin_drive / _end_drive）
+var _driving := false
 
 
 ## 配方声明了白闪或抖动，这一条通道就归它——旧路径据此让位，别双闪双抖。
@@ -99,12 +103,51 @@ func start(impact: Dictionary, target: Control) -> void:
 	_target = target if target != null and is_instance_valid(target) else null
 	_age_ms = 0.0
 	if _target != null:
-		_base_pos = _target.position
-		_base_rot = _target.rotation
 		_sprite = _target.get_node_or_null("VBoxContainer/Sprite") as Control
 		_float_label = _target.find_child("Float", true, false) as Label
+		_begin_drive()
 	## impact 那一帧先把峰值状态摆上：白闪立刻亮、抖动立刻偏，不能等下一帧
 	advance(0.0)
+
+
+## 领一份卡片基准：第一辆车记下布局位/角度，后面的车只加引用数，绝不复读中间态。
+func _begin_drive() -> void:
+	if _target == null or not is_instance_valid(_target):
+		return
+	_driving = true
+	var share: Dictionary = {}
+	if _target.has_meta(BASE_META):
+		share = _target.get_meta(BASE_META)
+	share["n"] = int(share.get("n", 0)) + 1
+	if not share.has("pos"):
+		share["pos"] = _target.position
+		share["rot"] = _target.rotation
+	_target.set_meta(BASE_META, share)
+	_base_pos = share["pos"]
+	_base_rot = float(share["rot"])
+
+
+## 交还基准：只有最后一条链收尾时才把布局位/角度写回去。
+## 提前收回 / 被打断的链只是把自己的引用数还掉，不许覆盖别人还在演的动画。
+func _end_drive() -> void:
+	if not _driving:
+		return
+	_driving = false
+	if _target == null or not is_instance_valid(_target):
+		return
+	if not _target.has_meta(BASE_META):
+		_target.position = _base_pos
+		_target.rotation = _base_rot
+		return
+	var share: Dictionary = _target.get_meta(BASE_META)
+	var left := int(share.get("n", 1)) - 1
+	if left > 0:
+		share["n"] = left
+		_target.set_meta(BASE_META, share)
+		return
+	_target.remove_meta(BASE_META)
+	_target.position = _base_pos
+	_target.rotation = _base_rot
 
 
 func advance(delta_ms: float) -> void:
@@ -137,9 +180,7 @@ func is_done() -> bool:
 
 ## 复原所有动过的属性。特效提前收场时也会被 _exit_tree 调到这里。
 func release() -> void:
-	if _target != null and is_instance_valid(_target):
-		_target.position = _base_pos
-		_target.rotation = _base_rot
+	_end_drive()
 	_restore_float()
 	if _flash != null and is_instance_valid(_flash):
 		_flash.visible = false
@@ -216,9 +257,6 @@ func _tick_float() -> void:
 	if age < 0.0:
 		return
 	if not _float_started:
-		_float_base_scale = _float_label.scale
-		_float_base_modulate = _float_label.modulate
-		_float_base_pivot = _float_label.pivot_offset
 		_float_label.pivot_offset = _float_label.size * 0.5
 		_float_started = true
 	var progress := clampf(age / float(FLOAT_POP_MS), 0.0, 1.0)
@@ -227,19 +265,16 @@ func _tick_float() -> void:
 		_restore_float()
 		return
 	var eased := 1.0 - pow(1.0 - progress, 2.0)
-	_float_label.scale = _float_base_scale * lerpf(FLOAT_POP_SCALE, 1.0, eased)
-	_float_label.modulate = Color(
-		_float_base_modulate.r,
-		_float_base_modulate.g,
-		_float_base_modulate.b,
-		lerpf(FLOAT_FADE_FROM, _float_base_modulate.a, eased)
-	)
+	## 只写绝对值：基准永远是 1.0（不是「上一次留下的 1.38」）。
+	## 两条链叠在同一张卡上时，这样最坏也只是互相盖一下，不会按倍数累加。
+	_float_label.scale = Vector2.ONE * lerpf(FLOAT_POP_SCALE, 1.0, eased)
+	_float_label.modulate = Color(1, 1, 1, lerpf(FLOAT_FADE_FROM, 1.0, eased))
 
 
 func _restore_float() -> void:
 	if not _float_started or _float_label == null or not is_instance_valid(_float_label):
 		return
-	_float_label.scale = _float_base_scale
-	_float_label.modulate = _float_base_modulate
-	_float_label.pivot_offset = _float_base_pivot
+	_float_label.scale = Vector2.ONE
+	_float_label.modulate = Color(1, 1, 1, 1)
+	_float_label.pivot_offset = Vector2.ZERO
 	_float_started = false

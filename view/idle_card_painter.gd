@@ -2,6 +2,13 @@ class_name IdleCardPainter
 extends RefCounted
 
 ## 商店 / 上阵待机卡绘制：从 run_demo 抽出以守住 max-file-lines。
+## 还有一种「幽灵格」：本场阵亡后被创可贴规则送回备战席的格子（数据里是空的），
+## 棋盘上仍要看得见是哪只 —— 见 paint_ghost。
+
+## 幽灵格标签：必须写明棋子去哪儿了，不能只留一个空位让人以为丢了棋。
+const GHOST_PILL := "创可贴·回备战席"
+const GHOST_ALPHA := 0.45
+const GHOST_META := "bench_return_ghost"
 
 
 static func paint(
@@ -26,6 +33,7 @@ static func paint(
 	## 战斗会把精灵压暗(self_modulate=0.55 倒地色)，回商店必须清干净，否则「看不到精灵」
 	sprite.self_modulate = Color(1, 1, 1, 1)
 	sprite.visible = true
+	panel.set_meta(GHOST_META, false)
 	## 空位不能留落地投影：没有棋子时那团柔影会被读成「格子里的脏点」
 	if pedestal != null:
 		pedestal.visible = unit_id != ""
@@ -52,3 +60,56 @@ static func paint(
 	bubble.visible = false
 	flo.text = ""
 	flo.visible = false
+
+
+static func paint_ghost(
+	panel: PanelContainer,
+	unit_id: String,
+	star: int,
+	catalog: UnitCatalog,
+	idle_textures: Dictionary
+) -> void:
+	## 幽灵格：这格在数据里确实是空的（创可贴规则把阵亡棋子送回备战席），
+	## 但棋盘上仍然要能看见「哪只从这里回了备战席」——淡立绘 + 回席标签，
+	## 绝不画成普通空位（那会让玩家以为棋子丢了，只剩一键上阵能证明它还在）。
+	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
+	var name_l: Label = panel.get_node("VBoxContainer/Name")
+	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
+	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
+	var st: Label = panel.get_node("VBoxContainer/Status")
+	BattleFx.reset_sprite(sprite)
+	sprite.visible = true
+	sprite.texture = idle_textures.get(unit_id, null)
+	sprite.self_modulate = Color(1, 1, 1, GHOST_ALPHA)
+	panel.modulate = Color(1, 1, 1, 1)
+	panel.set_meta(GHOST_META, true)
+	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")
+	if pedestal != null:
+		pedestal.visible = false
+	var decal: Control = panel.find_child("Decal", true, false)
+	if decal != null:
+		BattleFx._apply_decal_node(decal, "")
+	var mark := EmptySlotMark.of(panel)
+	if mark != null:
+		mark.visible = false
+	name_l.text = "%s★%d" % [RunNames.unit(catalog, unit_id), star]
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+	name_l.visible = true
+	hp_l.text = ""
+	hp_l.visible = false
+	bar.visible = false
+	st.text = GHOST_PILL
+	st.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
+	st.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.86)))
+	st.visible = true
+	for overlay in ["Bubble", "Float"]:
+		var label: Label = panel.find_child(overlay, true, false)
+		if label != null:
+			label.text = ""
+			label.visible = false
+	## 垫子压到最淡：幽灵格比空位多一点东西，比真棋子少一点存在感
+	var style: StyleBoxFlat = UiArt.wood_pad_style(0.10, 8)
+	style.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.10)
+	style.shadow_size = 4
+	style.shadow_offset = Vector2(0, 2)
+	panel.add_theme_stylebox_override("panel", style)

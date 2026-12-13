@@ -109,6 +109,9 @@ var _float_ttl: Dictionary = {}
 var _skill_banner: SkillBanner
 var _skill_stage: CenterContainer
 var _skill_info: RunDemoSkillInfo
+## 开战前一瞬的站位快照（slot → 棋子 uid）：阵亡棋子被创可贴规则送回备战席后，
+## 靠它把「原本站这格的是哪只」画成幽灵格，不然棋盘空得像棋子丢了。
+var _pre_battle_field: Dictionary = {}
 
 
 func _ready() -> void:
@@ -540,6 +543,10 @@ func _refresh_phase() -> void:
 		_btn_fight.disabled = not _run.can_begin_battle()
 		if _btn_fight.disabled:
 			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
+		var ghosts := LineupCards.ghost_count(_run, _pre_battle_field)
+		if ghosts > 0:
+			## 棋盘上留的是淡影，靠这句话说清「棋子没丢，是带创可贴回备战席了」
+			_lineup_hint.text = LineupCards.ghost_hint(ghosts)
 	elif phase == RunLoop.Phase.BATTLE:
 		_event_cursor = 0
 		_beat_timer = 0.0
@@ -632,23 +639,20 @@ func _fill_bench_row(row: Container) -> void:
 
 
 func _refresh_lineup_field_cards() -> void:
-	for slot in Board.SLOT_COUNT:
-		var piece: Dictionary = _run.field_piece(slot)
-		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
-		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
-		_paint_idle_card(_player_slots[slot], unit_id, 1, 1, star)
-		var placeable := _selected_bench >= 0 and unit_id == ""
-		UnitCard.set_state(_player_slots[slot], unit_id != "", slot == _selected_field, placeable)
+	LineupCards.refresh_player(
+		_run,
+		_player_slots,
+		_catalog,
+		_idle_textures,
+		_pre_battle_field,
+		_selected_field,
+		_selected_bench >= 0
+	)
 	_refresh_lineup_enemy_cards()
 
 
 func _refresh_lineup_enemy_cards() -> void:
-	for slot in Board.SLOT_COUNT:
-		var piece: Dictionary = _run.enemy_field_piece(slot)
-		var unit_id := str(piece.get("unit_id", "")) if not piece.is_empty() else ""
-		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
-		_paint_idle_card(_enemy_slots[slot], unit_id, 1, 1, star)
-		UnitCard.set_state(_enemy_slots[slot], unit_id != "", false)
+	LineupCards.refresh_enemy(_run, _enemy_slots, _catalog, _idle_textures)
 
 
 func _paint_idle_card(
@@ -886,6 +890,7 @@ func _on_fight() -> void:
 	if not _run.begin_battle():
 		_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
 		return
+	_pre_battle_field = LineupCards.snapshot_field(_run)
 	_clear_selection()
 	_event_cursor = 0
 	_highlight.clear()
