@@ -55,6 +55,13 @@ static func vfx_for_skill(def: Dictionary) -> String:
 	return vfx_id if has_vfx(vfx_id) else ""
 
 
+## 命中反馈的唯一负责人：命中事件解析出的特效只要有配方接管反馈链，就返回它的 id；
+## 返回空串表示没人接管，旧路径照旧闪。调用方据此做「只闪一次」的判定。
+static func hit_feedback_owner() -> String:
+	var vfx_id := resolve_for_event("hit")
+	return vfx_id if VfxRecipe.owns_hit_feedback(vfx_id) else ""
+
+
 static func make(
 	vfx_id: String, from_global: Vector2, to_global: Vector2, hit_global: Vector2 = Vector2.INF
 ) -> VfxEffect:

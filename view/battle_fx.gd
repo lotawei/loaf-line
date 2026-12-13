@@ -83,7 +83,12 @@ func play_skill(side: int, slot: int) -> void:
 	(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
 
 
+## 命中通道的单一负责人：配方特效（impact_burst 等）声明了白闪/抖动后，
+## 这里的旧命中染色与旧命中闪白一律不再叠——否则同一次命中会双闪双抖。
+## 技能高亮、状态高亮不走这条判定，行为不变。
 func push_flash(key: String, sec: float, kind: String = "skill") -> void:
+	if kind == "hit" and VfxLibrary.hit_feedback_owner() != "":
+		return
 	flash_left[key] = maxf(float(flash_left.get(key, 0.0)), sec)
 	flash_kind[key] = kind
 
@@ -93,6 +98,8 @@ func push_spark(key: String, sec: float) -> void:
 
 
 func push_hit_flash(key: String, sec: float) -> void:
+	if VfxLibrary.hit_feedback_owner() != "":
+		return
 	hit_flash_left[key] = maxf(float(hit_flash_left.get(key, 0.0)), sec)
 
 

@@ -57,6 +57,8 @@ var _phase := 0.0
 var _bits: Array[Vector3] = []
 var _rng := RandomNumberGenerator.new()
 var _impact_fired := false
+## 受击反馈链（白闪 / 抖动 / 伤害数字）：配方声明了 hitflash 才建，随本节点一起回收
+var _hit_feedback: VfxHitFeedback = null
 var _squash := 1.0
 var _squash_age_ms := 0.0
 var _squash_back_ms := 0.0
@@ -160,6 +162,7 @@ func _tick_recipe(delta: float) -> void:
 		layer.set_progress((age_ms - float(layer.start_ms)) / float(layer.life_ms))
 	_tick_impact(age_ms)
 	_tick_squash(delta * 1000.0)
+	_tick_hit_feedback(delta * 1000.0)
 
 
 func _tick_impact(age_ms: float) -> void:
@@ -171,7 +174,35 @@ func _tick_impact(age_ms: float) -> void:
 	_impact_fired = true
 	VfxImpact.hitstop(self, int(impact.get("hitstop_ms", 0)))
 	_start_squash(float(impact.get("squash", 1.0)), int(impact.get("squash_back_ms", 120)))
+	_start_hit_feedback(impact)
 	impact_fired.emit(impact)
+
+
+## 受击反馈链和星爆在同一个 at_ms 起跑：白闪、抖动、压扁、伤害数字是「同一下」的四个面。
+func _start_hit_feedback(impact: Dictionary) -> void:
+	if not VfxHitFeedback.wants(impact):
+		return
+	if impact_target == null or not is_instance_valid(impact_target):
+		return
+	_hit_feedback = VfxHitFeedback.new()
+	_hit_feedback.name = "HitChain"
+	add_child(_hit_feedback)
+	_hit_feedback.start(impact, impact_target)
+
+
+## 反馈链播完就回收（回收时会把卡片位置/颜色/数字复位），不留常驻节点。
+func _tick_hit_feedback(delta_ms: float) -> void:
+	if _hit_feedback == null:
+		return
+	_hit_feedback.advance(delta_ms)
+	if _hit_feedback.is_done():
+		_hit_feedback.queue_free()
+		_hit_feedback = null
+
+
+## 反馈链本体（测试要按帧手动推进，所以留一个读口）。
+func hit_feedback() -> VfxHitFeedback:
+	return _hit_feedback
 
 
 ## 卡片回弹：先压到配方给的 squash，再带一点过冲回到 1.0。

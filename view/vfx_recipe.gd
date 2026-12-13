@@ -11,6 +11,12 @@ const LAYER_LIFE_MAX_MS := 800
 const MAX_TOTAL_MS := 1200
 const MAX_HITSTOP_MS := 80
 const MAX_SHAKE_PX := 24.0
+## 受击反馈的边界：白闪超过 200ms 会盖住下一拍，抖动超过 4px 像卡片错位，
+## 抖动超过 200ms 像卡住，伤害数字晚于 60ms 就与 impact 脱钩成两个事件。
+const MAX_HITFLASH_MS := 200
+const MAX_JITTER_PX := 4.0
+const MAX_JITTER_MS := 200
+const MAX_FLOAT_DELAY_MS := 60
 ## 命中圆心的上下偏移上限：够把光圈挪到脸下方，又不至于跑到卡片外
 const MAX_IMPACT_OFFSET_Y := 48.0
 const BLEND_ADD := "add"
@@ -125,6 +131,16 @@ static func impact_offset_y(recipe: Dictionary) -> float:
 	return clampf(float(impact.get("offset_y", 0.0)), -MAX_IMPACT_OFFSET_Y, MAX_IMPACT_OFFSET_Y)
 
 
+## 受击反馈的单一负责人判定：配方声明了白闪或抖动，这条通道就整条归它，
+## 旧路径（BattleFx 的命中染色 / 命中闪白）必须让位。全是数据判定，不看时间窗、不靠运气。
+static func owns_hit_feedback(vfx_id: String) -> bool:
+	var recipe := load_recipe(vfx_id)
+	if recipe.is_empty():
+		return false
+	var impact: Dictionary = recipe.get("impact", {})
+	return float(impact.get("hitflash_ms", 0)) > 0.0 or float(impact.get("jitter_px", 0.0)) > 0.0
+
+
 static func end_ms(layer: Dictionary) -> int:
 	return int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0))
 
@@ -175,6 +191,11 @@ static func _normalize_impact(entry: Dictionary) -> Dictionary:
 		"squash_back_ms": clampi(int(entry.get("squash_back_ms", 120)), 40, 400),
 		"shake_px": clampf(float(entry.get("shake_px", 0.0)), 0.0, MAX_SHAKE_PX),
 		"shake_ms": clampi(int(entry.get("shake_ms", 0)), 0, 400),
+		"hitflash_ms": clampi(int(entry.get("hitflash_ms", 0)), 0, MAX_HITFLASH_MS),
+		"hitflash_alpha": clampf(float(entry.get("hitflash_alpha", 0.0)), 0.0, 1.0),
+		"jitter_px": clampf(float(entry.get("jitter_px", 0.0)), 0.0, MAX_JITTER_PX),
+		"jitter_ms": clampi(int(entry.get("jitter_ms", 0)), 0, MAX_JITTER_MS),
+		"float_delay_ms": clampi(int(entry.get("float_delay_ms", 0)), 0, MAX_FLOAT_DELAY_MS),
 	}
 
 
