@@ -13,6 +13,8 @@ const SKILL_HOLD_SEC := 1.4
 ## 跳字（伤害/治疗数字）停留多久
 const FLOAT_HOLD_SEC := 0.8
 const GOLD_WET_TOWEL := true
+## 反馈调度给的是「帧数」级屏震；换算成像素后由 VfxPlayer 用衰减曲线摇棋盘
+const SHAKE_PX_PER_FRAME := 1.8
 
 const UNIT_COLORS := {
 	"snore_cotton": Color("F5D15A"),
@@ -43,7 +45,6 @@ var _speed: float = 1.0
 var _selected_bench: int = -1
 var _selected_field: int = -1
 var _btn_fight: Button
-var _pad_shake_frames: int = 0
 var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
 ## 攻击冲刺：只动 sprite.position，不碰任何战斗数值
@@ -141,12 +142,8 @@ func _cache_idle_textures() -> void:
 
 
 func _process(delta: float) -> void:
-	if _pad_shake_frames > 0:
-		_pad_shake_frames -= 1
-		if _board_wrap != null:
-			_board_wrap.position = Vector2(1 if _pad_shake_frames % 2 == 0 else -1, 0)
-		if _pad_shake_frames <= 0 and _board_wrap != null:
-			_board_wrap.position = Vector2.ZERO
+	## 屏震：幅度递减曲线在 VfxImpact 里，这里只推进一次计时
+	_vfx.tick_shake(delta)
 	_skill_banner.tick(delta)
 	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
 	RunDemoBattleFeed.tick_bubbles(_float_text, _float_ttl, delta)
@@ -896,7 +893,7 @@ func _on_fight() -> void:
 	_bubble_text.clear()
 	_float_text.clear()
 	_fx.clear()
-	_pad_shake_frames = 0
+	_vfx.stop_shake()
 	_fx.bind_battle(_run.battle())
 	_refresh_phase()
 	_append_log("[color=#2F7E7A]开战[/color]")
@@ -946,7 +943,7 @@ func _drain_events() -> void:
 	RunDemoBattleFeed.merge_bubbles(
 		_bubble_text, _bubble_ttl, applied.get("bubble_text", {}), SKILL_HOLD_SEC
 	)
-	_pad_shake_frames = maxi(_pad_shake_frames, int(applied.get("pad_shake", 0)))
+	_vfx.request_shake(float(int(applied.get("pad_shake", 0))) * SHAKE_PX_PER_FRAME, 0.22)
 	for key in applied.get("float_keys", []):
 		_float_ttl[key] = FLOAT_HOLD_SEC
 	_refresh_battle_cards()
@@ -1012,7 +1009,7 @@ func _present_event(ev: Dictionary) -> void:
 			_fx.push_flash(hit_key, 0.32, "hit")
 			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
 			_fx.push_hit_flash(hit_key, 0.12)
-			_pad_shake_frames = maxi(_pad_shake_frames, 2)
+			_vfx.request_shake(2.0 * SHAKE_PX_PER_FRAME, 0.18)
 			_sfx.play("hit")
 		"faint":
 			_fx.play(side, slot, &"faint")

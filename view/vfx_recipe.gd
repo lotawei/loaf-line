@@ -1,0 +1,184 @@
+class_name VfxRecipe
+extends RefCounted
+
+## 特效配方的数据层：`data/vfx/<id>.json` 决定层数、每层错拍/时长/混合模式/颜色/宽度，
+## 以及命中冲击（顿帧、卡片回弹、屏震）。代码里不写死这些数——改观感只改 JSON。
+## 全是静态函数：headless 单测直接调用，不构造节点、不依赖场景树。
+
+const DIR := "res://data/vfx"
+const LAYER_LIFE_MIN_MS := 20
+const LAYER_LIFE_MAX_MS := 800
+const MAX_TOTAL_MS := 1200
+const MAX_HITSTOP_MS := 80
+const MAX_SHAKE_PX := 24.0
+const BLEND_ADD := "add"
+const BLEND_MIX := "mix"
+const BLENDS := [BLEND_ADD, BLEND_MIX]
+const EASES := ["linear", "out_quad", "out_cubic", "in_out_quad"]
+const KINDS := ["blade", "flash", "residue"]
+const DEFAULT_COLOR := "#FFF3DC"
+const DEFAULT_CORE_COLOR := "#FFFFFF"
+const SQUASH_MIN := 0.7
+
+
+## 路径只管自己这一层：id 里出现目录分隔符就当作没有配方，别让数据去别处读文件。
+static func path_for(vfx_id: String) -> String:
+	var safe := _safe_id(vfx_id)
+	if safe == "":
+		return ""
+	return "%s/%s.json" % [DIR, safe]
+
+
+static func has_recipe(vfx_id: String) -> bool:
+	var path := path_for(vfx_id)
+	return path != "" and FileAccess.file_exists(path)
+
+
+## 缺文件 / 坏 JSON / 结构不合法 → 空字典，调用方据此回退到老的硬编码画法。
+static func load_recipe(vfx_id: String) -> Dictionary:
+	var path := path_for(vfx_id)
+	if path == "" or not FileAccess.file_exists(path):
+		return {}
+	var text := FileAccess.get_file_as_string(path)
+	if text.strip_edges() == "":
+		return {}
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return {}
+	var raw: Dictionary = parsed
+	if not is_valid_recipe(raw):
+		return {}
+	return normalize(raw)
+
+
+## 结构校验：层数、层的种类、时长区间、错拍非负、混合模式与颜色认得出。
+static func is_valid_recipe(raw: Dictionary) -> bool:
+	var layers: Variant = raw.get("layers", [])
+	if typeof(layers) != TYPE_ARRAY:
+		return false
+	var list: Array = layers
+	if list.is_empty():
+		return false
+	for entry in list:
+		if typeof(entry) != TYPE_DICTIONARY:
+			return false
+		var layer: Dictionary = entry
+		if not KINDS.has(str(layer.get("kind", ""))):
+			return false
+		if not BLENDS.has(str(layer.get("blend", BLEND_ADD))):
+			return false
+		if not EASES.has(str(layer.get("ease", "out_quad"))):
+			return false
+		var life := int(layer.get("life_ms", 0))
+		if life < LAYER_LIFE_MIN_MS or life > LAYER_LIFE_MAX_MS:
+			return false
+		if int(layer.get("start_ms", 0)) < 0:
+			return false
+		if layer.has("color") and not _is_color(layer["color"]):
+			return false
+	return true
+
+
+## 补齐缺省值并把越界数字夹回安全区间；下游拿到的每层字段都是齐的。
+static func normalize(raw: Dictionary) -> Dictionary:
+	var out := {"id": str(raw.get("id", "")), "layers": [], "impact": {}}
+	var last_end := 0
+	for entry in raw.get("layers", []):
+		var layer := _normalize_layer(entry)
+		last_end = maxi(last_end, int(layer["start_ms"]) + int(layer["life_ms"]))
+		out["layers"].append(layer)
+	var total := clampi(maxi(int(raw.get("total_ms", 0)), last_end), 1, MAX_TOTAL_MS)
+	out["total_ms"] = total
+	var impact: Variant = raw.get("impact", {})
+	if typeof(impact) == TYPE_DICTIONARY:
+		out["impact"] = _normalize_impact(impact)
+	return out
+
+
+## 总时长至少覆盖最后一层的结束时间，配方写短了也不截断画面。
+static func total_ms(recipe: Dictionary) -> int:
+	var total := int(recipe.get("total_ms", 0))
+	for layer in recipe.get("layers", []):
+		total = maxi(total, int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0)))
+	return total
+
+
+static func end_ms(layer: Dictionary) -> int:
+	return int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0))
+
+
+static func _normalize_layer(entry: Dictionary) -> Dictionary:
+	return {
+		"kind": str(entry.get("kind", "blade")),
+		"anchor": str(entry.get("anchor", "start")),
+		"blend": str(entry.get("blend", BLEND_ADD)),
+		"ease": str(entry.get("ease", "out_quad")),
+		"color": _color_of(entry.get("color", DEFAULT_COLOR), Color(DEFAULT_COLOR)),
+		"core_color":
+		_color_of(entry.get("core_color", DEFAULT_CORE_COLOR), Color(DEFAULT_CORE_COLOR)),
+		"start_ms": maxi(int(entry.get("start_ms", 0)), 0),
+		"life_ms": clampi(int(entry.get("life_ms", 120)), LAYER_LIFE_MIN_MS, LAYER_LIFE_MAX_MS),
+		"alpha_from": clampf(float(entry.get("alpha_from", 1.0)), 0.0, 1.0),
+		"alpha_to": clampf(float(entry.get("alpha_to", 0.0)), 0.0, 1.0),
+		"width_from": maxf(float(entry.get("width_from", 6.0)), 0.0),
+		"width_to": maxf(float(entry.get("width_to", 1.0)), 0.0),
+		"len_from": clampf(float(entry.get("len_from", 0.0)), 0.0, 1.0),
+		"len_to": clampf(float(entry.get("len_to", 1.0)), 0.0, 1.0),
+		"trail": clampf(float(entry.get("trail", 0.55)), 0.0, 1.0),
+		"glow_alpha": clampf(float(entry.get("glow_alpha", 0.28)), 0.0, 1.0),
+		"core_alpha": clampf(float(entry.get("core_alpha", 0.9)), 0.0, 1.0),
+		"core_scale": clampf(float(entry.get("core_scale", 0.3)), 0.0, 1.0),
+		"offset": _offset_of(entry.get("offset", [])),
+		"radius_from": maxf(float(entry.get("radius_from", 4.0)), 0.0),
+		"radius_to": maxf(float(entry.get("radius_to", 20.0)), 0.0),
+		"ring_alpha": clampf(float(entry.get("ring_alpha", 0.0)), 0.0, 1.0),
+	}
+
+
+static func _normalize_impact(entry: Dictionary) -> Dictionary:
+	return {
+		"at_ms": maxi(int(entry.get("at_ms", 0)), 0),
+		"hitstop_ms": clampi(int(entry.get("hitstop_ms", 0)), 0, MAX_HITSTOP_MS),
+		"squash": clampf(float(entry.get("squash", 1.0)), SQUASH_MIN, 1.0),
+		"squash_back_ms": clampi(int(entry.get("squash_back_ms", 120)), 40, 400),
+		"shake_px": clampf(float(entry.get("shake_px", 0.0)), 0.0, MAX_SHAKE_PX),
+		"shake_ms": clampi(int(entry.get("shake_ms", 0)), 0, 400),
+	}
+
+
+static func _color_of(value: Variant, fallback: Color) -> Color:
+	if value is Color:
+		return value
+	var text := str(value).strip_edges()
+	if text == "":
+		return fallback
+	return Color.from_string(text, fallback)
+
+
+## 层锚点的微调位移（相对卡片中心），用来把爆点挪开脸部这类构图问题。
+static func _offset_of(value: Variant) -> Vector2:
+	if value is Vector2:
+		return value
+	if typeof(value) != TYPE_ARRAY:
+		return Vector2.ZERO
+	var list: Array = value
+	if list.size() < 2:
+		return Vector2.ZERO
+	return Vector2(clampf(float(list[0]), -200.0, 200.0), clampf(float(list[1]), -200.0, 200.0))
+
+
+static func _is_color(value: Variant) -> bool:
+	if value is Color:
+		return true
+	var text := str(value).strip_edges()
+	return text.begins_with("#") and Color.html_is_valid(text)
+
+
+static func _safe_id(vfx_id: String) -> String:
+	var safe := vfx_id.strip_edges()
+	if safe == "" or safe.length() > 48:
+		return ""
+	for ch in ["/", "\\", ":", "."]:
+		if safe.contains(ch):
+			return ""
+	return safe

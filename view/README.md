@@ -41,4 +41,19 @@ godot --path .
 
 - 技能没写 `vfx`、或写了表里没有的 id：按事件类型回退（普攻→斩击、技能/命中→星爆），不报错、不影响技能出手。
 - `run_demo.gd` 只在 `_present_event()` 的 basic_attack / skill / hit 三处各加一行调用，其余逻辑都在上面三个文件里。
-- 目前是**程序化占位特效**：无美术图、无粒子贴图、无音效联动、无命中顿帧；商业级还需美术出序列帧或着色器、按技能区分形态与配色、与动画表逐帧对齐。
+
+### 配方特效（`data/vfx/<id>.json`）
+
+`vfx_recipe.gd`（读数据与校验）+ `vfx_layer.gd`（一层一个 CanvasItem）+ `vfx_impact.gd`（顿帧 / 屏震曲线）。
+`slash_arc` 已改成三层配方，改观感只改 JSON，不动代码：
+
+| 层 | 作用 | 现取值（slash_arc） |
+| --- | --- | --- |
+| `blade` | 刀身扫过，宽度从粗到细，加色叠出光晕与亮芯 | 0→180ms，`#E8A23C` |
+| `flash` | 起手小火花（`anchor: start`）/ 命中爆点（`anchor: hit`） | 0ms、90ms |
+| `residue` | 扫过后的残留弧光 | 60→420ms，`#F6E3C4` |
+
+- 每层字段：`kind` / `start_ms` / `life_ms` / `blend`（`add` 用 `BLEND_MODE_ADD`）/ `color` / `alpha_from..to` / `width_from..to` / `ease`。
+- `impact`：`at_ms`（咬合命中帧）`hitstop_ms` / `squash` / `squash_back_ms` / `shake_px` / `shake_ms`。顿帧上限 80ms，收尾用不吃 `time_scale` 的计时器 + 看门狗，绝不留在 0.05 倍速。
+- 没有对应 JSON → 回退本文件里老的硬编码画法（其它三套特效仍走旧路径）。
+- 现仍是**程序化占位特效**：无美术图、无粒子贴图、无音效联动；商业级还需美术出序列帧或着色器、按技能区分形态与配色。
