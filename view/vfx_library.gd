@@ -63,10 +63,14 @@ static func hit_feedback_owner() -> String:
 
 
 static func make(
-	vfx_id: String, from_global: Vector2, to_global: Vector2, hit_global: Vector2 = Vector2.INF
+	vfx_id: String,
+	from_global: Vector2,
+	to_global: Vector2,
+	hit_global: Vector2 = Vector2.INF,
+	star: int = 0
 ) -> VfxEffect:
 	var resolved := resolve(vfx_id)
 	var effect := VfxEffect.new()
 	effect.name = "Vfx_%s" % resolved
-	effect.setup(resolved, from_global, to_global, hit_global)
+	effect.setup(resolved, from_global, to_global, hit_global, star)
 	return effect

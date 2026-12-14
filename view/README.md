@@ -60,3 +60,33 @@ godot --path .
 - `impact`：`at_ms`（咬合命中帧）`hitstop_ms` / `squash` / `squash_back_ms` / `shake_px` / `shake_ms`。顿帧上限 80ms，收尾用不吃 `time_scale` 的计时器 + 看门狗，绝不留在 0.05 倍速。
 - 没有对应 JSON → 回退本文件里老的硬编码画法（其它三套特效仍走旧路径）。
 - 现仍是**程序化占位特效**：无美术图、无粒子贴图、无音效联动；商业级还需美术出序列帧或着色器、按技能区分形态与配色。
+
+### 星级光环（`data/vfx/star_aura.json`）
+
+`view/star_aura.gd`：按棋子星级在立绘层后面叠光，**不加描边/边框**，只做光与粒子。
+
+| 星级 | 画面 | 参数来源 |
+| --- | --- | --- |
+| 1★ | 素身，什么都不画（节点隐藏、不跑 `_process`，省性能） | `tiers.1` 为空 |
+| 2★ | 立绘后一圈柔光（`add`、alpha ≤ 0.22、呼吸 2.4s） + 1 颗漂浮光点 | `tiers.2` |
+| 3★ | 更亮更宽的一圈轮廓光（alpha ≤ 0.38、呼吸 1.8s） + 脚下椭圆光环 + 5 颗错拍上浮粒子 | `tiers.3` |
+
+- 整层 `show_behind_parent = true`：光只在角色轮廓外看得见，**脸永远在立绘自己那一层**，不可能被盖住。
+- 立绘的 `modulate` / `self_modulate` 一律不动（必须完全不透明）；要「更亮」只加光层，不去调亮立绘。
+- 挂点在既有刷新路径：`IdleCardPainter.paint()` 与战场 `refresh_cards()` 各一行 `StarAura.sync(panel, star, unit_id)`。升星/降星/换卡只改同一个节点的参数，**不重建卡片**；空格与幽灵格调 `StarAura.clear()` 收干净，同卡只允许一个光环节点。
+- 半径受 `max_radius` 约束（卡片内框以内），粒子横向落在 `side_px` 之外（角色两侧空白），单卡粒子 ≤ 6。缺表 / 坏字段 → 全档素身，不崩。
+
+### 技能强度档（`data/vfx/tiers.json`）
+
+`view/vfx_tier.gd`：同一套配方按出手者星级套一层乘区，**配方本体一个数都不改**。
+`1★ → tier1`、`2★ → tier2`、`3★ → tier3`；星级未知、表缺失或字段坏掉一律回退 `tier2`（= 配方原样）。
+
+| 档 | 射线/颗粒 `count_mult` | 尺寸 `size_mult` | 时长 `duration_mult` | 额外层 `extra_layers` |
+| --- | --- | --- | --- | --- |
+| `tier1`（1★） | 0.5（12 → 6 道） | 0.75 | 0.85 | 0 |
+| `tier2`（2★） | 1.0 | 1.0 | 1.0 | 0 |
+| `tier3`（3★） | 1.5（12 → 18 道） | 1.30 | 1.15 | 1（晚 70ms 的第二层冲击） |
+
+- 播放时由 `VfxEffect.setup()` 调 `VfxTier.scaled_recipe()`；星级由战场回放按出手者棋子给（`RunDemoBattlePlayback.star_of()`），sim 不往事件里塞星级。
+- 乘区只乘「看得见的体量」（半径、宽度、上浮高度），不乘 0~1 的比例量（弧长、内径比）；峰值 alpha 一律夹在 `VfxRecipe.MAX_PEAK_ALPHA` 以下。
+- 不知道星级（0，老调用点）时按 `tier2` 演，既有观感不被顺手改掉。

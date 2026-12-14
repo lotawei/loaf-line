@@ -37,8 +37,9 @@ func _exit_tree() -> void:
 ## 最底层接口：给定特效 id 与起止点（全局坐标），放一次就走。
 ## target 是受击方卡片（可空）：光圈圆心取它、配方带 impact 时也用它做回弹。
 ## 受击卡取不到（已被打飞 / 卡片没了）就退回 to_global，绝不用出手者画光圈。
+## star 是出手者星级（0 = 不知道）：只改强度档，不改打谁。
 func play(
-	vfx_id: String, from_global: Vector2, to_global: Vector2, target: Control = null
+	vfx_id: String, from_global: Vector2, to_global: Vector2, target: Control = null, star: int = 0
 ) -> VfxEffect:
 	while get_child_count() >= MAX_LIVE:
 		var oldest := get_child(0)
@@ -51,7 +52,7 @@ func play(
 		if center != Vector2.ZERO:
 			hit_global = center
 	var effect := VfxLibrary.make(
-		vfx_id, from_global - origin, to_global - origin, hit_global - origin
+		vfx_id, from_global - origin, to_global - origin, hit_global - origin, star
 	)
 	effect.impact_target = target
 	effect.impact_fired.connect(_on_impact)
@@ -60,7 +61,10 @@ func play(
 
 
 ## 事件入口：技能从 data/skills 的 vfx 字段取 id；装死事件经棋子 skill_id 取同一字段。
-func play_event(event_type: String, ev: Dictionary, catalog: UnitCatalog = null) -> VfxEffect:
+## star 由调用方（战场回放）按出手者的棋子星级给：同一套配方按 1★/2★/3★ 演成三档强度。
+func play_event(
+	event_type: String, ev: Dictionary, catalog: UnitCatalog = null, star: int = 0
+) -> VfxEffect:
 	var wanted := ""
 	var skill_def := {}
 	if catalog != null:
@@ -73,7 +77,7 @@ func play_event(event_type: String, ev: Dictionary, catalog: UnitCatalog = null)
 			wanted = VfxLibrary.vfx_for_skill(skill_def)
 	var vfx_id := VfxLibrary.resolve_for_event(event_type, wanted)
 	var pts := endpoints(ev, _pos_of, skill_def, _occupied_of)
-	return play(vfx_id, pts[0], pts[1], _victim_panel(ev, pts[1]))
+	return play(vfx_id, pts[0], pts[1], _victim_panel(ev, pts[1]), star)
 
 
 ## 受击方卡片：先按事件里的 target_side / target_slot 精确定位（只看画面上真实存在的卡片），

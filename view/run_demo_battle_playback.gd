@@ -66,6 +66,20 @@ func card_key(side: int, slot: int) -> String:
 	return "%d:%d" % [side, slot]
 
 
+## 战场卡片的星级：棋子（piece）在 sim 里带 star，战斗单位（Combatant）只有算完的数值，
+## 所以这里回棋盘查棋子本体。取不到（空格 / 已收走）当 1★，不崩也不假装。
+func star_of(side: int, slot: int) -> int:
+	var run: RunLoop = _demo._run
+	if run == null:
+		return 1
+	var piece: Dictionary = (
+		run.enemy_field_piece(slot) if side == Battle.Side.ENEMY else run.field_piece(slot)
+	)
+	if piece.is_empty():
+		return 1
+	return clampi(int(piece.get("star", 1)), 1, 3)
+
+
 func side_slot_panel(side: int, slot: int) -> PanelContainer:
 	var slots: Dictionary = _demo._enemy_slots if side == Battle.Side.ENEMY else _demo._player_slots
 	return slots.get(slot, null)
@@ -134,9 +148,10 @@ func present_event(ev: Dictionary) -> void:
 			_demo._lunge.cancel(card_key(side, slot))
 		_:
 			pass
-	## 特效层统一入口：含装死独立事件；未知类型在库内回退
+	## 特效层统一入口：含装死独立事件；未知类型在库内回退。
+	## 星级由出手者的棋子给（sim 不往事件里塞星级），同一套配方按 1★/2★/3★ 演成三档强度。
 	if etype in ["basic_attack", "skill", "hit", "play_dead"]:
-		_demo._vfx.play_event(etype, ev, _demo._catalog)
+		_demo._vfx.play_event(etype, ev, _demo._catalog, star_of(side, slot))
 	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_demo._catalog))
 	if line != "":
 		_demo._append_log(line)
@@ -160,6 +175,7 @@ func refresh_cards() -> void:
 			if unit == null:
 				_demo._paint_idle_card(panel, "", 0, 1)
 				_demo._fx.clear_card_fx(panel)
+				StarAura.clear(panel)
 				## 空格上的地面贴花（如开场水洼）仍要画出来；其余瞬时层照旧清掉。
 				var ground: String = _demo._fx.decal_id_of(key)
 				if ground != "":
@@ -188,3 +204,5 @@ func refresh_cards() -> void:
 					},
 				)
 			)
+			## 战场卡片也带星级光：同一张卡按棋子星级重配光效（节点复用，不重建卡片）
+			StarAura.sync(panel, star_of(side, slot), unit.unit_id)

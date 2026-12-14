@@ -1,0 +1,75 @@
+{
+  "id": "star_aura",
+  "note": "棋子星级光环：1★ 素身（什么都不画，省性能）、2★ 立绘后一圈柔光 + 1 颗漂浮光点、3★ 更亮更宽的一圈轮廓光 + 脚下椭圆光环 + 5 颗错拍上浮粒子。全部叠在「立绘后面」（show_behind_parent），所以只在角色轮廓外看得见，绝不盖脸；也不改立绘自身的 modulate（立绘必须完全不透明）。所有数都在本文件：颜色、alpha、半径、呼吸周期、粒子数与落点。呼吸周期 1~4 秒，单卡粒子 ≤ 6，半径 ≤ max_radius（卡片内框以内）。粒子横向落在 side_px 之外（角色两侧的空白处），所以既不会盖脸也不会被身体挡住。缺文件 / 坏字段 → 当 1★ 素身，不崩。",
+  "node_name": "StarAura",
+  "max_radius": 66.0,
+  "tiers": {
+    "1": {
+      "note": "1★ 素身：三块全空，节点直接隐藏"
+    },
+    "2": {
+      "note": "2★ 柔光：一圈很淡的呼吸外光 + 1 颗漂浮光点，没有轮廓硬边、没有脚下光环",
+      "glow": {
+        "color": "#FFE1A8",
+        "alpha": 0.17,
+        "radius": 48.0,
+        "pulse_sec": 2.4,
+        "pulse_depth": 0.35,
+        "rim_alpha": 0.0,
+        "rim_width": 0.0
+      },
+      "motes": {
+        "count": 1,
+        "color": "#FFF4DA",
+        "core_color": "#FFFFFF",
+        "radius": 2.6,
+        "rise_px": 26.0,
+        "side_px": 48.0,
+        "spread_px": 4.0,
+        "period_sec": 2.8,
+        "stagger": 0.55,
+        "alpha": 0.55
+      },
+      "ground_ring": {
+        "color": "#FFE1A8",
+        "alpha": 0.0,
+        "radius_x": 0.0,
+        "radius_y": 0.0,
+        "offset_y": 0.0,
+        "width": 0.0
+      }
+    },
+    "3": {
+      "note": "3★ 轮廓光 + 脚下光环 + 上浮粒子：更亮、更宽、更暖，仍然没有描边/边框",
+      "glow": {
+        "color": "#FFC46A",
+        "alpha": 0.3,
+        "radius": 62.0,
+        "pulse_sec": 1.8,
+        "pulse_depth": 0.42,
+        "rim_alpha": 0.3,
+        "rim_width": 3.0
+      },
+      "motes": {
+        "count": 5,
+        "color": "#FFF1CE",
+        "core_color": "#FFFFFF",
+        "radius": 3.0,
+        "rise_px": 40.0,
+        "side_px": 52.0,
+        "spread_px": 6.0,
+        "period_sec": 2.1,
+        "stagger": 0.6,
+        "alpha": 0.6
+      },
+      "ground_ring": {
+        "color": "#FFC46A",
+        "alpha": 0.34,
+        "radius_x": 36.0,
+        "radius_y": 9.0,
+        "offset_y": 48.0,
+        "width": 3.0
+      }
+    }
+  }
+}

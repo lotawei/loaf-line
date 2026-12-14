@@ -66,8 +66,14 @@ var _squash_back_ms := 0.0
 
 ## 构造后立刻 setup；未知 kind 一律当 impact_burst，绝不因为数据写错就不出画面。
 ## hit_global 是命中圆心（受击卡片中心）：不给就退回 to_global，绝不用出手者。
+## star 是出手者星级（0 = 不知道，按 2★ 现状演）：配方本体不按星级改，播放时由 VfxTier
+## 套一层乘区（射线数 / 尺寸 / 时长 / 额外冲击层），1★ 轻一下、3★ 重一层。
 func setup(
-	p_kind: String, from_global: Vector2, to_global: Vector2, hit_global: Vector2 = Vector2.INF
+	p_kind: String,
+	from_global: Vector2,
+	to_global: Vector2,
+	hit_global: Vector2 = Vector2.INF,
+	star: int = 0
 ) -> VfxEffect:
 	kind = p_kind if LIFE.has(p_kind) else KIND_IMPACT_BURST
 	from_pos = from_global
@@ -81,6 +87,8 @@ func setup(
 			Vector3(_rng.randf_range(-16.0, 16.0), _rng.randf_range(-6.0, 10.0), _rng.randf())
 		)
 	recipe = VfxRecipe.load_recipe(kind)
+	if not recipe.is_empty():
+		recipe = VfxTier.scaled_recipe(recipe, star)
 	_apply_impact_offset()
 	if not recipe.is_empty():
 		_spawn_layers()

@@ -41,10 +41,14 @@ static func paint(
 		BattleFx._apply_decal_node(decal, "")
 	if unit_id == "":
 		EmptySlotMark.paint_empty(panel)
+		## 空格必须把光效收干净：换卡 / 卖棋后不许留下上一只的光
+		StarAura.clear(panel)
 		return
 	EmptySlotMark.sync(panel, true, false)
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = idle_textures.get(unit_id, null)
+	## 星级光环挂在这条既有刷新路径上：升星 / 降星 / 换卡都只改参数，不重建卡片
+	StarAura.sync(panel, star, unit_id)
 	name_l.text = "%s★%d" % [RunNames.unit(catalog, unit_id), star]
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	name_l.visible = true
@@ -81,6 +85,8 @@ static func paint_ghost(
 	sprite.visible = true
 	sprite.texture = idle_textures.get(unit_id, null)
 	sprite.self_modulate = Color(1, 1, 1, GHOST_ALPHA)
+	## 幽灵格是淡影，不再叠星级光：否则「半透明 + 发光」会被读成正常棋子
+	StarAura.clear(panel)
 	panel.modulate = Color(1, 1, 1, 1)
 	panel.set_meta(GHOST_META, true)
 	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")

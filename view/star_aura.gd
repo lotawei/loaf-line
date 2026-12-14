@@ -1,0 +1,432 @@
+class_name StarAura
+extends Control
+
+## 棋子星级光环（纯表现，不含任何规则）：`data/vfx/star_aura.json` 决定每一档画什么。
+##   1★ 素身：不画、不跑 _process（省性能）
+##   2★ 立绘后一圈柔光 + 1 颗漂浮光点
+##   3★ 更亮一圈轮廓光 + 脚下椭圆光环 + 4~6 颗错拍上浮粒子
+## 三条硬规矩：
+##   1) 整层 `show_behind_parent = true`，只画在立绘**后面**——发光只在角色轮廓外看得见，
+##      脸永远在立绘自己那一层，不可能被盖住。也绝不改立绘的 modulate（立绘必须完全不透明）。
+##   2) 没有任何描边 / 边框，只有光与粒子；半径受 max_radius 约束，不越出卡片内框。
+##   3) 同一张卡只允许有一个 StarAura 节点：重画卡片时复用同一个节点改参数，
+##      升星 / 降星 / 换卡都不重建卡片，也不叠第二套光效。
+
+const TABLE_PATH := "res://data/vfx/star_aura.json"
+const NODE_NAME := "StarAura"
+## 单卡亮度 / 粒子 / 半径的安全上限：数据写错也不许糊白、不许噪点、不许越界
+const MAX_ALPHA := 0.4
+const MIN_PULSE_SEC := 1.0
+const MAX_PULSE_SEC := 4.0
+const MAX_PARTICLES := 6
+const MAX_RADIUS := 76.0
+## 弧段数：够圆就够了，再多是白烧
+const ARC_SEGMENTS := 40
+const GROUND_SEGMENTS := 36
+const MOTE_TWO_PI := 6.283185307
+
+static var _cache: Dictionary = {}
+static var _cache_loaded := false
+static var _ring_tex: GradientTexture2D = null
+static var _dot_tex: GradientTexture2D = null
+
+var star := 1
+var _spec: Dictionary = {}
+var _age := 0.0
+
+
+## 环形径向渐变：0 透明 → 0.55 峰值 → 1 透明，铺成一张贴图就是无接缝的柔光。
+static func ring_texture() -> GradientTexture2D:
+	if _ring_tex == null:
+		var stops := Gradient.new()
+		stops.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+		stops.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
+		_ring_tex = _radial(stops, 128)
+	return _ring_tex
+
+
+## 光点用的径向渐变：中心最亮、边缘化开。
+static func dot_texture() -> GradientTexture2D:
+	if _dot_tex == null:
+		var stops := Gradient.new()
+		stops.offsets = PackedFloat32Array([0.0, 1.0])
+		stops.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0)])
+		_dot_tex = _radial(stops, 48)
+	return _dot_tex
+
+
+static func _radial(stops: Gradient, pixels: int) -> GradientTexture2D:
+	var tex := GradientTexture2D.new()
+	tex.gradient = stops
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(1.0, 0.5)
+	tex.width = pixels
+	tex.height = pixels
+	return tex
+
+
+## 读 data/vfx/star_aura.json；缺失 / 坏 JSON / 结构不合法 → 空表（= 全部素身，不崩）。
+static func table() -> Dictionary:
+	if _cache_loaded:
+		return _cache
+	_cache_loaded = true
+	_cache = {}
+	if not FileAccess.file_exists(TABLE_PATH):
+		return _cache
+	var text := FileAccess.get_file_as_string(TABLE_PATH)
+	if text.strip_edges() == "":
+		return _cache
+	var parsed: Variant = JSON.parse_string(text)
+	if typeof(parsed) != TYPE_DICTIONARY:
+		return _cache
+	if not is_valid_table(parsed):
+		push_warning("star_aura 表结构不合法，1★~3★ 一律素身")
+		return _cache
+	_cache = parsed
+	return _cache
+
+
+static func clear_cache() -> void:
+	_cache = {}
+	_cache_loaded = false
+
+
+## 结构校验：三档都在；每档的 alpha / 周期 / 粒子数 / 半径都在安全区间。
+static func is_valid_table(raw: Dictionary) -> bool:
+	var tiers: Variant = raw.get("tiers", {})
+	if typeof(tiers) != TYPE_DICTIONARY:
+		return false
+	var dict: Dictionary = tiers
+	for key in ["1", "2", "3"]:
+		if not dict.has(key):
+			return false
+		var entry: Variant = dict[key]
+		if typeof(entry) != TYPE_DICTIONARY:
+			return false
+		if not is_valid_tier(entry):
+			return false
+	return true
+
+
+static func is_valid_tier(entry: Dictionary) -> bool:
+	var glow: Dictionary = _dict_of(entry.get("glow", {}))
+	if not glow.is_empty():
+		if float(glow.get("alpha", 1.0)) > MAX_ALPHA:
+			return false
+		if float(glow.get("rim_alpha", 0.0)) > MAX_ALPHA:
+			return false
+		if float(glow.get("radius", 0.0)) > MAX_RADIUS:
+			return false
+		if not _pulse_ok(glow):
+			return false
+	var motes: Dictionary = _dict_of(entry.get("motes", {}))
+	if not motes.is_empty():
+		if int(motes.get("count", 0)) > MAX_PARTICLES:
+			return false
+		if not _pulse_ok({"pulse_sec": motes.get("period_sec", 1.0)}):
+			return false
+	var ground: Dictionary = _dict_of(entry.get("ground_ring", {}))
+	if not ground.is_empty():
+		if float(ground.get("alpha", 0.0)) > MAX_ALPHA:
+			return false
+	return true
+
+
+## 星级 → 这一档要画的参数；1★ / 未知星级 → 空字典（素身）。
+static func spec_for(star_value: int) -> Dictionary:
+	return spec_in(table(), star_value)
+
+
+static func spec_in(tbl: Dictionary, star_value: int) -> Dictionary:
+	var key := str(clampi(star_value, 1, 3))
+	var tiers: Variant = tbl.get("tiers", {})
+	if typeof(tiers) != TYPE_DICTIONARY:
+		return {}
+	var entry: Variant = (tiers as Dictionary).get(key, null)
+	if typeof(entry) != TYPE_DICTIONARY:
+		return {}
+	var glow: Dictionary = _dict_of((entry as Dictionary).get("glow", {}))
+	var motes: Dictionary = _dict_of((entry as Dictionary).get("motes", {}))
+	var ground: Dictionary = _dict_of((entry as Dictionary).get("ground_ring", {}))
+	if float(glow.get("alpha", 0.0)) <= 0.0 and int(motes.get("count", 0)) <= 0:
+		return {}
+	return {
+		"star": star_value,
+		"glow": _normalize_glow(glow),
+		"motes": _normalize_motes(motes),
+		"ground": _normalize_ground(ground),
+	}
+
+
+## 现有刷新路径的挂点：卡片重画时调用，复用同一个节点改参数，不重建卡片。
+## unit_id 为空表示这一格是空位，直接收掉光效。
+static func sync(panel: Control, star_value: int, unit_id: String = "") -> StarAura:
+	if panel == null or not is_instance_valid(panel):
+		return null
+	var sprite := panel.get_node_or_null("VBoxContainer/Sprite") as Control
+	if sprite == null:
+		return null
+	var node := _reuse_or_create(sprite)
+	var spec := {} if unit_id == "" else spec_for(star_value)
+	apply(node, star_value, spec)
+	return node
+
+
+static func clear(panel: Control) -> void:
+	sync(panel, 1, "")
+
+
+static func of(panel: Control) -> StarAura:
+	if panel == null or not is_instance_valid(panel):
+		return null
+	var sprite := panel.get_node_or_null("VBoxContainer/Sprite")
+	if sprite == null:
+		return null
+	return sprite.get_node_or_null(NODE_NAME) as StarAura
+
+
+## 把一档参数落到节点上：空 spec → 收起（1★ 素身），有 spec → 打开并从头呼吸。
+static func apply(node: StarAura, star_value: int, spec: Dictionary) -> void:
+	if node == null or not is_instance_valid(node):
+		return
+	node.star = clampi(star_value, 1, 3)
+	node._spec = spec
+	node._age = 0.0
+	node.visible = not spec.is_empty()
+	node.set_process(node.visible)
+	node.queue_redraw()
+
+
+## 同一张卡只留一个光环节点：老节点（含意外多出来的）先收掉，再返回唯一那个。
+static func _reuse_or_create(sprite: Control) -> StarAura:
+	var keep: StarAura = null
+	for child in sprite.get_children():
+		var aura := child as StarAura
+		if aura == null:
+			continue
+		if keep == null:
+			keep = aura
+			continue
+		aura.queue_free()
+	if keep != null:
+		return keep
+	var node := StarAura.new()
+	node.name = NODE_NAME
+	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	## 画在立绘后面：发光只出现在轮廓外，脸不可能被盖住
+	node.show_behind_parent = true
+	node.clip_contents = false
+	var mat := CanvasItemMaterial.new()
+	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	node.material = mat
+	sprite.add_child(node)
+	node.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	node.visible = false
+	node.set_process(false)
+	return node
+
+
+func is_active() -> bool:
+	return not _spec.is_empty()
+
+
+func glow_alpha() -> float:
+	return float((_spec.get("glow", {}) as Dictionary).get("alpha", 0.0))
+
+
+func ground_alpha() -> float:
+	return float((_spec.get("ground", {}) as Dictionary).get("alpha", 0.0))
+
+
+func mote_count() -> int:
+	return int((_spec.get("motes", {}) as Dictionary).get("count", 0))
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	resized.connect(_on_resized)
+	_on_resized()
+	set_process(not _spec.is_empty())
+
+
+func _on_resized() -> void:
+	pivot_offset = size * 0.5
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	_age += delta
+	queue_redraw()
+
+
+func _draw() -> void:
+	if _spec.is_empty():
+		return
+	var center := size * 0.5
+	_draw_glow(center)
+	_draw_ground(center)
+	_draw_motes(center)
+
+
+## 外光：一张径向渐变（峰值在角色轮廓那一圈）铺成柔光，再叠一道可选的细轮廓光。
+## 不用「一圈圈同心带」硬画：带与带的接缝会显出硬边，像套了几个呼啦圈，不像光。
+func _draw_glow(center: Vector2) -> void:
+	var glow: Dictionary = _spec.get("glow", {})
+	var alpha := float(glow.get("alpha", 0.0))
+	if alpha <= 0.001:
+		return
+	var radius := minf(float(glow.get("radius", 0.0)), MAX_RADIUS)
+	var pulse := _pulse(float(glow.get("pulse_sec", 2.0)), float(glow.get("pulse_depth", 0.3)))
+	var color: Color = glow.get("color", Color.WHITE)
+	var diameter := radius * 2.0
+	draw_texture_rect(
+		ring_texture(),
+		Rect2(center - Vector2(diameter, diameter) * 0.5, Vector2(diameter, diameter)),
+		false,
+		Color(color, alpha * pulse)
+	)
+	var rim := float(glow.get("rim_alpha", 0.0))
+	if rim <= 0.001:
+		return
+	var width := maxf(float(glow.get("rim_width", 2.0)), 0.5)
+	## 轮廓光前面垫一圈更淡更宽的，边缘就不是一刀切的硬线
+	draw_arc(
+		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.3), width * 2.6, true
+	)
+	draw_arc(
+		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.62), width * 1.2, true
+	)
+
+
+## 脚下椭圆光环：只在脚下一圈，远低于脸，还在立绘后面，抠不出「盖脸」的可能。
+func _draw_ground(center: Vector2) -> void:
+	var ground: Dictionary = _spec.get("ground", {})
+	var alpha := float(ground.get("alpha", 0.0))
+	if alpha <= 0.001:
+		return
+	var rx := float(ground.get("radius_x", 0.0))
+	var ry := float(ground.get("radius_y", 0.0))
+	if rx <= 0.5 or ry <= 0.5:
+		return
+	var pulse := _pulse(float(_spec.get("glow", {}).get("pulse_sec", 2.0)), 0.35)
+	var color: Color = ground.get("color", Color.WHITE)
+	var origin := center + Vector2(0.0, float(ground.get("offset_y", 0.0)))
+	var ring := PackedVector2Array()
+	for i in GROUND_SEGMENTS + 1:
+		var angle := TAU * float(i) / float(GROUND_SEGMENTS)
+		ring.append(origin + Vector2(cos(angle) * rx * pulse, sin(angle) * ry * pulse))
+	## 三遍叠出「内亮外散」：单遍就是一道硬描边，容易被读成「加了边框」
+	var width := maxf(float(ground.get("width", 2.0)), 0.5)
+	draw_polyline(ring, Color(color, alpha * pulse * 0.26), width * 2.8, true)
+	draw_polyline(ring, Color(color, alpha * pulse * 0.55), width * 1.5, true)
+	draw_polyline(ring, Color(color, alpha * pulse), width * 0.8, true)
+
+
+## 上浮粒子：每颗各带一个相位（错拍），**贴着角色两侧**往上飘，越飘越淡。
+## 左右交替、横向落在 side_px 之外：那是立绘轮廓之外的空处，所以既不会盖脸，也不会被身体挡住。
+func _draw_motes(center: Vector2) -> void:
+	var motes: Dictionary = _spec.get("motes", {})
+	var count := clampi(int(motes.get("count", 0)), 0, MAX_PARTICLES)
+	if count <= 0:
+		return
+	var period := clampf(float(motes.get("period_sec", 2.0)), MIN_PULSE_SEC, MAX_PULSE_SEC)
+	var color: Color = motes.get("color", Color.WHITE)
+	var core: Color = motes.get("core_color", Color.WHITE)
+	var radius := float(motes.get("radius", 2.4))
+	var rise := float(motes.get("rise_px", 30.0))
+	var side_px := float(motes.get("side_px", 50.0))
+	var drift := float(motes.get("spread_px", 6.0))
+	var alpha := float(motes.get("alpha", 0.6))
+	var stagger := clampf(float(motes.get("stagger", 0.5)), 0.0, 0.95)
+	var base_y := float((_spec.get("ground", {}) as Dictionary).get("offset_y", size.y * 0.34))
+	for i in count:
+		var lag := stagger * float(i) / float(count)
+		var phase := fmod(_age / period + lag, 1.0)
+		var lift := ease(phase, 0.6)
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var wobble := sin(float(i) * 2.399963 + _age * 0.9 + lag * MOTE_TWO_PI) * drift
+		var pos := center + Vector2(side * (side_px + wobble), base_y - rise * lift)
+		var fade := sin(phase * PI)
+		if fade <= 0.01:
+			continue
+		## 光点用径向渐变，不画实心小圆：实心圆在近景里就是一颗白像素疙瘩
+		var glow_size := radius * 3.4
+		draw_texture_rect(
+			dot_texture(),
+			Rect2(pos - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)),
+			false,
+			Color(color, alpha * fade * 0.75)
+		)
+		var core_size := radius * 1.5
+		draw_texture_rect(
+			dot_texture(),
+			Rect2(pos - Vector2(core_size, core_size) * 0.5, Vector2(core_size, core_size)),
+			false,
+			Color(core, alpha * fade)
+		)
+
+
+## 0~1 的呼吸包络：周期来自表，深度也只来自表；1 表示最亮。
+func _pulse(period_sec: float, depth: float) -> float:
+	var period := clampf(period_sec, MIN_PULSE_SEC, MAX_PULSE_SEC)
+	var wave := 0.5 + 0.5 * sin(_age / period * TAU)
+	return clampf(1.0 - clampf(depth, 0.0, 0.9) * (1.0 - wave), 0.0, 1.0)
+
+
+static func _dict_of(value: Variant) -> Dictionary:
+	if typeof(value) != TYPE_DICTIONARY:
+		return {}
+	return value
+
+
+static func _pulse_ok(entry: Dictionary) -> bool:
+	var period := float(entry.get("pulse_sec", 1.0))
+	return period >= MIN_PULSE_SEC and period <= MAX_PULSE_SEC
+
+
+static func _normalize_glow(glow: Dictionary) -> Dictionary:
+	return {
+		"color": _color_of(glow.get("color", "#FFE1A8")),
+		"alpha": clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA),
+		"radius": clampf(float(glow.get("radius", 0.0)), 0.0, MAX_RADIUS),
+		"pulse_sec": clampf(float(glow.get("pulse_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
+		"pulse_depth": clampf(float(glow.get("pulse_depth", 0.3)), 0.0, 0.9),
+		"rim_alpha": clampf(float(glow.get("rim_alpha", 0.0)), 0.0, MAX_ALPHA),
+		"rim_width": clampf(float(glow.get("rim_width", 2.0)), 0.0, 6.0),
+	}
+
+
+static func _normalize_motes(motes: Dictionary) -> Dictionary:
+	return {
+		"count": clampi(int(motes.get("count", 0)), 0, MAX_PARTICLES),
+		"color": _color_of(motes.get("color", "#FFF4DA")),
+		"core_color": _color_of(motes.get("core_color", "#FFFFFF")),
+		"radius": clampf(float(motes.get("radius", 2.4)), 0.5, 6.0),
+		"rise_px": clampf(float(motes.get("rise_px", 30.0)), 0.0, 90.0),
+		"side_px": clampf(float(motes.get("side_px", 50.0)), 0.0, MAX_RADIUS),
+		"spread_px": clampf(float(motes.get("spread_px", 6.0)), 0.0, 20.0),
+		"period_sec": clampf(float(motes.get("period_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
+		"stagger": clampf(float(motes.get("stagger", 0.5)), 0.0, 0.95),
+		"alpha": clampf(float(motes.get("alpha", 0.0)), 0.0, 1.0),
+	}
+
+
+static func _normalize_ground(ground: Dictionary) -> Dictionary:
+	return {
+		"color": _color_of(ground.get("color", "#FFD489")),
+		"alpha": clampf(float(ground.get("alpha", 0.0)), 0.0, MAX_ALPHA),
+		"radius_x": clampf(float(ground.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
+		"radius_y": clampf(float(ground.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
+		"offset_y": clampf(float(ground.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
+		"width": clampf(float(ground.get("width", 2.0)), 0.0, 6.0),
+	}
+
+
+static func _color_of(value: Variant) -> Color:
+	if value is Color:
+		return value
+	var text := str(value).strip_edges()
+	if text == "" or not Color.html_is_valid(text):
+		return Color.WHITE
+	return Color.from_string(text, Color.WHITE)
