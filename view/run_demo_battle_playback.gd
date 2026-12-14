@@ -213,6 +213,7 @@ func refresh_cards() -> void:
 					{
 						"idle_tex": _demo._idle_textures.get(unit.unit_id, null),
 						"unit_name": RunNames.unit(_demo._catalog, unit.unit_id),
+						"star": star_of(side, slot),
 						"unit_color": _demo.UNIT_COLORS.get(unit.unit_id, _demo.COL_PAPER),
 						"highlight": _demo._highlight,
 						"status_overlay": _demo._status_overlay,

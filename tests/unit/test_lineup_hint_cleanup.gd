@@ -33,22 +33,26 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	demo._refresh_phase()
 	await get_tree().process_frame
 	## 第 2 回合敌阵：前左呼噜棉棉、前右负鼠翻车、后中麻雀合唱、后右仓鼠腮帮；仅后左空。
-	var expected := {
-		Board.Slot.FRONT_LEFT: "呼噜棉棉★1",
-		Board.Slot.FRONT_RIGHT: "负鼠翻车★1",
+	## 棋盘不显示名字（Name 一律隐藏/清空），只保留星级 Star。
+	var expected_star := {
+		Board.Slot.FRONT_LEFT: "★1",
+		Board.Slot.FRONT_RIGHT: "★1",
 		Board.Slot.BACK_LEFT: "",
-		Board.Slot.BACK_MIDDLE: "麻雀合唱★1",
-		Board.Slot.BACK_RIGHT: "仓鼠腮帮★1",
+		Board.Slot.BACK_MIDDLE: "★1",
+		Board.Slot.BACK_RIGHT: "★1",
 	}
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
 		assert_true(UnitCard.is_arena(panel), "敌方棋子走竞技场面板（无卡片壳）")
 		assert_false(panel.clip_contents, "竞技场棋子不裁切（冲刺/投影不被切）")
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
-		assert_eq(name_l.text, expected[slot])
+		assert_eq(name_l.text, "", "棋盘不显示棋子名")
 		assert_true(name_l.text.find("布阵中") < 0)
-		assert_eq(name_l.is_visible_in_tree(), expected[slot] != "", "空格不显示名字/站位字")
-		if expected[slot] == "":
+		assert_false(name_l.is_visible_in_tree(), "棋盘名字标签始终隐藏")
+		var star_l: Label = panel.get_node("VBoxContainer/Star")
+		assert_eq(star_l.text, expected_star[slot], "有棋显示星级，空格无星级")
+		assert_eq(star_l.is_visible_in_tree(), expected_star[slot] != "", "空格不显示星级")
+		if expected_star[slot] == "":
 			for child_name in ["Hp", "Status", "Bubble", "Float"]:
 				var lab: Label = panel.find_child(child_name, true, false)
 				assert_eq(lab.text, "", "空位叠字不得留在 %s" % child_name)

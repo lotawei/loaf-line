@@ -185,7 +185,7 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size = Vector2(0, 360)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiArt.style_scroll(_scroll)
 	outer.add_child(_scroll)
 
 	_body = VBoxContainer.new()

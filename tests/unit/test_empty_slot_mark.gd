@@ -39,19 +39,22 @@ func test_empty_slot_has_no_card_shell_and_no_station_label() -> void:
 	demo.queue_free()
 
 
-func test_occupied_slot_hides_the_mark_and_keeps_tiny_name() -> void:
+func test_occupied_slot_hides_the_mark_name_and_shows_tiny_star() -> void:
 	var demo := _boot()
 	await get_tree().process_frame
 	var panel: PanelContainer = demo._player_slots[Board.Slot.FRONT_LEFT]
 	var mark: EmptySlotMark = EmptySlotMark.of(panel)
 	assert_false(mark.is_visible_in_tree(), "有棋的格子不留空格记号")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	assert_true(name_l.visible, "有棋的格子显示极小名字")
-	assert_string_contains(name_l.text, "柯基摇摇", "棋子名照旧")
+	assert_false(name_l.visible, "有棋的格子不显示棋子名")
+	assert_eq(name_l.text, "", "棋盘棋子名文本清空")
+	var star_l: Label = panel.get_node("VBoxContainer/Star")
+	assert_true(star_l.visible, "有棋的格子显示极小星级")
+	assert_string_contains(star_l.text, "★1", "星级带 ★ 与星数")
 	assert_lte(
-		name_l.get_theme_font_size("font_size"),
+		star_l.get_theme_font_size("font_size"),
 		UiThemeConfig.font_size("small"),
-		"棋盘上名字走极小档（≤ small）"
+		"棋盘星级走极小档（≤ small）"
 	)
 	var sprite := panel.get_node("VBoxContainer/Sprite") as TextureRect
 	assert_not_null(sprite.texture, "有棋的格子显示立绘")
@@ -156,6 +159,9 @@ func test_board_slots_are_transparent_hotspots_not_wood_pads() -> void:
 		assert_not_null(hotspot, "%s 保留不可见点击热区" % card.name)
 		assert_eq(hotspot.get_global_rect(), card.get_global_rect(), "%s 热区覆盖整个草垫框" % card.name)
 		var name_l: Label = card.get_node("VBoxContainer/Name")
-		assert_ne(name_l.text, "前", "不写「前」")
-		assert_ne(name_l.text, "后", "不写「后」")
+		assert_eq(name_l.text, "", "棋盘不显示名字")
+		assert_false(name_l.visible, "名字标签隐藏")
+		var star_l: Label = card.get_node("VBoxContainer/Star")
+		var occupied := (card.get_node("VBoxContainer/Sprite") as TextureRect).texture != null
+		assert_eq(star_l.visible, occupied, "有棋才显示星级，空位不显示星级")
 	demo.queue_free()

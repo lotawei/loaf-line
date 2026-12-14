@@ -15,8 +15,7 @@ static func make_scroll_row(name: String = "BenchRow") -> Dictionary:
 	scroll.name = "%sScroll" % name
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.custom_minimum_size = Vector2(0, 120)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiArt.style_scroll(scroll)
 	var row := HBoxContainer.new()
 	row.name = name
 	row.add_theme_constant_override("separation", SLOT_SEP)

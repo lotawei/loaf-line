@@ -111,11 +111,11 @@ func test_board_pieces_have_no_card_shell_and_no_station_labels() -> void:
 				mark == null or not mark.is_visible_in_tree(), "%s:%d 不画空位记号" % [side, slot]
 			)
 			var name_l: Label = panel.get_node("VBoxContainer/Name")
-			for bad in ["前", "后"]:
-				assert_ne(name_l.text, bad, "%s:%d 不写「%s」站位标签" % [side, slot, bad])
-			if name_l.visible:
-				assert_true(name_l.text.length() > 1, "%s:%d 可见名字不是站位字" % [side, slot])
-	## 有棋的格子：立绘 + 脚下椭圆投影 + 头顶小血条；名字极小
+			assert_false(name_l.visible, "%s:%d 棋盘不显示棋子名" % [side, slot])
+			assert_eq(name_l.text, "", "%s:%d 名字标签文本清空" % [side, slot])
+			var star_l: Label = panel.get_node_or_null("VBoxContainer/Star") as Label
+			assert_not_null(star_l, "%s:%d 保留星级标签节点" % [side, slot])
+	## 有棋的格子：立绘 + 脚下椭圆投影 + 头顶小血条 + 极小星级；不显示名字
 	var occupied: PanelContainer = demo._player_slots[Board.Slot.FRONT_LEFT]
 	var sprite := occupied.get_node("VBoxContainer/Sprite") as TextureRect
 	assert_not_null(sprite.texture, "有棋的草垫显示立绘")
@@ -128,16 +128,29 @@ func test_board_pieces_have_no_card_shell_and_no_station_labels() -> void:
 		bar.get_global_rect().end.y, sprite.get_global_rect().position.y + 1.0, "血条压在立绘头顶上方，不挡立绘"
 	)
 	var name_l: Label = occupied.get_node("VBoxContainer/Name")
-	assert_true(name_l.visible, "棋子名保留（极小号）")
+	assert_false(name_l.visible, "棋盘棋子不显示名字")
+	assert_eq(name_l.text, "", "棋盘棋子的名字标签清空")
+	var star_l: Label = occupied.get_node("VBoxContainer/Star")
+	assert_true(star_l.is_visible_in_tree(), "棋盘棋子保留极小星级")
+	assert_string_contains(star_l.text, "★1", "星级文本带 ★ 与星数")
 	assert_lte(
-		name_l.get_theme_font_size("font_size"),
+		star_l.get_theme_font_size("font_size"),
 		UiThemeConfig.font_size("small"),
-		"棋盘上名字极小（≤ small 档）"
+		"棋盘星级走极小档（≤ small）"
 	)
-	## 空位：名字位收起（站位由草垫表达）
+	## 去掉名字后立绘放大并压在草垫中心，不留一块大空白
+	var sprite_rect := sprite.get_global_rect()
+	var panel_rect := occupied.get_global_rect()
+	assert_almost_eq(sprite_rect.get_center().x, panel_rect.get_center().x, 2.0, "立绘水平居中于草垫")
+	assert_gte(sprite_rect.size.x, 100.0, "去掉名字后立绘放大（≥100px 宽）")
+	assert_between(sprite_rect.end.y - panel_rect.get_center().y, 0.0, 18.0, "立绘脚底压在草垫中心略下，下方不留大空白")
+	## 空位：名字与星级都收起（站位由草垫表达）
 	var empty: PanelContainer = demo._player_slots[Board.Slot.BACK_MIDDLE]
 	var empty_name: Label = empty.get_node("VBoxContainer/Name")
 	assert_false(empty_name.visible, "空格不显示名字/站位字")
+	assert_eq(empty_name.text, "", "空格名字标签为空")
+	var empty_star: Label = empty.get_node("VBoxContainer/Star")
+	assert_false(empty_star.visible, "空格不显示星级")
 
 
 func test_clicking_pad_places_piece_in_that_slot() -> void:

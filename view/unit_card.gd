@@ -10,7 +10,7 @@ const SPRITE_SIZE := 112.0
 const NAME_HEIGHT := 26.0
 ## 竞技场棋盘面板（透明无壳）的 meta 标记：IdleCardPainter / BattleFx / EmptySlotMark 据此切换表现
 const ARENA_META := "arena_piece"
-const ARENA_SPRITE := 96.0
+const ARENA_SPRITE := 104.0
 
 
 class ArenaRing:
@@ -243,8 +243,9 @@ static func build_arena(
 	on_press: Callable,
 	on_long_press: Callable = Callable()
 ) -> PanelContainer:
-	## 棋盘上的棋子：无卡片壳（透明底、无描边），只留立绘 + 脚下椭圆硬投影 + 头顶血条。
-	## 节点路径沿用 VBoxContainer/Sprite|Name|Hp|Bar|Status，IdleCardPainter/BattleFx 不用改路径。
+	## 棋盘上的棋子：无卡片壳（透明底、无描边），只留立绘 + 脚下椭圆硬投影 + 头顶血条/星级。
+	## 不显示棋子名称（Name 节点保留但永远隐藏，兼容旧路径）；星级改由 Star 极小标签承担。
+	## 节点路径沿用 VBoxContainer/Sprite|Name|Star|Hp|Bar|Status，IdleCardPainter/BattleFx 不用改路径。
 	var panel := PanelContainer.new()
 	panel.name = "ArenaSlot%d" % slot
 	panel.custom_minimum_size = Vector2.ZERO
@@ -265,7 +266,7 @@ static func build_arena(
 	## 脚下锚点 = 面板高度 57%（面板中心 = 草垫中心，草垫半高 ≈ 面板半高的 94% → 脚下落在草垫中心略下）
 	_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0, -18.0, 56.0, 18.0)
 	box.add_child(ring)
-	## 立绘：脚下（立绘底部内 6px）落在草垫中心略下，压一枚椭圆投影
+	## 立绘：去掉名字标签后把立绘放大到 104px，底部落在草垫中心略下，避免下方留空。
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -275,13 +276,13 @@ static func build_arena(
 	_anchor_rect(
 		sprite,
 		0.5,
-		0.62,
 		0.5,
-		0.62,
+		0.5,
+		0.5,
 		-ARENA_SPRITE * 0.5,
-		6.0 - ARENA_SPRITE,
+		10.0 - ARENA_SPRITE,
 		ARENA_SPRITE * 0.5,
-		6.0
+		10.0
 	)
 	box.add_child(sprite)
 	var pedestal := TextureRect.new()
@@ -320,7 +321,7 @@ static func build_arena(
 	bar.add_theme_stylebox_override("background", UiArt.bar_bg_style())
 	bar.add_theme_stylebox_override("fill", UiArt.bar_fill_style())
 	## 血条压在立绘头顶上方，不挡立绘
-	_anchor_rect(bar, 0.5, 0.57, 0.5, 0.57, -36.0, -101.0, 36.0, -96.0)
+	_anchor_rect(bar, 0.5, 0.5, 0.5, 0.5, -36.0, -107.0, 36.0, -102.0)
 	bar.visible = false
 	box.add_child(bar)
 	var hp_l := Label.new()
@@ -332,9 +333,9 @@ static func build_arena(
 	hp_l.add_theme_constant_override("outline_size", 4)
 	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hp_l.visible = false
-	_anchor_rect(hp_l, 0.5, 0.57, 0.5, 0.57, -44.0, -122.0, 44.0, -102.0)
+	_anchor_rect(hp_l, 0.5, 0.5, 0.5, 0.5, -44.0, -128.0, 44.0, -108.0)
 	box.add_child(hp_l)
-	## 名字：极小号描边字，贴在草垫下沿（不加名牌底）
+	## 名字：棋盘上不再显示棋子名，节点保留但永远隐藏（旧路径兼容）
 	var name_l := Label.new()
 	name_l.name = "Name"
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -343,8 +344,24 @@ static func build_arena(
 	name_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
 	name_l.add_theme_constant_override("outline_size", 4)
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_l.visible = false
 	_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0, 0.0, 26.0)
 	box.add_child(name_l)
+	## 星级：极小号描边「★N」，居中压在头顶正上方（不挡血条/状态，也不占姓名位）
+	var star_l := Label.new()
+	star_l.name = "Star"
+	star_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	star_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	star_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
+	star_l.add_theme_color_override("font_color", Color(UiArt.COL_YELLOW, 0.98))
+	star_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
+	star_l.add_theme_constant_override("outline_size", 4)
+	star_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	star_l.visible = false
+	## 立绘素材实际人物只在 104×104 框的中下部（头顶约在框顶下 32px、人物中心偏右 6px），
+	## 所以星级居中压在头顶正上方（约 -86..-65），不与血条/HP/状态叠字打架。
+	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -14.0, -86.0, 26.0, -65.0)
+	box.add_child(star_l)
 	var pill := Label.new()
 	pill.name = "Status"
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -353,7 +370,7 @@ static func build_arena(
 	pill.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88)))
 	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	pill.visible = false
-	_anchor_rect(pill, 0.5, 0.57, 0.5, 0.57, -66.0, -146.0, 66.0, -126.0)
+	_anchor_rect(pill, 0.5, 0.5, 0.5, 0.5, -66.0, -152.0, 66.0, -132.0)
 	box.add_child(pill)
 	## 浮层：气泡 / 贴花 / 跳字（挂在立绘上，与名单卡同路径）
 	var badge := Label.new()

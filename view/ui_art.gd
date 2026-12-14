@@ -458,6 +458,13 @@ static func stars(star: int) -> String:
 	return "★".repeat(clampi(star, 1, 3))
 
 
+## 所有滚动视图的统一入口：隐藏水平/垂直滚动条（不画灰条），但保留滑动本身。
+## 新建 ScrollContainer 后调用一次，别再逐处手写 scroll_mode。
+static func style_scroll(scroll: ScrollContainer) -> void:
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+
+
 static func ink_text(label: Label, size := -1) -> void:
 	if size < 0:
 		size = font_size("caption")

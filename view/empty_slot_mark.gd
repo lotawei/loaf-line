@@ -76,6 +76,9 @@ static func sync(panel: Control, occupied: bool, active: bool) -> void:
 		var arena_name: Label = panel.get_node_or_null("VBoxContainer/Name")
 		if arena_name != null and not occupied:
 			arena_name.visible = false
+		var arena_star: Label = panel.get_node_or_null("VBoxContainer/Star")
+		if arena_star != null and not occupied:
+			arena_star.visible = false
 		return
 	if mark != null:
 		mark.visible = not occupied

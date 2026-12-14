@@ -263,6 +263,7 @@ func paint_battle_card(
 	var col_pink: Color = opts.get("col_pink", Color.PINK)
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
+	var star_l: Label = panel.get_node_or_null("VBoxContainer/Star") as Label
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
@@ -274,8 +275,20 @@ func paint_battle_card(
 	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
 	sprite.self_modulate = base_tint
-	name_l.text = unit_name
-	name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.72))
+	var arena := UnitCard.is_arena(panel)
+	if arena:
+		## 棋盘不显示棋子名：Name 收起，星级写在极小 Star 标签上
+		name_l.text = ""
+		name_l.visible = false
+		if star_l != null:
+			star_l.text = "★%d" % clampi(int(opts.get("star", 1)), 1, 3)
+			star_l.visible = true
+	else:
+		name_l.text = unit_name
+		name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.72))
+		if star_l != null:
+			star_l.text = ""
+			star_l.visible = false
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -318,7 +331,7 @@ func paint_battle_card(
 		flo.add_theme_color_override("font_color", Color("7DAF5A"))
 	elif flo.text != "":
 		flo.add_theme_color_override("font_color", col_pink)
-	name_l.visible = true
+	name_l.visible = not arena
 	hp_l.visible = true
 	bar.visible = true
 	st.visible = st.text != ""
@@ -364,7 +377,7 @@ func clear_card_fx(panel: PanelContainer) -> void:
 
 
 static func hide_card_overlays(panel: PanelContainer) -> void:
-	for child_name in ["Hp", "Status", "Bubble", "Float"]:
+	for child_name in ["Star", "Hp", "Status", "Bubble", "Float"]:
 		var lab: Label = panel.find_child(child_name, true, false)
 		if lab == null:
 			continue
