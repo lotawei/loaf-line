@@ -95,7 +95,14 @@ func _ensure_offer(demo: Node, unit_id: String) -> int:
 	return 0
 
 
-func test_shop_bench_select_then_real_click_board_places_while_info_open() -> void:
+func _long_press(sv: SubViewport, pos: Vector2, hold_sec := 0.55) -> void:
+	sv.push_input(_mouse(true, pos), true)
+	await get_tree().create_timer(hold_sec).timeout
+	sv.push_input(_mouse(false, pos), true)
+	await _settle()
+
+
+func test_shop_bench_select_then_real_click_board_places() -> void:
 	var a := await _setup()
 	var sv: SubViewport = a[0]
 	var demo: Node = a[1]
@@ -105,12 +112,13 @@ func test_shop_bench_select_then_real_click_board_places_while_info_open() -> vo
 	await _settle()
 	await _click(sv, _center(_bench_button(demo, 0)))
 	assert_eq(demo._selected_bench, 0, "真实点击备战席应选中麻雀")
-	assert_true(_panel(demo).is_open(), "选中备战席应弹出说明")
+	assert_false(_panel(demo).is_open(), "短按选中只改选中，不弹技能面板")
+	assert_false(demo._btn_sell.disabled, "选中后出售按钮可用")
 	await _click(sv, _center(_slot_button(demo, Board.Slot.BACK_LEFT)))
-	assert_eq(run.field_unit_id(Board.Slot.BACK_LEFT), "sparrow_chorus", "说明开着时真实点击后排左格应上阵")
+	assert_eq(run.field_unit_id(Board.Slot.BACK_LEFT), "sparrow_chorus", "选中后真实点击后排左格应上阵")
 
 
-func test_shop_panel_buy_then_real_click_front_places_while_info_open() -> void:
+func test_shop_panel_buy_then_real_click_front_places() -> void:
 	var a := await _setup()
 	var sv: SubViewport = a[0]
 	var demo: Node = a[1]
@@ -127,9 +135,10 @@ func test_shop_panel_buy_then_real_click_front_places_while_info_open() -> void:
 	await _click(sv, _center(buy))
 	assert_eq(run.bench_count(), 1, "面板「买入」应买到一只")
 	assert_eq(demo._selected_bench, 0, "买到的棋子自动选中")
-	assert_true(panel.is_open(), "买入后自动选中，说明继续开着")
+	assert_false(panel.is_open(), "面板内买入后关掉详情，只保留选中")
+	assert_false(demo._btn_sell.disabled, "买到的棋子已选中，出售可用")
 	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
-	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "hamster_cheek", "买入后说明开着时真实点击前排左格应上阵")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "hamster_cheek", "买入后真实点击前排左格应上阵")
 
 
 func test_shop_info_panel_does_not_cover_player_board_bench_or_go() -> void:
@@ -140,19 +149,22 @@ func test_shop_info_panel_does_not_cover_player_board_bench_or_go() -> void:
 	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
 	demo._refresh_phase()
 	await _settle()
-	await _click(sv, _center(_bench_button(demo, 0)))
+	var chip: Button = _bench_button(demo, 0).get_node("InfoChip")
+	await _click(sv, _center(chip))
 	var panel := _panel(demo)
-	assert_true(panel.is_open())
+	assert_true(panel.is_open(), "点「?」应打开说明")
 	var card: Rect2 = panel.get_card().get_global_rect()
 	assert_false(card.intersects(_player_board_rect(demo)), "商店说明面板不要挡住我方棋盘")
 	var bench: Rect2 = (demo._shop_bench_row as Control).get_global_rect()
 	assert_false(card.intersects(bench), "商店说明面板不要挡住备战席")
+	var sell: Rect2 = (demo._btn_sell as Control).get_global_rect()
+	assert_false(card.intersects(sell), "商店说明面板不要挡住底部出售按钮")
 	var go: Rect2 = (demo._btn_go_lineup as Control).get_global_rect()
 	assert_false(card.intersects(go), "商店说明面板不要挡住底部「去上阵」")
 
 
-func test_lineup_info_panel_keeps_upper_placement() -> void:
-	## 上阵已经对：面板仍在上半部，不挡我方棋盘。
+func test_lineup_info_panel_keeps_upper_placement_and_is_modal() -> void:
+	## 上阵面板仍在上半部、不挡我方棋盘；打开时底层点击被遮罩拦住，关掉后先点再点照常。
 	var a := await _setup()
 	var sv: SubViewport = a[0]
 	var demo: Node = a[1]
@@ -162,14 +174,39 @@ func test_lineup_info_panel_keeps_upper_placement() -> void:
 	demo._refresh_phase()
 	await _settle()
 	var bench_btn: Button = _live_children(demo._bench_row)[0]
-	await _click(sv, _center(bench_btn))
+	var chip: Button = bench_btn.get_node("InfoChip")
+	await _click(sv, _center(chip))
 	var panel := _panel(demo)
-	assert_true(panel.is_open(), "上阵选中备战席应弹出说明")
+	assert_true(panel.is_open(), "上阵点「?」应弹出只读说明")
+	assert_eq(demo._selected_bench, -1, "点「?」不改选中")
 	var card: Rect2 = panel.get_card().get_global_rect()
 	assert_almost_eq(card.position.y, 168.0, 1.0, "上阵面板仍从 y=168 开始")
 	assert_false(card.intersects(_player_board_rect(demo)), "上阵面板不挡我方棋盘")
+	## 说明开着时真实点击棋盘：被遮罩拦住，只关面板
 	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
-	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "上阵说明开着时真实点击也能上阵")
+	assert_false(panel.is_open(), "点遮罩关闭说明")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "说明开着时点棋盘不得上阵")
+	## 关掉说明后：短按选中备战席（不弹说明），再点棋盘上阵
+	await _click(sv, bench_btn.get_global_rect().get_center() + Vector2(0, 20))
+	assert_eq(demo._selected_bench, 0, "关掉说明后点备战席棋子应选中")
+	assert_false(panel.is_open(), "短按选中不弹说明")
+	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "选中后点棋盘应上阵")
+
+
+func test_long_press_piece_opens_readonly_info_above_board() -> void:
+	var a := await _setup()
+	var sv: SubViewport = a[0]
+	var demo: Node = a[1]
+	var run: RunLoop = demo._run
+	assert_true(bool(run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})))
+	demo._refresh_phase()
+	await _settle()
+	await _long_press(sv, _bench_button(demo, 0).get_global_rect().get_center() + Vector2(0, 20))
+	var panel := _panel(demo)
+	assert_true(panel.is_open(), "长按备战席棋子应打开详情")
+	assert_false(panel.has_buy_button(), "棋子详情只读，无买入按钮")
+	assert_eq(demo._selected_bench, -1, "长按不改选中")
 
 
 func test_click_blank_outside_panel_closes_shop_info() -> void:

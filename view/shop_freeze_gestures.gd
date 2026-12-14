@@ -4,7 +4,7 @@ extends RefCounted
 ## 货架冻结手势：右键 / 长按 /「冻」按钮切换冻结，0 金。不改商店事件门闩。
 ## 触屏无右键，故提供长按与显式按钮，避免与左键购买冲突。
 
-const LONG_PRESS_MS := 450
+const LONG_PRESS_MS := 400
 
 
 static func wire_offer_button(
@@ -122,4 +122,6 @@ static func _cancel_long_press(btn: Button) -> void:
 	var timer: Timer = btn.get_node_or_null("FreezeLongPress") as Timer
 	if timer != null:
 		timer.stop()
+		## 先改名：queue_free 到帧末才生效，立刻再按不会撞到已排队删除的旧计时器
+		timer.name = "FreezeLongPressDone"
 		timer.queue_free()

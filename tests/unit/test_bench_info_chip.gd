@@ -47,6 +47,11 @@ func _center(c: Control) -> Vector2:
 	return c.get_global_rect().get_center()
 
 
+func _dismiss(sv: SubViewport) -> void:
+	## 详情模态层：点卡片外的遮罩即关（遮罩全屏，任意卡片外点都落在遮罩上）。
+	await _click(sv, Vector2(40, 300))
+
+
 func _body_point(btn: Button) -> Vector2:
 	## 格子本身的点击点：偏右下，避开左上角「?」。
 	var r := btn.get_global_rect()
@@ -228,9 +233,13 @@ func test_click_bench_chip_opens_info_without_changing_selection() -> void:
 		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应是该格水獭" % label)
 		assert_eq(demo._selected_bench, -1, "%s：点「?」不应选中该格" % label)
 		assert_eq(_bench_ids(run), before, "%s：点「?」不应改变备战席" % label)
-		## 已选中第 0 格时，点第 1 格「?」：选中仍是第 0 格，说明换成第 1 格
+		## 关掉遮罩后短按第 0 格选中（短按不弹面板）
+		await _dismiss(sv)
+		assert_false(_panel(demo).is_open(), "%s：点遮罩应关闭说明" % label)
 		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
-		assert_eq(demo._selected_bench, 0)
+		assert_eq(demo._selected_bench, 0, "%s：关掉说明后短按格子应选中" % label)
+		assert_false(_panel(demo).is_open(), "%s：短按选中不弹说明" % label)
+		## 已选中第 0 格时，点第 1 格「?」：选中仍是第 0 格，说明换成第 1 格
 		chip = _chip(_bench_button(demo, 1, lineup))
 		assert_not_null(chip)
 		if chip == null:
@@ -296,7 +305,7 @@ func test_click_bench_chip_does_not_recall_selected_field_unit() -> void:
 	assert_true(_panel(demo).get_title_text().find("麻雀") >= 0)
 
 
-func test_click_bench_body_selects_and_opens_then_same_closes() -> void:
+func test_click_bench_body_selects_then_same_deselects_without_panel() -> void:
 	for lineup in [false, true]:
 		var a := await _setup()
 		var sv: SubViewport = a[0]
@@ -311,10 +320,10 @@ func test_click_bench_body_selects_and_opens_then_same_closes() -> void:
 		var label := "上阵" if lineup else "商店"
 		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
 		assert_eq(demo._selected_bench, 0, "%s：点格子本身应选中" % label)
-		assert_true(_panel(demo).is_open(), "%s：选中时继续弹出说明" % label)
+		assert_false(_panel(demo).is_open(), "%s：短按只选中，不弹说明" % label)
 		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
 		assert_eq(demo._selected_bench, -1, "%s：再点同一只取消选中" % label)
-		assert_false(_panel(demo).is_open(), "%s：取消选中应关闭说明" % label)
+		assert_false(_panel(demo).is_open(), "%s：取消选中也不弹说明" % label)
 
 
 func test_after_chip_info_click_board_places_selected_bench_by_original_rule() -> void:
@@ -341,12 +350,13 @@ func test_after_chip_info_click_board_places_selected_bench_by_original_rule() -
 			continue
 		await _click(sv, _center(chip))
 		assert_eq(demo._selected_bench, 0)
-		## 再点棋盘空格：按原规则把选中的麻雀上阵
+		assert_true(_panel(demo).is_open(), "%s：点「?」仍应打开说明" % label)
+		## 面板是模态遮罩：先点遮罩关掉，再点棋盘空格才上阵
+		await _dismiss(sv)
+		assert_false(_panel(demo).is_open(), "%s：点遮罩关闭说明" % label)
 		await _click(sv, _center(_slot_button(demo, Board.Slot.BACK_LEFT)))
 		assert_eq(
-			run.field_unit_id(Board.Slot.BACK_LEFT),
-			"sparrow_chorus",
-			"%s：点开说明后再点棋盘仍应上阵选中的棋" % label
+			run.field_unit_id(Board.Slot.BACK_LEFT), "sparrow_chorus", "%s：关掉说明后点棋盘应上阵选中的棋" % label
 		)
 
 
@@ -366,9 +376,12 @@ func test_after_chip_info_click_other_bench_slot_selects_by_original_rule() -> v
 	await _click(sv, _center(chip))
 	assert_true(_panel(demo).is_open())
 	assert_eq(demo._selected_bench, -1)
+	## 面板是模态的：点遮罩先关掉说明，再短按另一格才选中
+	await _dismiss(sv)
+	assert_false(_panel(demo).is_open(), "点遮罩关闭说明")
 	await _click(sv, _body_point(_bench_button(demo, 1)))
-	assert_eq(demo._selected_bench, 1, "点开说明后再点另一格本身，应按原规则选中")
-	assert_true(_panel(demo).get_title_text().find("水獭") >= 0)
+	assert_eq(demo._selected_bench, 1, "关掉说明后点另一格本身应选中")
+	assert_false(_panel(demo).is_open(), "短按选中不弹说明")
 
 
 func test_after_chip_info_click_empty_bench_recalls_selected_field_unit() -> void:
@@ -389,10 +402,13 @@ func test_after_chip_info_click_empty_bench_recalls_selected_field_unit() -> voi
 		return
 	await _click(sv, _center(chip))
 	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT)
+	## 面板是模态的：先点遮罩关掉，再点备战席空格才撤回
+	await _dismiss(sv)
+	assert_false(_panel(demo).is_open(), "点遮罩关闭说明")
 	var empty_btn := _bench_button(demo, run.bench_count(), true)
 	assert_true(empty_btn.has_meta("bench_empty"), "前提：下一格是空格")
 	await _click(sv, _center(empty_btn))
-	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "点开说明后再点空格仍应按原规则撤回")
+	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "关掉说明后点空格应按原规则撤回")
 	assert_eq(run.bench_count(), 2)
 
 
@@ -470,9 +486,13 @@ func test_click_outside_bench_chip_face_inside_hit_area_only_opens_info() -> voi
 		assert_true(_panel(demo).get_title_text().find("水獭") >= 0, "%s：说明应是该格水獭" % label)
 		assert_eq(demo._selected_bench, -1, "%s：点外观外的可点区域不应选中该格" % label)
 		assert_eq(_bench_ids(run), before)
-		## 已选中第 0 格时，点第 1 格外观外的可点区域：选中仍是第 0 格
+		## 先关掉遮罩，再短按第 0 格选中
+		await _dismiss(sv)
+		assert_false(_panel(demo).is_open(), "%s：点遮罩关闭说明" % label)
 		await _click(sv, _body_point(_bench_button(demo, 0, lineup)))
 		assert_eq(demo._selected_bench, 0)
+		assert_false(_panel(demo).is_open(), "%s：短按选中不弹说明" % label)
+		## 已选中第 0 格时，点第 1 格外观外的可点区域：选中仍是第 0 格
 		b1 = _bench_button(demo, 1, lineup)
 		chip = _chip(b1)
 		assert_not_null(chip)

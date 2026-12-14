@@ -23,7 +23,11 @@ static func shop_gap() -> Control:
 
 
 static func block(
-	parent: Control, is_player: bool, preview_only: bool, on_press: Callable
+	parent: Control,
+	is_player: bool,
+	preview_only: bool,
+	on_press: Callable,
+	on_long_press: Callable = Callable()
 ) -> Dictionary:
 	## 返回 slot → PanelContainer 的字典，节点路径契约由 UnitCard 保证。
 	## 底盘由 BoardFrame 统一给（一整块暖白磨砂面）；这里锁死两区同宽同轴的几何，
@@ -53,8 +57,10 @@ static func block(
 		row.custom_minimum_size = Vector2(row_width, ROW_HEIGHT)
 		wrap.add_child(row)
 		for slot in row_slots:
-			## 敌我都可点：敌方/战斗点开只读说明；布阵逻辑由回调自己区分 is_player。
-			slots[slot] = UnitCard.build(row, not preview_only, int(slot), on_press, fill)
+			## 敌我都可点：短按走回调（我方布阵 / 敌方与战斗无操作）；长按开只读说明。
+			slots[slot] = UnitCard.build(
+				row, not preview_only, int(slot), on_press, fill, on_long_press
+			)
 	return slots
 
 

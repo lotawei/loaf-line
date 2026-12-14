@@ -19,7 +19,12 @@ static func section_label(text: String) -> Label:
 
 
 static func build(
-	parent: Control, clickable: bool, slot: int, on_press: Callable, fill_alpha := 0.16
+	parent: Control,
+	clickable: bool,
+	slot: int,
+	on_press: Callable,
+	fill_alpha := 0.16,
+	on_long_press: Callable = Callable()
 ) -> PanelContainer:
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(CARD_WIDTH, 0)
@@ -156,7 +161,10 @@ static func build(
 		var btn := Button.new()
 		btn.flat = true
 		btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		btn.pressed.connect(on_press.bind(slot))
+		if on_long_press.is_valid():
+			PieceGestures.wire(btn, on_press.bind(slot), on_long_press.bind(slot))
+		else:
+			btn.pressed.connect(on_press.bind(slot))
 		panel.add_child(btn)
 	parent.add_child(panel)
 	return panel

@@ -1,8 +1,8 @@
 class_name SkillInfoPanel
 extends Control
 
-## 角色技能说明浮层：木框暖垫，浮在上半部，不挡我方棋盘/备战席/底栏。
-## 面板本体拦截点击；根节点不吃事件，方便布阵「先点再点」穿透。
+## 角色技能说明浮层：只读模态层，木框暖垫，不挡我方棋盘/备战席/底部主操作按钮。
+## 打开时全屏遮罩拦住底层所有点击；点遮罩或「关闭」关掉，点面板内部不关。
 
 signal buy_pressed
 signal closed
@@ -18,10 +18,14 @@ const DOCK_UPPER := "upper"
 const DOCK_SHOP := "shop"
 const UPPER_TOP := 168.0
 const UPPER_HEIGHT := 520.0
-## 商店我方棋子格底边约 662，备战席标题约 1235：面板落在两者之间
+## 商店我方棋子格底边约 662；底部主操作（一键上阵 / 出售）顶边约 1169：
+## 面板落在两者之间，底边留 9px 缝，绝不遮住出售 / 去上阵。
 const SHOP_TOP := 676.0
-const SHOP_BOTTOM := 1228.0
+const SHOP_BOTTOM := 1160.0
+## 遮罩压暗：让焦点落在只读说明上，同时明示底层不可点
+const MASK_COLOR := Color(0.10, 0.07, 0.05, 0.38)
 
+var _mask: ColorRect
 var _card: PanelContainer
 var _scroll: ScrollContainer
 var _body: VBoxContainer
@@ -48,6 +52,10 @@ func is_open() -> bool:
 
 func get_card() -> Control:
 	return _card
+
+
+func get_mask() -> Control:
+	return _mask
 
 
 func get_title_text() -> String:
@@ -84,6 +92,7 @@ func show_model(model: Dictionary, mode: String, portrait: Texture2D = null) -> 
 	_mode = mode
 	_open = true
 	visible = true
+	_mask.visible = true
 	_paint(model, portrait)
 	_buy_btn.visible = mode == "shop" and model.has("price") and str(model.get("unit_id", "")) != ""
 	if _buy_btn.visible:
@@ -98,6 +107,8 @@ func close_panel() -> void:
 		return
 	_open = false
 	visible = false
+	if _mask != null:
+		_mask.visible = false
 	_mode = ""
 	closed.emit()
 
@@ -105,14 +116,22 @@ func close_panel() -> void:
 func _hint_for(mode: String) -> String:
 	match mode:
 		"shop":
-			return "点面板外也关闭 · 长按仍是冻结"
-		"readonly":
-			return "只读 · 战斗继续，不暂停 · 点面板外关闭"
+			return "点遮罩或「关闭」返回 · 长按货架卡仍是冻结"
 		_:
-			return "点关闭或面板外关闭"
+			return "只读说明 · 点遮罩或「关闭」返回 · 底层点击已锁定"
 
 
 func _build() -> void:
+	## 全屏遮罩垫在卡片下面：MOUSE_FILTER_STOP 吃掉所有底层点击，点一下即关
+	_mask = ColorRect.new()
+	_mask.name = "InfoMask"
+	_mask.color = MASK_COLOR
+	_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mask.mouse_filter = Control.MOUSE_FILTER_STOP
+	_mask.visible = false
+	_mask.gui_input.connect(_on_mask_input)
+	add_child(_mask)
+
 	_card = PanelContainer.new()
 	_card.name = "InfoCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -427,15 +446,17 @@ func _frame_style() -> StyleBoxFlat:
 	return s
 
 
-func _input(event: InputEvent) -> void:
-	## 用 _input 而不是 _unhandled_input：面板外的空白多半被底板/容器吃掉，到不了 unhandled。
-	## 只观察、不吞事件，这一下点击照常落到下面的格子或按钮。
+func _on_mask_input(event: InputEvent) -> void:
+	## 遮罩只认「按下」：长按抬手落在遮罩上（长按触发时面板才打开）不会误关面板。
 	if not _open:
 		return
+	var pressed_on_mask := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if not mb.pressed:
-			return
-		if _card.get_global_rect().has_point(mb.global_position):
-			return
-		close_panel()
+		pressed_on_mask = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventScreenTouch:
+		pressed_on_mask = (event as InputEventScreenTouch).pressed
+	if not pressed_on_mask:
+		return
+	_mask.accept_event()
+	close_panel()

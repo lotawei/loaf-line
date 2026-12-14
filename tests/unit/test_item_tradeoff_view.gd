@@ -190,9 +190,9 @@ func test_manual_loose_item_info_shows_cost_line() -> void:
 	run._memory.receive_item("lemon_slice")
 	demo._refresh_phase()
 	await _settle()
-	demo._on_bench_pressed(0)
+	demo._skill_info.open_bench_slot(0)  ## 短按只选中；散件详情走长按 / 「?」
 	await _settle()
 	var panel: SkillInfoPanel = demo._skill_info.panel
-	assert_true(panel.is_open(), "选中散件应打开说明面板")
+	assert_true(panel.is_open(), "长按散件应打开只读说明面板")
 	var text := _collect_labels(panel.get_card())
 	assert_true(text.find("代价：可能误伤，让人提前醒") >= 0, "手动选散件说明要摆出代价：%s" % text)

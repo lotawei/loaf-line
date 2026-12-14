@@ -79,10 +79,11 @@ func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:
 		var panel: PanelContainer = demo._enemy_slots[slot]
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
 		assert_true(name_l.text.find("布阵中") < 0, "有棋或空位都不要再写布阵中")
-	## 敌方格可点开只读说明，但不能改布阵
+	## 长按敌方格看只读说明，但不能改布阵
 	var field_before: String = demo._run.field_unit_id(Board.Slot.FRONT_LEFT)
-	demo._on_enemy_slot_pressed(Board.Slot.FRONT_LEFT)
+	demo._on_board_slot_long_press(false, Board.Slot.FRONT_LEFT)
 	await get_tree().process_frame
+	assert_true(demo._skill_info.panel.is_open(), "长按敌方格应打开只读说明")
 	assert_eq(demo._run.field_unit_id(Board.Slot.FRONT_LEFT), field_before, "敌方只读说明不改布阵")
 	assert_eq(demo._selected_field, -1)
 	assert_eq(demo._selected_bench, -1)

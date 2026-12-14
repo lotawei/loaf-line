@@ -89,7 +89,7 @@ func _shot_lineup_otter() -> void:
 	assert(run.go_to_lineup())
 	demo._refresh_phase()
 	await process_frame
-	demo._on_player_slot_pressed(Board.Slot.FRONT_LEFT)
+	demo._on_board_slot_long_press(true, Board.Slot.FRONT_LEFT)
 	await _shot(demo, "skill-info-02-lineup-otter")
 	demo.queue_free()
 	await process_frame
@@ -105,7 +105,7 @@ func _shot_battle_otter() -> void:
 	demo._playing = false  ## 停住以便截图
 	demo._refresh_phase()
 	await process_frame
-	demo._on_board_slot_pressed(true, Board.Slot.FRONT_LEFT)
+	demo._on_board_slot_long_press(true, Board.Slot.FRONT_LEFT)
 	await _shot(demo, "skill-info-03-battle-otter")
 	demo.queue_free()
 	await process_frame

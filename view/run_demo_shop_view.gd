@@ -55,7 +55,7 @@ func rebuild_shop() -> void:
 		if bool(offer.get("sold", false)) or (unit_id == "" and item_id == ""):
 			UnitCard.mark_sold(btn)
 		else:
-			btn.pressed.connect(_demo._on_buy.bind(i, false))  ## 点卡只买入，说明只从「?」打开
+			btn.pressed.connect(_demo._on_buy.bind(i))  ## 点卡只买入，说明只从「?」打开
 			ShopFreezeGestures.wire_offer_button(
 				btn,
 				_demo._run,

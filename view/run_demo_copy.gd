@@ -22,10 +22,17 @@ func refresh_sell_button() -> void:
 	elif _demo._selected_bench >= 0 and _demo._selected_bench < _demo._run.bench_count():
 		price = _demo._run.sell_price_for("bench", _demo._selected_bench)
 		has_pick = true
-	_demo._btn_sell.disabled = not has_pick
+	_demo._btn_sell.disabled = not has_pick or _info_panel_open()
 	_demo._btn_sell.text = sell_label(has_pick, price)
 	if _demo._shop_hint != null:
 		_demo._shop_hint.text = sell_hint(has_pick)
+
+
+func _info_panel_open() -> bool:
+	## 详情只读浮层打开时底层点击已被遮罩拦住，出售按钮同步置灰（不可点）。
+	if _demo._skill_info == null or _demo._skill_info.panel == null:
+		return false
+	return _demo._skill_info.panel.is_open()
 
 
 static func shop_phase_line(round_index: int, resolved: bool) -> String:

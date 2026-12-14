@@ -283,7 +283,9 @@ func _build_ui() -> void:
 	board_plate.add_child(_board_block)
 	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
 	_board_block.add_child(_enemy_side_label)
-	_enemy_slots = BoardBuilder.block(_board_block, false, false, _on_enemy_slot_pressed)
+	_enemy_slots = BoardBuilder.block(
+		_board_block, false, false, _on_enemy_slot_pressed, _on_enemy_slot_long_press
+	)
 	_enemy_wrap = _board_block.get_child(_board_block.get_child_count() - 1) as Control
 	## 技能横幅常驻在敌我之间：空场时显示 VS 回合胶囊，施放时炸开技能名
 	_skill_stage = CenterContainer.new()
@@ -294,7 +296,9 @@ func _build_ui() -> void:
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
 	_player_side_label = _side_label(BoardViewLayout.player_side_label(), UiArt.COL_TEAL)
 	_board_block.add_child(_player_side_label)
-	_player_slots = BoardBuilder.block(_board_block, true, false, _on_player_board_pressed)
+	_player_slots = BoardBuilder.block(
+		_board_block, true, false, _on_player_board_pressed, _on_player_slot_long_press
+	)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
@@ -527,7 +531,7 @@ func _on_skip_event() -> void:
 		_append_log("[color=#B3465C]无法跳过[/color]")
 
 
-func _on_buy(index: int, show_info: bool = true) -> void:
+func _on_buy(index: int) -> void:
 	if not _run.buy_shop_slot(index):
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
 		return
@@ -547,11 +551,10 @@ func _on_buy(index: int, show_info: bool = true) -> void:
 			if _run.field_unit_id(slot) != "":
 				_selected_field = slot
 	_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
-	_refresh_phase()
-	if _skill_info != null and show_info:
-		_skill_info.sync_selection()
-	elif _skill_info != null:
+	## 买到后只选中，不弹详情浮层；若面板还开着（面板内买入）一并关掉
+	if _skill_info != null:
 		_skill_info.close_panel()
+	_refresh_phase()
 
 
 func _on_auto_place() -> void:
@@ -566,6 +569,8 @@ func _on_auto_place() -> void:
 
 
 func _on_sell() -> void:
+	if _skill_info != null and _skill_info.panel.is_open():
+		return
 	var price := 0
 	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
 		price = _run.sell_price_for("field", _selected_field)
@@ -617,6 +622,8 @@ func _on_back_shop() -> void:
 
 
 func _on_bench_pressed(index: int) -> void:
+	if _skill_info != null and _skill_info.panel.is_open():
+		return  ## 详情浮层打开时底层棋子不可点（遮罩之外的脚本路径也拦住）
 	if _selected_bench >= 0 and _selected_bench != index and _selected_bench < _run.bench_count():
 		if str(_run.bench_piece(_selected_bench).get("unit_id", "")) == "":
 			if _run._equip_bench_loose_item(_selected_bench, index):
@@ -654,6 +661,8 @@ func _toast_show(line: String, cost_line: String = "") -> void:
 
 
 func _on_bench_empty_pressed() -> void:
+	if _skill_info != null and _skill_info.panel.is_open():
+		return
 	var intent: Dictionary = RunDemoGestures.resolve_bench_empty_press(_selected_field)
 	if str(intent.get("op", "")) != "recall":
 		return
@@ -664,28 +673,43 @@ func _on_bench_empty_pressed() -> void:
 		_lineup_hint.text = "备战席已满，无法撤回"
 
 
-func _on_enemy_slot_pressed(slot: int) -> void:
-	_skill_info.handle_board_press(false, slot)
+func _on_enemy_slot_pressed(_slot: int) -> void:
+	## 短按敌方棋子：不能选中也不能动布阵，什么都不做（只读详情走长按）。
+	pass
 
 
 func _on_player_board_pressed(slot: int) -> void:
-	if _skill_info.handle_board_press(true, slot):
-		return
 	_on_player_slot_pressed(slot)
 
 
 func _on_board_slot_pressed(is_player: bool, slot: int) -> void:
-	## 测试与截图脚本可直接调；正式点击走上面两个入口。
+	## 短按语义入口（测试与截图脚本可直接调）；正式点击走上面两个入口。
 	if is_player:
 		_on_player_board_pressed(slot)
 	else:
 		_on_enemy_slot_pressed(slot)
 
 
+func _on_enemy_slot_long_press(slot: int) -> void:
+	_on_board_slot_long_press(false, slot)
+
+
+func _on_player_slot_long_press(slot: int) -> void:
+	_on_board_slot_long_press(true, slot)
+
+
+func _on_board_slot_long_press(is_player: bool, slot: int) -> void:
+	## 长按棋盘格 = 开只读详情，不改选中、不落子。
+	if _skill_info != null:
+		_skill_info.open_slot_detail(is_player, slot)
+
+
 func _on_player_slot_pressed(slot: int) -> void:
 	var phase := int(_run.snapshot()["phase"])
 	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
 		return
+	if _skill_info != null and _skill_info.panel.is_open():
+		return  ## 详情浮层打开时底层棋盘不可点
 	var occupied := _run.field_unit_id(slot) != ""
 	var intent: Dictionary = RunDemoGestures.resolve_field_press(
 		_selected_bench, _selected_field, slot, occupied
@@ -720,6 +744,9 @@ func _on_player_slot_pressed(slot: int) -> void:
 
 
 func _refresh_selection_chrome() -> void:
+	## 选中变化只刷新高亮/出售可用；若详情浮层还开着（脚本直调路径）先关掉，不留残留模态。
+	if _skill_info != null and _skill_info.panel.is_open():
+		_skill_info.close_panel()
 	_copy.refresh_sell_button()
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.SHOP:
@@ -727,7 +754,6 @@ func _refresh_selection_chrome() -> void:
 	else:
 		_shop_view.rebuild_bench()
 		_refresh_lineup_field_cards()
-	_skill_info.sync_selection()
 
 
 func _on_fight() -> void:
