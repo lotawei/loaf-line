@@ -21,6 +21,11 @@ const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
 const SHOP_MAX_COPIES := 2
 const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
+## 每只棋子的饰品上限。当前棋子数据只有单个 `item_id` 槽：`_make_piece()` / `_place_starred()` /
+## `Combatant.item_id()` 全按单件走，完整多饰品系统在 docs/ARCHITECTURE.md 里明确后置
+##（「带队人与完整饰品系统…仍后置」）。上限用常量表达而不是散落的 `!= ""` 判断：
+## 将来扩成多槽，只改这里 + RunMemory.item_slots_used()，自动穿戴的「跳过满槽」逻辑不用动。
+const MAX_ITEMS_PER_UNIT := 1
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
 
 ## 货架按回合爬升的稀有度权重（common / uncommon / rare）来自 data/stages/shop_weights.json。
@@ -45,6 +50,11 @@ const _LEAN_UNIT_IDS := [
 
 ## round → [{slot, unit_id, star}, ...] 的敌阵表在 data/stages/enemy_plans.json；
 ## 代码里不再保留具体敌阵清单，读不到时用 _fallback_enemy_plan() 兜底。
+
+## 最近一次买饰品的自动穿戴结果（空字典 = 这次没买饰品）。只读，表现层拿它出提示条。
+var last_item_equip: Dictionary:
+	get:
+		return _last_item_equip.duplicate(true)
 
 var _catalog: UnitCatalog
 var _rng: RandomNumberGenerator
@@ -81,6 +91,8 @@ var _force_snack_next_shop: bool = false
 var _snack_price_bonus: int = 0  ## 负值表示减价
 var _event_resolved_this_visit: bool = false
 var _memory: RunMemory
+## 最近一次买饰品的结果（RunMemory.auto_equip_item 的返回），表现层拿它出提示条。
+var _last_item_equip: Dictionary = {}
 var _leader_catalog: LeaderCatalog
 var _leader_id: String = ""
 var _leader_passive_id: String = ""
@@ -151,6 +163,7 @@ func start_run(seed_value: int = 1) -> void:
 	_snack_price_bonus = 0
 	_event_resolved_this_visit = false
 	_next_piece_uid = 1
+	_last_item_equip = {}
 	_leader_id = ""
 	_leader_passive_id = ""
 	_roll_shop()
@@ -369,6 +382,7 @@ func _settle_title() -> String:
 
 
 func buy_shop_slot(index: int) -> bool:
+	_last_item_equip = {}
 	if _phase != Phase.SHOP or index < 0 or index >= _shop.size():
 		return false
 	var offer: Dictionary = _shop[index]
@@ -390,7 +404,7 @@ func buy_shop_slot(index: int) -> bool:
 		return false
 	_gold -= price
 	if item_id != "":
-		_memory.receive_item(item_id)
+		_last_item_equip = _memory.receive_item(item_id)
 	else:
 		var piece := _make_piece(unit_id, int(offer.get("star", 1)))
 		_receive_piece(piece)

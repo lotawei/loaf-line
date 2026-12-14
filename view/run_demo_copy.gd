@@ -56,6 +56,30 @@ static func event_line(state: String, event_name: String, summary: String) -> St
 			return "事件 · %s" % event_name
 
 
+static func item_equip_line(result: Dictionary, catalog: UnitCatalog) -> String:
+	## 买饰品的提示条：穿上写「饰品 → 棋子」，装不上就说先放备战席。
+	if bool(result.get("equipped", false)):
+		var item_name := BenchRowView.item_label(str(result.get("item_id", "")))
+		var unit_name := RunNames.unit(catalog, str(result.get("unit_id", "")))
+		return "%s → %s" % [item_name, unit_name]
+	return "暂无空饰品槽，先放备战席"
+
+
+static func item_equip_log(result: Dictionary, catalog: UnitCatalog) -> String:
+	if bool(result.get("equipped", false)):
+		return "买到饰品并穿上：%s" % item_equip_line(result, catalog)
+	return "买到饰品：%s" % item_equip_line(result, catalog)
+
+
+static func item_slot_full_line() -> String:
+	## 手动把散件丢到已经戴满的棋子：明说一句，别让人以为点了没反应。
+	return "这只棋子已经戴着饰品，先换下旧的再戴"
+
+
+static func item_needs_unit_line() -> String:
+	return "散件要戴到棋子上：先点一只没有饰品的棋"
+
+
 static func settle_stats(hearts: int, wins: int) -> String:
 	return (
 		"❤ %d/%d　·　胜 %d/%d"

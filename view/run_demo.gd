@@ -118,6 +118,8 @@ var _phase: RunDemoPhase
 var _shop_view: RunDemoShopView
 var _copy: RunDemoCopy
 var _playback: RunDemoBattlePlayback
+## 买饰品的自动穿戴提示条（2.5s 淡出）；逻辑在 view/item_equip_toast.gd
+var _toast: ItemEquipToast
 
 
 func _ready() -> void:
@@ -162,6 +164,7 @@ func _process(delta: float) -> void:
 	## 屏震：幅度递减曲线在 VfxImpact 里，这里只推进一次计时
 	_vfx.tick_shake(delta)
 	_skill_banner.tick(delta)
+	_toast.tick(delta)
 	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
 	RunDemoBattleFeed.tick_bubbles(_float_text, _float_ttl, delta)
 	var phase := int(_run.snapshot()["phase"])
@@ -230,6 +233,8 @@ func _build_ui() -> void:
 
 	_hud_bar = HudBar.new()
 	_hud_bar.build(_root)
+	_toast = ItemEquipToast.make()
+	add_child(_toast)
 
 	## —— 上阵屏动作区（棋盘复用下方 board） ——
 	_lineup_panel = VBoxContainer.new()
@@ -513,20 +518,28 @@ func _on_skip_event() -> void:
 
 
 func _on_buy(index: int, show_info: bool = true) -> void:
-	if _run.buy_shop_slot(index):
-		_selected_bench = _run.bench_count() - 1
-		if _selected_bench < 0:
-			for slot in Board.SLOT_COUNT:
-				if _run.field_unit_id(slot) != "":
-					_selected_field = slot
-		_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
-		_refresh_phase()
-		if _skill_info != null and show_info:
-			_skill_info.sync_selection()
-		elif _skill_info != null:
-			_skill_info.close_panel()
-	else:
+	if not _run.buy_shop_slot(index):
 		_append_log("[color=#B3465C]买不起或席位已满[/color]")
+		return
+	## 饰品：买入即自动穿戴（规则在 sim/run_memory.gd:auto_equip_item），这里只出提示条
+	var equip: Dictionary = _run.last_item_equip
+	if not equip.is_empty():
+		_toast_show(RunDemoCopy.item_equip_line(equip, _catalog))
+		_append_log(RunDemoCopy.item_equip_log(equip, _catalog))
+		_clear_selection()
+		_refresh_phase()
+		return
+	_selected_bench = _run.bench_count() - 1
+	if _selected_bench < 0:
+		for slot in Board.SLOT_COUNT:
+			if _run.field_unit_id(slot) != "":
+				_selected_field = slot
+	_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
+	_refresh_phase()
+	if _skill_info != null and show_info:
+		_skill_info.sync_selection()
+	elif _skill_info != null:
+		_skill_info.close_panel()
 
 
 func _on_auto_place() -> void:
@@ -598,6 +611,7 @@ func _on_bench_pressed(index: int) -> void:
 				_clear_selection()
 				_refresh_phase()
 				return
+			_item_equip_refused_hint(_selected_bench, _run.bench_piece(index))
 	## 再点同一只：取消选中并关闭说明（与棋盘「先点再点」一致）
 	if _selected_bench == index:
 		_clear_selection()
@@ -607,6 +621,24 @@ func _on_bench_pressed(index: int) -> void:
 	_selected_field = -1
 	_selected_bench = int(intent.get("bench", index))
 	_refresh_selection_chrome()
+
+
+func _item_equip_refused_hint(item_index: int, target_piece: Dictionary) -> void:
+	## 手动把散件丢到装不上的地方：给一句明确提示，否则点了毫无反应，像坏了。
+	if not _run._is_loose_item(_run.bench_piece(item_index)):
+		return
+	if str(target_piece.get("unit_id", "")) != "" and str(target_piece.get("item_id", "")) != "":
+		_toast_show(RunDemoCopy.item_slot_full_line())
+	else:
+		_toast_show(RunDemoCopy.item_needs_unit_line())
+
+
+func _toast_show(line: String) -> void:
+	## 商店相位压在 HUD 下方；上阵相位改压在中间「VS」条上，别盖住「先点再点」的布局说明。
+	var top_y := ItemEquipToast.DEFAULT_TOP
+	if int(_run.snapshot()["phase"]) != RunLoop.Phase.SHOP:
+		top_y = _skill_stage.get_global_rect().position.y - 1.0
+	_toast.show_line(line, top_y)
 
 
 func _on_bench_empty_pressed() -> void:
@@ -651,6 +683,10 @@ func _on_player_slot_pressed(slot: int) -> void:
 			if _run.place_from_bench(int(intent["bench"]), int(intent["slot"])):
 				_clear_selection()
 				_refresh_phase()
+			else:
+				_item_equip_refused_hint(
+					int(intent["bench"]), _run.field_piece(int(intent["slot"]))
+				)
 		"clear":
 			_clear_selection()
 			_refresh_phase()

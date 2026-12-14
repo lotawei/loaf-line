@@ -50,6 +50,7 @@ static func fill(
 					item_label(item_id), ItemArt.texture_for(item_id), false, slot_w
 				)
 				_mark_loose_item(btn, selected_here)
+				_attach_waiting_badge(btn)
 			else:
 				var label := "%s★%d" % [RunNames.unit(catalog, unit_id), int(piece.get("star", 1))]
 				if str(piece.get("item_id", "")) != "":
@@ -81,4 +82,24 @@ static func _mark_loose_item(btn: Button, selected: bool) -> void:
 	btn.add_theme_stylebox_override("normal", UnitCard._bench_style(selected, alpha))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	btn.add_theme_font_size_override("font_size", 12)
-	btn.tooltip_text = "纯饰品：先点它，再点一只没带饰品的棋装上"
+	btn.tooltip_text = "待装散件：先点它，再点一只没带饰品的棋装上"
+
+
+static func _attach_waiting_badge(btn: Button) -> void:
+	## 「待装」角标：这件饰品还没穿上。只加右上角一小块无描边小牌，
+	## 不下压名字那一行（名字在立绘下方）。
+	var badge := Label.new()
+	badge.name = "WaitingBadge"
+	badge.text = "待装"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_font_size_override("font_size", 9)
+	badge.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.96))
+	badge.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.92)))
+	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	badge.offset_left = -48
+	badge.offset_right = -4
+	badge.offset_top = 4
+	badge.offset_bottom = 22
+	btn.add_child(badge)

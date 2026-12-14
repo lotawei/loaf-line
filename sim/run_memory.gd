@@ -335,40 +335,138 @@ func make_item_offer(item_id: String) -> Dictionary:
 	}
 
 
-func receive_item(item_id: String) -> void:
-	## 优先装到没有饰品的棋子；否则作为纯饰品占备战席。
+func receive_item(item_id: String) -> Dictionary:
+	## 买到饰品：先作为散件进备战席（软溢出，不丢饰品），再尝试自动穿戴。
+	## 返回 auto_equip_item 的结果，供表现层出提示条；装不上就留着等玩家手动点。
 	if item_id == "":
-		return
+		return _equip_result("no_item")
+	r._bench.append(_make_loose_item(item_id))
+	r._next_piece_uid += 1
+	return auto_equip_item(r._bench.size() - 1)
+
+
+func _make_loose_item(item_id: String) -> Dictionary:
+	## 纯饰品散件：没有棋子，只有一个 item_id；备战席满也追加（界面画溢出格）。
+	return {
+		"unit_id": "",
+		"star": 0,
+		"uid": r._next_piece_uid,
+		"item_id": item_id,
+		"bandage": false,
+		"mood_fed": false,
+		"mood_yawned": false
+	}
+
+
+func _equip_result(reason: String) -> Dictionary:
+	## 自动穿戴的统一返回形状：装没装上、装到哪儿、哪只棋、为什么（UI 文案用）。
+	return {
+		"equipped": false,
+		"target_side": "",
+		"target_index": -1,
+		"unit_id": "",
+		"item_id": "",
+		"reason": reason,
+	}
+
+
+func item_slots_used(piece: Dictionary) -> int:
+	## 已占用的饰品槽数。棋子数据目前只有单个 item_id 槽（上限见 RunLoop.MAX_ITEMS_PER_UNIT），
+	## 用「数量」表达而不是散落的 != "" 判断：将来扩成多槽只改这里。
+	return 1 if str(piece.get("item_id", "")) != "" else 0
+
+
+func has_free_item_slot(piece: Dictionary) -> bool:
+	## 能接新饰品的棋子：必须是真的棋子，且没到 RunLoop.MAX_ITEMS_PER_UNIT。
+	if str(piece.get("unit_id", "")) == "":
+		return false
+	return item_slots_used(piece) < RunLoop.MAX_ITEMS_PER_UNIT
+
+
+func auto_equip_item(item_index: int) -> Dictionary:
+	## 买入饰品后的自动穿戴：① 场上棋子按战力降序 ② 备战席棋子按战力降序 ③ 都无空槽就留备战席。
+	## 只挑目标，不改买价 / 饰品效果 / 战力公式；手动「先点散件再点棋子」路径独立保留。
+	var out := _equip_result("")
+	if item_index < 0 or item_index >= r._bench.size():
+		out["reason"] = "no_item"
+		return out
+	var item: Dictionary = r._bench[item_index]
+	if not _is_loose_item(item):
+		out["reason"] = "not_loose"
+		return out
+	var item_id := str(item.get("item_id", ""))
+	out["item_id"] = item_id
+	var field_slot := _best_field_item_target()
+	if field_slot >= 0:
+		var field_piece: Dictionary = r._field[field_slot]
+		field_piece["item_id"] = item_id
+		r._field[field_slot] = field_piece
+		r._bench.remove_at(item_index)
+		out["equipped"] = true
+		out["target_side"] = "field"
+		out["target_index"] = field_slot
+		out["unit_id"] = str(field_piece.get("unit_id", ""))
+		return out
+	var bench_index := _best_bench_item_target(item_index)
+	if bench_index >= 0:
+		var bench_piece: Dictionary = r._bench[bench_index]
+		bench_piece["item_id"] = item_id
+		r._bench[bench_index] = bench_piece
+		r._bench.remove_at(item_index)
+		out["equipped"] = true
+		out["target_side"] = "bench"
+		## 散件被移除后，目标格下标可能前移一格：报给界面的是「眼下」的位置。
+		out["target_index"] = bench_index if bench_index < item_index else bench_index - 1
+		out["unit_id"] = str(bench_piece.get("unit_id", ""))
+		return out
+	out["reason"] = "all_full" if _has_any_item_candidate() else "no_unit"
+	return out
+
+
+func _best_field_item_target() -> int:
+	## 场上战力最高的空槽棋子；同战力取更靠前的格子（遍历用严格大于，顺序稳定）。
+	var best := -1
+	var best_power := -1.0
 	for slot in Board.SLOT_COUNT:
 		var piece: Variant = r._field[slot]
 		if piece == null:
 			continue
-		var d: Dictionary = piece
-		if str(d.get("item_id", "")) == "":
-			d["item_id"] = item_id
-			r._field[slot] = d
-			return
-	for i in r._bench.size():
-		var b: Dictionary = r._bench[i]
-		if str(b.get("unit_id", "")) == "":
+		if not has_free_item_slot(piece as Dictionary):
 			continue
-		if str(b.get("item_id", "")) == "":
-			b["item_id"] = item_id
-			r._bench[i] = b
-			return
-	## 无处可装：作为纯饰品进备战席。席满也追加（软溢出，界面会画出溢出格），不丢饰品。
-	r._bench.append(
-		{
-			"unit_id": "",
-			"star": 0,
-			"uid": r._next_piece_uid,
-			"item_id": item_id,
-			"bandage": false,
-			"mood_fed": false,
-			"mood_yawned": false
-		}
-	)
-	r._next_piece_uid += 1
+		var power := r.piece_power(piece as Dictionary)
+		if power > best_power:
+			best = slot
+			best_power = power
+	return best
+
+
+func _best_bench_item_target(skip_index: int) -> int:
+	## 备战席战力最高的空槽棋子（跳过刚买进来的那格散件）。
+	var best := -1
+	var best_power := -1.0
+	for i in r._bench.size():
+		if i == skip_index:
+			continue
+		var piece: Dictionary = r._bench[i]
+		if not has_free_item_slot(piece):
+			continue
+		var power := r.piece_power(piece)
+		if power > best_power:
+			best = i
+			best_power = power
+	return best
+
+
+func _has_any_item_candidate() -> bool:
+	## 区分「一只棋子都没有」和「有棋子但槽全满」，两种情况 UI 文案可以一样，原因要能测。
+	for slot in Board.SLOT_COUNT:
+		var piece: Variant = r._field[slot]
+		if piece != null and str((piece as Dictionary).get("unit_id", "")) != "":
+			return true
+	for i in r._bench.size():
+		if str((r._bench[i] as Dictionary).get("unit_id", "")) != "":
+			return true
+	return false
 
 
 func apply_accepted_event_to_shop() -> void:
