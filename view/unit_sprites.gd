@@ -25,7 +25,9 @@ const STATE_FILES := ["idle", "attack", "skill", "hit", "faint"]
 
 
 static func has_formal_sprite(unit_id: String) -> bool:
-	return FileAccess.file_exists("%s/%s/idle/00.png" % [ROOT, unit_id])
+	## 纹理在导出包里只剩 .ctex（源 .png 不作为文件存在），必须问 ResourceLoader；
+	## 用 FileAccess.file_exists 查 .png 只在编辑器里成立，导出后立绘会全灭。
+	return ResourceLoader.exists(idle_frame_path(unit_id))
 
 
 static func idle_frame_path(unit_id: String) -> String:
@@ -47,7 +49,7 @@ static func all_lean_formal() -> bool:
 		if not FileAccess.file_exists(animation_path(unit_id)):
 			return false
 		for st in STATE_FILES:
-			if not FileAccess.file_exists(sheet_path(unit_id, st)):
+			if not ResourceLoader.exists(sheet_path(unit_id, st)):
 				return false
 	return true
 
