@@ -37,7 +37,7 @@
 
 表现层风险：
 
-- `view/run_demo.gd` 已接近 1000 行，同时承担商店、上阵、战场、结算。后续新 UI 应拆到独立脚本或场景，而不是继续往里堆。已有拆出的辅助脚本（如 `run_demo_gestures.gd`、`run_demo_battle_feed.gd`、`run_phase_chrome.gd`）优先扩展，不要把同类逻辑再拷回主脚本。
+- `view/run_demo.gd` 是四屏外壳（商店 / 上阵 / 战场 / 结算），只做接线，红线 1000 行（`.gdlintrc` 的 `max-file-lines`）。相位切换、商店视图、提示条文案、战场事件播放已拆到 `run_demo_phase.gd`、`run_demo_shop_view.gd`、`run_demo_copy.gd`、`run_demo_battle_playback.gd`；新 UI 继续拆独立脚本或场景，扩展这些文件与前一批（`run_demo_gestures.gd`、`run_demo_battle_feed.gd`、`run_phase_chrome.gd`），不要把同类逻辑再拷回主脚本。
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 

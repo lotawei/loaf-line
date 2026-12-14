@@ -1,0 +1,76 @@
+class_name RunDemoCopy
+extends RefCounted
+
+## run_demo 的提示条与文案：货架/事件/出售文案、结算备注与统计行、阵容提示。
+## 只拼字符串并写 Label，不碰规则；从 run_demo 抽出以守住 max-file-lines。
+
+var _demo: Node
+
+
+func setup(demo: Node) -> void:
+	_demo = demo
+
+
+func refresh_sell_button() -> void:
+	if _demo._btn_sell == null:
+		return
+	var price := 0
+	var has_pick := false
+	if _demo._selected_field >= 0 and _demo._run.field_unit_id(_demo._selected_field) != "":
+		price = _demo._run.sell_price_for("field", _demo._selected_field)
+		has_pick = true
+	elif _demo._selected_bench >= 0 and _demo._selected_bench < _demo._run.bench_count():
+		price = _demo._run.sell_price_for("bench", _demo._selected_bench)
+		has_pick = true
+	_demo._btn_sell.disabled = not has_pick
+	_demo._btn_sell.text = sell_label(has_pick, price)
+	if _demo._shop_hint != null:
+		_demo._shop_hint.text = sell_hint(has_pick)
+
+
+static func shop_phase_line(round_index: int, resolved: bool) -> String:
+	return "第 %d 回合 · 事件%s" % [round_index, "待处理" if not resolved else "已处理"]
+
+
+static func sell_label(has_pick: bool, price: int) -> String:
+	if not has_pick:
+		return "出售"
+	return "出售 +%d 金" % price
+
+
+static func sell_hint(has_pick: bool) -> String:
+	if has_pick:
+		return "已选棋子：点棋盘上的格子放上去，或点「出售」卖掉"
+	return "买/点一下备战席的棋子，再点棋盘格子放上去"
+
+
+static func event_line(state: String, event_name: String, summary: String) -> String:
+	match state:
+		"pending":
+			return "事件 · %s：%s" % [event_name, summary]
+		"accepted":
+			return "已接受 · %s" % event_name
+		"skipped":
+			return "已跳过 · %s" % event_name
+		_:
+			return "事件 · %s" % event_name
+
+
+static func settle_stats(hearts: int, wins: int) -> String:
+	return (
+		"❤ %d/%d　·　胜 %d/%d" % [hearts, RunEconomy.STARTING_HEARTS, wins, RunEconomy.WINS_TO_CLEAR]
+	)
+
+
+static func settle_note(note: String, hearts: int, wins: int) -> String:
+	var stats := settle_stats(hearts, wins)
+	if note == "":
+		return stats
+	return "%s\n%s" % [note, stats]
+
+
+static func settle_log_line(title: String, hearts: int, wins: int) -> String:
+	return (
+		"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
+		% [title, hearts, RunEconomy.STARTING_HEARTS, wins, RunEconomy.WINS_TO_CLEAR]
+	)

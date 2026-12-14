@@ -113,6 +113,11 @@ var _skill_info: RunDemoSkillInfo
 ## 开战前一瞬的站位快照（slot → 棋子 uid）：阵亡棋子被创可贴规则送回备战席后，
 ## 靠它把「原本站这格的是哪只」画成幽灵格，不然棋盘空得像棋子丢了。
 var _pre_battle_field: Dictionary = {}
+## 四屏切换 / 商店视图 / 文案 / 战场播放：run_demo 只做接线，细节在各自脚本里
+var _phase: RunDemoPhase
+var _shop_view: RunDemoShopView
+var _copy: RunDemoCopy
+var _playback: RunDemoBattlePlayback
 
 
 func _ready() -> void:
@@ -124,7 +129,15 @@ func _ready() -> void:
 	_shell = IosShell.new()
 	_sfx = Sfx.new()
 	add_child(_sfx)
-	_vfx.panel_provider = _side_slot_panel
+	_copy = RunDemoCopy.new()
+	_copy.setup(self)
+	_shop_view = RunDemoShopView.new()
+	_shop_view.setup(self)
+	_playback = RunDemoBattlePlayback.new()
+	_playback.setup(self)
+	_phase = RunDemoPhase.new()
+	_phase.setup(self)
+	_vfx.panel_provider = Callable(_playback, "side_slot_panel")
 	add_child(_vfx)
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
@@ -162,7 +175,7 @@ func _process(delta: float) -> void:
 	if _beat_timer < BEAT_INTERVAL_SEC:
 		return
 	_beat_timer = 0.0
-	_step_battle_once()
+	_playback.step_once()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -188,7 +201,7 @@ func _build_ui() -> void:
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
-	## v1.0：纸纹底，无房间图/scrim。
+	## 全屏森林场景底图（缺资源时回退纸纹）。
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -456,190 +469,8 @@ func _side_label(text: String, accent: Color) -> Label:
 
 
 func _refresh_phase() -> void:
-	var snap: Dictionary = _run.snapshot()
-	var phase := int(snap["phase"])
-	_hud_bar.refresh(snap)
-	_shop_card.visible = phase == RunLoop.Phase.SHOP
-	if _shop_card.visible:
-		_shop_sheet.phase.text = (
-			"第 %d 回合 · 事件%s"
-			% [int(snap["round_index"]), "待处理" if not _run.shop_event_resolved() else "已处理"]
-		)
-	_skill_banner.set_idle_text("VS · 第 %d 回合" % int(snap["round_index"]))
-	_skill_stage.visible = phase != RunLoop.Phase.SHOP
-	_lineup_panel.visible = phase == RunLoop.Phase.LINEUP
-	_lineup_actions.visible = phase == RunLoop.Phase.LINEUP
-	_board_block.visible = (
-		phase == RunLoop.Phase.SHOP
-		or phase == RunLoop.Phase.LINEUP
-		or phase == RunLoop.Phase.BATTLE
-		or phase == RunLoop.Phase.SETTLE
-	)
-	_bench_block.visible = phase == RunLoop.Phase.LINEUP
-	## 商店 / 布阵不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
-	var show_enemy := phase != RunLoop.Phase.SHOP
-	_enemy_side_label.visible = show_enemy
-	_player_side_label.visible = show_enemy
-	if _enemy_wrap != null:
-		_enemy_wrap.visible = show_enemy
-	## 棋盘吃满剩余空间（内容是居中的），商店紧贴底部按内容高度排
-	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if phase != RunLoop.Phase.BATTLE and _fx != null:
-		## 战斗收尾：收掉闪白/星花与冲刺位移，保住倒地姿势；回商店也不许卡在偏移位置
-		_fx.flush_transients()
-		_lunge.cancel_all()
-		_refresh_battle_cards()
-	if phase != RunLoop.Phase.BATTLE:
-		_paused = false
-		_pause_card.visible = false
-	_battle_bar.visible = phase == RunLoop.Phase.BATTLE and not _paused
-	_pause_card.visible = phase == RunLoop.Phase.BATTLE and _paused
-	_settle_card.visible = (
-		phase == RunLoop.Phase.SETTLE
-		or phase == RunLoop.Phase.RUN_CLEAR
-		or phase == RunLoop.Phase.RUN_OVER
-	)
-	var run_end_page := RunEndChrome.present_full_page(
-		_settle_card, _modal_dim, _board_block.get_parent(), phase, _hud_bar
-	)
-	var modal_on := (_settle_card.visible and not run_end_page) or _pause_card.visible
-	_modal_dim.visible = modal_on
-	_modal_layer.mouse_filter = (
-		Control.MOUSE_FILTER_STOP if modal_on or run_end_page else Control.MOUSE_FILTER_IGNORE
-	)
-	_refresh_sell_button()
-	if not _settle_card.visible:
-		_settle_card.scale = Vector2.ONE
-		_settle_card.modulate = Color(1, 1, 1, 1)
-		_settle_card.pivot_offset = Vector2.ZERO
-		_settle_key = ""
-	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
-	if not _log_card.visible:
-		_log_lines.clear()
-		_log.text = ""
-	if phase == RunLoop.Phase.SHOP:
-		_sanitize_selection()
-		## 从战斗回来时把动画状态机清掉：否则 slot_anims 里的 faint 帧/压暗色会跟着进商店，
-		## 表现成「明明上阵了却看不到精灵」。
-		_fx.clear()
-		_highlight.clear()
-		_status_overlay.clear()
-		_bubble_text.clear()
-		_float_text.clear()
-		_rebuild_event_row()
-		_rebuild_shop()
-		_rebuild_shop_bench()
-		## 商店相位没有 Battle，_refresh_battle_cards() 直接 return，必须单独重画我方 5 格
-		_refresh_lineup_field_cards()
-		_btn_go_lineup.disabled = not _run.shop_event_resolved()
-	elif phase == RunLoop.Phase.LINEUP:
-		_log_lines.clear()
-		_log.clear()
-		_fx.clear()
-		_highlight.clear()
-		_status_overlay.clear()
-		_bubble_text.clear()
-		_float_text.clear()
-		_event_label.text = ""
-		_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
-		_rebuild_bench()
-		_refresh_lineup_field_cards()
-		_btn_fight.disabled = not _run.can_begin_battle()
-		if _btn_fight.disabled:
-			_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
-		var ghost_hint := SettleAutoPlace.lineup_hint(_run, _pre_battle_field)
-		if ghost_hint != "":
-			## 兜底：没走到自动补位时，棋盘上的淡影也要说清「棋子没丢，是带创可贴回备战席了」
-			_lineup_hint.text = ghost_hint
-	elif phase == RunLoop.Phase.BATTLE:
-		_event_cursor = 0
-		_beat_timer = 0.0
-		_playing = not _paused
-		_btn_pause.text = "暂停"
-		_highlight.clear()
-		_status_overlay.clear()
-		_bubble_text.clear()
-		_float_text.clear()
-		_drain_events()
-		_refresh_battle_cards()
-	elif _settle_card.visible:
-		_show_settle()
-
-
-func _rebuild_event_row() -> void:
-	var ev: Dictionary = _run.shop_event()
-	if ev.is_empty():
-		_event_label.text = "本回合无商店事件"
-		_btn_accept_event.visible = false
-		_btn_skip_event.visible = false
-		return
-	var state := str(ev.get("state", ""))
-	var name := str(ev.get("name", "?"))
-	var summary := str(ev.get("summary", ""))
-	var pending := state == "pending"
-	_btn_accept_event.visible = pending
-	_btn_skip_event.visible = pending
-	UiArt.style_button(_btn_accept_event, "paper")
-	match state:
-		"pending":
-			_event_label.text = "事件 · %s：%s" % [name, summary]
-			_btn_accept_event.disabled = false
-			_btn_skip_event.disabled = false
-		"accepted":
-			_event_label.text = "已接受 · %s" % name
-			_btn_accept_event.disabled = true
-			_btn_skip_event.disabled = true
-		"skipped":
-			_event_label.text = "已跳过 · %s" % name
-			_btn_accept_event.disabled = true
-			_btn_skip_event.disabled = true
-		_:
-			_event_label.text = "事件 · %s" % name
-			_btn_accept_event.disabled = true
-			_btn_skip_event.disabled = true
-
-
-func _rebuild_shop() -> void:
-	for child in _shop_row.get_children():
-		child.queue_free()
-	var offers: Array = _run.shop_offers()
-	for i in offers.size():
-		var offer: Dictionary = (offers[i] as Dictionary).duplicate(true)
-		var unit_id := str(offer.get("unit_id", ""))
-		var item_id := str(offer.get("item_id", ""))
-		offer["price"] = _run.shop_price_for_offer(offer)
-		var hint := ""
-		if unit_id != "":
-			hint = RunDemoGestures.preferred_row_hint(_catalog, unit_id)
-		elif item_id != "":
-			hint = "零食" if item_id == "dried_fish" else "饰品"
-		var btn: Button = UnitCard.shop_offer_button(offer, _idle_textures.get(unit_id, null), hint)
-		if bool(offer.get("sold", false)) or (unit_id == "" and item_id == ""):
-			UnitCard.mark_sold(btn)
-		else:
-			btn.pressed.connect(_on_buy.bind(i, false))  ## 点卡只买入，说明只从「?」打开
-			ShopFreezeGestures.wire_offer_button(
-				btn, _run, i, Callable(self, "_refresh_phase"), bool(offer.get("frozen", false))
-			)
-			_skill_info.wire_shop_button(btn, i)
-		_shop_row.add_child(btn)
-
-
-func _rebuild_bench() -> void:
-	_fill_bench_row(_bench_row)
-
-
-func _rebuild_shop_bench() -> void:
-	_fill_bench_row(_shop_bench_row)
-
-
-func _fill_bench_row(row: Container) -> void:
-	var buttons := BenchRowView.fill(
-		row, _run, _catalog, _selected_bench, _idle_textures, _selected_field >= 0
-	)
-	_skill_info.wire_bench_buttons(
-		buttons, Callable(self, "_on_bench_pressed"), Callable(self, "_on_bench_empty_pressed")
-	)
+	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
+	_phase.refresh()
 
 
 func _refresh_lineup_field_cards() -> void:
@@ -730,46 +561,12 @@ func _on_sell() -> void:
 	_refresh_phase()
 
 
-func _refresh_sell_button() -> void:
-	if _btn_sell == null:
-		return
-	var price := 0
-	var has_pick := false
-	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
-		price = _run.sell_price_for("field", _selected_field)
-		has_pick = true
-	elif _selected_bench >= 0 and _selected_bench < _run.bench_count():
-		price = _run.sell_price_for("bench", _selected_bench)
-		has_pick = true
-	_btn_sell.disabled = not has_pick
-	_btn_sell.text = ("出售 +%d 金" % price) if has_pick else "出售"
-	if _shop_hint != null:
-		if has_pick:
-			_shop_hint.text = "已选棋子：点棋盘上的格子放上去，或点「出售」卖掉"
-		else:
-			_shop_hint.text = "买/点一下备战席的棋子，再点棋盘格子放上去"
-
-
 func _on_reroll() -> void:
 	if _run.reroll_shop():
 		_append_log("刷新商店")
 		_refresh_phase()
 	else:
 		_append_log("[color=#B3465C]金币不足，无法刷新[/color]")
-
-
-func _sanitize_selection() -> void:
-	## 买完/放完刷新相位时校正选择，而不是一律清空 —— 否则刚买的棋子立刻丢失选中，
-	## 玩家点棋盘毫无反应（「买了上不了阵」）。
-	var phase := int(_run.snapshot()["phase"])
-	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
-		_selected_bench = -1
-		_selected_field = -1
-		return
-	if _selected_bench >= _run.bench_count() or _selected_bench < -1:
-		_selected_bench = -1
-	if _selected_field >= 0 and _run.field_unit_id(_selected_field) == "":
-		_selected_field = -1
 
 
 func _clear_selection() -> void:
@@ -875,12 +672,12 @@ func _on_player_slot_pressed(slot: int) -> void:
 
 
 func _refresh_selection_chrome() -> void:
-	_refresh_sell_button()
+	_copy.refresh_sell_button()
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.SHOP:
-		_rebuild_shop_bench()
+		_shop_view.rebuild_shop_bench()
 	else:
-		_rebuild_bench()
+		_shop_view.rebuild_bench()
 		_refresh_lineup_field_cards()
 	_skill_info.sync_selection()
 
@@ -906,227 +703,18 @@ func _on_fight() -> void:
 	_fx.bind_battle(_run.battle())
 	_refresh_phase()
 	_append_log("[color=#2F7E7A]开战[/color]")
-	_drain_events()
+	_playback.drain_events()
 	_refresh_battle_cards()
-
-
-func _step_battle_once() -> void:
-	var battle := _run.battle()
-	if battle == null:
-		return
-	var cont := _run.step_battle()
-	_drain_events()
-	_refresh_battle_cards()
-	if not cont or int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
-		_playing = false
-		_refresh_phase()
-
-
-func _drain_events() -> void:
-	var battle := _run.battle()
-	if battle == null:
-		return
-	var evs: Array = battle.events()
-	var batch: Array = []
-	while _event_cursor < evs.size():
-		var ev: Dictionary = evs[_event_cursor]
-		_event_cursor += 1
-		batch.append(ev)
-		_present_event(ev)
-	if batch.is_empty():
-		return
-	var cmds: Array = (
-		_feedback
-		. schedule(
-			batch,
-			{
-				"skill_names": RunNames.for_battle(_catalog),
-				"speed": _speed,
-				"gold_wet_towel": GOLD_WET_TOWEL
-			},
-		)
-	)
-	var applied: Dictionary = RunDemoBattleFeed.apply_feedback_cmds(
-		cmds, _highlight, _status_overlay, _float_text, _fx, _shell
-	)
-	RunDemoBattleFeed.merge_bubbles(
-		_bubble_text, _bubble_ttl, applied.get("bubble_text", {}), SKILL_HOLD_SEC
-	)
-	_vfx.request_shake(float(int(applied.get("pad_shake", 0))) * SHAKE_PX_PER_FRAME, 0.22)
-	for key in applied.get("float_keys", []):
-		_float_ttl[key] = FLOAT_HOLD_SEC
-	_refresh_battle_cards()
-
-
-func _card_key(side: int, slot: int) -> String:
-	return "%d:%d" % [side, slot]
-
-
-func _side_slot_panel(side: int, slot: int) -> PanelContainer:
-	var slots: Dictionary = _enemy_slots if side == Battle.Side.ENEMY else _player_slots
-	return slots.get(slot, null)
-
-
-func _lunge_attack(side: int, slot: int, target_side: int, target_slot: int) -> void:
-	## 用目标卡的 Sprite 位置做目标点：冲过去 30% 再弹回，玩家才看得出这一拍谁打谁。
-	var src_panel := _side_slot_panel(side, slot)
-	var dst_panel := _side_slot_panel(target_side, target_slot)
-	if src_panel == null or dst_panel == null:
-		return
-	var src: TextureRect = src_panel.get_node_or_null("VBoxContainer/Sprite")
-	var dst: TextureRect = dst_panel.get_node_or_null("VBoxContainer/Sprite")
-	if src == null or dst == null:
-		return
-	_lunge.play(src, dst.global_position, _speed, _card_key(side, slot))
-
-
-func _show_skill_banner(side: int, slot: int, skill_id: String) -> void:
-	var battle := _run.battle()
-	if battle == null:
-		return
-	var unit: Combatant = battle.get_combatant(side, slot)
-	if unit == null:
-		return
-	var names := RunNames.for_battle(_catalog)
-	_skill_banner.show_cast(
-		"%s · %s" % [RunNames.unit(_catalog, unit.unit_id), RunNames.skill(names, skill_id)]
-	)
-	_fx.push_flash("%d:%d" % [side, slot], SKILL_HOLD_SEC)
 
 
 func _present_event(ev: Dictionary) -> void:
-	var etype := str(ev.get("type", ""))
-	var side := int(ev.get("side", 0))
-	var slot := int(ev.get("slot", 0))
-	match etype:
-		"tick":
-			_hooks.bind_tick(slot, int(ev.get("beat", 0)))
-		"basic_attack":
-			_fx.play(side, slot, &"attack")
-			_lunge_attack(
-				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
-			)
-			_sfx.play("attack")
-		"skill":
-			_fx.play_skill(side, slot)
-			_show_skill_banner(side, slot, str(ev.get("skill_id", "")))
-			_sfx.play("skill")
-		"hit":
-			_hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
-			_fx.play(side, slot, &"hit")
-			var hit_key := "%d:%d" % [side, slot]
-			_fx.push_flash(hit_key, 0.32, "hit")
-			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
-			_fx.push_hit_flash(hit_key, 0.12)
-			_vfx.request_shake(2.0 * SHAKE_PX_PER_FRAME, 0.18)
-			_sfx.play("hit")
-		"faint":
-			_fx.play(side, slot, &"faint")
-			_lunge.cancel(_card_key(side, slot))
-			_sfx.play("faint")
-		"cancel":
-			_hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
-			_fx.cancel(side, slot)
-			_lunge.cancel(_card_key(side, slot))
-		_:
-			pass
-	## 特效层统一入口：含装死独立事件；未知类型在库内回退
-	if etype in ["basic_attack", "skill", "hit", "play_dead"]:
-		_vfx.play_event(etype, ev, _catalog)
-	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_catalog))
-	if line != "":
-		_append_log(line)
+	## 测试入口：单条战斗事件播放；实体在 run_demo_battle_playback.gd。
+	_playback.present_event(ev)
 
 
 func _refresh_battle_cards() -> void:
-	var battle := _run.battle()
-	if battle == null:
-		return
-	for side_pair in [[Battle.Side.ENEMY, _enemy_slots], [Battle.Side.PLAYER, _player_slots]]:
-		var side: int = side_pair[0]
-		var slots: Dictionary = side_pair[1]
-		for slot in Board.SLOT_COUNT:
-			var unit: Combatant = battle.get_combatant(side, slot)
-			var panel: PanelContainer = slots[slot]
-			var key := "%d:%d" % [side, slot]
-			if unit == null:
-				_paint_idle_card(panel, "", 0, 1)
-				_fx.clear_card_fx(panel)
-				## 空格上的地面贴花（如开场水洼）仍要画出来；其余瞬时层照旧清掉。
-				var ground: String = _fx.decal_id_of(key)
-				if ground != "":
-					BattleFx._apply_decal_node(panel.find_child("Decal", true, false), ground)
-				continue
-			(
-				_fx
-				. paint_battle_card(
-					panel,
-					unit,
-					key,
-					{
-						"idle_tex": _idle_textures.get(unit.unit_id, null),
-						"unit_name": RunNames.unit(_catalog, unit.unit_id),
-						"unit_color": UNIT_COLORS.get(unit.unit_id, COL_PAPER),
-						"highlight": _highlight,
-						"status_overlay": _status_overlay,
-						"bubble_text": _bubble_text,
-						"float_text": _float_text,
-						"col_accent": COL_ACCENT,
-						"col_ink": COL_INK,
-						"col_teal": COL_TEAL,
-						"col_pink": COL_PINK,
-						"col_paper": COL_PAPER,
-					},
-				)
-			)
-
-
-func _show_settle() -> void:
-	var snap: Dictionary = _run.snapshot()
-	var info: Dictionary = _run.settle_info()
-	var won := bool(info.get("won", false))
-	_settle_title.text = str(info.get("title", ""))
-	_settle_title.add_theme_color_override(
-		"font_color", UiArt.COL_ACCENT if won else UiArt.COL_PINK
-	)
-	var note := str(info.get("consequence", ""))
-	var stats := (
-		"❤ %d/%d　·　胜 %d/%d"
-		% [
-			int(snap["hearts"]),
-			RunEconomy.STARTING_HEARTS,
-			int(snap["wins"]),
-			RunEconomy.WINS_TO_CLEAR,
-		]
-	)
-	_settle_note.visible = true
-	_settle_note.text = ("%s\n%s" % [note, stats]) if note != "" else stats
-	var actions: Array = _run.settle_actions()
-	_settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
-	RunEndChrome.apply(_settle_panel, int(snap["phase"]))
-	_battle_bar.visible = false
-	## 棋盘保留在场上（死亡单位维持倒地姿势），由玩家点「回商店」才进入下一场
-	var settle_key := "%d:%d" % [int(snap["round_index"]), int(snap["phase"])]
-	if settle_key != _settle_key:
-		_settle_key = settle_key
-		_play_settle_fx(bool(info.get("won", false)))
-	_append_log(
-		(
-			"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
-			% [
-				_settle_title.text,
-				int(snap["hearts"]),
-				RunEconomy.STARTING_HEARTS,
-				int(snap["wins"]),
-				RunEconomy.WINS_TO_CLEAR,
-			]
-		)
-	)
-
-
-func _play_settle_fx(won: bool) -> void:
-	SettleFx.play(self, _settle_card, _settle_title, won)
-	_sfx.play("win" if won else "lose")
+	## 测试入口：按 Battle 状态重画双方 5 格；实体在 run_demo_battle_playback.gd。
+	_playback.refresh_cards()
 
 
 func _on_back_to_title() -> void:
