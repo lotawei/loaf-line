@@ -27,7 +27,8 @@ func test_every_item_has_benefit_and_cost_fields_without_placeholders() -> void:
 func test_known_costs_match_implemented_behavior_copy() -> void:
 	var items := ItemCatalog.new()
 	items.load_all()
-	assert_eq(str(items.get_item("warm_pad").get("cost", "")), "开场更慢")
+	# 暖垫实测只有正收益（护盾 1 + 午睡被），sim 里没有任何“变慢”的机制，代价必须为空。
+	assert_eq(str(items.get_item("warm_pad").get("cost", "")), "")
 	assert_eq(str(items.get_item("mini_boots").get("cost", "")), "走路必留水洼")
 	assert_eq(str(items.get_item("yarn_ball").get("cost", "")), "轻微缠脚")
 	assert_eq(str(items.get_item("lemon_slice").get("cost", "")), "可能误伤，让人提前醒")

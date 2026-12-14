@@ -156,10 +156,10 @@ func test_equip_toast_shows_cost_line_and_hides_when_no_cost() -> void:
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
 	demo._refresh_phase()
 	await _settle()
-	await _buy_first_offer(demo, "warm_pad")
+	await _buy_first_offer(demo, "mini_boots")
 	var toast: ItemEquipToast = demo._toast
-	assert_eq(toast.line_text(), "暖垫 → 水獭毛巾")
-	assert_eq(toast.cost_line_text(), "代价：开场更慢", "提示条第二行写代价")
+	assert_eq(toast.line_text(), "迷你雨靴 → 水獭毛巾")
+	assert_eq(toast.cost_line_text(), "代价：走路必留水洼", "提示条第二行写代价")
 	var cl := toast.find_child("ItemEquipCost", true, false) as Label
 	assert_not_null(cl)
 	assert_true(cl.visible)
