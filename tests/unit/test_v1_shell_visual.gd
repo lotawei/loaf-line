@@ -20,7 +20,7 @@ func test_run_demo_has_no_edge_scrims() -> void:
 			assert_false(tex is GradientTexture2D, "不要再用渐变 TextureRect 做上下压暗")
 
 
-func test_shop_is_opaque_wood_frame_not_bottom_sheet() -> void:
+func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
 	var demo: Node = RUN_DEMO.instantiate()
 	add_child_autofree(demo)
 	await get_tree().process_frame
@@ -31,15 +31,23 @@ func test_shop_is_opaque_wood_frame_not_bottom_sheet() -> void:
 	var card: PanelContainer = demo._shop_card
 	assert_not_null(card)
 	assert_true(card.visible)
-	## 像素风：厚木面板 9-slice 贴图（无描边，靠色块 + 硬投影分层），不是贴底半透 sheet
+	## 半透明浮层：只铺一层半透明色块（alpha 0.55~0.75），不铺整块面板贴图
 	var style := card.get_theme_stylebox("panel")
-	assert_true(style is StyleBoxTexture, "商店整屏须用像素 9-slice 面板")
-	var tex_style := style as StyleBoxTexture
-	assert_eq(str(tex_style.get_meta("pixel", "")), "panel_wood")
-	assert_true(tex_style.texture != null)
-	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 2, "面板靠 2px 右下硬投影浮起")
-	assert_lte(tex_style.texture_margin_left, 16.0, "小切边，不要大圆角")
-	assert_false(style is StyleBoxFlat, "像素面板不用带描边的 StyleBoxFlat")
+	assert_true(style is StyleBoxFlat, "商店浮层用半透明色块，不铺整块 9-slice 面板贴图")
+	var flat := style as StyleBoxFlat
+	assert_gte(flat.bg_color.a, 0.55, "半透明浮层须能透出后面的森林/草地")
+	assert_lte(flat.bg_color.a, 0.75, "半透明浮层不要退化成实色面板")
+	## 四边不封闭：无描边、无圆角，围栏只画上方横栏 + 两侧立柱
+	assert_eq(flat.border_width_left + flat.border_width_top, 0, "不做四边封闭描边")
+	assert_eq(flat.border_width_right + flat.border_width_bottom, 0, "不做四边封闭描边")
+	assert_true(bool(card.get_meta("shop_fence", false)), "围栏造型由卡片代码自绘")
+	## 无背景图：浮层本身不挂任何 TextureRect 底图（卡片内部的小图标不算）
+	for child in card.get_children():
+		assert_false(child is TextureRect, "商店浮层不要塞背景贴图：%s" % child.name)
+	## 事件条同样只垫半透明色块
+	var event_style := (demo._event_card as PanelContainer).get_theme_stylebox("panel")
+	assert_true(event_style is StyleBoxFlat, "事件条不盖整块木牌贴图")
+	assert_lte((event_style as StyleBoxFlat).bg_color.a, 0.4, "事件条保持半透明")
 	assert_null(demo.find_child("ShopGrabber", true, false), "去掉 sheet grabber 条")
 	## 主 CTA 在商店内容底部
 	var go: Button = demo._btn_go_lineup
