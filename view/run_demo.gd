@@ -144,6 +144,8 @@ func _ready() -> void:
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
+	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
+	get_viewport().size_changed.connect(_apply_safe_insets)
 	_skill_info = RunDemoSkillInfo.new()
 	_skill_info.setup(self, self)  ## 技能说明浮层，勿再堆进本文件
 	_run.start_run(1)
@@ -199,6 +201,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_append_log("音效已%s" % ("关闭" if Sfx.toggle_mute() else "打开"))
 
 
+func _apply_safe_insets() -> void:
+	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
+
+
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := UiArt.make_background()
@@ -208,10 +214,7 @@ func _build_ui() -> void:
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.offset_left = DisplayLayout.SAFE_SIDE
-	_root.offset_top = DisplayLayout.SAFE_TOP
-	_root.offset_right = -DisplayLayout.SAFE_SIDE
-	_root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
+	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
 	_root.add_theme_constant_override("separation", 10)
 	add_child(_root)
 

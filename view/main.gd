@@ -91,6 +91,8 @@ var _float_text: Dictionary = {}
 
 func _ready() -> void:
 	_build_ui()
+	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
+	get_viewport().size_changed.connect(_apply_safe_insets)
 	_catalog = UnitCatalog.new()
 	_catalog.load_all()
 	_hooks = AnimHooks.new()
@@ -143,6 +145,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_status.text = "已暂停" if not _playing else _status_text()
 
 
+func _apply_safe_insets() -> void:
+	DisplayLayout.apply_insets(_board_wrap, DisplayLayout.current_insets())
+
+
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -153,10 +159,7 @@ func _build_ui() -> void:
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = DisplayLayout.SAFE_SIDE
-	root.offset_top = DisplayLayout.SAFE_TOP
-	root.offset_right = -DisplayLayout.SAFE_SIDE
-	root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
+	DisplayLayout.apply_insets(root, DisplayLayout.current_insets())
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
 
