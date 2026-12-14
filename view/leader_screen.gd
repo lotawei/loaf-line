@@ -44,10 +44,15 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title_card.add_child(title)
 
+	var top_spacer := Control.new()
+	top_spacer.name = "LeaderTopSpacer"
+	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top_spacer)
+
 	var list := VBoxContainer.new()
 	list.name = "LeaderCardList"
 	list.add_theme_constant_override("separation", 12)
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(list)
 
 	var leaders := LeaderCatalog.new()
@@ -59,6 +64,13 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 		if def.is_empty():
 			continue
 		list.add_child(_make_card(leader_id, def))
+
+	## 上下等权弹性留白：三张卡在「标题与底部按钮之间」的可用区里垂直居中，底部按钮固定贴底。
+	var bottom_spacer := Control.new()
+	bottom_spacer.name = "LeaderBottomSpacer"
+	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bottom_spacer)
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", 16)
