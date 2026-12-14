@@ -285,7 +285,7 @@ func _build_ui() -> void:
 	_bench_block.name = "BenchBlock"
 	_bench_block.add_theme_constant_override("separation", 4)
 	_board_block.add_child(_bench_block)
-	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.BENCH_SLOT_COUNT))
+	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count()))
 	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
 	_bench_row = bench_host["row"]
 	_bench_block.add_child(bench_host["scroll"])

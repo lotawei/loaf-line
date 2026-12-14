@@ -394,7 +394,7 @@ func apply_accepted_event_to_shop() -> void:
 				r._shop[i] = make_item_offer("old_box")
 				inserted = true
 				break
-			if not inserted and r._shop.size() < RunLoop.SHOP_SLOT_COUNT:
+			if not inserted and r._shop.size() < RunEconomy.shop_slot_count():
 				r._shop.append(make_item_offer("old_box"))
 			r._shop_item_offers_forced.clear()
 		"both_stretch_nap_heal":

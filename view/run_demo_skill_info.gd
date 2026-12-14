@@ -202,15 +202,16 @@ func _guess_star(unit: Combatant) -> int:
 	var def: Dictionary = _demo._catalog.get_unit(unit.unit_id)
 	var base_atk := int(def.get("atk", 1))
 	var base_hp := int(def.get("hp", 1))
+	var rarity := str(def.get("rarity", "common"))
 	for star in [3, 2, 1]:
 		if (
-			SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk
-			and SkillInfoCopy.scaled_stat(base_hp, star) == unit.max_hp
+			SkillInfoCopy.scaled_stat(base_atk, star, rarity) == unit.atk
+			and SkillInfoCopy.scaled_stat(base_hp, star, rarity) == unit.max_hp
 		):
 			return star
 	## 创可贴开场 -1 血：只比 atk
 	for star in [3, 2, 1]:
-		if SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk:
+		if SkillInfoCopy.scaled_stat(base_atk, star, rarity) == unit.atk:
 			return star
 	return 1
 

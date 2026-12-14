@@ -58,7 +58,8 @@ static func event_line(state: String, event_name: String, summary: String) -> St
 
 static func settle_stats(hearts: int, wins: int) -> String:
 	return (
-		"❤ %d/%d　·　胜 %d/%d" % [hearts, RunEconomy.STARTING_HEARTS, wins, RunEconomy.WINS_TO_CLEAR]
+		"❤ %d/%d　·　胜 %d/%d"
+		% [hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear()]
 	)
 
 
@@ -72,5 +73,5 @@ static func settle_note(note: String, hearts: int, wins: int) -> String:
 static func settle_log_line(title: String, hearts: int, wins: int) -> String:
 	return (
 		"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
-		% [title, hearts, RunEconomy.STARTING_HEARTS, wins, RunEconomy.WINS_TO_CLEAR]
+		% [title, hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear()]
 	)

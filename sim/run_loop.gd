@@ -125,8 +125,8 @@ func apply_stage_tables(enemy_plans: Dictionary, shop_weights: Array) -> void:
 func start_run(seed_value: int = 1) -> void:
 	_rng.seed = seed_value
 	_phase = Phase.SHOP
-	_gold = STARTING_GOLD
-	_hearts = STARTING_HEARTS
+	_gold = RunEconomy.starting_gold()
+	_hearts = RunEconomy.starting_hearts()
 	_wins = 0
 	_round_index = 1
 	_bench.clear()
@@ -378,7 +378,11 @@ func buy_shop_slot(index: int) -> bool:
 		offer.is_empty()
 		or bool(offer.get("sold", false))
 		or (item_id == "" and unit_id == "")
-		or (item_id == "" and _bench.size() >= BENCH_SLOT_COUNT and not _has_open_field_slot())
+		or (
+			item_id == ""
+			and _bench.size() >= RunEconomy.bench_slot_count()
+			and not _has_open_field_slot()
+		)
 	):
 		return false
 	var price := shop_price_for_offer(offer)
@@ -405,9 +409,9 @@ func buy_shop_slot(index: int) -> bool:
 func reroll_shop() -> bool:
 	if _phase != Phase.SHOP:
 		return false
-	if _gold < REROLL_COST:
+	if _gold < RunEconomy.reroll_cost():
 		return false
-	_gold -= REROLL_COST
+	_gold -= RunEconomy.reroll_cost()
 	_roll_shop()
 	return true
 
@@ -428,7 +432,7 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 	_bench.remove_at(bench_index)
 	_field[slot] = piece
 	if displaced != null:
-		if _bench.size() >= BENCH_SLOT_COUNT:
+		if _bench.size() >= RunEconomy.bench_slot_count():
 			## 备战仍满：把下来的棋放回刚腾出的席位（两只互换）
 			_bench.insert(bench_index, displaced)
 		else:
@@ -439,8 +443,8 @@ func place_from_bench(bench_index: int, slot: int) -> bool:
 
 ## —— 一键上阵 ——
 func piece_power(piece: Dictionary) -> float:
-	## 粗略战力：攻速加权 (atk*2 + hp) × 星级倍率。只用于自动上阵排序，不进战斗结算。
-	## 星级倍率直接调 _star_multiplier()，与开战结算同一份数字。
+	## 粗略战力：攻速加权 (atk*2 + hp) × 星级 × 稀有度。只用于自动上阵排序，不进战斗结算。
+	## 走 Balance.final_stat()，与开战结算同一份乘区。
 	var unit_id := str(piece.get("unit_id", ""))
 	if unit_id == "":
 		return 0.0
@@ -448,8 +452,11 @@ func piece_power(piece: Dictionary) -> float:
 	if def.is_empty():
 		return 0.0
 	var star := int(piece.get("star", 1))
-	var mult := _star_multiplier(star)
-	return (float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1)))) * mult
+	return Balance.final_stat(
+		float(int(def.get("atk", 0))) * 2.0 + float(int(def.get("hp", 1))),
+		star,
+		str(def.get("rarity", "common"))
+	)
 
 
 func _equip_bench_loose_item(item_index: int, target_index: int) -> bool:
@@ -545,7 +552,7 @@ func recall_field_to_bench(slot: int) -> bool:
 		return false
 	if _field[slot] == null:
 		return false
-	if _bench.size() >= BENCH_SLOT_COUNT:
+	if _bench.size() >= RunEconomy.bench_slot_count():
 		return false
 	var piece: Dictionary = _field[slot]
 	_field[slot] = null
@@ -648,7 +655,7 @@ func forfeit_battle() -> bool:
 func return_to_shop() -> bool:
 	if _phase != Phase.SETTLE:
 		return false
-	if _wins >= WINS_TO_CLEAR or _hearts <= 0:
+	if _wins >= RunEconomy.wins_to_clear() or _hearts <= 0:
 		return false
 	_apply_round_payout()
 	_round_index += 1
@@ -713,7 +720,7 @@ func debug(op: String, args: Dictionary = {}) -> Variant:
 
 
 func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> bool:
-	if _bench.size() >= BENCH_SLOT_COUNT:
+	if _bench.size() >= RunEconomy.bench_slot_count():
 		return false
 	if unit_id not in _LEAN_UNIT_IDS:
 		return false
@@ -736,7 +743,7 @@ func _apply_settle_outcome() -> void:
 	_settle_note = _memory.compose_settle_note()
 	if _last_battle_won:
 		_wins += 1
-		if _wins >= WINS_TO_CLEAR:
+		if _wins >= RunEconomy.wins_to_clear():
 			_phase = Phase.RUN_CLEAR
 			return
 	else:
@@ -770,9 +777,9 @@ func _any_player_fainted_or_missing() -> bool:
 
 func _apply_round_payout() -> void:
 	_gold += RunEconomy.interest_for_gold(_gold)
-	_gold += GOLD_PER_ROUND
+	_gold += RunEconomy.gold_per_round()
 	if _last_battle_won:
-		_gold += GOLD_PER_WIN
+		_gold += RunEconomy.gold_per_win()
 
 
 func _debug_force_shop_event(event_id: String) -> bool:
@@ -824,7 +831,7 @@ func _roll_shop() -> void:
 		_shop.append(k)
 	## 强制饰品（纸箱到货等）
 	for forced in _shop_item_offers_forced:
-		if _shop.size() >= SHOP_SLOT_COUNT:
+		if _shop.size() >= RunEconomy.shop_slot_count():
 			break
 		_shop.append(_memory.make_item_offer(str(forced)))
 	_shop_item_offers_forced.clear()
@@ -836,7 +843,7 @@ func _roll_shop() -> void:
 				has_snack = true
 				break
 		if not has_snack:
-			if _shop.size() < SHOP_SLOT_COUNT:
+			if _shop.size() < RunEconomy.shop_slot_count():
 				_shop.append(_memory.make_item_offer("dried_fish"))
 			else:
 				for i in _shop.size():
@@ -848,7 +855,7 @@ func _roll_shop() -> void:
 					_shop[i] = _memory.make_item_offer("dried_fish")
 					break
 		_force_snack_next_shop = false
-	while _shop.size() < SHOP_SLOT_COUNT:
+	while _shop.size() < RunEconomy.shop_slot_count():
 		var rarity := _roll_rarity(band)
 		var pool: Array = buckets.get(rarity, buckets.get("common", []))
 		if pool.is_empty():
@@ -909,7 +916,7 @@ func _ensure_shop_has_item_offer() -> void:
 	if pool.is_empty():
 		pool = ["dried_fish"] as Array[String]
 	var pick := str(pool[_rng.randi_range(0, pool.size() - 1)])
-	if _shop.size() < SHOP_SLOT_COUNT:
+	if _shop.size() < RunEconomy.shop_slot_count():
 		_shop.append(_memory.make_item_offer(pick))
 		return
 	for i in _shop.size():
@@ -971,7 +978,7 @@ func _make_piece(unit_id: String, star: int) -> Dictionary:
 
 
 func _receive_piece(piece: Dictionary) -> void:
-	if _bench.size() < BENCH_SLOT_COUNT:
+	if _bench.size() < RunEconomy.bench_slot_count():
 		_bench.append(piece)
 		return
 	for slot in Board.SLOT_COUNT:
@@ -1074,7 +1081,7 @@ func _merge_once() -> bool:
 				_next_piece_uid += 1
 		if not take_field.is_empty():
 			_field[int(take_field[0])] = merged
-		elif _bench.size() < BENCH_SLOT_COUNT:
+		elif _bench.size() < RunEconomy.bench_slot_count():
 			_bench.append(merged)
 		else:
 			_receive_piece(merged)
@@ -1083,28 +1090,28 @@ func _merge_once() -> bool:
 
 
 func _star_multiplier(star: int) -> float:
+	## 数值在 data/balance/tuning.json（兜底常量在 Balance.FALLBACK_STAR_MULT），
+	## 本函数只留一个入口，别再在这里写第二份倍率。
 	## 3★ = 4.2×：9 张本体换 1 格 4.2×，对比「3 个 2★ 占 3 格 = 5.7×」，
 	## 合成后腾出的 2 格再放 2 只 1.9× ⇒ 8.0× 总战力，攒大件才划算。
-	match clampi(star, 1, MAX_STAR):
-		1:
-			return 1.0
-		2:
-			return 1.9
-		_:
-			return 4.2
+	return Balance.star_multiplier(star)
 
 
 func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> void:
 	var unit_id := str(piece.get("unit_id", ""))
 	var star := int(piece.get("star", 1))
 	var def := _catalog.get_unit(unit_id)
-	var mult := _star_multiplier(star)
-	var scaled_hp := maxi(1, int(round(float(int(def.get("hp", 1))) * mult)))
+	var rarity := str(def.get("rarity", "common"))
+	var scaled_hp := maxi(
+		1, int(round(Balance.final_stat(float(int(def.get("hp", 1))), star, rarity)))
+	)
 	var skill_def := _catalog.get_skill_for_star(str(def.get("skill_id", "")), star)
 	battle.place_with_skill(side, slot, unit_id, scaled_hp, skill_def)
 	var unit := battle.get_combatant(side, slot)
 	if unit != null:
-		unit.atk = maxi(1, int(round(float(int(def.get("atk", 1))) * mult)))
+		unit.atk = maxi(
+			1, int(round(Balance.final_stat(float(int(def.get("atk", 1))), star, rarity)))
+		)
 		unit.max_hp = scaled_hp
 		var hp_now := scaled_hp
 		if side == Battle.Side.PLAYER and bool(piece.get("bandage", false)):

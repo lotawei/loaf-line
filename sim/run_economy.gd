@@ -2,6 +2,10 @@ class_name RunEconomy
 extends RefCounted
 
 ## 跑刀经济常量与公式。数值对齐玩法策划「数值框架 / 一回合怎么走」，禁止自行改数。
+##
+## 实际取值优先读 data/balance/economy.json（系数层，见 sim/balance.gd）；下面的常量
+## 是缺表/缺字段时的兜底，仍保留同名以便现有测试与调用点引用。探针命令与验收带见
+## data/balance/README.md。
 
 const STARTING_GOLD := 10
 ## 每回合发金：6 金 = 每回合 5~6 个动作（买 4 只 / 买 3 刷新 1 / 存钱吃息）。
@@ -12,6 +16,7 @@ const GOLD_PER_WIN := 2
 const INTEREST_PER_STACK := 5
 const INTEREST_CAP := 5
 const REROLL_COST := 1
+## 出售 refund 的下限：一件东西至少能卖 1 金，不然卖棋子等于纯亏动作
 const SELL_REFUND := 1
 const STARTING_HEARTS := 6
 const WINS_TO_CLEAR := 8
@@ -22,8 +27,52 @@ const BENCH_SLOT_COUNT := 8
 const _RARITY_PRICE := {"common": 1, "uncommon": 2, "rare": 3}
 
 
+static func starting_gold() -> int:
+	return Balance.economy_int("starting_gold", STARTING_GOLD)
+
+
+static func gold_per_round() -> int:
+	return Balance.economy_int("gold_per_round", GOLD_PER_ROUND)
+
+
+static func gold_per_win() -> int:
+	return Balance.economy_int("gold_per_win", GOLD_PER_WIN)
+
+
+static func interest_per_stack() -> int:
+	return Balance.economy_int("interest_per_stack", INTEREST_PER_STACK)
+
+
+static func interest_cap() -> int:
+	return Balance.economy_int("interest_cap", INTEREST_CAP)
+
+
+static func reroll_cost() -> int:
+	return Balance.economy_int("reroll_cost", REROLL_COST)
+
+
+static func sell_refund_floor() -> int:
+	return Balance.economy_int("sell_refund_floor", SELL_REFUND)
+
+
+static func starting_hearts() -> int:
+	return Balance.economy_int("starting_hearts", STARTING_HEARTS)
+
+
+static func wins_to_clear() -> int:
+	return Balance.economy_int("wins_to_clear", WINS_TO_CLEAR)
+
+
+static func shop_slot_count() -> int:
+	return Balance.economy_int("shop_slot_count", SHOP_SLOT_COUNT)
+
+
+static func bench_slot_count() -> int:
+	return Balance.economy_int("bench_slot_count", BENCH_SLOT_COUNT)
+
+
 static func price_for_rarity(rarity: String) -> int:
-	return int(_RARITY_PRICE.get(rarity, 1))
+	return Balance.rarity_price(rarity, int(_RARITY_PRICE.get(rarity, 1)))
 
 
 ## 出售退款：卖价必须低于「重新攒一张」的成本，否则就是零成本试错。
@@ -35,10 +84,13 @@ static func sell_refund(base_price: int, star: int) -> int:
 			copies = 2
 		3:
 			copies = 4
-	return maxi(1, base_price * copies)
+	return maxi(sell_refund_floor(), base_price * copies)
 
 
 static func interest_for_gold(amount: int) -> int:
-	if amount < INTEREST_PER_STACK:
+	var per_stack := interest_per_stack()
+	if per_stack <= 0:
 		return 0
-	return mini(int(amount / INTEREST_PER_STACK), INTEREST_CAP)
+	if amount < per_stack:
+		return 0
+	return mini(int(amount / per_stack), interest_cap())

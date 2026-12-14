@@ -34,7 +34,7 @@ static func fill(
 ) -> Array:
 	for child in row.get_children():
 		child.queue_free()
-	var cap := RunLoop.BENCH_SLOT_COUNT
+	var cap := RunEconomy.bench_slot_count()
 	var n := maxi(cap, run.bench_count())
 	var slot_w := SLOT_WIDTH
 	var buttons: Array = []

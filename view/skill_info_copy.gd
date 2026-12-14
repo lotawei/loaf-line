@@ -4,8 +4,6 @@ extends RefCounted
 ## 角色技能说明文案：数值与模拟层同一套星级倍率；六只瘦循环对齐文案底稿。
 ## 纯数据，不碰节点、不改规则。
 
-const STAR_MULT := {1: 1.0, 2: 1.9, 3: 4.2}
-
 ## 六只商店棋子技能正文（对齐 prototype 04-six-units-copy-sheet，麻雀按代码写必定打空）
 const LEAN_SKILL := {
 	"snore_cotton":
@@ -74,11 +72,12 @@ const TRIGGER_LABEL := {
 
 
 static func star_multiplier(star: int) -> float:
-	return float(STAR_MULT.get(clampi(star, 1, 3), 1.0))
+	## 数值只有一份：data/balance/tuning.json（兜底在 Balance.FALLBACK_STAR_MULT）。
+	return Balance.star_multiplier(star)
 
 
-static func scaled_stat(base: int, star: int) -> int:
-	return maxi(1, int(round(float(base) * star_multiplier(star))))
+static func scaled_stat(base: int, star: int, rarity: String = "common") -> int:
+	return maxi(1, int(round(Balance.final_stat(float(base), star, rarity))))
 
 
 static func rarity_label(rarity: String) -> String:

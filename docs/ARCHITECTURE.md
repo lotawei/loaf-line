@@ -16,6 +16,7 @@
   - `data/combos` 组合
   - `data/events` 商店事件
   - `data/stages` 测试关
+  - `data/balance` 系数层：经济常量与全局乘区（`sim/balance.gd` 是唯一公式入口，见该目录 README）
 - **`tests/`**：GUT 单测；规则以模拟层测试为第一证明，不要只靠手玩。
 - **`art/`**：调色板与单位精灵契约；`scripts/` 提供 `run_tests.sh` 与 `lint.sh`。
 

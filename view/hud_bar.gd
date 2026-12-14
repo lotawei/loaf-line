@@ -90,7 +90,7 @@ func refresh(snap: Dictionary) -> void:
 	var interest := int(snap.get("interest", 0))
 	_sub.text = (
 		"[color=#B8485C]❤[/color] %d/%d　·　胜 %d/%d　·　利息 +%d"
-		% [hearts, RunEconomy.STARTING_HEARTS, wins, RunEconomy.WINS_TO_CLEAR, interest]
+		% [hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear(), interest]
 	)
 	_round.text = "第 %d 回合" % int(snap["round_index"])
 	_gold.text = str(int(snap["gold"]))
