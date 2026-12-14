@@ -5,7 +5,7 @@ extends RefCounted
 ## 备战席上限仍是 8；创可贴回席、三合一多余饰品等可让它暂时软溢出，
 ## 溢出的格子留在同一排水平滚动里，保证玩家看得见、点得到。只画，不改规则。
 
-const SLOT_WIDTH := 72.0
+const SLOT_WIDTH := 80.0
 const SLOT_SEP := 8
 
 
@@ -13,7 +13,7 @@ static func make_scroll_row(name: String = "BenchRow") -> Dictionary:
 	var scroll := ScrollContainer.new()
 	scroll.name = "%sScroll" % name
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.custom_minimum_size = Vector2(0, 92)
+	scroll.custom_minimum_size = Vector2(0, 120)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var row := HBoxContainer.new()
@@ -49,7 +49,7 @@ static func fill(
 				btn = UnitCard.bench_slot_button(
 					item_label(item_id), ItemArt.texture_for(item_id), false, slot_w
 				)
-				_mark_loose_item(btn, selected_here)
+				_mark_loose_item(btn, selected_here, item_id)
 				_attach_waiting_badge(btn)
 			else:
 				var label := "%s★%d" % [RunNames.unit(catalog, unit_id), int(piece.get("star", 1))]
@@ -76,13 +76,53 @@ static func item_label(item_id: String) -> String:
 	return str(items.get_item(item_id).get("name", item_id))
 
 
-static func _mark_loose_item(btn: Button, selected: bool) -> void:
+static func _mark_loose_item(btn: Button, selected: bool, item_id: String) -> void:
 	## 纯饰品格没有棋子立绘，用暖色底与名字区分于空格。
 	var alpha := 0.55 if selected else 0.36
 	btn.add_theme_stylebox_override("normal", UnitCard._bench_style(selected, alpha))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	btn.add_theme_font_size_override("font_size", 12)
 	btn.tooltip_text = "待装散件：先点它，再点一只没带饰品的棋装上"
+	var cost_text := SkillInfoCopy.item_cost_line(item_id)
+	if cost_text == "":
+		return
+	## 名字下面一行小字代价：把 Button 自带名字藏成透明，改用两行独立 Label 排版，
+	## 这样代价能用更小字号和玫瑰色，不影响 btn.text 仍保留饰品名。
+	btn.add_theme_color_override("font_color", Color(1, 1, 1, 0))
+	btn.add_theme_color_override("font_hover_color", Color(1, 1, 1, 0))
+	btn.add_theme_color_override("font_pressed_color", Color(1, 1, 1, 0))
+	btn.add_theme_color_override("font_focus_color", Color(1, 1, 1, 0))
+	btn.add_theme_color_override("font_disabled_color", Color(1, 1, 1, 0))
+	btn.add_theme_constant_override("icon_max_width", 32)
+	var name_l := Label.new()
+	name_l.name = "ItemName"
+	name_l.text = item_label(item_id)
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_l.add_theme_font_size_override("font_size", 12)
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+	name_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	name_l.offset_left = 2
+	name_l.offset_right = -2
+	name_l.offset_top = -65
+	name_l.offset_bottom = -44
+	btn.add_child(name_l)
+	var cost_l := Label.new()
+	cost_l.name = "CostLine"
+	cost_l.text = cost_text
+	cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cost_l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cost_l.add_theme_font_size_override("font_size", 10)
+	cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
+	cost_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	cost_l.offset_left = 2
+	cost_l.offset_right = -2
+	cost_l.offset_top = -44
+	cost_l.offset_bottom = 0
+	btn.add_child(cost_l)
 
 
 static func _attach_waiting_badge(btn: Button) -> void:

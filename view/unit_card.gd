@@ -237,6 +237,17 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.92))
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(name_l)
+	var cost_text := SkillInfoCopy.cost_line(str(offer.get("cost", "")))
+	if cost_text != "":
+		var cost_l := Label.new()
+		cost_l.name = "CostLine"
+		cost_l.text = cost_text
+		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cost_l.add_theme_font_size_override("font_size", 10)
+		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
+		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(cost_l)
 	var foot := HBoxContainer.new()
 	foot.add_theme_constant_override("separation", 2)
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -301,7 +312,7 @@ static func bench_slot_button(
 		btn.add_theme_constant_override("icon_max_width", 48)
 	btn.text = text
 	## 宽度由调用方按格数算（720 宽下 8 格约 78，6 格可给 100）
-	btn.custom_minimum_size = Vector2(width, 80)
+	btn.custom_minimum_size = Vector2(width, 108)
 	return btn
 
 

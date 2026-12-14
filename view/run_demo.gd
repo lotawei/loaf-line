@@ -524,7 +524,9 @@ func _on_buy(index: int, show_info: bool = true) -> void:
 	## 饰品：买入即自动穿戴（规则在 sim/run_memory.gd:auto_equip_item），这里只出提示条
 	var equip: Dictionary = _run.last_item_equip
 	if not equip.is_empty():
-		_toast_show(RunDemoCopy.item_equip_line(equip, _catalog))
+		_toast_show(
+			RunDemoCopy.item_equip_line(equip, _catalog), RunDemoCopy.item_equip_cost_line(equip)
+		)
 		_append_log(RunDemoCopy.item_equip_log(equip, _catalog))
 		_clear_selection()
 		_refresh_phase()
@@ -633,12 +635,12 @@ func _item_equip_refused_hint(item_index: int, target_piece: Dictionary) -> void
 		_toast_show(RunDemoCopy.item_needs_unit_line())
 
 
-func _toast_show(line: String) -> void:
+func _toast_show(line: String, cost_line: String = "") -> void:
 	## 商店相位压在 HUD 下方；上阵相位改压在中间「VS」条上，别盖住「先点再点」的布局说明。
 	var top_y := ItemEquipToast.DEFAULT_TOP
 	if int(_run.snapshot()["phase"]) != RunLoop.Phase.SHOP:
 		top_y = _skill_stage.get_global_rect().position.y - 1.0
-	_toast.show_line(line, top_y)
+	_toast.show_line(line, top_y, cost_line)
 
 
 func _on_bench_empty_pressed() -> void:

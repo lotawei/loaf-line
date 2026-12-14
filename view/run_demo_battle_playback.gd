@@ -4,7 +4,11 @@ extends RefCounted
 ## 战场事件播放：把 Battle.events() 一批批推给动画 / 特效 / 音效 / 反馈调度，
 ## 并重画双方 5 格卡片。只消费模拟层事件，不决定胜负与伤害。
 
+const ItemCostSignals := preload("res://view/item_cost_signals.gd")
+
 var _demo: Node
+## 本场「饰品代价」提示去重：同一件同一只最多一次。
+var _cost_seen: Dictionary = {}
 
 
 func setup(demo: Node) -> void:
@@ -114,6 +118,8 @@ func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
 
 func present_event(ev: Dictionary) -> void:
 	var etype := str(ev.get("type", ""))
+	if etype == "battle_start":
+		_cost_seen.clear()
 	var side := int(ev.get("side", 0))
 	var slot := int(ev.get("slot", 0))
 	match etype:
@@ -155,6 +161,22 @@ func present_event(ev: Dictionary) -> void:
 	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_demo._catalog))
 	if line != "":
 		_demo._append_log(line)
+	_maybe_show_item_cost(ev)
+
+
+func _maybe_show_item_cost(ev: Dictionary) -> void:
+	## 代价真的发生：弹出一次短提示；每局每件同一只最多 1 次。
+	var battle: Battle = _demo._run.battle()
+	var item_id := ItemCostSignals.detect(ev, battle)
+	if item_id == "":
+		return
+	var key := "%s:%d:%d" % [item_id, int(ev.get("side", 0)), int(ev.get("slot", 0))]
+	if _cost_seen.has(key):
+		return
+	_cost_seen[key] = true
+	var text := ItemCostSignals.line_for(item_id)
+	if text != "":
+		_demo._toast_show(text)
 
 
 func refresh_cards() -> void:

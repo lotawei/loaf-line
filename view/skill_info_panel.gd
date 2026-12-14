@@ -311,6 +311,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		item_l.add_theme_font_size_override("font_size", 13)
 		item_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(item_l)
+		_add_cost_label(str(model.get("item_cost", "")))
 	elif str(model.get("unit_id", "")) == "" and str(model.get("skill_body", "")) != "":
 		var summary := Label.new()
 		summary.text = str(model.get("skill_body", ""))
@@ -318,6 +319,20 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		summary.add_theme_font_size_override("font_size", 14)
 		summary.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(summary)
+		_add_cost_label(str(model.get("item_cost", "")))
+
+
+func _add_cost_label(cost: String) -> void:
+	## 散件说明里的代价行：玫瑰色、不加描边，玩家一眼看到取舍。
+	if cost.strip_edges() == "":
+		return
+	var line := Label.new()
+	line.name = "CostLine"
+	line.text = SkillInfoCopy.cost_line(cost)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_font_size_override("font_size", 14)
+	line.add_theme_color_override("font_color", UiArt.COL_PINK)
+	_body.add_child(line)
 
 
 func _rich_skill_body(text: String) -> RichTextLabel:

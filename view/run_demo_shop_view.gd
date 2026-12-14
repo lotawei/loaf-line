@@ -48,6 +48,7 @@ func rebuild_shop() -> void:
 			hint = RunDemoGestures.preferred_row_hint(_demo._catalog, unit_id)
 		elif item_id != "":
 			hint = "零食" if item_id == "dried_fish" else "饰品"
+			offer["cost"] = SkillInfoCopy.item_cost_text(item_id)
 		var btn: Button = UnitCard.shop_offer_button(
 			offer, _demo._idle_textures.get(unit_id, null), hint
 		)

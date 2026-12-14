@@ -175,11 +175,34 @@ static func build(
 		out["item_id"] = item_id
 		out["item_name"] = str(item.get("name", item_id))
 		out["item_summary"] = item_summary_text(item_id, str(item.get("summary", "")))
+		out["item_cost"] = item_cost_text(item_id)
 	return out
 
 
 static func item_summary_text(item_id: String, raw: String) -> String:
 	return str(ITEM_SUMMARY_COPY.get(item_id, raw))
+
+
+static func item_benefit_text(item_id: String) -> String:
+	var items := ItemCatalog.new()
+	items.load_all()
+	return str(items.get_item(item_id).get("benefit", ""))
+
+
+static func item_cost_text(item_id: String) -> String:
+	var items := ItemCatalog.new()
+	items.load_all()
+	return str(items.get_item(item_id).get("cost", ""))
+
+
+static func item_cost_line(item_id: String) -> String:
+	return cost_line(item_cost_text(item_id))
+
+
+static func cost_line(raw: String) -> String:
+	if raw.strip_edges() == "":
+		return ""
+	return "代价：%s" % raw
 
 
 static func build_item(item_id: String, price: int = -1) -> Dictionary:
@@ -205,6 +228,8 @@ static func build_item(item_id: String, price: int = -1) -> Dictionary:
 		"habits": [],
 		"item_name": str(item.get("name", item_id)),
 		"item_summary": item_summary_text(item_id, str(item.get("summary", ""))),
+		"item_benefit": str(item.get("benefit", "")),
+		"item_cost": str(item.get("cost", "")),
 	}
 	if price >= 0:
 		out["price"] = price

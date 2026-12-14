@@ -65,6 +65,11 @@ static func item_equip_line(result: Dictionary, catalog: UnitCatalog) -> String:
 	return "暂无空饰品槽，先放备战席"
 
 
+static func item_equip_cost_line(result: Dictionary) -> String:
+	## 买入提示条第二行：这件饰品的代价；无代价返回空串不占行。
+	return SkillInfoCopy.item_cost_line(str(result.get("item_id", "")))
+
+
 static func item_equip_log(result: Dictionary, catalog: UnitCatalog) -> String:
 	if bool(result.get("equipped", false)):
 		return "买到饰品并穿上：%s" % item_equip_line(result, catalog)
