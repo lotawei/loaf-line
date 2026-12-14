@@ -276,9 +276,9 @@ func _build_ui() -> void:
 	hint_chip.add_child(_lineup_hint)
 	_lineup_panel.add_child(hint_chip)
 
-	## —— 棋盘（上阵 / 战场共用） ——
-	## 整块棋盘铺在自己的暖白磨砂底盘上：格子读在受控表面上，不再和背景照片打架。
-	var board_plate := BoardFrame.plate()
+	## —— 棋盘（上阵 / 战场共用）：俯视草地竞技场（Blender 渲染底图 + 草垫站位透明热区） ——
+	## 棋盘不再画矩形格位/卡片壳/「前/后」标签：站位由底图草垫表达，热区与草垫同源对齐。
+	var board_plate := BoardFrame.arena_host()
 	_root.add_child(board_plate)
 	_board_block = VBoxContainer.new()
 	_board_block.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
@@ -287,22 +287,27 @@ func _build_ui() -> void:
 	board_plate.add_child(_board_block)
 	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
 	_board_block.add_child(_enemy_side_label)
-	_enemy_slots = BoardBuilder.block(
-		_board_block, false, false, _on_enemy_slot_pressed, _on_enemy_slot_long_press
+	var arena: Dictionary = (
+		ArenaBoard
+		. build(
+			_board_block,
+			{
+				"enemy_press": _on_enemy_slot_pressed,
+				"enemy_long_press": _on_enemy_slot_long_press,
+				"player_press": _on_player_board_pressed,
+				"player_long_press": _on_player_slot_long_press,
+			}
+		)
 	)
-	_enemy_wrap = _board_block.get_child(_board_block.get_child_count() - 1) as Control
-	## 技能横幅常驻在敌我之间：空场时显示 VS 回合胶囊，施放时炸开技能名
-	_skill_stage = CenterContainer.new()
-	_skill_stage.name = "SkillStage"
-	_skill_stage.custom_minimum_size = Vector2(0, 44)
-	_board_block.add_child(_skill_stage)
+	_enemy_slots = arena["enemy_slots"]
+	_player_slots = arena["player_slots"]
+	_enemy_wrap = arena["enemy_wrap"]
+	## 技能横幅常驻在竞技场中缝：空场时显示 VS 回合胶囊，施放时炸开技能名
+	_skill_stage = arena["skill_stage"]
 	_skill_banner = SkillBanner.new()
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
 	_player_side_label = _side_label(BoardViewLayout.player_side_label(), UiArt.COL_TEAL)
 	_board_block.add_child(_player_side_label)
-	_player_slots = BoardBuilder.block(
-		_board_block, true, false, _on_player_board_pressed, _on_player_slot_long_press
-	)
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
@@ -760,6 +765,8 @@ func _refresh_selection_chrome() -> void:
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.SHOP:
 		_shop_view.rebuild_shop_bench()
+		## 商店相位也能点场上的棋子：选中圈/可放置圈要同步画到草垫上，否则点了没反馈
+		_refresh_lineup_field_cards()
 	else:
 		_shop_view.rebuild_bench()
 		_refresh_lineup_field_cards()

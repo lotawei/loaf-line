@@ -50,7 +50,7 @@ static func paint(
 	## 星级光环挂在这条既有刷新路径上：升星 / 降星 / 换卡都只改参数，不重建卡片
 	StarAura.sync(panel, star, unit_id)
 	name_l.text = "%s★%d" % [RunNames.unit(catalog, unit_id), star]
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
+	name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.88))
 	name_l.visible = true
 	## 未受伤的待机卡不摆血条：只留精灵和暗名字，战斗里再由 BattleFx 打开
 	hp_l.text = ""
@@ -99,7 +99,7 @@ static func paint_ghost(
 	if mark != null:
 		mark.visible = false
 	name_l.text = "%s★%d" % [RunNames.unit(catalog, unit_id), star]
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
+	name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.55))
 	name_l.visible = true
 	hp_l.text = ""
 	hp_l.visible = false
@@ -113,5 +113,7 @@ static func paint_ghost(
 		if label != null:
 			label.text = ""
 			label.visible = false
-	## 垫子压到最淡：幽灵格比空位多一点东西，比真棋子少一点存在感
-	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style("ghost"))
+	## 垫子压到最淡：幽灵格比空位多一点东西，比真棋子少一点存在感。
+	## 竞技场棋盘没有卡片壳（面板透明），不换底毡。
+	if not UnitCard.is_arena(panel):
+		panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style("ghost"))

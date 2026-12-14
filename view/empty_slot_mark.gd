@@ -69,6 +69,14 @@ static func paint_empty(panel: PanelContainer) -> void:
 static func sync(panel: Control, occupied: bool, active: bool) -> void:
 	## 占用时记号必须收起，空格时按「是否可下棋」给两档明度。
 	var mark := of(panel)
+	if UnitCard.is_arena(panel):
+		## 竞技场棋盘：站位由底图草垫表达 —— 不画「+」、不写「前/后」；空格连名字位一起收起。
+		if mark != null:
+			mark.visible = false
+		var arena_name: Label = panel.get_node_or_null("VBoxContainer/Name")
+		if arena_name != null and not occupied:
+			arena_name.visible = false
+		return
 	if mark != null:
 		mark.visible = not occupied
 		mark.set_active(active)

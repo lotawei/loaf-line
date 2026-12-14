@@ -73,12 +73,9 @@ func test_shop_info_chip_is_square_question_not_round_badge() -> void:
 	var min_side := mini(chip.custom_minimum_size.x, chip.custom_minimum_size.y)
 	assert_lt(tex_style.texture_margin_left, min_side * 0.5, "小切边，不要圆徽章")
 	assert_eq(tex_style.texture_margin_left, tex_style.texture_margin_top)
-	## 与「冻」对称：Info 在左上，Freeze 在右上
-	var freeze: Button = btn.get_node_or_null("FreezeChip") as Button
-	assert_not_null(freeze)
-	## Info 锚在左上（offset 正），Freeze 锚在右上（offset 负）
+	## 卡顶只保留「?」一个入口（左上）；冻结走长按/右键，不再在卡顶挤「冻」小按钮
 	assert_gt(chip.anchor_left + chip.offset_left, -0.1)
-	assert_lt(freeze.offset_left, 0.0)
+	assert_null(btn.get_node_or_null("FreezeChip"), "货架卡顶不再叠「冻」按钮")
 
 
 func test_shop_question_opens_info_without_buying() -> void:

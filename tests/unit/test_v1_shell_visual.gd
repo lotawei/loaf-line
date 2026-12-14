@@ -78,23 +78,19 @@ func test_lineup_main_actions_sit_below_bench() -> void:
 	assert_true(joined.find("开战") >= 0)
 
 
-func test_board_slots_use_wood_pad_not_gray_capsule() -> void:
+func test_board_slots_are_transparent_arena_hotspots_not_card_shells() -> void:
 	var demo: Node = RUN_DEMO.instantiate()
 	add_child_autofree(demo)
 	await get_tree().process_frame
 	var slot: PanelContainer = demo._player_slots[Board.Slot.FRONT_LEFT]
 	assert_not_null(slot)
 	var style := slot.get_theme_stylebox("panel")
-	assert_true(style is StyleBoxTexture, "棋盘格须是像素木垫 9-slice")
-	var tex_style := style as StyleBoxTexture
-	assert_true(str(tex_style.get_meta("pixel", "")).begins_with("wood_pad_"))
-	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 2, "木垫靠硬投影浮起")
-	assert_lte(tex_style.texture_margin_left, 14.0, "不要大圆角灰色凹槽")
-	## 空格不以醒目「+」为主视觉：EmptySlotMark 默认隐藏或极淡，站位字在名牌位
+	assert_true(style is StyleBoxEmpty, "棋盘格位不再画矩形底/框（站位由底图草垫表达）")
+	assert_true(UnitCard.is_arena(slot), "棋盘棋子是竞技场面板")
+	## 空格不靠醒目「+」或「前/后」站位字：EmptySlotMark 保留节点但收起
 	var mark: EmptySlotMark = EmptySlotMark.of(slot)
 	assert_not_null(mark)
-	## 木垫空位用站位提示，不靠灰色大加号抢注意力
-	assert_lte(EmptySlotMark.ALPHA_IDLE_CROSS, 0.20, "空位十字须更淡，或由木垫缝线承担")
+	assert_false(mark.visible, "空位记号收起，不靠灰色大加号抢注意力")
 
 
 func test_hud_uses_wood_frame_not_large_capsule() -> void:

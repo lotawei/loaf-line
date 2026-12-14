@@ -36,17 +36,19 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	var expected := {
 		Board.Slot.FRONT_LEFT: "呼噜棉棉★1",
 		Board.Slot.FRONT_RIGHT: "负鼠翻车★1",
-		Board.Slot.BACK_LEFT: "后",
+		Board.Slot.BACK_LEFT: "",
 		Board.Slot.BACK_MIDDLE: "麻雀合唱★1",
 		Board.Slot.BACK_RIGHT: "仓鼠腮帮★1",
 	}
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
-		assert_true(panel.clip_contents, "敌方卡须裁切，避免中缝漏字")
+		assert_true(UnitCard.is_arena(panel), "敌方棋子走竞技场面板（无卡片壳）")
+		assert_false(panel.clip_contents, "竞技场棋子不裁切（冲刺/投影不被切）")
 		var name_l: Label = panel.get_node("VBoxContainer/Name")
 		assert_eq(name_l.text, expected[slot])
 		assert_true(name_l.text.find("布阵中") < 0)
-		if expected[slot] == EmptySlotMark.station_text(slot):
+		assert_eq(name_l.is_visible_in_tree(), expected[slot] != "", "空格不显示名字/站位字")
+		if expected[slot] == "":
 			for child_name in ["Hp", "Status", "Bubble", "Float"]:
 				var lab: Label = panel.find_child(child_name, true, false)
 				assert_eq(lab.text, "", "空位叠字不得留在 %s" % child_name)
@@ -54,6 +56,8 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 			var decal: Control = panel.find_child("Decal", true, false)
 			assert_not_null(decal)
 			assert_false(decal.visible, "空位贴花须隐藏，避免漏到前后排缝隙")
+			var mark: EmptySlotMark = EmptySlotMark.of(panel)
+			assert_true(mark == null or not mark.visible, "空位不画「+」记号")
 	_free_demo(demo)
 
 

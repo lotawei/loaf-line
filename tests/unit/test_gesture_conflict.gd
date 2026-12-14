@@ -440,17 +440,24 @@ func test_sell_field_piece_clears_selection_and_highlights() -> void:
 	var run: RunLoop = demo._run
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
 	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	await _to_lineup(demo)
+	## 出售按钮在商店相位可见：点我方草垫选中 → 点出售 → 卖掉、选中清空、选中圈熄灭
+	demo._refresh_phase()
+	await _settle()
 	await _click(sv, _slot_center(demo, Board.Slot.FRONT_LEFT))
 	assert_eq(demo._selected_field, Board.Slot.FRONT_LEFT)
+	var ring := (
+		_slot_panel(demo, Board.Slot.FRONT_LEFT).get_node_or_null("VBoxContainer/Ring") as Control
+	)
+	assert_true(ring != null and ring.visible, "选中时草垫上亮选中圈")
 	await _click(sv, (demo._btn_sell as Control).get_global_rect().get_center())
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "出售应清空选中棋子")
 	assert_eq(demo._selected_field, -1)
 	assert_false(_panel(demo).is_open(), "出售后无残留面板")
-	var selected_style: StyleBox = UiArt.wood_pad_state_style("selected")
 	for slot in Board.SLOT_COUNT:
 		var p: PanelContainer = _slot_panel(demo, slot) as PanelContainer
-		assert_false(p.get_theme_stylebox("panel") == selected_style, "出售后棋盘不得残留选中高亮")
+		var r := p.get_node_or_null("VBoxContainer/Ring") as Control
+		assert_true(r == null or not r.visible, "出售后棋盘不得残留选中高亮")
+		assert_true(p.get_theme_stylebox("panel") is StyleBoxEmpty, "格位保持透明（不套卡片壳）")
 
 
 func test_long_press_freezes_only_on_shop_offer_not_on_piece_card() -> void:

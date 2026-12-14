@@ -260,7 +260,6 @@ func paint_battle_card(
 	var status_overlay: Dictionary = opts.get("status_overlay", {})
 	var bubble_text: Dictionary = opts.get("bubble_text", {})
 	var float_text: Dictionary = opts.get("float_text", {})
-	var col_ink: Color = opts.get("col_ink", Color.BLACK)
 	var col_pink: Color = opts.get("col_pink", Color.PINK)
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
@@ -276,7 +275,7 @@ func paint_battle_card(
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
 	sprite.self_modulate = base_tint
 	name_l.text = unit_name
-	name_l.add_theme_color_override("font_color", Color(col_ink, 0.70))
+	name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.72))
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -338,13 +337,18 @@ func paint_battle_card(
 			spark.visible = false
 	var flashing := flash_left.has(key)
 	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
-	## 像素风无描边：状态只换底毡色块（受击粉底 / 出力肚皮底 / 常规亮毡）
+	## 像素风无描边：名单卡换底毡色块；竞技场棋盘不套卡片壳，只切脚下椭圆圈
 	var state := "occupied"
 	if is_hit and flashing:
 		state = "hit"
 	elif highlight.has(key) or flashing:
 		state = "selected"
-	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
+	if UnitCard.is_arena(panel):
+		UnitCard.set_arena_ring(
+			panel, "hit" if state == "hit" else ("selected" if state == "selected" else "")
+		)
+	else:
+		panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
 	panel.self_modulate = Color(1, 1, 1, 1)
 
 

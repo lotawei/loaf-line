@@ -69,12 +69,13 @@ func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:
 	assert_eq(front.text, "负鼠翻车★1", "上阵须展示敌方正式名与星级")
 	var mid: Label = demo._enemy_slots[Board.Slot.BACK_MIDDLE].get_node("VBoxContainer/Name")
 	assert_eq(mid.text, "仓鼠腮帮★1")
+	## 竞技场棋盘：空位由底图草垫表达，不写「前/后」站位字，也不显示空名字位
 	var empty: Label = demo._enemy_slots[Board.Slot.FRONT_RIGHT].get_node("VBoxContainer/Name")
-	assert_eq(empty.text, "前", "空的敌格只留站位提示（前排）")
-	assert_eq(empty.get_theme_font_size("font_size"), EmptySlotMark.STATION_FONT, "站位提示 9~10px")
-	assert_true(empty.get_theme_color("font_color").a <= 0.45, "空位提示平时要淡（alpha<=0.45）")
+	assert_eq(empty.text, "", "空的敌格不写站位提示")
+	assert_false(empty.visible, "空位名字位收起")
 	var back_empty: Label = demo._enemy_slots[Board.Slot.BACK_LEFT].get_node("VBoxContainer/Name")
-	assert_eq(back_empty.text, "后", "后排空格提示「后」")
+	assert_eq(back_empty.text, "", "后排空格同样不写「后」")
+	assert_false(back_empty.visible, "后排空位名字位收起")
 	for slot in Board.SLOT_COUNT:
 		var panel: PanelContainer = demo._enemy_slots[slot]
 		var name_l: Label = panel.get_node("VBoxContainer/Name")

@@ -100,8 +100,8 @@ func test_changing_spacing_tokens_reflows_ui() -> void:
 	assert_eq(offers_sep, 9, "商店 5 张卡间距跟 sm token 走")
 	var hud: HBoxContainer = demo._hud_bar as HBoxContainer
 	assert_eq(hud.get_theme_constant("separation"), 20, "HUD 左右两组间距跟 md token 走")
-	var board_rows := demo._player_slots[Board.Slot.FRONT_LEFT].get_parent() as Control
-	assert_eq(board_rows.get_theme_constant("separation"), 9, "棋盘格间距跟 sm token 走")
+	var board_block := demo._board_block as Control
+	assert_eq(board_block.get_theme_constant("separation"), 9, "棋盘区块间距跟 sm token 走")
 
 
 func test_pixel_icons_are_sixteen_hard_pixel_and_not_boxes() -> void:
@@ -150,6 +150,7 @@ func test_main_buttons_carry_icons_and_short_labels() -> void:
 		assert_lte(b.text.length(), 6, "按钮 %s 文案须短，不做细长条纯文字" % b.text)
 		assert_eq(b.icon.get_width(), 16)
 		assert_eq(b.icon.get_height(), 16)
-	var freeze := demo._shop_row.get_child(0).get_node_or_null("FreezeChip") as Button
-	assert_not_null(freeze)
-	assert_not_null(freeze.icon, "冻结按钮须带雪花图标")
+	## 货架卡顶只留「?」一个入口：不再叠「冻」小按钮（触屏冻结走长按，见 test_shop_freeze_long_press）
+	var offer_btn: Button = demo._shop_row.get_child(0) as Button
+	assert_null(offer_btn.get_node_or_null("FreezeChip"), "货架卡不再叠「冻」小按钮")
+	assert_not_null(offer_btn.get_node_or_null("InfoChip"), "货架卡只保留左上「?」入口")

@@ -8,6 +8,71 @@ extends RefCounted
 const CARD_WIDTH := 152.0
 const SPRITE_SIZE := 112.0
 const NAME_HEIGHT := 26.0
+## 竞技场棋盘面板（透明无壳）的 meta 标记：IdleCardPainter / BattleFx / EmptySlotMark 据此切换表现
+const ARENA_META := "arena_piece"
+const ARENA_SPRITE := 96.0
+
+
+class ArenaRing:
+	extends Control
+
+	## 草垫脚下的选中/受击椭圆圈：只画一圈椭圆描边，不套卡片壳、不画矩形底。
+	var ring_color := Color(1, 1, 1, 0)
+
+	func _ready() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+
+	func set_ring(color: Color) -> void:
+		ring_color = color
+		visible = color.a > 0.01
+		queue_redraw()
+
+	func _draw() -> void:
+		if ring_color.a <= 0.01:
+			return
+		var rx := size.x * 0.5 - 1.0
+		var ry := size.y * 0.5 - 1.0
+		if rx <= 1.0 or ry <= 1.0:
+			return
+		draw_set_transform(size * 0.5, 0.0, Vector2(1.0, ry / rx))
+		draw_arc(Vector2.ZERO, rx, 0.0, TAU, 40, ring_color, 2.5, true)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+static func is_arena(panel: Control) -> bool:
+	return panel != null and bool(panel.get_meta(ARENA_META, false))
+
+
+static func empty_panel_style() -> StyleBox:
+	## 竞技场面板：透明、无描边、无投影（棋盘格位不再是卡片）。
+	return StyleBoxEmpty.new()
+
+
+static func name_color(panel: Control, alpha := 0.88) -> Color:
+	## 名单卡（备战席/商店）用墨色；竞技场棋盘上压在草地上，用描边亮纸色。
+	return Color(UiArt.COL_PAPER_HI, alpha) if is_arena(panel) else Color(UiArt.COL_INK, alpha)
+
+
+static func _anchor_rect(
+	c: Control,
+	al: float,
+	at: float,
+	ar: float,
+	ab: float,
+	ol: float,
+	ot: float,
+	orr: float,
+	ob: float
+) -> void:
+	c.anchor_left = al
+	c.anchor_top = at
+	c.anchor_right = ar
+	c.anchor_bottom = ab
+	c.offset_left = ol
+	c.offset_top = ot
+	c.offset_right = orr
+	c.offset_bottom = ob
 
 
 static func section_label(text: String) -> Label:
@@ -171,11 +236,210 @@ static func build(
 	return panel
 
 
+static func build_arena(
+	parent: Control,
+	is_player: bool,
+	slot: int,
+	on_press: Callable,
+	on_long_press: Callable = Callable()
+) -> PanelContainer:
+	## 棋盘上的棋子：无卡片壳（透明底、无描边），只留立绘 + 脚下椭圆硬投影 + 头顶血条。
+	## 节点路径沿用 VBoxContainer/Sprite|Name|Hp|Bar|Status，IdleCardPainter/BattleFx 不用改路径。
+	var panel := PanelContainer.new()
+	panel.name = "ArenaSlot%d" % slot
+	panel.custom_minimum_size = Vector2.ZERO
+	panel.clip_contents = false
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_theme_stylebox_override("panel", empty_panel_style())
+	panel.set_meta(ARENA_META, true)
+	panel.set_meta("board_slot", slot)
+	panel.set_meta("arena_side", "player" if is_player else "enemy")
+	panel.set_meta("fill_alpha", 0.0)
+	var box := Control.new()
+	box.name = "VBoxContainer"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(box)
+	## 选中/受击椭圆圈（画在草垫上，不画矩形底）
+	var ring := ArenaRing.new()
+	ring.name = "Ring"
+	## 脚下锚点 = 面板高度 57%（面板中心 = 草垫中心，草垫半高 ≈ 面板半高的 94% → 脚下落在草垫中心略下）
+	_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0, -18.0, 56.0, 18.0)
+	box.add_child(ring)
+	## 立绘：脚下（立绘底部内 6px）落在草垫中心略下，压一枚椭圆投影
+	var sprite := TextureRect.new()
+	sprite.name = "Sprite"
+	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_rect(
+		sprite,
+		0.5,
+		0.62,
+		0.5,
+		0.62,
+		-ARENA_SPRITE * 0.5,
+		6.0 - ARENA_SPRITE,
+		ARENA_SPRITE * 0.5,
+		6.0
+	)
+	box.add_child(sprite)
+	var pedestal := TextureRect.new()
+	pedestal.name = "Pedestal"
+	pedestal.texture = UiArt.soft_shadow()
+	pedestal.show_behind_parent = true
+	pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_rect(pedestal, 0.0, 1.0, 1.0, 1.0, 8.0, -19.0, -8.0, -1.0)
+	sprite.add_child(pedestal)
+	var spark := TextureRect.new()
+	spark.name = "Spark"
+	spark.texture = UiArt.hit_spark()
+	spark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	spark.offset_left = -14
+	spark.offset_top = -14
+	spark.offset_right = 14
+	spark.offset_bottom = 14
+	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spark.visible = false
+	sprite.add_child(spark)
+	EmptySlotMark.attach(sprite)
+	## 头顶血条：小条压在立绘上方，不挡立绘（待机隐藏，战斗里由 BattleFx 打开）
+	var bar := ProgressBar.new()
+	bar.name = "Bar"
+	bar.min_value = 0
+	bar.max_value = 1
+	bar.value = 1
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("background", UiArt.bar_bg_style())
+	bar.add_theme_stylebox_override("fill", UiArt.bar_fill_style())
+	## 血条压在立绘头顶上方，不挡立绘
+	_anchor_rect(bar, 0.5, 0.57, 0.5, 0.57, -36.0, -101.0, 36.0, -96.0)
+	bar.visible = false
+	box.add_child(bar)
+	var hp_l := Label.new()
+	hp_l.name = "Hp"
+	hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	hp_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.95))
+	hp_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
+	hp_l.add_theme_constant_override("outline_size", 4)
+	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hp_l.visible = false
+	_anchor_rect(hp_l, 0.5, 0.57, 0.5, 0.57, -44.0, -122.0, 44.0, -102.0)
+	box.add_child(hp_l)
+	## 名字：极小号描边字，贴在草垫下沿（不加名牌底）
+	var name_l := Label.new()
+	name_l.name = "Name"
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.96))
+	name_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
+	name_l.add_theme_constant_override("outline_size", 4)
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0, 0.0, 26.0)
+	box.add_child(name_l)
+	var pill := Label.new()
+	pill.name = "Status"
+	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	pill.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
+	pill.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88)))
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.visible = false
+	_anchor_rect(pill, 0.5, 0.57, 0.5, 0.57, -66.0, -146.0, 66.0, -126.0)
+	box.add_child(pill)
+	## 浮层：气泡 / 贴花 / 跳字（挂在立绘上，与名单卡同路径）
+	var badge := Label.new()
+	badge.name = "Bubble"
+	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	badge.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	badge.add_theme_color_override("font_color", UiArt.COL_INK)
+	badge.add_theme_stylebox_override("normal", UiArt.chip_style(UiArt.COL_CREAM))
+	badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	badge.offset_top = -8
+	badge.offset_bottom = 12
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.visible = false
+	sprite.add_child(badge)
+	var decal := TextureRect.new()
+	decal.name = "Decal"
+	decal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	decal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	decal.custom_minimum_size = Vector2(28, 28)
+	decal.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	decal.offset_top = -28
+	decal.offset_bottom = 0
+	decal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	decal.visible = false
+	sprite.add_child(decal)
+	var flo := Label.new()
+	flo.name = "Float"
+	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	flo.add_theme_font_size_override("font_size", int(FloatNumberStyle.config()["font_size_max"]))
+	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
+	flo.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
+	flo.add_theme_constant_override("outline_size", 4)
+	flo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	flo.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	flo.visible = false
+	sprite.add_child(flo)
+	## 透明热区：整块草垫都能点；短按 / 长按语义与名单卡一致
+	var btn := Button.new()
+	btn.name = "Hotspot"
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if on_long_press.is_valid():
+		PieceGestures.wire(btn, on_press.bind(slot), on_long_press.bind(slot))
+	else:
+		btn.pressed.connect(on_press.bind(slot))
+	panel.add_child(btn)
+	parent.add_child(panel)
+	return panel
+
+
+static func set_arena_ring(panel: Control, state: String) -> void:
+	## 竞技场棋盘的选中/受击反馈：只亮脚下椭圆圈（不套卡片壳、不换底色）。
+	var ring := panel.get_node_or_null("VBoxContainer/Ring") as ArenaRing
+	if ring == null:
+		return
+	var col := Color(0, 0, 0, 0)
+	match state:
+		"selected":
+			col = Color(UiArt.COL_ACCENT, 0.95)
+		"hit":
+			col = Color(UiArt.COL_PINK, 0.95)
+		"placeable":
+			col = Color(UiArt.COL_CREAM, 0.72)
+	ring.set_ring(col)
+
+
 ## 占用 / 空位 / 选中：无描边；状态靠底毡换挡（暗毡 / 亮毡 / 肚皮底）+ 厚度边换色。
 ## 不做缩放（像素风保持 1:1 整像素，选中靠色块与投影说话）。
 static func set_state(
 	panel: PanelContainer, occupied: bool, selected := false, placeable := false
 ) -> void:
+	if is_arena(panel):
+		## 竞技场：格位不换底色/不描边，只切脚下椭圆圈（选中/可放置）
+		panel.add_theme_stylebox_override("panel", empty_panel_style())
+		panel.pivot_offset = Vector2.ZERO
+		panel.scale = Vector2.ONE
+		var ring_state := ""
+		if selected:
+			ring_state = "selected"
+		elif placeable:
+			ring_state = "placeable"
+		set_arena_ring(panel, ring_state)
+		EmptySlotMark.sync(panel, occupied, selected or placeable)
+		return
 	var style: StyleBox
 	if selected:
 		style = UiArt.wood_pad_state_style("selected")
