@@ -15,6 +15,7 @@ func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
 	var phase := int(snap["phase"])
 	_demo._hud_bar.refresh(snap)
+	_demo._battle_exit.refresh(phase)
 	_demo._shop_card.visible = phase == RunLoop.Phase.SHOP
 	if _demo._shop_card.visible:
 		_demo._shop_sheet.phase.text = RunDemoCopy.shop_phase_line(

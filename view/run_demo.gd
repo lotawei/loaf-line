@@ -31,6 +31,8 @@ const COL_WOOD := Color("6A4338")
 const COL_ACCENT := Color("EE8640")
 const COL_TEAL := Color("7EC8C4")
 const COL_PINK := Color("F29AA8")
+## 战斗相位「退出战斗」入口与确认弹层；逻辑在 view/battle_exit.gd
+const BATTLE_EXIT_SCRIPT := preload("res://view/battle_exit.gd")
 
 var pending_leader_id: String = ""
 var _catalog: UnitCatalog
@@ -118,6 +120,8 @@ var _phase: RunDemoPhase
 var _shop_view: RunDemoShopView
 var _copy: RunDemoCopy
 var _playback: RunDemoBattlePlayback
+## 战斗相位「退出战斗」入口与确认弹层；逻辑在 view/battle_exit.gd
+var _battle_exit: RefCounted
 ## 买饰品的自动穿戴提示条（2.5s 淡出）；逻辑在 view/item_equip_toast.gd
 var _toast: ItemEquipToast
 
@@ -139,6 +143,8 @@ func _ready() -> void:
 	_playback.setup(self)
 	_phase = RunDemoPhase.new()
 	_phase.setup(self)
+	_battle_exit = BATTLE_EXIT_SCRIPT.new()
+	_battle_exit.setup(self)
 	_vfx.panel_provider = Callable(_playback, "side_slot_panel")
 	add_child(_vfx)
 	_log_enabled = DebugOptions.battle_log_enabled()
@@ -236,6 +242,7 @@ func _build_ui() -> void:
 
 	_hud_bar = HudBar.new()
 	_hud_bar.build(_root)
+	_battle_exit.build(self, _hud_bar)
 	_toast = ItemEquipToast.make()
 	add_child(_toast)
 
