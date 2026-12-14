@@ -37,7 +37,7 @@ func test_shop_is_opaque_wood_frame_not_bottom_sheet() -> void:
 	var tex_style := style as StyleBoxTexture
 	assert_eq(str(tex_style.get_meta("pixel", "")), "panel_wood")
 	assert_true(tex_style.texture != null)
-	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 4, "面板靠右下沉硬投影浮起")
+	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 2, "面板靠 2px 右下硬投影浮起")
 	assert_lte(tex_style.texture_margin_left, 16.0, "小切边，不要大圆角")
 	assert_false(style is StyleBoxFlat, "像素面板不用带描边的 StyleBoxFlat")
 	assert_null(demo.find_child("ShopGrabber", true, false), "去掉 sheet grabber 条")

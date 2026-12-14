@@ -5,18 +5,18 @@ extends RefCounted
 
 const SHOP_SIZE := Vector2(32, 28)
 const SHOP_INSET := 6.0
-const SHOP_FONT := 14
+const SHOP_FONT := 16
 ## 备战席格子约 72 宽：同款小签按比例缩小，仍是方形小签、小圆角、1px 描边。
-const BENCH_SIZE := Vector2(23, 20)
+const BENCH_SIZE := Vector2(23, 23)
 const BENCH_INSET := 3.0
-const BENCH_FONT := 11
+const BENCH_FONT := 13
 ## 备战席「?」可点区域：只放大命中，不放大外观。贴本格左上角，40×40 落在 72×87 格内，
 ## 不伸进相邻格（间距 8），也不盖住格子主体点击点（约 0.62 宽、0.55 高）。
 const BENCH_HIT_SIZE := Vector2(40, 40)
 
 
 static func wire(btn: Button, index: int, on_info: Callable) -> void:
-	_attach(btn, index, on_info, SHOP_SIZE, SHOP_INSET, SHOP_FONT)
+	_attach(btn, index, on_info, SHOP_SIZE, SHOP_INSET, UiThemeConfig.font_size("body"))
 
 
 static func wire_bench(btn: Button, index: int, on_info: Callable) -> void:
@@ -39,7 +39,7 @@ static func wire_bench(btn: Button, index: int, on_info: Callable) -> void:
 	face.name = "InfoChipFace"
 	face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	face.focus_mode = Control.FOCUS_NONE
-	_style_chip(face, BENCH_SIZE, BENCH_FONT)
+	_style_chip(face, BENCH_SIZE, UiThemeConfig.font_size("caption"))
 	_place_top_left(face, BENCH_INSET, BENCH_SIZE)
 	chip.add_child(face)
 	_sync_face(chip, face)

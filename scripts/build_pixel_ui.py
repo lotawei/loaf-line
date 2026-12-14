@@ -8,8 +8,8 @@
 设计语言（详见 designs/pixel-ui-spec.md）：
 - 24 色暖垫色板（art/palette.json 的暖垫 16 + 暖纸/焦糖/深棕补色）；
 - 无描边：不用闭合 outline/border 环，边界靠「色块明度差 + 硬投影 + 半闭合内高光」；
-- 硬投影：右下沉 2~6px 的单色块，无模糊；
-- 内高光：只画左上（受光侧）1~2px，不闭合；
+- 单一阴影：只保留右下硬投影（默认 2px，读 data/ui/theme.json 的 edge.shadow），不再叠厚底边；
+- 内高光：只画左上（受光侧）edge.thickness 宽（默认 1px），不闭合；
 - 阶梯圆角：2px 为一阶的切角，不用圆弧；
 - 抖动：过渡/禁用用 2×2 棋盘格点阵，不用渐变；
 - 所有像素 alpha 只有 0 或 255（硬边）。
@@ -58,9 +58,26 @@ PALETTE = {
     "GREY": "#9A8378",
 }
 
-STEPS = 2  # 阶梯圆角每阶 2px
+THEME_PATH = ROOT / "data" / "ui" / "theme.json"
+STEPS = 2  # 阶梯圆角每阶（theme.json corner_step 覆盖）
+THICKNESS = 1  # 左上内高光宽（theme.json edge.thickness 覆盖）
+SHADOW_DEFAULT = 2  # 唯一一种阴影：右下硬投影（theme.json edge.shadow 覆盖）
 
 MANIFEST: dict = {}
+
+
+def load_theme() -> None:
+    """读 data/ui/theme.json 的 edge / corner_step；缺文件回退内置默认。"""
+    global STEPS, THICKNESS, SHADOW_DEFAULT
+    try:
+        raw = json.loads(THEME_PATH.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        print(f"theme: {THEME_PATH} missing/invalid, using defaults")
+        return
+    edge = raw.get("edge", {}) if isinstance(raw, dict) else {}
+    THICKNESS = max(1, int(edge.get("thickness", 1)))
+    SHADOW_DEFAULT = max(0, int(edge.get("shadow", 2)))
+    STEPS = max(1, int(raw.get("corner_step", 2)))
 
 
 def rgb(name: str, alpha: int = 255):
@@ -90,10 +107,15 @@ def face(w: int, h: int, r: int = 4):
     return img, mask(w, h, r)
 
 
-def raised(w, h, r, fill, hi=None, hi_w=2, edge=None, edge_w=2):
-    """亮面块：填充 + 左上内高光（半闭合）+ 右下厚边（不闭合）。"""
+def block(w, h, r, fill, hi=None, hi_w=1):
+    """像素块（无描边、无厚底边）：填充 + 左上内高光（半闭合）。
+
+    厚度统一 1px 内高光（edge.thickness）；轮廓层次只靠外部单一硬投影，
+    不再画右下厚边，避免「底边 + 投影」叠加成粗描边/网页立体感。
+    """
     img, m = face(w, h, r)
     px = img.load()
+    hi_w = max(1, min(hi_w, w // 4, h // 4))
     for y in range(h):
         for x in range(w):
             if not m[y][x]:
@@ -101,27 +123,6 @@ def raised(w, h, r, fill, hi=None, hi_w=2, edge=None, edge_w=2):
             c = rgb(fill)
             if hi and (x < hi_w or y < hi_w):
                 c = rgb(hi)
-            if edge and (x >= w - edge_w or y >= h - edge_w):
-                c = rgb(edge)
-            px[x, y] = c
-    return img
-
-
-def slab(w, h, r, fill, hi=None, hi_w=2, edge=None, edge_w=4, edge_outer=None):
-    """亮面块（无描边）：填充 + 左上 1~2px 内高光（半闭合）+ 右下 3~5px 厚度边（不闭合）+ 最外 1px 压深。"""
-    img, m = face(w, h, r)
-    px = img.load()
-    for y in range(h):
-        for x in range(w):
-            if not m[y][x]:
-                continue
-            c = rgb(fill)
-            if hi and (x < hi_w or y < hi_w):
-                c = rgb(hi)
-            if edge and (x >= w - edge_w or y >= h - edge_w):
-                c = rgb(edge)
-                if edge_outer and (x >= w - 1 or y >= h - 1):
-                    c = rgb(edge_outer)
             px[x, y] = c
     return img
 
@@ -181,8 +182,10 @@ def assert_hard_alpha(name: str, img: Image.Image) -> None:
         assert alpha in (0, 255), f"{name}: 出现半透明像素 {alpha}，违反像素硬边规则"
 
 
-def save_lice(name: str, f: Image.Image, cap, shadow: int, r: int = 4) -> None:
+def save_lice(name: str, f: Image.Image, cap, shadow=None, r: int = 4) -> None:
     """写出一张贴图并登记 manifest（cap 为面板本体（不含投影）的 9-slice 切边）。"""
+    if shadow is None:
+        shadow = SHADOW_DEFAULT
     assert_hard_alpha(name, f)
     assert_no_closed_outline(name, f)
     out = with_shadow(f, shadow, r=r) if shadow > 0 else f
@@ -208,94 +211,59 @@ def save_sprite(name: str, img: Image.Image) -> None:
 
 
 def build_panels() -> None:
-    # 厚木面板（商店整屏 / 标题卡 / 带队人卡 / HUD 小牌）：
-    # 纸面填充 + 左上 2px 亮高光 + 右下 5px 木板厚度（不闭合）+ 4px 硬投影
-    f = slab(44, 44, 4, "PAPER", "PAPER_HI", 2, "WOOD", 5, "WOOD_DK")
-    save_lice("panel_wood", f, (14, 14, 14, 14), 4)
+    # 厚木面板（商店整屏 / 标题卡 / 带队人卡 / HUD 小牌 / 棋盘底板）：
+    # 纸面填充 + 左上 1px 亮高光 + 唯一 2px 右下硬投影（不再叠厚底边）
+    f = block(44, 44, 4, "PAPER", "PAPER_HI", THICKNESS)
+    save_lice("panel_wood", f, (14, 14, 14, 14))
 
-    # 纸质浮层（提示条 / 技能说明 / 小弹层）：亮纸 + 左上半闭合高光 + 右下 3px 纸厚边
-    f = slab(36, 36, 4, "PAPER", "PAPER_HI", 2, "PAPER_DEEP", 3, "KRAFT")
-    save_lice("panel_paper", f, (10, 10, 10, 10), 4)
+    # 纸质浮层（提示条 / 技能说明 / 小弹层）
+    f = block(36, 36, 4, "PAPER", "PAPER_HI", THICKNESS)
+    save_lice("panel_paper", f, (10, 10, 10, 10))
 
-    # 模态大卡（结算 / 暂停 / 退出确认）：更亮更厚 + 6px 硬投影
-    f = slab(44, 44, 4, "PAPER", "PAPER_HI", 3, "KRAFT", 4, "PAPER_DEEP")
-    save_lice("panel_modal", f, (12, 12, 12, 12), 6)
+    # 模态大卡（结算 / 暂停 / 退出确认）
+    f = block(44, 44, 4, "PAPER", "PAPER_HI", THICKNESS)
+    save_lice("panel_modal", f, (12, 12, 12, 12))
 
-    # 平底条（事件带 / 日志 / 侧标签 / 提示条）：低一档的纸面，无投影
-    f = slab(16, 16, 2, "PAPER_MID", "PAPER", 1, "PAPER_DEEP", 2, "KRAFT")
+    # 平底条（事件带 / 日志 / 侧标签 / 提示条）：低一档纸面，无投影
+    f = block(16, 16, 2, "PAPER_MID", "PAPER", THICKNESS)
     save_lice("panel_flat", f, (4, 4, 4, 4), 0, r=2)
 
-    # 棋盘格（木垫感来自右下 3px 木色厚度 + 硬投影，不是描边框）：
-    # 空槽（暗毡）/ 占用（亮毡）/ 选中（焦糖厚边 + 肚皮毡）/ 幽灵（牛皮边）/ 受击（粉）
+    # 棋盘格 + 货架卡 + 选中卡：同一套「平涂 + 1px 高光 + 2px 硬投影」，
+    # 状态靠底色换挡（空槽暗毡 / 占用亮毡 / 选中肚皮 / 受击粉），不靠描边或厚底边。
     pad_cap = (12, 12, 12, 12)
-    save_lice(
-        "wood_pad_empty",
-        slab(44, 44, 4, "PAPER_MID", "PAPER", 2, "WOOD", 3, "WOOD_DK"),
-        pad_cap,
-        3,
-    )
-    save_lice(
-        "wood_pad_occupied",
-        slab(44, 44, 4, "PAPER", "PAPER_HI", 2, "WOOD", 3, "WOOD_DK"),
-        pad_cap,
-        3,
-    )
-    save_lice(
-        "wood_pad_selected",
-        slab(44, 44, 4, "BELLY", "PAPER_HI", 2, "ACCENT", 3, "ACCENT_DK"),
-        pad_cap,
-        3,
-    )
-    save_lice(
-        "wood_pad_ghost",
-        slab(44, 44, 4, "PAPER_MID", "PAPER", 2, "KRAFT", 2, "WOOD_DK"),
-        pad_cap,
-        3,
-    )
-    save_lice(
-        "wood_pad_hit",
-        slab(44, 44, 4, "PINK_LT", "PAPER_HI", 2, "PINK", 3, "ROSE_DK"),
-        pad_cap,
-        3,
-    )
+    pads = {
+        "wood_pad_empty": ("PAPER_MID", "PAPER"),
+        "wood_pad_occupied": ("PAPER", "PAPER_HI"),
+        "wood_pad_selected": ("BELLY", "PAPER_HI"),
+        "wood_pad_ghost": ("PAPER_MID", "PAPER"),
+        "wood_pad_hit": ("PINK_LT", "PAPER_HI"),
+    }
+    for name, (fill, hi) in pads.items():
+        save_lice(name, block(44, 44, 4, fill, hi, THICKNESS), pad_cap)
 
-    # 货架卡：正常（暖纸）/ 悬停（亮纸）/ 按下（暗纸，投影 1px）/ 已售（抖动纸）
-    save_lice("card_shop_normal", raised(32, 32, 4, "PAPER", "PAPER_HI", 2, "PAPER_DEEP", 2), (8, 8, 8, 8), 4)
-    save_lice("card_shop_hover", raised(32, 32, 4, "PAPER_HI", "PAPER_HI", 2, "KRAFT", 2), (8, 8, 8, 8), 4)
-    save_lice("card_shop_pressed", raised(32, 32, 4, "PAPER_MID", None, 0, "PAPER_DEEP", 2), (8, 8, 8, 8), 1)
+    save_lice("card_shop_normal", block(32, 32, 4, "PAPER", "PAPER_HI", THICKNESS), (8, 8, 8, 8))
+    save_lice("card_shop_hover", block(32, 32, 4, "PAPER_HI", "PAPER_HI", THICKNESS), (8, 8, 8, 8))
+    save_lice("card_shop_pressed", block(32, 32, 4, "PAPER_MID", None, THICKNESS), (8, 8, 8, 8), 0)
     save_lice(
-        "card_shop_disabled",
-        slab(32, 32, 4, "PAPER_MID", "PAPER", 1, "PAPER_DEEP", 2, "KRAFT"),
-        (8, 8, 8, 8),
-        2,
+        "card_shop_disabled", block(32, 32, 4, "PAPER_MID", "PAPER", THICKNESS), (8, 8, 8, 8), 1
     )
-
-    # 选中卡（带队人 / 备战席）：肚皮底 + 焦糖 3px 厚度边，无描边
-    save_lice("card_selected", raised(32, 32, 4, "BELLY", "PAPER_HI", 2, "ACCENT", 3), (8, 8, 8, 8), 4)
+    save_lice("card_selected", block(32, 32, 4, "BELLY", "PAPER_HI", THICKNESS), (8, 8, 8, 8))
 
 
 def build_buttons() -> None:
     cap = (8, 8, 8, 8)
-    # 主 CTA：焦糖橙实心 + 高光 + 深橙厚底 + 4px 硬投影
-    save_lice("btn_primary_normal", raised(32, 32, 4, "ACCENT", "ACCENT_LT", 2, "ACCENT_DK", 3), cap, 4)
-    save_lice("btn_primary_hover", raised(32, 32, 4, "ACCENT_LT", "PAPER_HI", 2, "ACCENT", 3), cap, 4)
-    save_lice("btn_primary_pressed", raised(32, 32, 4, "ACCENT_DK", None, 0, "ACCENT", 2), cap, 1)
+    # 主 CTA：焦糖橙实心 + 1px 左上高光 + 2px 硬投影（按下投影收掉）
+    save_lice("btn_primary_normal", block(32, 32, 4, "ACCENT", "ACCENT_LT", THICKNESS), cap)
+    save_lice("btn_primary_hover", block(32, 32, 4, "ACCENT_LT", "PAPER_HI", THICKNESS), cap)
+    save_lice("btn_primary_pressed", block(32, 32, 4, "ACCENT_DK", None, THICKNESS), cap, 0)
     save_lice(
-        "btn_primary_disabled",
-        slab(32, 32, 4, "PAPER_MID", "PAPER", 1, "PAPER_DEEP", 2, "KRAFT"),
-        cap,
-        2,
+        "btn_primary_disabled", block(32, 32, 4, "PAPER_MID", "PAPER", THICKNESS), cap, 1
     )
     # 次按钮：纸面
-    save_lice("btn_paper_normal", raised(32, 32, 4, "PAPER", "PAPER_HI", 2, "PAPER_DEEP", 2), cap, 4)
-    save_lice("btn_paper_hover", raised(32, 32, 4, "PAPER_HI", "PAPER_HI", 2, "KRAFT", 2), cap, 4)
-    save_lice("btn_paper_pressed", raised(32, 32, 4, "PAPER_MID", None, 0, "PAPER_DEEP", 2), cap, 1)
-    save_lice(
-        "btn_paper_disabled",
-        slab(32, 32, 4, "PAPER_MID", "PAPER", 1, "PAPER_DEEP", 2, "KRAFT"),
-        cap,
-        2,
-    )
+    save_lice("btn_paper_normal", block(32, 32, 4, "PAPER", "PAPER_HI", THICKNESS), cap)
+    save_lice("btn_paper_hover", block(32, 32, 4, "PAPER_HI", "PAPER_HI", THICKNESS), cap)
+    save_lice("btn_paper_pressed", block(32, 32, 4, "PAPER_MID", None, THICKNESS), cap, 0)
+    save_lice("btn_paper_disabled", block(32, 32, 4, "PAPER_MID", "PAPER", THICKNESS), cap, 1)
 
 
 def build_chips() -> None:
@@ -312,19 +280,19 @@ def build_chips() -> None:
         "muted": ("PAPER_MID", "PAPER", "PAPER_DEEP"),
     }
     for key, (fill, hi, edge) in specs.items():
-        f = raised(16, 16, 2, fill, hi, 1, edge, 1)
-        save_lice(f"chip_{key}", f, cap, 2, r=2)
+        f = block(16, 16, 2, fill, hi, THICKNESS)
+        save_lice(f"chip_{key}", f, cap, SHADOW_DEFAULT, r=2)
 
     # 名牌：垫在棋子脚下的小纸牌
-    f = raised(16, 16, 2, "PAPER_HI", "PAPER_HI", 1, "PAPER_DEEP", 1)
-    save_lice("nameplate", f, cap, 1, r=2)
+    f = block(16, 16, 2, "PAPER_HI", "PAPER_HI", THICKNESS)
+    save_lice("nameplate", f, cap, SHADOW_DEFAULT, r=2)
 
     # 血条：底 + 两色填充（上亮下暗的 3px 条）
     bg = Image.new("RGBA", (8, 8), rgb("WOOD_DK"))
     save_lice("bar_bg", bg, (2, 2, 2, 2), 0, r=0)
-    f = raised(8, 8, 0, "LEAF", "YELLOW", 1, "LEAF_DK", 1)
+    f = block(8, 8, 0, "LEAF", "YELLOW", THICKNESS)
     save_lice("bar_fill", f, (2, 2, 2, 2), 0, r=0)
-    f = raised(8, 8, 0, "TEAL_LT", "PAPER_HI", 1, "TEAL_DK", 1)
+    f = block(8, 8, 0, "TEAL_LT", "PAPER_HI", THICKNESS)
     save_lice("bar_fill_heal", f, (2, 2, 2, 2), 0, r=0)
 
 
@@ -392,6 +360,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--preview", default="")
     args = ap.parse_args()
+    load_theme()
     build_panels()
     build_buttons()
     build_chips()

@@ -153,6 +153,9 @@ func show_settle() -> void:
 	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, wins)
 	var actions: Array = _demo._run.settle_actions()
 	_demo._settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
+	var settle_icon := "refresh" if _demo._settle_btn.text.find("再") >= 0 else "back"
+	UiArt.set_button_icon(_demo._settle_btn, settle_icon)
+	UiArt.style_button(_demo._settle_btn, "primary")
 	RunEndChrome.apply(_demo._settle_panel, int(snap["phase"]))
 	_demo._battle_bar.visible = false
 	## 棋盘保留在场上（死亡单位维持倒地姿势），由玩家点「回商店」才进入下一场

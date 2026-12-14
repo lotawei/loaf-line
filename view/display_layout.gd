@@ -65,10 +65,11 @@ static func _fallback_insets() -> Dictionary:
 
 
 ## 把四边内缩应用到铺满屏幕的容器（锚点满屏 + offset）。
-static func apply_insets(control: Control, insets: Dictionary) -> void:
+static func apply_insets(control: Control, insets: Dictionary, page_pad := 0.0) -> void:
+	## page_pad：内容区四周统一留白（来自 theme.json spacing token），不让面板贴屏幕边。
 	if control == null:
 		return
-	control.offset_left = float(insets.get("left", 0.0))
-	control.offset_top = float(insets.get("top", 0.0))
-	control.offset_right = -float(insets.get("right", 0.0))
-	control.offset_bottom = -float(insets.get("bottom", 0.0))
+	control.offset_left = float(insets.get("left", 0.0)) + page_pad
+	control.offset_top = float(insets.get("top", 0.0)) + page_pad
+	control.offset_right = -float(insets.get("right", 0.0)) - page_pad
+	control.offset_bottom = -float(insets.get("bottom", 0.0)) - page_pad

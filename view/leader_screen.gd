@@ -23,14 +23,14 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 36)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_left", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_right", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_top", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_bottom", UiThemeConfig.spacing("xl"))
 	_root.add_child(margin)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	margin.add_child(col)
 
 	var title_card := PanelContainer.new()
@@ -40,7 +40,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title.name = "LeaderTitle"
 	title.text = "带队人"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title_card.add_child(title)
 
@@ -52,7 +52,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var list := VBoxContainer.new()
 	list.name = "LeaderCardList"
-	list.add_theme_constant_override("separation", 12)
+	list.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	col.add_child(list)
 
 	var leaders := LeaderCatalog.new()
@@ -73,7 +73,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	col.add_child(bottom_spacer)
 
 	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 16)
+	bottom.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(bottom)
 
@@ -81,7 +81,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	back.name = "BtnLeaderBack"
 	back.text = "返回"
 	back.custom_minimum_size = Vector2(140, 48)
-	back.add_theme_font_size_override("font_size", 16)
+	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(
 		func() -> void:
@@ -94,8 +94,8 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	_btn_go.name = "BtnLeaderGo"
 	_btn_go.text = "出发"
 	_btn_go.custom_minimum_size = Vector2(140, 48)
-	_btn_go.add_theme_font_size_override("font_size", 16)
 	_btn_go.disabled = true
+	UiArt.set_button_icon(_btn_go, "go")
 	UiArt.style_button(_btn_go, "primary")
 	_btn_go.pressed.connect(_on_go)
 	bottom.add_child(_btn_go)
@@ -120,7 +120,7 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	card.add_child(row)
 
 	var sprite := TextureRect.new()
@@ -138,21 +138,21 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 
 	var text_col := VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.add_theme_constant_override("separation", 4)
+	text_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_col)
 
 	var name_l := Label.new()
 	name_l.name = "LeaderName_%s" % leader_id
 	name_l.text = str(def.get("name", leader_id))
-	name_l.add_theme_font_size_override("font_size", 20)
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	text_col.add_child(name_l)
 
 	var starter_l := Label.new()
 	starter_l.name = "LeaderStarter_%s" % leader_id
 	starter_l.text = "起始：%s" % str(def.get("starter_name", starter))
-	starter_l.add_theme_font_size_override("font_size", 14)
+	starter_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
 	text_col.add_child(starter_l)
 
@@ -160,7 +160,7 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	passive_l.name = "LeaderPassive_%s" % leader_id
 	passive_l.text = str(def.get("passive", ""))
 	passive_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	passive_l.add_theme_font_size_override("font_size", 14)
+	passive_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	passive_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.85))
 	text_col.add_child(passive_l)
 

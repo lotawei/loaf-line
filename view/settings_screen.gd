@@ -18,7 +18,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	root.add_child(center)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 20)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xl"))
 	col.custom_minimum_size = Vector2(560, 0)
 	center.add_child(col)
 
@@ -28,7 +28,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	var title := Label.new()
 	title.text = "设置"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title_card.add_child(title)
 
@@ -36,12 +36,12 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	panel.add_theme_stylebox_override("panel", UiArt.wood_frame_style(18, 1.0))
 	col.add_child(panel)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	panel.add_child(row)
 	var label := Label.new()
 	label.text = "音效"
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	label.add_theme_font_size_override("font_size", 18)
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	label.add_theme_color_override("font_color", UiArt.COL_INK)
 	row.add_child(label)
 
@@ -78,7 +78,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	back.name = "BtnSettingsBack"
 	back.text = "返回"
 	back.custom_minimum_size = Vector2(0, 48)
-	back.add_theme_font_size_override("font_size", 16)
+	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(hooks["on_back"])
 	col.add_child(back)

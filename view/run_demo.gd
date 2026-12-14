@@ -208,12 +208,15 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _apply_safe_insets() -> void:
-	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
+	DisplayLayout.apply_insets(
+		_root, DisplayLayout.current_insets(), float(UiThemeConfig.spacing("sm"))
+	)
 
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiArt.use_pixel_filter(self)
+	UiArt.apply_theme_config(self)
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
@@ -221,8 +224,10 @@ func _build_ui() -> void:
 
 	_root = VBoxContainer.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
-	_root.add_theme_constant_override("separation", 10)
+	DisplayLayout.apply_insets(
+		_root, DisplayLayout.current_insets(), float(UiThemeConfig.spacing("sm"))
+	)
+	_root.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	add_child(_root)
 
 	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
@@ -249,7 +254,7 @@ func _build_ui() -> void:
 
 	## —— 上阵屏动作区（棋盘复用下方 board） ——
 	_lineup_panel = VBoxContainer.new()
-	_lineup_panel.add_theme_constant_override("separation", 8)
+	_lineup_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_lineup_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_lineup_panel)
 	## 结算自动补位的那句话（可点关闭）：幽灵格不画了，改在这里说明棋子去哪儿了。
@@ -260,7 +265,7 @@ func _build_ui() -> void:
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_lineup_hint.clip_text = true
-	_lineup_hint.add_theme_font_size_override("font_size", 12)
+	_lineup_hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	## 提示条不再直接飘在房间照片上：垫一层半透明纸片，墨色小字才有足够对比。
 	## 纸片必须撑满整行 —— Label 开了 clip_text，最小宽度是 0，SHRINK 会被压成左侧一个小白点。
@@ -276,7 +281,7 @@ func _build_ui() -> void:
 	var board_plate := BoardFrame.plate()
 	_root.add_child(board_plate)
 	_board_block = VBoxContainer.new()
-	_board_block.add_theme_constant_override("separation", 8)
+	_board_block.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_board_block.alignment = BoxContainer.ALIGNMENT_CENTER
 	board_plate.add_child(_board_block)
@@ -301,7 +306,7 @@ func _build_ui() -> void:
 	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
-	_bench_block.add_theme_constant_override("separation", 4)
+	_bench_block.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	_board_block.add_child(_bench_block)
 	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count()))
 	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
@@ -312,26 +317,28 @@ func _build_ui() -> void:
 	_lineup_actions = HBoxContainer.new()
 	_lineup_actions.name = "LineupActions"
 	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_lineup_actions.add_theme_constant_override("separation", 10)
+	_lineup_actions.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_root.add_child(_lineup_actions)
 	var back_shop := Button.new()
 	back_shop.text = "回商店"
-	back_shop.custom_minimum_size = Vector2(120, 48)
+	back_shop.custom_minimum_size = Vector2(132, 48)
 	back_shop.pressed.connect(_on_back_shop)
+	UiArt.set_button_icon(back_shop, "back")
 	UiArt.style_button(back_shop, "paper")
 	_lineup_actions.add_child(back_shop)
 	var lineup_auto := Button.new()
 	lineup_auto.name = "BtnAutoPlaceLineup"
 	lineup_auto.text = "一键上阵"
-	lineup_auto.custom_minimum_size = Vector2(132, 48)
+	lineup_auto.custom_minimum_size = Vector2(144, 48)
 	lineup_auto.pressed.connect(_on_auto_place)
+	UiArt.set_button_icon(lineup_auto, "deploy")
 	UiArt.style_button(lineup_auto, "paper")
 	_lineup_actions.add_child(lineup_auto)
 	_btn_fight = Button.new()
 	_btn_fight.text = "开战"
-	_btn_fight.custom_minimum_size = Vector2(184, 54)
-	_btn_fight.add_theme_font_size_override("font_size", 18)
+	_btn_fight.custom_minimum_size = Vector2(148, 54)
 	_btn_fight.pressed.connect(_on_fight)
+	UiArt.set_button_icon(_btn_fight, "fight")
 	UiArt.style_button(_btn_fight, "primary")
 	_lineup_actions.add_child(_btn_fight)
 
@@ -375,31 +382,35 @@ func _build_ui() -> void:
 	_log.scroll_following = true
 	_log.clip_contents = true
 	_log.custom_minimum_size = Vector2(0, 62)
-	_log.add_theme_font_size_override("normal_font_size", 12)
+	_log.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("caption"))
 	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.78))
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_card.add_child(_log)
 
 	_battle_bar = HBoxContainer.new()
 	_battle_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_battle_bar.add_theme_constant_override("separation", 10)
+	_battle_bar.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_root.add_child(_battle_bar)
 	_btn_pause = Button.new()
 	_btn_pause.text = "暂停"
-	_btn_pause.custom_minimum_size = Vector2(108, 46)
+	_btn_pause.custom_minimum_size = Vector2(104, 48)
 	_btn_pause.pressed.connect(_toggle_pause)
+	UiArt.set_button_icon(_btn_pause, "pause")
 	UiArt.style_button(_btn_pause, "paper")
 	_battle_bar.add_child(_btn_pause)
 	_btn_speed = Button.new()
-	_btn_speed.text = "速度 ×1"
-	_btn_speed.custom_minimum_size = Vector2(118, 46)
+	_btn_speed.text = "×1"
+	_btn_speed.tooltip_text = "战斗速度（1× / 2× / 3×）"
+	_btn_speed.custom_minimum_size = Vector2(88, 48)
 	_btn_speed.pressed.connect(_on_speed_pressed)
+	UiArt.set_button_icon(_btn_speed, "speed")
 	UiArt.style_button(_btn_speed, "paper")
 	_battle_bar.add_child(_btn_speed)
 	_btn_log = Button.new()
 	_btn_log.text = "日志"
-	_btn_log.custom_minimum_size = Vector2(96, 46)
+	_btn_log.custom_minimum_size = Vector2(104, 48)
 	_btn_log.pressed.connect(_toggle_log)
+	UiArt.set_button_icon(_btn_log, "log")
 	UiArt.style_button(_btn_log, "paper")
 	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
 	_battle_bar.add_child(_btn_log)
@@ -410,30 +421,30 @@ func _build_ui() -> void:
 	_settle_card.visible = false
 	_modal_layer.add_child(_settle_card)
 	_settle_panel = VBoxContainer.new()
-	_settle_panel.add_theme_constant_override("separation", 8)
+	_settle_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_settle_card.add_child(_settle_panel)
 	var kicker := Label.new()
 	kicker.text = "战斗结算"
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kicker.add_theme_font_size_override("font_size", 10)
+	kicker.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	kicker.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(kicker)
 	_settle_title = Label.new()
 	_settle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settle_title.add_theme_font_size_override("font_size", 34)
+	_settle_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	_settle_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	_settle_panel.add_child(_settle_title)
 	_settle_note = Label.new()
 	_settle_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settle_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settle_note.add_theme_font_size_override("font_size", 14)
+	_settle_note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(_settle_note)
 	_settle_btn = Button.new()
 	_settle_btn.name = "SettlePrimaryBtn"
-	_settle_btn.custom_minimum_size = Vector2(260, 52)
-	_settle_btn.add_theme_font_size_override("font_size", 16)
+	_settle_btn.custom_minimum_size = Vector2(220, 54)
 	_settle_btn.pressed.connect(_on_settle_pressed)
+	UiArt.set_button_icon(_settle_btn, "back")
 	UiArt.style_button(_settle_btn, "primary")
 	var settle_row := CenterContainer.new()
 	settle_row.add_child(_settle_btn)
@@ -446,24 +457,27 @@ func _build_ui() -> void:
 	_pause_card.visible = false
 	_modal_layer.add_child(_pause_card)
 	_pause_panel = VBoxContainer.new()
-	_pause_panel.add_theme_constant_override("separation", 10)
+	_pause_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_pause_card.add_child(_pause_panel)
 	var pause_title := Label.new()
 	pause_title.text = "暂停"
 	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_title.add_theme_font_size_override("font_size", 26)
+	pause_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	pause_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	_pause_panel.add_child(pause_title)
 	var btn_resume := Button.new()
 	btn_resume.text = "继续"
 	btn_resume.custom_minimum_size = Vector2(0, 50)
 	btn_resume.pressed.connect(_on_resume_from_pause)
+	UiArt.set_button_icon(btn_resume, "go")
 	UiArt.style_button(btn_resume, "primary")
 	_pause_panel.add_child(btn_resume)
 	var btn_forfeit := Button.new()
-	btn_forfeit.text = "放弃本场（掉 1 心）"
-	btn_forfeit.custom_minimum_size = Vector2(0, 46)
+	btn_forfeit.text = "放弃本场"
+	btn_forfeit.tooltip_text = "放弃本场（掉 1 心）"
+	btn_forfeit.custom_minimum_size = Vector2(0, 48)
 	btn_forfeit.pressed.connect(_on_forfeit_battle)
+	UiArt.set_button_icon(btn_forfeit, "exit")
 	UiArt.style_button(btn_forfeit, "paper")
 	_pause_panel.add_child(btn_forfeit)
 
@@ -474,7 +488,7 @@ func _side_label(text: String, accent: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	label.add_theme_color_override("font_color", accent)
 	label.add_theme_stylebox_override("normal", UiArt.pixel_style("panel_flat", 10, 4, 10, 4))
 	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -845,7 +859,7 @@ func _on_speed_pressed() -> void:
 
 func _set_speed(v: float) -> void:
 	_speed = v
-	_btn_speed.text = "速度 ×%.0f" % _speed
+	_btn_speed.text = "×%.0f" % _speed
 
 
 func _append_log(line: String) -> void:

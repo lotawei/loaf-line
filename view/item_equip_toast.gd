@@ -36,14 +36,14 @@ static func make() -> ItemEquipToast:
 	toast.add_child(toast._panel)
 	var col := VBoxContainer.new()
 	col.name = "ToastColumn"
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast._panel.add_child(col)
 	toast._label = Label.new()
 	toast._label.name = "ItemEquipText"
 	toast._label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast._label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	toast._label.add_theme_font_size_override("font_size", 14)
+	toast._label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	toast._label.add_theme_color_override("font_color", UiArt.COL_INK)
 	toast._label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(toast._label)
@@ -51,7 +51,7 @@ static func make() -> ItemEquipToast:
 	toast._cost_label.name = "ItemEquipCost"
 	toast._cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast._cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	toast._cost_label.add_theme_font_size_override("font_size", 12)
+	toast._cost_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	toast._cost_label.add_theme_color_override("font_color", UiArt.COL_PINK)
 	toast._cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast._cost_label.visible = false

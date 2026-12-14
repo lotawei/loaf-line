@@ -6,14 +6,15 @@ extends RefCounted
 ## 节点路径（VBoxContainer/Sprite|Name|Hp|Bar|Status|Decal|Bubble|Float）是既有契约，别改名。
 
 const CARD_WIDTH := 152.0
-const SPRITE_SIZE := 120.0
+const SPRITE_SIZE := 112.0
+const NAME_HEIGHT := 26.0
 
 
 static func section_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	return label
 
@@ -34,7 +35,7 @@ static func build(
 	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_style(fill_alpha, 8))
 	var col := VBoxContainer.new()
 	col.name = "VBoxContainer"
-	col.add_theme_constant_override("separation", 1)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	panel.add_child(col)
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
@@ -94,7 +95,7 @@ static func build(
 				var name_l := Label.new()
 				name_l.name = child_name
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				name_l.add_theme_font_size_override("font_size", 12)
+				name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 				name_l.add_theme_stylebox_override("normal", UiArt.nameplate_style())
 				col.add_child(name_l)
@@ -102,7 +103,7 @@ static func build(
 				var hp_l := Label.new()
 				hp_l.name = child_name
 				hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				hp_l.add_theme_font_size_override("font_size", 10)
+				hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 				hp_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 				hp_l.visible = false
 				col.add_child(hp_l)
@@ -110,7 +111,7 @@ static func build(
 				var pill := Label.new()
 				pill.name = child_name
 				pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				pill.add_theme_font_size_override("font_size", 10)
+				pill.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 				pill.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
 				pill.add_theme_stylebox_override(
 					"normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88))
@@ -121,7 +122,7 @@ static func build(
 	var badge := Label.new()
 	badge.name = "Bubble"
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", 10)
+	badge.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	badge.add_theme_color_override("font_color", UiArt.COL_INK)
 	badge.add_theme_stylebox_override("normal", UiArt.chip_style(UiArt.COL_CREAM))
 	badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
@@ -200,7 +201,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		## 纯饰品 / 零食没有棋子立绘，按 item id 取占位图标，避免货架空白
 		tex = ItemArt.texture_for(item_id)
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(120, 184)
+	btn.custom_minimum_size = Vector2(116, 256)
 	btn.add_theme_stylebox_override("normal", UiArt.pixel_style("card_shop_normal", 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("hover", UiArt.pixel_style("card_shop_hover", 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("pressed", UiArt.pixel_style("card_shop_pressed", 6, 8, 6, 4))
@@ -215,13 +216,13 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	box.offset_right = -8
 	box.offset_top = 10
 	box.offset_bottom = -8
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(box)
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
-	sprite.custom_minimum_size = Vector2(84, 84)
+	sprite.custom_minimum_size = Vector2(64, 64)
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -232,7 +233,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	name_l.name = "Name"
 	name_l.text = str(offer.get("name", "?"))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.add_theme_font_size_override("font_size", 12)
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.92))
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(name_l)
@@ -243,18 +244,18 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		cost_l.text = cost_text
 		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cost_l.add_theme_font_size_override("font_size", 10)
+		cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
 		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(cost_l)
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 2)
+	foot.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(foot)
 	var price_l := Label.new()
 	price_l.name = "Price"
 	price_l.text = "%d 金" % int(offer.get("price", 1))
-	price_l.add_theme_font_size_override("font_size", 14)
+	price_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	price_l.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -263,7 +264,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		var pref_l := Label.new()
 		pref_l.name = "Pref"
 		pref_l.text = preferred
-		pref_l.add_theme_font_size_override("font_size", 10)
+		pref_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 		pref_l.add_theme_color_override("font_color", UiArt.COL_TEAL)
 		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(pref_l)
@@ -277,7 +278,7 @@ static func mark_sold(btn: Button) -> void:
 	tag.text = "已售"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", 12)
+	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	tag.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
 	tag.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_SURFACE, 0.92)))
 	tag.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -299,7 +300,10 @@ static func bench_slot_button(
 	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.12 if empty else 0.34))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
 	## 空格位不写「空」字，只留一个很淡的「+」：占位感靠明度分层，不靠文字
-	btn.add_theme_font_size_override("font_size", 16 if empty else 10)
+	btn.add_theme_font_size_override(
+		"font_size",
+		UiThemeConfig.font_size("body") if empty else UiThemeConfig.font_size("caption")
+	)
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.34 if empty else 0.86))
 	btn.add_theme_color_override(
 		"font_disabled_color", Color(UiArt.COL_INK, 0.28 if empty else 0.52)

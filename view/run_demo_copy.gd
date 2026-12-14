@@ -42,7 +42,7 @@ static func shop_phase_line(round_index: int, resolved: bool) -> String:
 static func sell_label(has_pick: bool, price: int) -> String:
 	if not has_pick:
 		return "出售"
-	return "出售 +%d 金" % price
+	return "出售 +%d" % price
 
 
 static func sell_hint(has_pick: bool) -> String:

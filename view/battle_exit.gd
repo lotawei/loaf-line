@@ -18,10 +18,11 @@ func setup(demo: Node) -> void:
 func build(host: Control, hud: HBoxContainer) -> void:
 	_btn = Button.new()
 	_btn.name = "BtnBattleExit"
-	_btn.text = "退出战斗"
-	_btn.custom_minimum_size = Vector2(96, 44)
+	_btn.text = "退出"
+	_btn.tooltip_text = "退出战斗"
+	_btn.custom_minimum_size = Vector2(104, 44)
 	_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_btn.add_theme_font_size_override("font_size", 14)
+	UiArt.set_button_icon(_btn, "exit")
 	UiArt.style_button(_btn, "paper")
 	_btn.pressed.connect(open)
 	_btn.visible = false
@@ -53,13 +54,13 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	center.add_child(card)
 
 	var panel := VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 10)
+	panel.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	card.add_child(panel)
 
 	var title := Label.new()
 	title.text = "退出战斗？"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	panel.add_child(title)
 
@@ -67,7 +68,7 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	note.text = "退出会回到首页，本趟冒险进度不保留。"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 14)
+	note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.66))
 	panel.add_child(note)
 
@@ -76,14 +77,16 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	resume.text = "继续战斗"
 	resume.custom_minimum_size = Vector2(0, 50)
 	resume.pressed.connect(close)
+	UiArt.set_button_icon(resume, "go")
 	UiArt.style_button(resume, "primary")
 	panel.add_child(resume)
 
 	var home := Button.new()
 	home.name = "BtnExitConfirmHome"
-	home.text = "退出回首页"
-	home.custom_minimum_size = Vector2(0, 46)
+	home.text = "回首页"
+	home.custom_minimum_size = Vector2(0, 48)
 	home.pressed.connect(_exit_home)
+	UiArt.set_button_icon(home, "home")
 	UiArt.style_button(home, "paper")
 	panel.add_child(home)
 

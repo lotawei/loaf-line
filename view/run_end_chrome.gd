@@ -35,8 +35,8 @@ static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
 	back.name = "BtnBackToTitle"
 	back.text = "回标题"
 	back.visible = false
-	back.custom_minimum_size = Vector2(260, 48)
-	back.add_theme_font_size_override("font_size", 16)
+	back.custom_minimum_size = Vector2(220, 48)
+	UiArt.set_button_icon(back, "home")
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(on_back_title)
 	var wrap := CenterContainer.new()
@@ -100,7 +100,7 @@ static func _mascot_row() -> Control:
 	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(10, 1.0))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	frame.add_child(row)
 	for unit_id in ["corgi_wiggle", "snore_cotton", "sparrow_chorus"]:
 		var tex := UnitSprites.load_idle_texture(str(unit_id))

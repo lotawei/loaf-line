@@ -452,7 +452,8 @@ func test_bench_chip_hit_area_is_larger_than_face_and_stays_in_slot() -> void:
 		var hr := chip.get_global_rect()
 		var br := b0.get_global_rect()
 		assert_almost_eq(fr.size.x, 23.0, 1.0, "%s：外观宽仍约 23" % label)
-		assert_almost_eq(fr.size.y, 23.0, 1.0, "%s：外观高仍约 23" % label)
+		## 字号提到 caption(13) 后，按钮行高把外观从 23 撑到 ~27，仍须是小方形签
+		assert_between(fr.size.y, 23.0, 29.0, "%s：外观高约 23~27" % label)
 		assert_gte(hr.size.x, 40.0, "%s：「?」可点宽应至少 40" % label)
 		assert_gte(hr.size.y, 40.0, "%s：「?」可点高应至少 40" % label)
 		assert_true(hr.encloses(fr), "%s：可点区域应包住外观" % label)

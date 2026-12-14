@@ -156,7 +156,7 @@ func test_pixel_buttons_use_hard_shadow_and_press_sink() -> void:
 	assert_not_null(normal)
 	assert_not_null(pressed)
 	assert_eq(str(normal.get_meta("pixel", "")), "btn_primary_normal")
-	assert_gte(normal.expand_margin_right, 4.0, "正常态右下沉 4px 硬投影")
+	assert_gte(normal.expand_margin_right, 2.0, "正常态右下沉 2px 单一硬投影")
 	assert_lte(pressed.expand_margin_right, 1.0, "按下态投影收掉（内陷）")
 	assert_gt(pressed.content_margin_top, normal.content_margin_top, "按下文字下沉 2px")
 	assert_eq(normal.axis_stretch_horizontal, StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH)

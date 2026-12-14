@@ -9,7 +9,8 @@ extends RefCounted
 const SLOT_WIDTH := 152.0
 const ROW_HEIGHT := 152.0
 const COLUMNS := 3
-const ROW_SEPARATION := 6
+## 与 data/ui/theme.json spacing 对齐：格间距 = sm(8)，区边距 = xs(4)
+const ROW_SEPARATION := 8
 const ZONE_PAD := 4
 const ZONE_WIDTH := SLOT_WIDTH * COLUMNS + ROW_SEPARATION * (COLUMNS - 1) + ZONE_PAD * 2
 
@@ -41,7 +42,7 @@ static func block(
 	parent.add_child(zone)
 	var wrap := VBoxContainer.new()
 	wrap.name = "Rows"
-	wrap.add_theme_constant_override("separation", ROW_SEPARATION)
+	wrap.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	zone.add_child(wrap)
 	var rows: Array = (
 		BoardViewLayout.player_row_order() if is_player else BoardViewLayout.enemy_row_order()
@@ -52,7 +53,7 @@ static func block(
 	for row_slots in rows:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", ROW_SEPARATION)
+		row.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 		## 2 格行与 3 格行都撑满同一条宽度，牌在行内居中：两区外缘因此严格对齐
 		row.custom_minimum_size = Vector2(row_width, ROW_HEIGHT)
 		wrap.add_child(row)

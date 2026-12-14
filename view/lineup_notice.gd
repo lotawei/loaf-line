@@ -18,7 +18,7 @@ static func make() -> LineupNotice:
 	var row := HBoxContainer.new()
 	row.name = "NoticeRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	notice.add_child(row)
 	row.add_child(notice._build_text())
 	row.add_child(notice._build_close())
@@ -52,7 +52,7 @@ func _build_text() -> Label:
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 12)
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	return label
 
@@ -63,7 +63,7 @@ func _build_close() -> Button:
 	btn.text = "×"
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(40, 26)
-	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(btn, "paper")
 	btn.pressed.connect(dismiss)
 	return btn

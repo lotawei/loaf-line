@@ -5,7 +5,8 @@ extends RefCounted
 ## 备战席上限仍是 8；创可贴回席、三合一多余饰品等可让它暂时软溢出，
 ## 溢出的格子留在同一排水平滚动里，保证玩家看得见、点得到。只画，不改规则。
 
-const SLOT_WIDTH := 80.0
+const SLOT_WIDTH := 76.0
+## 与 theme.json spacing.sm 对齐
 const SLOT_SEP := 8
 
 
@@ -81,7 +82,7 @@ static func _mark_loose_item(btn: Button, selected: bool, item_id: String) -> vo
 	var alpha := 0.55 if selected else 0.36
 	btn.add_theme_stylebox_override("normal", UnitCard._bench_style(selected, alpha))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
-	btn.add_theme_font_size_override("font_size", 12)
+	btn.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	btn.tooltip_text = "待装散件：先点它，再点一只没带饰品的棋装上"
 	var cost_text := SkillInfoCopy.item_cost_line(item_id)
 	if cost_text == "":
@@ -100,13 +101,13 @@ static func _mark_loose_item(btn: Button, selected: bool, item_id: String) -> vo
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_l.add_theme_font_size_override("font_size", 12)
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	name_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	name_l.offset_left = 2
 	name_l.offset_right = -2
-	name_l.offset_top = -65
-	name_l.offset_bottom = -44
+	name_l.offset_top = -102
+	name_l.offset_bottom = -79
 	btn.add_child(name_l)
 	var cost_l := Label.new()
 	cost_l.name = "CostLine"
@@ -115,12 +116,12 @@ static func _mark_loose_item(btn: Button, selected: bool, item_id: String) -> vo
 	cost_l.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cost_l.add_theme_font_size_override("font_size", 10)
+	cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
 	cost_l.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	cost_l.offset_left = 2
 	cost_l.offset_right = -2
-	cost_l.offset_top = -44
+	cost_l.offset_top = -79
 	cost_l.offset_bottom = 0
 	btn.add_child(cost_l)
 
@@ -134,7 +135,7 @@ static func _attach_waiting_badge(btn: Button) -> void:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_font_size_override("font_size", 10)
+	badge.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	badge.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.96))
 	badge.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.92)))
 	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)

@@ -11,7 +11,7 @@ var _gold: Label
 
 func build(parent: Control) -> void:
 	name = "HudBar"
-	add_theme_constant_override("separation", 12)
+	add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	parent.add_child(self)
 	_left_pill()
 	var spacer := Control.new()
@@ -29,12 +29,12 @@ func _left_pill() -> void:
 	pill.add_theme_stylebox_override("panel", _frame_style())
 	add_child(pill)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 1)
+	box.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	pill.add_child(box)
 	var title := Label.new()
 	title.text = "趴趴战线"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.add_theme_font_size_override("font_size", 16)
+	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	box.add_child(title)
 	_sub = RichTextLabel.new()
@@ -43,7 +43,7 @@ func _left_pill() -> void:
 	_sub.scroll_active = false
 	_sub.fit_content = true
 	_sub.custom_minimum_size = Vector2(0, 18)
-	_sub.add_theme_font_size_override("normal_font_size", 12)
+	_sub.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("caption"))
 	_sub.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.86))
 	_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_sub)
@@ -63,23 +63,23 @@ func _right_pill() -> void:
 	_round = Label.new()
 	_round.name = "HudRound"
 	_round.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_round.add_theme_font_size_override("font_size", 10)
+	_round.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	_round.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
 	box.add_child(_round)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_END
-	row.add_theme_constant_override("separation", 4)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	box.add_child(row)
 	_gold = Label.new()
 	_gold.name = "HudGold"
 	_gold.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_gold.add_theme_font_size_override("font_size", 26)
+	_gold.add_theme_font_size_override("font_size", UiThemeConfig.font_size("number"))
 	_gold.add_theme_color_override("font_color", UiArt.COL_INK)
 	row.add_child(_gold)
 	var unit := Label.new()
 	unit.text = "金"
 	unit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	unit.add_theme_font_size_override("font_size", 12)
+	unit.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	unit.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 	row.add_child(unit)
 

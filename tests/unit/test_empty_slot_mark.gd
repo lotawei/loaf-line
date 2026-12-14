@@ -31,7 +31,9 @@ func test_empty_slot_has_quiet_station_mark() -> void:
 	assert_eq(EmptySlotMark.station_text(Board.Slot.FRONT_LEFT), "前")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
 	assert_eq(name_l.text, "后", "空格写站位提示，不再写「空」")
-	assert_eq(name_l.get_theme_font_size("font_size"), 10, "站位提示 9~10px")
+	assert_eq(
+		name_l.get_theme_font_size("font_size"), EmptySlotMark.STATION_FONT, "站位提示走 caption 档"
+	)
 	var alpha := name_l.get_theme_color("font_color").a
 	assert_between(alpha, 0.30, 0.45, "站位字平时可读但偏淡")
 	assert_lte(EmptySlotMark.ALPHA_IDLE_CROSS, 0.20, "十字须更淡，木垫才是空位主视觉")
@@ -45,7 +47,7 @@ func test_occupied_slot_hides_the_mark() -> void:
 	var mark: EmptySlotMark = EmptySlotMark.of(panel)
 	assert_false(mark.is_visible_in_tree(), "有棋的格子不留空格记号")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
-	assert_eq(name_l.get_theme_font_size("font_size"), 11, "棋子名仍是 11px")
+	assert_eq(name_l.get_theme_font_size("font_size"), EmptySlotMark.UNIT_FONT, "棋子名走 body 档")
 	assert_string_contains(name_l.text, "柯基摇摇", "棋子名照旧")
 	demo.queue_free()
 

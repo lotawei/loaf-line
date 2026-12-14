@@ -337,15 +337,41 @@ static func bar_fill_style(heal := false) -> StyleBox:
 
 
 ## —— 按钮：主 CTA 焦糖橙，次按钮纸面；按下投影收窄 + 文字下沉 2px ——
+## 字号 / 内边距 / 阴影全部从 UiThemeConfig 取（data/ui/theme.json 改一处全局生效）。
+static func font_size(token: String) -> int:
+	return UiThemeConfig.font_size(token)
+
+
+static func space(token: String) -> int:
+	return UiThemeConfig.spacing(token)
+
+
+static func apply_theme_config(root: Control) -> void:
+	UiThemeConfig.apply_to(root)
+
+
+static func set_button_icon(btn: Button, icon_name: String) -> void:
+	## 16×16 程序化像素图标；图标名缺失时不加图（退化为短文案按钮，不画方框）。
+	var tex := PixelIcons.texture(icon_name)
+	if tex == null:
+		return
+	btn.icon = tex
+	btn.expand_icon = false
+	btn.add_theme_constant_override("icon_max_width", 18)
+
+
 static func button_styles(kind := "primary") -> Dictionary:
 	var primary := kind == "primary"
 	var fam := "btn_primary" if primary else "btn_paper"
 	var font: Color = COL_PAPER_HI if primary else COL_OUTLINE
+	var h := space("lg")
+	var v := space("sm")
+	var sink := maxi(space("xs") / 2, 1)
 	return {
-		"normal": pixel_style("%s_normal" % fam, 18, 8, 18, 10),
-		"hover": pixel_style("%s_hover" % fam, 18, 8, 18, 10),
-		"pressed": pixel_style("%s_pressed" % fam, 18, 10, 18, 8),
-		"disabled": pixel_style("%s_disabled" % fam, 18, 8, 18, 10),
+		"normal": pixel_style("%s_normal" % fam, h, v, h, v + sink),
+		"hover": pixel_style("%s_hover" % fam, h, v, h, v + sink),
+		"pressed": pixel_style("%s_pressed" % fam, h, v + sink, h, v),
+		"disabled": pixel_style("%s_disabled" % fam, h, v, h, v + sink),
 		"focus": StyleBoxEmpty.new(),
 		"_font": font,
 	}
@@ -361,6 +387,14 @@ static func style_button(btn: Button, kind := "primary") -> void:
 	btn.add_theme_color_override("font_pressed_color", font)
 	btn.add_theme_color_override("font_focus_color", font)
 	btn.add_theme_color_override("font_disabled_color", COL_GREY)
+	btn.add_theme_font_size_override("font_size", font_size("body"))
+	btn.add_theme_constant_override("h_separation", space("xs"))
+	if btn.icon != null:
+		for key in [
+			"icon_normal_color", "icon_hover_color", "icon_pressed_color", "icon_focus_color"
+		]:
+			btn.add_theme_color_override(key, font)
+		btn.add_theme_color_override("icon_disabled_color", COL_GREY)
 
 
 ## —— 棋子落地投影：2×2 抖动硬椭圆（无模糊、无描边） ——
@@ -424,6 +458,8 @@ static func stars(star: int) -> String:
 	return "★".repeat(clampi(star, 1, 3))
 
 
-static func ink_text(label: Label, size := 13) -> void:
+static func ink_text(label: Label, size := -1) -> void:
+	if size < 0:
+		size = font_size("caption")
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", COL_OUTLINE)

@@ -149,11 +149,11 @@ func _build() -> void:
 	add_child(_card)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_card.add_child(outer)
 
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
+	head.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	outer.add_child(head)
 
 	_portrait = TextureRect.new()
@@ -165,12 +165,12 @@ func _build() -> void:
 
 	var head_col := VBoxContainer.new()
 	head_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_col.add_theme_constant_override("separation", 4)
+	head_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	head.add_child(head_col)
 
 	_title = Label.new()
 	_title.name = "Title"
-	_title.add_theme_font_size_override("font_size", 22)
+	_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	head_col.add_child(_title)
 
@@ -191,7 +191,7 @@ func _build() -> void:
 	_body = VBoxContainer.new()
 	_body.name = "Body"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 8)
+	_body.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_scroll.add_child(_body)
 
 	_buy_btn = Button.new()
@@ -203,7 +203,7 @@ func _build() -> void:
 	outer.add_child(_buy_btn)
 
 	_foot_hint = Label.new()
-	_foot_hint.add_theme_font_size_override("font_size", 12)
+	_foot_hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	_foot_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
 	_foot_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(_foot_hint)
@@ -219,7 +219,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	_title.text = name if star <= 0 else "%s ★%d" % [name, star]
 
 	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 6)
+	tags.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_body.add_child(tags)
 	_add_chip(tags, str(model.get("rarity_label", "")), Color(UiArt.COL_CREAM, 1.0))
 	var row := str(model.get("row_label", ""))
@@ -235,11 +235,11 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 
 	if int(model.get("atk", 0)) > 0 or int(model.get("hp", 0)) > 0:
 		var stats := HBoxContainer.new()
-		stats.add_theme_constant_override("separation", 16)
+		stats.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 		_body.add_child(stats)
 		var atk_l := Label.new()
 		atk_l.text = "攻击 %d" % int(model.get("atk", 0))
-		atk_l.add_theme_font_size_override("font_size", 18)
+		atk_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		atk_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(atk_l)
 		var hp_l := Label.new()
@@ -247,7 +247,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			hp_l.text = "生命 %d/%d" % [int(model["hp_now"]), int(model.get("hp", 0))]
 		else:
 			hp_l.text = "生命 %d" % int(model.get("hp", 0))
-		hp_l.add_theme_font_size_override("font_size", 18)
+		hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		hp_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(hp_l)
 
@@ -261,7 +261,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 				"%d★ %d/%d" % [int(d.get("star", 0)), int(d.get("atk", 0)), int(d.get("hp", 0))]
 			)
 		ladder_l.text = "  ".join(bits)
-		ladder_l.add_theme_font_size_override("font_size", 14)
+		ladder_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		ladder_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(ladder_l)
 
@@ -269,12 +269,12 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if skill_name != "":
 		var sk_title := Label.new()
 		sk_title.text = "技能 · %s" % skill_name
-		sk_title.add_theme_font_size_override("font_size", 16)
+		sk_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		sk_title.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 		_body.add_child(sk_title)
 		var trig := Label.new()
 		trig.text = "触发：%s" % str(model.get("skill_trigger", ""))
-		trig.add_theme_font_size_override("font_size", 14)
+		trig.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		trig.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(trig)
 		_body.add_child(_rich_skill_body(str(model.get("skill_body", ""))))
@@ -286,7 +286,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		var s3 := Label.new()
 		s3.text = "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		s3.add_theme_font_size_override("font_size", 14)
+		s3.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		s3.add_theme_color_override("font_color", UiArt.COL_INK)
 		box.add_child(s3)
 		_body.add_child(box)
@@ -295,7 +295,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if not habits.is_empty():
 		var h_title := Label.new()
 		h_title.text = "习性（同习性凑够件数才生效）"
-		h_title.add_theme_font_size_override("font_size", 14)
+		h_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		h_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(h_title)
 		for h in habits:
@@ -305,7 +305,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			var line := Label.new()
 			line.text = "%s：%s" % [str(hd.get("name", "")), str(hd.get("tier2", ""))]
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_theme_font_size_override("font_size", 14)
+			line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 			line.add_theme_color_override("font_color", UiArt.COL_INK)
 			_body.add_child(line)
 
@@ -315,7 +315,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			"饰品 · %s：%s" % [str(model.get("item_name", "")), str(model.get("item_summary", ""))]
 		)
 		item_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		item_l.add_theme_font_size_override("font_size", 14)
+		item_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		item_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(item_l)
 		_add_cost_label(str(model.get("item_cost", "")))
@@ -323,7 +323,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		var summary := Label.new()
 		summary.text = str(model.get("skill_body", ""))
 		summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		summary.add_theme_font_size_override("font_size", 14)
+		summary.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		summary.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(summary)
 		_add_cost_label(str(model.get("item_cost", "")))
@@ -337,7 +337,7 @@ func _add_cost_label(cost: String) -> void:
 	line.name = "CostLine"
 	line.text = SkillInfoCopy.cost_line(cost)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	line.add_theme_font_size_override("font_size", 14)
+	line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	line.add_theme_color_override("font_color", UiArt.COL_PINK)
 	_body.add_child(line)
 
@@ -348,7 +348,7 @@ func _rich_skill_body(text: String) -> RichTextLabel:
 	rtl.fit_content = true
 	rtl.scroll_active = false
 	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rtl.add_theme_font_size_override("normal_font_size", 16)
+	rtl.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("body"))
 	rtl.add_theme_color_override("default_color", UiArt.COL_INK)
 	rtl.custom_minimum_size = Vector2(0, 0)
 	## 伤害 / 治疗 / 状态着色（按关键词）
@@ -397,7 +397,7 @@ func _add_chip(parent: Control, text: String, fill: Color) -> void:
 		return
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	l.add_theme_color_override("font_color", UiArt.COL_INK)
 	l.add_theme_stylebox_override(
 		"normal", UiArt.mini_chip_style(fill if fill.a > 0.2 else UiArt.COL_CREAM)

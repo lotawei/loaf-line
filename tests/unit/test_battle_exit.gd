@@ -70,7 +70,7 @@ func test_exit_home_emits_existing_exit_signal() -> void:
 	(demo.find_child("BtnBattleExit", true, false) as Button).pressed.emit()
 	var home := demo.find_child("BtnExitConfirmHome", true, false) as Button
 	assert_not_null(home)
-	assert_eq(home.text, "退出回首页")
+	assert_eq(home.text, "回首页")
 	home.pressed.emit()
 	assert_signal_emitted(demo, "exit_to_title")
 	assert_signal_emit_count(demo, "exit_to_title", 1)
