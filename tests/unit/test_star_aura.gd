@@ -8,6 +8,10 @@ extends GutTest
 const TABLE_PATH := "res://data/vfx/star_aura.json"
 const UNIT_ID := "otter_towel"
 const AURA_NODE := "StarAura"
+## 旧椭圆描边在椭圆线上的峰值 alpha：0.34（档位）× 1.81（三遍系数和）。新光池中心不许比它暗 10% 以上。
+const LEGACY_RING_PEAK := 0.6154
+## 逐像素采样允许的噪声（±2 个 8bit 色阶）。
+const PIXEL_NOISE := 2.0 / 255.0
 
 var _catalog: UnitCatalog = null
 var _textures: Dictionary = {}
@@ -173,6 +177,121 @@ func test_three_star_glow_has_no_visible_ring() -> void:
 func test_three_star_has_no_rim_arc() -> void:
 	## 沿半径的细弧就是描边，3★ 也不许有。
 	assert_almost_eq(float(StarAura.spec_for(3)["glow"]["rim_alpha"]), 0.0, 0.001, "3★ 不许有轮廓描边")
+
+
+## ---------------------------------------------------------------------------
+## 脚下椭圆：从「一圈描边」改成「一片光池」。
+## 旧做法是三遍 draw_polyline 描同一个椭圆（0.26 + 0.55 + 1.0 遍），峰值 alpha ≈ 0.34 × 1.81；
+## 那一条线就是被肉眼读成「脚底有亮线 / 描边」的东西。新做法是「多层椭圆填充」。
+## ---------------------------------------------------------------------------
+
+
+func test_three_star_ground_is_a_stack_of_filled_ellipse_layers() -> void:
+	## 层数 ≥4、半径由内到外等比放大、alpha 逐层递减、最外层 ≤0.04：
+	## 每层自己的外缘都归零，所以叠起来只有一次单调衰减，不可能留下一条轮廓线。
+	var ground: Dictionary = StarAura.spec_for(3)["ground"]
+	var layers: Array = ground["layers"]
+	assert_gte(layers.size(), 4, "脚下光池至少 4 层（%s）" % [layers.size()])
+	assert_lte(layers.size(), StarAura.MAX_GROUND_LAYERS, "层数也有上限，再多是白烧")
+	var prev_alpha := 2.0
+	var prev_scale := 0.0
+	var ratios: Array = []
+	for layer in layers:
+		var alpha := float((layer as Dictionary)["alpha"])
+		var scale := float((layer as Dictionary)["scale"])
+		assert_lt(alpha, prev_alpha, "alpha 必须由内到外逐层递减：%s" % [layers])
+		assert_gt(scale, prev_scale, "半径（scale）必须由内到外递增：%s" % [layers])
+		if prev_scale > 0.0:
+			ratios.append(scale / prev_scale)
+		prev_alpha = alpha
+		prev_scale = scale
+	assert_lte(prev_scale, 1.0, "最外层的 scale 不许超过 1.0，否则会顶出 radius_x")
+	assert_lte(prev_alpha, 0.04, "最外层 alpha ≤0.04，否则外缘就是一圈硬边（%s）" % [prev_alpha])
+	assert_between(_spread([ratios.min(), ratios.max()]), 0.0, 0.1, "层距是等比放大：%s" % [ratios])
+
+
+func test_three_star_ground_brightness_never_rises_outwards() -> void:
+	## 沿椭圆长轴、自中心向外逐点采样：亮度必须单调不回升（允许 ±2 色阶噪声）。
+	## 这正是「脚下还有没有亮线」的量化判据——描边一定会让采样在中途回升一次。
+	var ground: Dictionary = StarAura.spec_for(3)["ground"]
+	var prev := StarAura.ground_alpha_at(ground, 0.0)
+	var best := prev
+	var u := 0.0
+	while u <= 1.0:
+		var sample := StarAura.ground_alpha_at(ground, u)
+		assert_lte(sample, prev + PIXEL_NOISE, "出了中心必须一路变淡，不许回升：u=%s" % [u])
+		## 不许出现第二个亮峰（相邻环带均值必须严格递减）
+		assert_lte(sample, best + PIXEL_NOISE, "光池只许有一个峰（中心）：u=%s" % [u])
+		best = maxf(best, sample)
+		prev = sample
+		u += 0.005
+	assert_lte(prev, 0.04, "走到椭圆最外缘必须几乎看不见（%s）" % [prev])
+
+
+func test_three_star_ground_has_no_ring_band() -> void:
+	## 把长轴切成 8 段环带，每带取均值：均值必须严格递减。
+	## 有一圈线的话，某一带的均值会比内侧那带高一截（= 可见的环形亮带）。
+	var ground: Dictionary = StarAura.spec_for(3)["ground"]
+	var bands := 8
+	var means: Array = []
+	for band in bands:
+		var low := float(band) / float(bands)
+		var high := float(band + 1) / float(bands)
+		var sum := 0.0
+		var count := 0
+		var u := low
+		while u < high:
+			sum += StarAura.ground_alpha_at(ground, u)
+			count += 1
+			u += 0.0025
+		means.append(sum / float(maxi(count, 1)))
+	for i in means.size() - 1:
+		assert_lt(float(means[i + 1]), float(means[i]), "环带均值必须单调递减，出现回升就是一圈亮带：%s" % [means])
+	assert_lte(float(means[means.size() - 1]), 0.02, "最外一帯也要淡到看不见（%s）" % [means])
+
+
+func test_three_star_ground_center_is_not_dimmer_than_the_old_ring() -> void:
+	## 换掉描边不是把它弄没了：光池中心的叠加亮度 ≥ 旧椭圆线峰值的 90%。
+	var ground: Dictionary = StarAura.spec_for(3)["ground"]
+	assert_gte(
+		StarAura.ground_peak_alpha(ground),
+		LEGACY_RING_PEAK * 0.9,
+		"光池中心不许比旧描边暗（旧峰值 %s）" % [LEGACY_RING_PEAK]
+	)
+
+
+func test_three_star_ground_keeps_the_squashed_ellipse_ratio() -> void:
+	## 观感不变：垂直方向压扁，y ≈ 0.42 × x。
+	var ground: Dictionary = StarAura.spec_for(3)["ground"]
+	var ratio := float(ground["radius_y"]) / float(ground["radius_x"])
+	assert_between(ratio, 0.38, 0.46, "椭圆压扁比例要保持 y≈0.42×x（%s）" % [ratio])
+
+
+func test_ground_pool_is_never_drawn_as_a_stroke() -> void:
+	## 结构判据：这个文件里不许再出现任何折线描边——脚下的椭圆只能靠填充画出来。
+	## 只查代码行（注释里提到 draw_polyline 是在解释「为什么不用它」）。
+	var source := FileAccess.get_file_as_string("res://view/star_aura.gd")
+	assert_ne(source, "", "要能读到 StarAura 源码来判「有没有描边」")
+	var code_lines: Array[String] = []
+	for line in source.split("\n"):
+		var stripped := (line as String).strip_edges()
+		if stripped.begins_with("#"):
+			continue
+		code_lines.append(line)
+	var code := "\n".join(code_lines)
+	assert_false(code.contains("draw_polyline"), "脚下椭圆不许再用 draw_polyline 描边")
+	assert_false(code.contains("GROUND_SEGMENTS"), "描边用的椭圆分段常量也该一并删掉")
+
+
+func test_aura_node_reports_the_ground_pool() -> void:
+	var panel := _card(_host())
+	_paint(panel, 3)
+	var node := StarAura.of(panel)
+	assert_gte(node.ground_layer_count(), 4, "节点上要真的拿到光池叠层")
+	assert_lte(node.ground_outer_alpha(), 0.04, "节点上的最外层也必须够淡")
+	assert_gte(node.ground_peak(), LEGACY_RING_PEAK * 0.9, "节点上的中心亮度不许塌")
+	_paint(panel, 2)
+	assert_eq(StarAura.of(panel).ground_layer_count(), 0, "2★ 没有脚下光池")
 
 
 func test_aura_node_reports_the_layer_stack() -> void:

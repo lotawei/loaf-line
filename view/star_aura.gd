@@ -4,12 +4,14 @@ extends Control
 ## 棋子星级光环（纯表现，不含任何规则）：`data/vfx/star_aura.json` 决定每一档画什么。
 ##   1★ 素身：不画、不跑 _process（省性能）
 ##   2★ 立绘后一层柔光 + 2 颗错拍漂浮光点
-##   3★ 立绘后 6 层同心、alpha 逐层递减的柔和衰减（最外层 ≤0.04）+ 脚下椭圆光环 + 4~6 颗错拍上浮粒子
+##   3★ 立绘后 6 层同心、alpha 逐层递减的柔和衰减（最外层 ≤0.04）+ 脚下椭圆光池 + 4~6 颗错拍上浮粒子
 ## 三条硬规矩：
 ##   1) 整层 `show_behind_parent = true`，只画在立绘**后面**——发光只在角色轮廓外看得见，
 ##      脸永远在立绘自己那一层，不可能被盖住。也绝不改立绘的 modulate（立绘必须完全不透明）。
 ##   2) 没有任何描边 / 边框，只有光与粒子。光的做法是「多层低 alpha 同心叠 + 径向剖面平滑归零」：
 ##      单圈高 alpha 会在身体边缘形成一个亮度峰，远看就是一圈描边。半径受 max_radius 约束，不越出卡片内框。
+##      脚下同理——**一个像素都不许描边**：椭圆是「多层椭圆填充」的光池（每层中心亮、边缘切向归零、
+##      半径等比放大而 alpha 递减），不是 draw_polyline 画出来的椭圆线。
 ##   3) 同一张卡只允许有一个 StarAura 节点：重画卡片时复用同一个节点改参数，
 ##      升星 / 降星 / 换卡都不重建卡片，也不叠第二套光效。
 
@@ -23,7 +25,6 @@ const MAX_PARTICLES := 6
 const MAX_RADIUS := 76.0
 ## 弧段数：够圆就够了，再多是白烧
 const ARC_SEGMENTS := 40
-const GROUND_SEGMENTS := 36
 const MOTE_TWO_PI := 6.283185307
 ## 叠层上限：再多是白烧，也更容易叠出可见的同心轮廓
 const MAX_SOFT_LAYERS := 8
@@ -32,11 +33,20 @@ const MAX_SOFT_LAYERS := 8
 const SOFT_STOPS := [0.0, 0.28, 0.52, 0.74, 0.9, 1.0]
 const SOFT_LEVELS := [0.0, 0.42, 1.0, 0.52, 0.15, 0.0]
 const PEAK_STEP := 0.5
+## 脚下光池的叠层上限 / 最外层 alpha 上限：最外层只要 >0.04，外缘就是一圈看得见的硬边。
+const MAX_GROUND_LAYERS := 8
+const MAX_GROUND_OUTER_ALPHA := 0.04
+## 单层光池的径向剖面 = (1-r³)^1.2 的 11 点采样：中心 1.0、到 0.5 半径都还留着 0.85（= 一片光池，
+## 不是一小坨亮心），然后平滑降到边缘 0，且边缘斜率趋 0（切向收口）。
+## 所以单层自己就没边、叠层后也不可能冒出第二个亮峰。
+const POOL_STOPS := [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
+const POOL_LEVELS := [1.0, 0.999, 0.990, 0.968, 0.924, 0.852, 0.747, 0.616, 0.446, 0.209, 0.0]
 
 static var _cache: Dictionary = {}
 static var _cache_loaded := false
 static var _dot_tex: GradientTexture2D = null
 static var _soft_tex: GradientTexture2D = null
+static var _pool_tex: GradientTexture2D = null
 
 var star := 1
 var _spec: Dictionary = {}
@@ -101,6 +111,35 @@ static func soft_peak_alpha(glow: Dictionary) -> float:
 		peak = maxf(peak, soft_alpha_at(glow, distance))
 		distance += PEAK_STEP
 	return peak
+
+
+## 单层脚下光池的径向渐变：色标就是 POOL_STOPS / POOL_LEVELS。
+## 画的时候把它按 (2rx×2ry) 铺开，同一个贴图就被压成椭圆——不需要任何椭圆描边。
+static func pool_texture() -> GradientTexture2D:
+	if _pool_tex == null:
+		var stops := Gradient.new()
+		stops.offsets = PackedFloat32Array(POOL_STOPS)
+		var colors := PackedColorArray()
+		for level in POOL_LEVELS:
+			colors.append(Color(1, 1, 1, float(level)))
+		stops.colors = colors
+		_pool_tex = _radial(stops, 128)
+	return _pool_tex
+
+
+## 单层光池的剖面：归一化半径 → 亮度系数。中心最亮，一路上扬到边缘刚好归零（切向收口）。
+static func pool_level(ratio: float) -> float:
+	if ratio <= 0.0:
+		return 1.0
+	if ratio >= 1.0:
+		return 0.0
+	for i in POOL_STOPS.size() - 2:
+		var left := float(POOL_STOPS[i])
+		var right := float(POOL_STOPS[i + 1])
+		if ratio <= right:
+			var t := (ratio - left) / (right - left)
+			return lerpf(float(POOL_LEVELS[i]), float(POOL_LEVELS[i + 1]), t)
+	return 0.0
 
 
 ## 光点用的径向渐变：中心最亮、边缘化开。
@@ -274,6 +313,9 @@ static func _reuse_or_create(sprite: Control) -> StarAura:
 	var node := StarAura.new()
 	node.name = NODE_NAME
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	## 光池是把 128px 的径向贴图压成几十 px 的椭圆，父节点（立绘）是 NEAREST 像素风；
+	## 跟着 NEAREST 压会把渐变切成台阶，台阶就是一环环可见的轮廓 → 这一层自己用线性采样。
+	node.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	## 画在立绘后面：发光只出现在轮廓外，脸不可能被盖住
 	node.show_behind_parent = true
 	node.clip_contents = false
@@ -319,8 +361,25 @@ func glow_peak_alpha() -> float:
 	return soft_peak_alpha(_spec.get("glow", {}))
 
 
+## 脚下光池：层数 / 最外层 alpha / 中心亮度，测试直接读这几个数。
+func ground_layer_count() -> int:
+	return ground_layers_of(_spec.get("ground", {})).size()
+
+
+func ground_outer_alpha() -> float:
+	var layers := ground_layers_of(_spec.get("ground", {}))
+	if layers.is_empty():
+		return 0.0
+	return float((layers.back() as Dictionary)["alpha"])
+
+
+func ground_peak() -> float:
+	return ground_peak_alpha(_spec.get("ground", {}))
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	resized.connect(_on_resized)
 	_on_resized()
 	set_process(not _spec.is_empty())
@@ -389,11 +448,14 @@ func _draw_single_glow(center: Vector2, color: Color, radius: float, alpha: floa
 	)
 
 
-## 脚下椭圆光环：只在脚下一圈，远低于脸，还在立绘后面，抠不出「盖脸」的可能。
+## 脚下椭圆光池：一片压扁的柔光，不是一圈线。
+## 做法与 3★ 外光同源——**多层椭圆填充**：每层是一张「中心亮、边缘切向归零」的径向贴图，
+## 半径等比放大、alpha 逐层递减（最外层 ≤0.04）。因为每层自己的边缘都是 0，最外层外面什么都没有，
+## 所以整片光从中心到最外缘只有一次单调衰减，压根没有「描边」这个几何：这里一个 draw_polyline 都没有。
 func _draw_ground(center: Vector2) -> void:
 	var ground: Dictionary = _spec.get("ground", {})
-	var alpha := float(ground.get("alpha", 0.0))
-	if alpha <= 0.001:
+	var layers := ground_layers_of(ground)
+	if layers.is_empty():
 		return
 	var rx := float(ground.get("radius_x", 0.0))
 	var ry := float(ground.get("radius_y", 0.0))
@@ -402,15 +464,16 @@ func _draw_ground(center: Vector2) -> void:
 	var pulse := _pulse(float(_spec.get("glow", {}).get("pulse_sec", 2.0)), 0.35)
 	var color: Color = ground.get("color", Color.WHITE)
 	var origin := center + Vector2(0.0, float(ground.get("offset_y", 0.0)))
-	var ring := PackedVector2Array()
-	for i in GROUND_SEGMENTS + 1:
-		var angle := TAU * float(i) / float(GROUND_SEGMENTS)
-		ring.append(origin + Vector2(cos(angle) * rx * pulse, sin(angle) * ry * pulse))
-	## 三遍叠出「内亮外散」：单遍就是一道硬描边，容易被读成「加了边框」
-	var width := maxf(float(ground.get("width", 2.0)), 0.5)
-	draw_polyline(ring, Color(color, alpha * pulse * 0.26), width * 2.8, true)
-	draw_polyline(ring, Color(color, alpha * pulse * 0.55), width * 1.5, true)
-	draw_polyline(ring, Color(color, alpha * pulse), width * 0.8, true)
+	for layer in layers:
+		var scale := float(layer["scale"])
+		var box := Vector2(rx * 2.0 * scale, ry * 2.0 * scale)
+		## 同一张正方形径向贴图铺成 (宽×扁) 的矩形 = 椭圆光池；矩形之外 alpha 已经归零，没有硬边
+		draw_texture_rect(
+			pool_texture(),
+			Rect2(origin - box * 0.5, box),
+			false,
+			Color(color, float(layer["alpha"]) * pulse)
+		)
 
 
 ## 上浮粒子：每颗各带一个相位（错拍），**贴着角色两侧**往上飘，越飘越淡。
@@ -490,6 +553,47 @@ static func soft_layers_of(glow: Dictionary) -> Array:
 	return out
 
 
+## 脚下光池的叠层：[{scale, alpha}, ...]，由内到外。
+## 坏字段逐条丢掉、不整体报废；最外层 alpha 强行压到 ≤0.04，数据写错也画不出一圈硬边。
+static func ground_layers_of(ground: Dictionary) -> Array:
+	var out: Array = []
+	var raw: Variant = ground.get("layers", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for item in raw:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var layer: Dictionary = item
+		var scale := clampf(float(layer.get("scale", 0.0)), 0.0, 1.0)
+		var layer_alpha := clampf(float(layer.get("alpha", 0.0)), 0.0, MAX_ALPHA)
+		if scale <= 0.01 or layer_alpha <= 0.0:
+			continue
+		if out.size() >= MAX_GROUND_LAYERS:
+			break
+		out.append({"scale": scale, "alpha": layer_alpha})
+	if not out.is_empty():
+		var last: Dictionary = out[out.size() - 1]
+		last["alpha"] = minf(float(last["alpha"]), MAX_GROUND_OUTER_ALPHA)
+	return out
+
+
+## 叠层后在「归一化椭圆半径」u 处的整体 alpha：u=0 是椭圆中心，u=1 是最外缘。
+## 每层剖面都单调递减，所以这个和必然单调不回升——沿长轴逐像素采样就只有一次衰减。
+static func ground_alpha_at(ground: Dictionary, u: float) -> float:
+	var layers := ground_layers_of(ground)
+	if layers.is_empty():
+		return 0.0
+	var total := 0.0
+	for layer in layers:
+		total += float(layer["alpha"]) * pool_level(u / float(layer["scale"]))
+	return total
+
+
+## 光池中心的整体 alpha：替换掉旧的椭圆描边后，这里不许比原来那圈线更暗。
+static func ground_peak_alpha(ground: Dictionary) -> float:
+	return ground_alpha_at(ground, 0.0)
+
+
 static func _layers_ok(value: Variant) -> bool:
 	if typeof(value) != TYPE_ARRAY:
 		return true
@@ -547,7 +651,7 @@ static func _normalize_ground(ground: Dictionary) -> Dictionary:
 		"radius_x": clampf(float(ground.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
 		"radius_y": clampf(float(ground.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
 		"offset_y": clampf(float(ground.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
-		"width": clampf(float(ground.get("width", 2.0)), 0.0, 6.0),
+		"layers": ground_layers_of(ground),
 	}
 
 
