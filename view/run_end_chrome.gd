@@ -36,7 +36,7 @@ static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
 	back.text = "回标题"
 	back.visible = false
 	back.custom_minimum_size = Vector2(260, 48)
-	back.add_theme_font_size_override("font_size", 15)
+	back.add_theme_font_size_override("font_size", 16)
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(on_back_title)
 	var wrap := CenterContainer.new()
@@ -91,9 +91,7 @@ static func present_full_page(
 		hud.visible = false
 	settle_card.visible = true
 	settle_card.custom_minimum_size = Vector2(640, 1400)
-	var style := UiArt.wood_frame_style(28, 1.0)
-	style.bg_color = Color(UiArt.COL_PAPER, 1.0)
-	settle_card.add_theme_stylebox_override("panel", style)
+	settle_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(28, 1.0))
 	return true
 
 

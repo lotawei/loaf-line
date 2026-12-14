@@ -134,7 +134,7 @@ static func _attach_waiting_badge(btn: Button) -> void:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.add_theme_font_size_override("font_size", 9)
+	badge.add_theme_font_size_override("font_size", 10)
 	badge.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.96))
 	badge.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.92)))
 	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)

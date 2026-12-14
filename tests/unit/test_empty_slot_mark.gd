@@ -108,8 +108,13 @@ func test_board_slots_use_wood_pad_borders() -> void:
 	for node in panels:
 		var card := node as PanelContainer
 		assert_not_null(card)
-		var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
-		assert_not_null(sb)
-		assert_gte(sb.border_width_left, 2, "%s 须木垫描边" % card.name)
-		assert_lte(sb.corner_radius_top_left, 12, "%s 不要大圆角灰槽" % card.name)
+		var sb := card.get_theme_stylebox("panel")
+		assert_true(sb is StyleBoxTexture, "%s 须是像素 9-slice 格" % card.name)
+		var tex_style := sb as StyleBoxTexture
+		assert_true(tex_style.texture != null)
+		assert_true(
+			str(tex_style.get_meta("pixel", "")).begins_with("wood_pad_"), "格位走 wood_pad 变体"
+		)
+		assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 2, "%s 靠硬投影浮起，不描边" % card.name)
+		assert_lte(tex_style.texture_margin_left, 14.0, "%s 小切边，不要大圆角灰槽" % card.name)
 	demo.queue_free()

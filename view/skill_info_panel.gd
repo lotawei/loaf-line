@@ -261,7 +261,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 				"%d★ %d/%d" % [int(d.get("star", 0)), int(d.get("atk", 0)), int(d.get("hp", 0))]
 			)
 		ladder_l.text = "  ".join(bits)
-		ladder_l.add_theme_font_size_override("font_size", 13)
+		ladder_l.add_theme_font_size_override("font_size", 14)
 		ladder_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(ladder_l)
 
@@ -274,7 +274,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		_body.add_child(sk_title)
 		var trig := Label.new()
 		trig.text = "触发：%s" % str(model.get("skill_trigger", ""))
-		trig.add_theme_font_size_override("font_size", 13)
+		trig.add_theme_font_size_override("font_size", 14)
 		trig.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(trig)
 		_body.add_child(_rich_skill_body(str(model.get("skill_body", ""))))
@@ -282,23 +282,11 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
 		var box := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(COL_STAR3_BG, 0.55)
-		st.set_corner_radius_all(8)
-		st.border_width_left = 1
-		st.border_width_top = 1
-		st.border_width_right = 1
-		st.border_width_bottom = 1
-		st.border_color = COL_BORDER
-		st.content_margin_left = 10
-		st.content_margin_right = 10
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		box.add_theme_stylebox_override("panel", st)
+		box.add_theme_stylebox_override("panel", UiArt.pixel_style("chip_pink", 12, 8, 12, 8))
 		var s3 := Label.new()
 		s3.text = "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		s3.add_theme_font_size_override("font_size", 13)
+		s3.add_theme_font_size_override("font_size", 14)
 		s3.add_theme_color_override("font_color", UiArt.COL_INK)
 		box.add_child(s3)
 		_body.add_child(box)
@@ -307,7 +295,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if not habits.is_empty():
 		var h_title := Label.new()
 		h_title.text = "习性（同习性凑够件数才生效）"
-		h_title.add_theme_font_size_override("font_size", 13)
+		h_title.add_theme_font_size_override("font_size", 14)
 		h_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(h_title)
 		for h in habits:
@@ -317,7 +305,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			var line := Label.new()
 			line.text = "%s：%s" % [str(hd.get("name", "")), str(hd.get("tier2", ""))]
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_theme_font_size_override("font_size", 13)
+			line.add_theme_font_size_override("font_size", 14)
 			line.add_theme_color_override("font_color", UiArt.COL_INK)
 			_body.add_child(line)
 
@@ -327,7 +315,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			"饰品 · %s：%s" % [str(model.get("item_name", "")), str(model.get("item_summary", ""))]
 		)
 		item_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		item_l.add_theme_font_size_override("font_size", 13)
+		item_l.add_theme_font_size_override("font_size", 14)
 		item_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(item_l)
 		_add_cost_label(str(model.get("item_cost", "")))
@@ -360,7 +348,7 @@ func _rich_skill_body(text: String) -> RichTextLabel:
 	rtl.fit_content = true
 	rtl.scroll_active = false
 	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rtl.add_theme_font_size_override("normal_font_size", 15)
+	rtl.add_theme_font_size_override("normal_font_size", 16)
 	rtl.add_theme_color_override("default_color", UiArt.COL_INK)
 	rtl.custom_minimum_size = Vector2(0, 0)
 	## 伤害 / 治疗 / 状态着色（按关键词）
@@ -411,39 +399,14 @@ func _add_chip(parent: Control, text: String, fill: Color) -> void:
 	l.text = text
 	l.add_theme_font_size_override("font_size", 12)
 	l.add_theme_color_override("font_color", UiArt.COL_INK)
-	var st := StyleBoxFlat.new()
-	st.bg_color = fill if fill.a > 0.2 else Color(UiArt.COL_CREAM, 0.95)
-	st.set_corner_radius_all(6)
-	st.border_width_left = 1
-	st.border_width_top = 1
-	st.border_width_right = 1
-	st.border_width_bottom = 1
-	st.border_color = COL_BORDER
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 3
-	st.content_margin_bottom = 3
-	l.add_theme_stylebox_override("normal", st)
+	l.add_theme_stylebox_override(
+		"normal", UiArt.mini_chip_style(fill if fill.a > 0.2 else UiArt.COL_CREAM)
+	)
 	parent.add_child(l)
 
 
-func _frame_style() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(UiArt.COL_CARD, 0.98)
-	s.set_corner_radius_all(12)
-	s.border_width_left = 1
-	s.border_width_top = 1
-	s.border_width_right = 1
-	s.border_width_bottom = 1
-	s.border_color = COL_BORDER
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 14
-	s.content_margin_bottom = 12
-	s.shadow_color = Color(COL_BORDER, 0.22)
-	s.shadow_size = 12
-	s.shadow_offset = Vector2(0, 4)
-	return s
+func _frame_style() -> StyleBox:
+	return UiArt.paper_style(16, 1.0)
 
 
 func _on_mask_input(event: InputEvent) -> void:

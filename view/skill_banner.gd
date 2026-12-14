@@ -16,9 +16,9 @@ func build(parent: Control, hold_sec: float) -> void:
 	_label.name = "SkillBanner"
 	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_label.custom_minimum_size = Vector2(0, 34)
-	_label.add_theme_font_size_override("font_size", 13)
-	_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
-	_label.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_CARD, 0.52)))
+	_label.add_theme_font_size_override("font_size", 14)
+	_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
+	_label.add_theme_stylebox_override("normal", UiArt.pixel_style("chip_paper", 10, 4, 10, 5))
 	_label.modulate = Color(1, 1, 1, 0)
 	parent.add_child(_label)
 
@@ -27,16 +27,16 @@ func set_idle_text(text: String) -> void:
 	_idle_text = text
 	if _left <= 0.0:
 		_label.text = text
-		_label.add_theme_font_size_override("font_size", 13)
-		_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
-		_label.modulate = Color(1, 1, 1, 0.72)
+		_label.add_theme_font_size_override("font_size", 14)
+		_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
+		_label.modulate = Color(1, 1, 1, 1)
 
 
 func show_cast(text: String) -> void:
 	if _label == null:
 		return
 	_label.text = text
-	_label.add_theme_font_size_override("font_size", 19)
+	_label.add_theme_font_size_override("font_size", 20)
 	_label.add_theme_color_override("font_color", UiArt.COL_INK)
 	_label.pivot_offset = _label.size * 0.5
 	_label.modulate = Color(1, 1, 1, 1)

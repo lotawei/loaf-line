@@ -31,7 +31,7 @@ static func make() -> ItemEquipToast:
 	toast._panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	toast._panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast._panel.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.94), 14, 10)
+		"panel", UiArt.pixel_style("panel_paper", 14, 10, 14, 10)
 	)
 	toast.add_child(toast._panel)
 	var col := VBoxContainer.new()

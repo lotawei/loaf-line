@@ -43,7 +43,7 @@ func _left_pill() -> void:
 	_sub.scroll_active = false
 	_sub.fit_content = true
 	_sub.custom_minimum_size = Vector2(0, 18)
-	_sub.add_theme_font_size_override("normal_font_size", 11)
+	_sub.add_theme_font_size_override("normal_font_size", 12)
 	_sub.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.86))
 	_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(_sub)
@@ -79,7 +79,7 @@ func _right_pill() -> void:
 	var unit := Label.new()
 	unit.text = "金"
 	unit.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	unit.add_theme_font_size_override("font_size", 11)
+	unit.add_theme_font_size_override("font_size", 12)
 	unit.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 	row.add_child(unit)
 
@@ -89,14 +89,12 @@ func refresh(snap: Dictionary) -> void:
 	var wins := int(snap["wins"])
 	var interest := int(snap.get("interest", 0))
 	_sub.text = (
-		"[color=#B8485C]❤[/color] %d/%d　·　胜 %d/%d　·　利息 +%d"
+		"[color=#C85A6A]❤[/color] %d/%d　·　胜 %d/%d　·　利息 +%d"
 		% [hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear(), interest]
 	)
 	_round.text = "第 %d 回合" % int(snap["round_index"])
 	_gold.text = str(int(snap["gold"]))
 
 
-func _frame_style() -> StyleBoxFlat:
-	var s := UiArt.wood_frame_style(12, 0.98)
-	s.set_corner_radius_all(8)
-	return s
+func _frame_style() -> StyleBox:
+	return UiArt.wood_frame_style(12, 1.0)

@@ -14,9 +14,7 @@ static func make() -> LineupNotice:
 	notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notice.visible = false
 	notice.mouse_filter = Control.MOUSE_FILTER_STOP
-	notice.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.86), 12, 8)
-	)
+	notice.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_paper", 10, 6, 10, 6))
 	var row := HBoxContainer.new()
 	row.name = "NoticeRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -65,7 +63,7 @@ func _build_close() -> Button:
 	btn.text = "×"
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.custom_minimum_size = Vector2(40, 26)
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 14)
 	UiArt.style_button(btn, "paper")
 	btn.pressed.connect(dismiss)
 	return btn

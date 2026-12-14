@@ -50,11 +50,8 @@ func build(parent: Control, hooks: Dictionary) -> void:
 	body.add_child(hint)
 
 
-func _frame_style() -> StyleBoxFlat:
-	var style := UiArt.wood_frame_style(16, 1.0)
-	style.bg_color = Color(UiArt.COL_PAPER, 1.0)
-	style.set_corner_radius_all(10)
-	return style
+func _frame_style() -> StyleBox:
+	return UiArt.wood_frame_style(16, 1.0)
 
 
 func _header(hooks: Dictionary) -> void:
@@ -75,7 +72,7 @@ func _header(hooks: Dictionary) -> void:
 	phase = Label.new()
 	phase.name = "ShopPhase"
 	phase.text = "第 1 回合"
-	phase.add_theme_font_size_override("font_size", 11)
+	phase.add_theme_font_size_override("font_size", 12)
 	phase.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
 	stack.add_child(phase)
 	reroll = _ghost_button("刷新 1 金", Vector2(112, 40))
@@ -96,15 +93,15 @@ func _event_band(hooks: Dictionary) -> void:
 	event_label.name = "EventLabel"
 	event_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	event_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	event_label.add_theme_font_size_override("font_size", 11)
+	event_label.add_theme_font_size_override("font_size", 12)
 	event_label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	row.add_child(event_label)
 	accept = _ghost_button("接受 1 金", Vector2(96, 38))
-	accept.add_theme_font_size_override("font_size", 11)
+	accept.add_theme_font_size_override("font_size", 12)
 	accept.pressed.connect(hooks["on_accept"])
 	row.add_child(accept)
 	skip = _ghost_button("跳过", Vector2(62, 38))
-	skip.add_theme_font_size_override("font_size", 11)
+	skip.add_theme_font_size_override("font_size", 12)
 	skip.pressed.connect(hooks["on_skip"])
 	row.add_child(skip)
 
@@ -114,7 +111,7 @@ func _shelf() -> void:
 	body.add_child(head)
 	var label := Label.new()
 	label.text = "点一张买入 · 长按冻结"
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("font_size", 12)
 	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
@@ -148,7 +145,7 @@ func _bench() -> void:
 	bench_title = Label.new()
 	bench_title.name = "BenchTitle"
 	bench_title.text = "备战席 · %d" % RunEconomy.bench_slot_count()
-	bench_title.add_theme_font_size_override("font_size", 11)
+	bench_title.add_theme_font_size_override("font_size", 12)
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	body.add_child(bench_title)
 	var host: Dictionary = BenchRowView.make_scroll_row("ShopBenchRow")
@@ -174,6 +171,6 @@ func _ghost_button(text: String, min_size: Vector2) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size
-	btn.add_theme_font_size_override("font_size", 13)
+	btn.add_theme_font_size_override("font_size", 14)
 	UiArt.style_button(btn, "paper")
 	return btn

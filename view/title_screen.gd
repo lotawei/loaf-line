@@ -68,7 +68,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	settings.name = "BtnSettings"
 	settings.text = "设置"
 	settings.custom_minimum_size = Vector2(0, 48)
-	settings.add_theme_font_size_override("font_size", 15)
+	settings.add_theme_font_size_override("font_size", 16)
 	UiArt.style_button(settings, "paper")
 	settings.pressed.connect(hooks["on_settings"])
 	col.add_child(settings)

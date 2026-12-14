@@ -66,11 +66,13 @@ func test_shop_info_chip_is_square_question_not_round_badge() -> void:
 	assert_not_null(chip, "货架卡左上角应有 InfoChip")
 	assert_eq(chip.text, "?")
 	## 方形小签：圆角远小于宽高一半（不是圆徽章）
-	var style: StyleBoxFlat = chip.get_theme_stylebox("normal") as StyleBoxFlat
-	assert_not_null(style)
+	var style := chip.get_theme_stylebox("normal")
+	assert_true(style is StyleBoxTexture, "像素小签用 9-slice 贴图")
+	var tex_style := style as StyleBoxTexture
+	assert_eq(str(tex_style.get_meta("pixel", "")), "chip_paper")
 	var min_side := mini(chip.custom_minimum_size.x, chip.custom_minimum_size.y)
-	assert_lt(style.corner_radius_top_left, min_side * 0.45, "不要圆徽章")
-	assert_eq(style.corner_radius_top_left, style.corner_radius_top_right)
+	assert_lt(tex_style.texture_margin_left, min_side * 0.5, "小切边，不要圆徽章")
+	assert_eq(tex_style.texture_margin_left, tex_style.texture_margin_top)
 	## 与「冻」对称：Info 在左上，Freeze 在右上
 	var freeze: Button = btn.get_node_or_null("FreezeChip") as Button
 	assert_not_null(freeze)

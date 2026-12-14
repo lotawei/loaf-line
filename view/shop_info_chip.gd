@@ -98,18 +98,6 @@ static func _place_top_left(c: Control, inset: float, size: Vector2) -> void:
 	c.offset_bottom = inset + size.y
 
 
-static func _chip_style(fill: Color) -> StyleBoxFlat:
-	## 方形小签：小圆角 + 1px #3B2A28 描边。不要圆徽章，不要四角小圆点。
-	var s := StyleBoxFlat.new()
-	s.bg_color = fill
-	s.set_corner_radius_all(4)
-	s.border_width_left = 1
-	s.border_width_top = 1
-	s.border_width_right = 1
-	s.border_width_bottom = 1
-	s.border_color = Color("3B2A28")
-	s.content_margin_left = 4
-	s.content_margin_right = 4
-	s.content_margin_top = 2
-	s.content_margin_bottom = 2
-	return s
+static func _chip_style(fill: Color) -> StyleBox:
+	## 方形小签：像素块 + 2px 阶梯切角 + 硬投影，无描边。
+	return UiArt.mini_chip_style(fill)

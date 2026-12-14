@@ -13,7 +13,7 @@ static func section_label(text: String) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("font_size", 12)
 	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	return label
 
@@ -54,7 +54,7 @@ static func build(
 	shadow.offset_bottom = -2
 	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sprite.add_child(shadow)
 	## 命中星花：受击瞬间由 BattleFx 打开，平时隐藏
@@ -68,7 +68,7 @@ static func build(
 	spark.offset_bottom = 14
 	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spark.visible = false
 	sprite.add_child(spark)
@@ -94,7 +94,7 @@ static func build(
 				var name_l := Label.new()
 				name_l.name = child_name
 				name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				name_l.add_theme_font_size_override("font_size", 11)
+				name_l.add_theme_font_size_override("font_size", 12)
 				name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 				name_l.add_theme_stylebox_override("normal", UiArt.nameplate_style())
 				col.add_child(name_l)
@@ -102,7 +102,7 @@ static func build(
 				var hp_l := Label.new()
 				hp_l.name = child_name
 				hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				hp_l.add_theme_font_size_override("font_size", 9)
+				hp_l.add_theme_font_size_override("font_size", 10)
 				hp_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 				hp_l.visible = false
 				col.add_child(hp_l)
@@ -110,7 +110,7 @@ static func build(
 				var pill := Label.new()
 				pill.name = child_name
 				pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-				pill.add_theme_font_size_override("font_size", 9)
+				pill.add_theme_font_size_override("font_size", 10)
 				pill.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
 				pill.add_theme_stylebox_override(
 					"normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88))
@@ -150,8 +150,8 @@ static func build(
 	## 参数化字号：固定 24px 会让两位数的伤害占掉半张卡，体量由 FloatNumberStyle 决定
 	flo.add_theme_font_size_override("font_size", int(FloatNumberStyle.config()["font_size_max"]))
 	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
-	flo.add_theme_color_override("font_outline_color", Color(UiArt.COL_CARD, 0.9))
-	flo.add_theme_constant_override("outline_size", 5)
+	flo.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
+	flo.add_theme_constant_override("outline_size", 4)
 	flo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	flo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	flo.visible = false
@@ -170,36 +170,27 @@ static func build(
 	return panel
 
 
-## 占用 / 空位 / 选中：木垫描边为主，选中时加 accent 投影。
+## 占用 / 空位 / 选中：无描边；状态靠底毡换挡（暗毡 / 亮毡 / 肚皮底）+ 厚度边换色。
+## 不做缩放（像素风保持 1:1 整像素，选中靠色块与投影说话）。
 static func set_state(
 	panel: PanelContainer, occupied: bool, selected := false, placeable := false
 ) -> void:
-	var base := float(panel.get_meta("fill_alpha", 0.16))
-	var style: StyleBoxFlat
+	var style: StyleBox
 	if selected:
-		style = UiArt.wood_pad_style(0.7, 8)
-		style.bg_color = Color(UiArt.COL_ACCENT, 0.28)
-		style.shadow_color = Color(UiArt.COL_ACCENT, 0.45)
-		style.shadow_size = 12
-		style.shadow_offset = Vector2(0, 0)
+		style = UiArt.wood_pad_state_style("selected")
 	elif occupied:
-		style = _slot_style(minf(base + 0.12, 0.44), true)
+		style = UiArt.wood_pad_state_style("occupied")
 	else:
-		style = _slot_style(base, false)
+		style = UiArt.wood_pad_state_style("empty")
 	panel.add_theme_stylebox_override("panel", style)
-	panel.pivot_offset = panel.size * 0.5
-	panel.scale = Vector2(1.04, 1.04) if selected else Vector2.ONE
+	panel.pivot_offset = Vector2.ZERO
+	panel.scale = Vector2.ONE
 	## 空格记号只在「选中 / 手上正拿着一只棋」时提亮
 	EmptySlotMark.sync(panel, occupied, selected or placeable)
 
 
-static func _slot_style(alpha: float, elevated: bool) -> StyleBoxFlat:
-	## v3 木垫：小圆角 + 木描边。空位靠垫子，不要灰色大凹槽。
-	var s := UiArt.wood_pad_style(alpha, 8)
-	s.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.28 if elevated else 0.18)
-	s.shadow_size = 8 if elevated else 4
-	s.shadow_offset = Vector2(0, 3)
-	return s
+static func _slot_style(_alpha: float, elevated: bool) -> StyleBox:
+	return UiArt.wood_pad_state_style("occupied" if elevated else "empty")
 
 
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
@@ -210,10 +201,10 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		tex = ItemArt.texture_for(item_id)
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(120, 184)
-	btn.add_theme_stylebox_override("normal", _shop_style(0.97))
-	btn.add_theme_stylebox_override("hover", _shop_style(1.0))
-	btn.add_theme_stylebox_override("pressed", _shop_style(0.90))
-	btn.add_theme_stylebox_override("disabled", _shop_style(0.30))
+	btn.add_theme_stylebox_override("normal", UiArt.pixel_style("card_shop_normal", 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("hover", UiArt.pixel_style("card_shop_hover", 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("pressed", UiArt.pixel_style("card_shop_pressed", 6, 8, 6, 4))
+	btn.add_theme_stylebox_override("disabled", UiArt.pixel_style("card_shop_disabled", 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 18, 0))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.9))
 	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.35))
@@ -263,7 +254,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	var price_l := Label.new()
 	price_l.name = "Price"
 	price_l.text = "%d 金" % int(offer.get("price", 1))
-	price_l.add_theme_font_size_override("font_size", 13)
+	price_l.add_theme_font_size_override("font_size", 14)
 	price_l.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -304,7 +295,7 @@ static func bench_slot_button(
 	var pick := selected and not empty
 	btn.add_theme_stylebox_override("normal", _bench_style(pick, 0.12 if empty else 0.34))
 	btn.add_theme_stylebox_override("hover", _bench_style(pick, 0.16 if empty else 0.44))
-	btn.add_theme_stylebox_override("pressed", _bench_style(pick, 0.12 if empty else 0.30))
+	btn.add_theme_stylebox_override("pressed", _bench_style(pick, 0.30, true))
 	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.12 if empty else 0.34))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
 	## 空格位不写「空」字，只留一个很淡的「+」：占位感靠明度分层，不靠文字
@@ -324,31 +315,18 @@ static func bench_slot_button(
 	return btn
 
 
-static func _shop_style(alpha: float) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(UiArt.COL_CARD, alpha)
-	s.set_corner_radius_all(18)
-	s.content_margin_left = 4
-	s.content_margin_right = 4
-	s.content_margin_top = 4
-	s.content_margin_bottom = 4
-	s.shadow_color = Color(UiArt.COL_INK, 0.16 * alpha)
-	s.shadow_size = 8
-	s.shadow_offset = Vector2(0, 4)
-	return s
+static func _shop_style(alpha: float) -> StyleBox:
+	## 兼容旧签名：亮纸卡 / 已售抖动卡二选一。
+	if alpha <= 0.5:
+		return UiArt.pixel_style("card_shop_disabled", 6, 6, 6, 6)
+	return UiArt.pixel_style("card_shop_normal", 6, 6, 6, 6)
 
 
-static func _bench_style(selected: bool, alpha: float) -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
+static func _bench_style(selected: bool, alpha: float, pressed := false) -> StyleBox:
 	if selected:
-		s.bg_color = Color(UiArt.COL_ACCENT, 0.22)
-		s.shadow_color = Color(UiArt.COL_ACCENT, 0.40)
-		s.shadow_size = 10
-	else:
-		s.bg_color = Color(UiArt.COL_CARD, alpha)
-	s.set_corner_radius_all(16)
-	s.content_margin_left = 2
-	s.content_margin_right = 2
-	s.content_margin_top = 3
-	s.content_margin_bottom = 3
-	return s
+		return UiArt.pixel_style("card_selected", 2, 3, 2, 3)
+	if alpha <= 0.2:
+		return UiArt.pixel_style("wood_pad_empty", 2, 3, 2, 3)
+	if pressed:
+		return UiArt.pixel_style("card_shop_pressed", 2, 5, 2, 1)
+	return UiArt.pixel_style("card_shop_normal", 2, 3, 2, 3)

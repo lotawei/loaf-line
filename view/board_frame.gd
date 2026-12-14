@@ -20,11 +20,9 @@ static func plate() -> PanelContainer:
 	return card
 
 
-static func plate_style() -> StyleBoxFlat:
-	var s := UiArt.wood_frame_style(14, PLATE_ALPHA)
-	s.bg_color = Color(COL_PLATE, PLATE_ALPHA)
-	s.set_corner_radius_all(RADIUS)
-	return s
+static func plate_style() -> StyleBox:
+	## 无描边厚木底板：亮纸面 + 左上高光 + 右下木色厚度边 + 硬投影。
+	return UiArt.wood_frame_style(14, PLATE_ALPHA)
 
 
 static func slot_fill_alpha(is_player: bool) -> float:

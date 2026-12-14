@@ -11,6 +11,12 @@
 
 全局 UI 字体：`res://view/ui_theme.tres`（Noto Sans SC + Symbols2，SIL OFL；见 `fonts/README.md`）。
 
+## 像素风 UI 皮肤
+
+整套界面与精灵/森林背景统一为像素硬边风：24 色暖垫色板、**无描边**（色块分层 + 左上内高光 + 右下硬投影 + 阶梯圆角），
+9-slice 贴图在 `art/ui/pixel/`（`manifest.json` 给切边与投影），由 `scripts/build_pixel_ui.py` 生成、可重跑；
+代码入口 `view/ui_art.gd`，规范与组件规格见 `designs/pixel-ui-spec.md`，契约测试 `tests/unit/test_pixel_ui_skin.gd`。
+
 ```bash
 godot --path .
 ```

@@ -53,6 +53,12 @@ static func _ensure_freeze_chip(
 	chip.focus_mode = Control.FOCUS_NONE
 	chip.custom_minimum_size = Vector2(40, 28)
 	chip.add_theme_font_size_override("font_size", 12)
+	chip.add_theme_stylebox_override("normal", UiArt.mini_chip_style(UiArt.COL_CREAM))
+	chip.add_theme_stylebox_override("hover", UiArt.mini_chip_style(UiArt.COL_PAPER_HI))
+	chip.add_theme_stylebox_override("pressed", UiArt.pixel_style("btn_paper_pressed", 4, 4, 4, 0))
+	chip.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		chip.add_theme_color_override(key, UiArt.COL_OUTLINE)
 	chip.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	chip.anchor_left = 1.0
 	chip.anchor_right = 1.0

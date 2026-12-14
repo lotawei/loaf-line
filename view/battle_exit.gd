@@ -21,7 +21,7 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	_btn.text = "退出战斗"
 	_btn.custom_minimum_size = Vector2(96, 44)
 	_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_btn.add_theme_font_size_override("font_size", 13)
+	_btn.add_theme_font_size_override("font_size", 14)
 	UiArt.style_button(_btn, "paper")
 	_btn.pressed.connect(open)
 	_btn.visible = false
@@ -67,7 +67,7 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	note.text = "退出会回到首页，本趟冒险进度不保留。"
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", 13)
+	note.add_theme_font_size_override("font_size", 14)
 	note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.66))
 	panel.add_child(note)
 

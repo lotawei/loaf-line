@@ -11,3 +11,5 @@ RichTextLabel/fonts/bold_font = ExtResource("1_font")
 RichTextLabel/fonts/bold_italics_font = ExtResource("1_font")
 RichTextLabel/fonts/italics_font = ExtResource("1_font")
 RichTextLabel/fonts/normal_font = ExtResource("1_font")
+Label/constants/line_spacing = 4
+RichTextLabel/constants/line_separation = 4

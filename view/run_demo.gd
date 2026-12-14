@@ -213,6 +213,7 @@ func _apply_safe_insets() -> void:
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiArt.use_pixel_filter(self)
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
@@ -227,7 +228,7 @@ func _build_ui() -> void:
 	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
 	_modal_dim = ColorRect.new()
 	_modal_dim.name = "ModalDim"
-	_modal_dim.color = Color(0.10, 0.07, 0.05, 0.42)
+	_modal_dim.color = Color(UiArt.COL_SHADOW, 0.58)
 	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_dim.visible = false
@@ -266,9 +267,7 @@ func _build_ui() -> void:
 	var hint_chip := PanelContainer.new()
 	hint_chip.name = "LineupHintChip"
 	hint_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint_chip.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.62), 12, 8)
-	)
+	hint_chip.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_flat", 10, 6, 10, 6))
 	hint_chip.add_child(_lineup_hint)
 	_lineup_panel.add_child(hint_chip)
 
@@ -331,7 +330,7 @@ func _build_ui() -> void:
 	_btn_fight = Button.new()
 	_btn_fight.text = "开战"
 	_btn_fight.custom_minimum_size = Vector2(184, 54)
-	_btn_fight.add_theme_font_size_override("font_size", 17)
+	_btn_fight.add_theme_font_size_override("font_size", 18)
 	_btn_fight.pressed.connect(_on_fight)
 	UiArt.style_button(_btn_fight, "primary")
 	_lineup_actions.add_child(_btn_fight)
@@ -369,16 +368,14 @@ func _build_ui() -> void:
 
 	_log_card = PanelContainer.new()
 	_log_card.name = "BattleLog"
-	_log_card.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.58), 16, 12)
-	)
+	_log_card.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_flat", 12, 8, 12, 8))
 	_root.add_child(_log_card)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true
 	_log.scroll_following = true
 	_log.clip_contents = true
 	_log.custom_minimum_size = Vector2(0, 62)
-	_log.add_theme_font_size_override("normal_font_size", 11)
+	_log.add_theme_font_size_override("normal_font_size", 12)
 	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.78))
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_card.add_child(_log)
@@ -419,7 +416,7 @@ func _build_ui() -> void:
 	kicker.text = "战斗结算"
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kicker.add_theme_font_size_override("font_size", 10)
-	kicker.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.42))
+	kicker.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(kicker)
 	_settle_title = Label.new()
 	_settle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -429,8 +426,8 @@ func _build_ui() -> void:
 	_settle_note = Label.new()
 	_settle_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settle_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settle_note.add_theme_font_size_override("font_size", 13)
-	_settle_note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.6))
+	_settle_note.add_theme_font_size_override("font_size", 14)
+	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(_settle_note)
 	_settle_btn = Button.new()
 	_settle_btn.name = "SettlePrimaryBtn"
@@ -477,11 +474,9 @@ func _side_label(text: String, accent: Color) -> Label:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 11)
+	label.add_theme_font_size_override("font_size", 12)
 	label.add_theme_color_override("font_color", accent)
-	label.add_theme_stylebox_override(
-		"normal", UiArt.soft_panel_style(Color(UiArt.COL_CARD, 0.62), 12, 9)
-	)
+	label.add_theme_stylebox_override("normal", UiArt.pixel_style("panel_flat", 10, 4, 10, 4))
 	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	label.custom_minimum_size = Vector2(0, 24)
 	return label

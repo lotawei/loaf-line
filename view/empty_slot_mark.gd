@@ -92,5 +92,5 @@ func _draw() -> void:
 		return
 	var col := cross_color(true)
 	var center := size * 0.5
-	draw_line(center - Vector2(ARM_LEN, 0.0), center + Vector2(ARM_LEN, 0.0), col, STROKE, true)
-	draw_line(center - Vector2(0.0, ARM_LEN), center + Vector2(0.0, ARM_LEN), col, STROKE, true)
+	draw_line(center - Vector2(ARM_LEN, 0.0), center + Vector2(ARM_LEN, 0.0), col, STROKE, false)
+	draw_line(center - Vector2(0.0, ARM_LEN), center + Vector2(0.0, ARM_LEN), col, STROKE, false)

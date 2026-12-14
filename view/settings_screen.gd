@@ -78,7 +78,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	back.name = "BtnSettingsBack"
 	back.text = "返回"
 	back.custom_minimum_size = Vector2(0, 48)
-	back.add_theme_font_size_override("font_size", 15)
+	back.add_theme_font_size_override("font_size", 16)
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(hooks["on_back"])
 	col.add_child(back)

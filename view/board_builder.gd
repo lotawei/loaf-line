@@ -64,12 +64,6 @@ static func block(
 	return slots
 
 
-static func _zone_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiArt.COL_CARD, 0.10)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = ZONE_PAD
-	style.content_margin_right = ZONE_PAD
-	style.content_margin_top = ZONE_PAD
-	style.content_margin_bottom = ZONE_PAD
-	return style
+static func _zone_style() -> StyleBox:
+	## 敌我分区：低一档的平涂块，无描边、无投影。
+	return UiArt.pixel_style("panel_flat", ZONE_PAD, ZONE_PAD, ZONE_PAD, ZONE_PAD)

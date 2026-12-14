@@ -260,11 +260,8 @@ func paint_battle_card(
 	var status_overlay: Dictionary = opts.get("status_overlay", {})
 	var bubble_text: Dictionary = opts.get("bubble_text", {})
 	var float_text: Dictionary = opts.get("float_text", {})
-	var col_accent: Color = opts.get("col_accent", Color.WHITE)
 	var col_ink: Color = opts.get("col_ink", Color.BLACK)
-	var col_teal: Color = opts.get("col_teal", Color.CYAN)
 	var col_pink: Color = opts.get("col_pink", Color.PINK)
-	var col_paper: Color = opts.get("col_paper", Color.WHITE)
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
@@ -339,23 +336,15 @@ func paint_battle_card(
 			spark.scale = Vector2.ONE * (0.75 + 0.7 * (1.0 - t))
 		else:
 			spark.visible = false
-	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	var flashing := flash_left.has(key)
 	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
-	## 保留木垫描边；只改填充与投影做闪白/高亮
+	## 像素风无描边：状态只换底毡色块（受击粉底 / 出力肚皮底 / 常规亮毡）
+	var state := "occupied"
 	if is_hit and flashing:
-		style.bg_color = Color(col_pink, 0.32)
-		style.shadow_color = Color(col_pink, 0.30)
-		style.shadow_size = 14
+		state = "hit"
 	elif highlight.has(key) or flashing:
-		style.bg_color = Color(col_accent, 0.26)
-		style.shadow_color = Color(col_accent, 0.34)
-		style.shadow_size = 14
-	else:
-		style.bg_color = Color(col_paper, 0.44)
-		style.shadow_color = Color(col_ink, 0.12)
-		style.shadow_size = 9
-	panel.add_theme_stylebox_override("panel", style)
+		state = "selected"
+	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
 	panel.self_modulate = Color(1, 1, 1, 1)
 
 

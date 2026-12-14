@@ -31,15 +31,15 @@ func test_shop_is_opaque_wood_frame_not_bottom_sheet() -> void:
 	var card: PanelContainer = demo._shop_card
 	assert_not_null(card)
 	assert_true(card.visible)
-	var style: StyleBoxFlat = card.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_not_null(style)
-	assert_gte(style.border_width_left, 2, "商店须是木框描边，不是无框 sheet")
-	assert_gte(style.border_width_top, 2)
-	assert_eq(style.border_color, UiArt.COL_WOOD_DARK)
-	## 不透明：alpha 足够高，不能半透盖棋盘
-	assert_gte(style.bg_color.a, 0.96, "商店底板应接近不透明")
-	## 不再用顶部大圆角 sheet 语言
-	assert_lte(style.corner_radius_top_left, 12, "不要 30px 贴底 sheet 大圆角")
+	## 像素风：厚木面板 9-slice 贴图（无描边，靠色块 + 硬投影分层），不是贴底半透 sheet
+	var style := card.get_theme_stylebox("panel")
+	assert_true(style is StyleBoxTexture, "商店整屏须用像素 9-slice 面板")
+	var tex_style := style as StyleBoxTexture
+	assert_eq(str(tex_style.get_meta("pixel", "")), "panel_wood")
+	assert_true(tex_style.texture != null)
+	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 4, "面板靠右下沉硬投影浮起")
+	assert_lte(tex_style.texture_margin_left, 16.0, "小切边，不要大圆角")
+	assert_false(style is StyleBoxFlat, "像素面板不用带描边的 StyleBoxFlat")
 	assert_null(demo.find_child("ShopGrabber", true, false), "去掉 sheet grabber 条")
 	## 主 CTA 在商店内容底部
 	var go: Button = demo._btn_go_lineup
@@ -84,10 +84,12 @@ func test_board_slots_use_wood_pad_not_gray_capsule() -> void:
 	await get_tree().process_frame
 	var slot: PanelContainer = demo._player_slots[Board.Slot.FRONT_LEFT]
 	assert_not_null(slot)
-	var style: StyleBoxFlat = slot.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_not_null(style)
-	assert_gte(style.border_width_left, 2, "棋盘格须有木垫描边")
-	assert_lte(style.corner_radius_top_left, 12, "不要大圆角灰色凹槽")
+	var style := slot.get_theme_stylebox("panel")
+	assert_true(style is StyleBoxTexture, "棋盘格须是像素木垫 9-slice")
+	var tex_style := style as StyleBoxTexture
+	assert_true(str(tex_style.get_meta("pixel", "")).begins_with("wood_pad_"))
+	assert_gte(int(tex_style.get_meta("pixel_shadow", 0)), 2, "木垫靠硬投影浮起")
+	assert_lte(tex_style.texture_margin_left, 14.0, "不要大圆角灰色凹槽")
 	## 空格不以醒目「+」为主视觉：EmptySlotMark 默认隐藏或极淡，站位字在名牌位
 	var mark: EmptySlotMark = EmptySlotMark.of(slot)
 	assert_not_null(mark)
@@ -101,10 +103,11 @@ func test_hud_uses_wood_frame_not_large_capsule() -> void:
 	await get_tree().process_frame
 	var left: PanelContainer = demo.find_child("HudLeft", true, false) as PanelContainer
 	assert_not_null(left)
-	var style: StyleBoxFlat = left.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_not_null(style)
-	assert_gte(style.border_width_left, 2, "HUD 须木框描边")
-	assert_lte(style.corner_radius_top_left, 12, "HUD 不要两端大圆角胶囊")
+	var style := left.get_theme_stylebox("panel")
+	assert_true(style is StyleBoxTexture, "HUD 须是像素厚木小牌")
+	var tex_style := style as StyleBoxTexture
+	assert_eq(str(tex_style.get_meta("pixel", "")), "panel_wood")
+	assert_lte(tex_style.texture_margin_left, 16.0, "HUD 不要两端大圆角胶囊")
 
 
 func test_run_end_is_full_page_not_dimmed_modal() -> void:
@@ -139,9 +142,9 @@ func test_title_uses_wood_plaque_without_reserved_footer() -> void:
 	assert_not_null(plaque, "标题牌须单独木框 TitlePlaque")
 	if plaque == null:
 		return
-	var style: StyleBoxFlat = plaque.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_not_null(style)
-	assert_gte(style.border_width_left, 2)
+	var style := plaque.get_theme_stylebox("panel")
+	assert_true(style is StyleBoxTexture, "标题牌须是像素厚木面板")
+	assert_eq(str((style as StyleBoxTexture).get_meta("pixel", "")), "panel_wood")
 	var tree_text := _collect_label_text(shell)
 	assert_true(tree_text.find("预留") < 0)
 	assert_true(tree_text.find("进度位置") < 0)

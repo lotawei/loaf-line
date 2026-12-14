@@ -114,8 +114,4 @@ static func paint_ghost(
 			label.text = ""
 			label.visible = false
 	## 垫子压到最淡：幽灵格比空位多一点东西，比真棋子少一点存在感
-	var style: StyleBoxFlat = UiArt.wood_pad_style(0.10, 8)
-	style.shadow_color = Color(UiArt.COL_WOOD_DARK, 0.10)
-	style.shadow_size = 4
-	style.shadow_offset = Vector2(0, 2)
-	panel.add_theme_stylebox_override("panel", style)
+	panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style("ghost"))
