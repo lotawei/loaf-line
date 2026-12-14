@@ -3,12 +3,13 @@ extends Control
 
 ## 棋子星级光环（纯表现，不含任何规则）：`data/vfx/star_aura.json` 决定每一档画什么。
 ##   1★ 素身：不画、不跑 _process（省性能）
-##   2★ 立绘后一圈柔光 + 1 颗漂浮光点
-##   3★ 更亮一圈轮廓光 + 脚下椭圆光环 + 4~6 颗错拍上浮粒子
+##   2★ 立绘后一层柔光 + 2 颗错拍漂浮光点
+##   3★ 立绘后 6 层同心、alpha 逐层递减的柔和衰减（最外层 ≤0.04）+ 脚下椭圆光环 + 4~6 颗错拍上浮粒子
 ## 三条硬规矩：
 ##   1) 整层 `show_behind_parent = true`，只画在立绘**后面**——发光只在角色轮廓外看得见，
 ##      脸永远在立绘自己那一层，不可能被盖住。也绝不改立绘的 modulate（立绘必须完全不透明）。
-##   2) 没有任何描边 / 边框，只有光与粒子；半径受 max_radius 约束，不越出卡片内框。
+##   2) 没有任何描边 / 边框，只有光与粒子。光的做法是「多层低 alpha 同心叠 + 径向剖面平滑归零」：
+##      单圈高 alpha 会在身体边缘形成一个亮度峰，远看就是一圈描边。半径受 max_radius 约束，不越出卡片内框。
 ##   3) 同一张卡只允许有一个 StarAura 节点：重画卡片时复用同一个节点改参数，
 ##      升星 / 降星 / 换卡都不重建卡片，也不叠第二套光效。
 
@@ -24,25 +25,82 @@ const MAX_RADIUS := 76.0
 const ARC_SEGMENTS := 40
 const GROUND_SEGMENTS := 36
 const MOTE_TWO_PI := 6.283185307
+## 叠层上限：再多是白烧，也更容易叠出可见的同心轮廓
+const MAX_SOFT_LAYERS := 8
+## 单层光的径向剖面：与 soft_texture() 的渐变色标一一对应（都是线性插值）。
+## 中心 0 → 0.52 处最亮 → 1.0 处归零，两头都是平滑的，没有一刀切的边。
+const SOFT_STOPS := [0.0, 0.28, 0.52, 0.74, 0.9, 1.0]
+const SOFT_LEVELS := [0.0, 0.42, 1.0, 0.52, 0.15, 0.0]
+const PEAK_STEP := 0.5
 
 static var _cache: Dictionary = {}
 static var _cache_loaded := false
-static var _ring_tex: GradientTexture2D = null
 static var _dot_tex: GradientTexture2D = null
+static var _soft_tex: GradientTexture2D = null
 
 var star := 1
 var _spec: Dictionary = {}
 var _age := 0.0
 
 
-## 环形径向渐变：0 透明 → 0.55 峰值 → 1 透明，铺成一张贴图就是无接缝的柔光。
-static func ring_texture() -> GradientTexture2D:
-	if _ring_tex == null:
+## 单层柔光的径向渐变：色标就是 SOFT_STOPS / SOFT_LEVELS，两头平滑收口。
+## 3★ 就是把这张贴图按「半径递增 + alpha 递减」叠 4~6 层：叠出来是一团化开的光，
+## 不是一圈线（单圈高 alpha 会在身体边缘形成一个亮度峰，肉眼就是描边）。
+static func soft_texture() -> GradientTexture2D:
+	if _soft_tex == null:
 		var stops := Gradient.new()
-		stops.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
-		stops.colors = PackedColorArray([Color(1, 1, 1, 0), Color.WHITE, Color(1, 1, 1, 0)])
-		_ring_tex = _radial(stops, 128)
-	return _ring_tex
+		stops.offsets = PackedFloat32Array(SOFT_STOPS)
+		var colors := PackedColorArray()
+		for level in SOFT_LEVELS:
+			colors.append(Color(1, 1, 1, float(level)))
+		stops.colors = colors
+		_soft_tex = _radial(stops, 128)
+	return _soft_tex
+
+
+## 单层剖面：给定 d / radius 的归一化距离，返回该处的亮度系数（与贴图色标一致）。
+static func soft_level(ratio: float) -> float:
+	if ratio <= 0.0:
+		return 0.0
+	if ratio >= 1.0:
+		return 0.0
+	for i in SOFT_STOPS.size() - 1:
+		var left := float(SOFT_STOPS[i])
+		var right := float(SOFT_STOPS[i + 1])
+		if ratio <= right:
+			var t := (ratio - left) / (right - left)
+			return lerpf(float(SOFT_LEVELS[i]), float(SOFT_LEVELS[i + 1]), t)
+	return 0.0
+
+
+## 叠层后在某个半径处的整体 alpha：沿半径采样就能看出「有没有第二个亮峰」。
+static func soft_alpha_at(glow: Dictionary, distance: float) -> float:
+	var layers := soft_layers_of(glow)
+	if layers.is_empty():
+		return clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA)
+	var total := 0.0
+	for layer in layers:
+		var radius := float(layer["radius"])
+		if radius <= 0.0:
+			continue
+		total += float(layer["alpha"]) * soft_level(distance / radius)
+	return total
+
+
+## 叠层后的整体 alpha 峰值：测试用它守住「不许变暗、也不许糊白」。
+static func soft_peak_alpha(glow: Dictionary) -> float:
+	var layers := soft_layers_of(glow)
+	if layers.is_empty():
+		return clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA)
+	var reach := 0.0
+	for layer in layers:
+		reach = maxf(reach, float(layer["radius"]))
+	var peak := 0.0
+	var distance := 0.0
+	while distance <= reach:
+		peak = maxf(peak, soft_alpha_at(glow, distance))
+		distance += PEAK_STEP
+	return peak
 
 
 ## 光点用的径向渐变：中心最亮、边缘化开。
@@ -119,6 +177,8 @@ static func is_valid_tier(entry: Dictionary) -> bool:
 		if float(glow.get("radius", 0.0)) > MAX_RADIUS:
 			return false
 		if not _pulse_ok(glow):
+			return false
+		if not _layers_ok(glow.get("soft_layers", [])):
 			return false
 	var motes: Dictionary = _dict_of(entry.get("motes", {}))
 	if not motes.is_empty():
@@ -243,6 +303,22 @@ func mote_count() -> int:
 	return int((_spec.get("motes", {}) as Dictionary).get("count", 0))
 
 
+## 3★ 的柔光层数 / 最外层 alpha / 叠层后的整体峰值：测试直接读这几个数。
+func soft_layer_count() -> int:
+	return soft_layers_of(_spec.get("glow", {})).size()
+
+
+func soft_outer_alpha() -> float:
+	var layers := soft_layers_of(_spec.get("glow", {}))
+	if layers.is_empty():
+		return 0.0
+	return float((layers.back() as Dictionary)["alpha"])
+
+
+func glow_peak_alpha() -> float:
+	return soft_peak_alpha(_spec.get("glow", {}))
+
+
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	resized.connect(_on_resized)
@@ -269,33 +345,47 @@ func _draw() -> void:
 	_draw_motes(center)
 
 
-## 外光：一张径向渐变（峰值在角色轮廓那一圈）铺成柔光，再叠一道可选的细轮廓光。
-## 不用「一圈圈同心带」硬画：带与带的接缝会显出硬边，像套了几个呼啦圈，不像光。
+## 外光：一层柔光是「一团光」，多层柔光是「更大的一团光」。
+## 3★ 用 soft_layers 由内到外叠：半径非线性错开 + alpha 逐层递减，叠出来只有一团化开的光；
+## 绝不画沿半径的细弧——那道弧就是用户说的「一圈硬边 / 描边」。
 func _draw_glow(center: Vector2) -> void:
 	var glow: Dictionary = _spec.get("glow", {})
 	var alpha := float(glow.get("alpha", 0.0))
-	if alpha <= 0.001:
+	var layers := soft_layers_of(glow)
+	if alpha <= 0.001 and layers.is_empty():
 		return
-	var radius := minf(float(glow.get("radius", 0.0)), MAX_RADIUS)
 	var pulse := _pulse(float(glow.get("pulse_sec", 2.0)), float(glow.get("pulse_depth", 0.3)))
 	var color: Color = glow.get("color", Color.WHITE)
-	var diameter := radius * 2.0
-	draw_texture_rect(
-		ring_texture(),
-		Rect2(center - Vector2(diameter, diameter) * 0.5, Vector2(diameter, diameter)),
-		false,
-		Color(color, alpha * pulse)
-	)
+	if layers.is_empty():
+		_draw_single_glow(center, color, float(glow.get("radius", 0.0)), alpha * pulse)
+	else:
+		for layer in layers:
+			_draw_single_glow(center, color, float(layer["radius"]), float(layer["alpha"]) * pulse)
 	var rim := float(glow.get("rim_alpha", 0.0))
 	if rim <= 0.001:
 		return
 	var width := maxf(float(glow.get("rim_width", 2.0)), 0.5)
-	## 轮廓光前面垫一圈更淡更宽的，边缘就不是一刀切的硬线
+	var radius := minf(float(glow.get("radius", 0.0)), MAX_RADIUS)
+	## 轮廓光前面垫一圈更淡更宽的，边缘就不是一刀切的硬线（3★ 不用，数据里是 0）
 	draw_arc(
 		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.3), width * 2.6, true
 	)
 	draw_arc(
 		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.62), width * 1.2, true
+	)
+
+
+## 一层柔光：把剖面贴图按半径铺满，alpha 交给调用方（叠层时逐层递减）。
+func _draw_single_glow(center: Vector2, color: Color, radius: float, alpha: float) -> void:
+	if radius <= 0.5 or alpha <= 0.001:
+		return
+	var diameter := minf(radius, MAX_RADIUS) * 2.0
+	## 单层也用 soft_texture：两头都是平滑归零，单层自己就不会留一圈硬边
+	draw_texture_rect(
+		soft_texture(),
+		Rect2(center - Vector2(diameter, diameter) * 0.5, Vector2(diameter, diameter)),
+		false,
+		Color(color, alpha)
 	)
 
 
@@ -380,6 +470,43 @@ static func _dict_of(value: Variant) -> Dictionary:
 	return value
 
 
+## 3★ 的柔光叠层：[{radius, alpha}, ...]，由内到外。坏字段逐条丢掉，不整体报废。
+static func soft_layers_of(glow: Dictionary) -> Array:
+	var out: Array = []
+	var raw: Variant = glow.get("soft_layers", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for item in raw:
+		if typeof(item) != TYPE_DICTIONARY:
+			continue
+		var layer: Dictionary = item
+		var radius := clampf(float(layer.get("radius", 0.0)), 0.0, MAX_RADIUS)
+		var layer_alpha := clampf(float(layer.get("alpha", 0.0)), 0.0, MAX_ALPHA)
+		if radius <= 0.5 or layer_alpha <= 0.0:
+			continue
+		if out.size() >= MAX_SOFT_LAYERS:
+			break
+		out.append({"radius": radius, "alpha": layer_alpha})
+	return out
+
+
+static func _layers_ok(value: Variant) -> bool:
+	if typeof(value) != TYPE_ARRAY:
+		return true
+	var raw: Array = value
+	if raw.size() > MAX_SOFT_LAYERS:
+		return false
+	for item in raw:
+		if typeof(item) != TYPE_DICTIONARY:
+			return false
+		var layer: Dictionary = item
+		if float(layer.get("radius", 0.0)) > MAX_RADIUS:
+			return false
+		if float(layer.get("alpha", 0.0)) > MAX_ALPHA:
+			return false
+	return true
+
+
 static func _pulse_ok(entry: Dictionary) -> bool:
 	var period := float(entry.get("pulse_sec", 1.0))
 	return period >= MIN_PULSE_SEC and period <= MAX_PULSE_SEC
@@ -394,6 +521,7 @@ static func _normalize_glow(glow: Dictionary) -> Dictionary:
 		"pulse_depth": clampf(float(glow.get("pulse_depth", 0.3)), 0.0, 0.9),
 		"rim_alpha": clampf(float(glow.get("rim_alpha", 0.0)), 0.0, MAX_ALPHA),
 		"rim_width": clampf(float(glow.get("rim_width", 2.0)), 0.0, 6.0),
+		"soft_layers": soft_layers_of(glow),
 	}
 
 
