@@ -1,0 +1,7 @@
+{
+  "screens": ["title", "leader", "shop", "lineup", "battle", "settle"],
+  "max_diff_ratio": 0.001,
+  "max_channel_delta": 24,
+  "max_repo_golden_bytes": 512000,
+  "overrides": {}
+}
