@@ -9,12 +9,13 @@ extends Control
 const PALETTE := {
 	"empty":
 	{
+		## 空窝：浅暖纸凹槽（低对比、浅而扁），不再用 6A4338/241811 深坑黑洞。
 		"rim_dark": "C4A06A",
-		"rim": "E8B889",
-		"wall": "B5784E",
-		"wall_dark": "6A4338",
-		"inner": "6A4338",
-		"inner_deep": "241811",
+		"rim": "E0C79E",
+		"wall": "D1B184",
+		"wall_dark": "C4A06A",
+		"inner": "E0C79E",
+		"inner_deep": "D1B184",
 		"tuft": "7DAF5A",
 	},
 	"occupied":
@@ -76,17 +77,21 @@ func _palette() -> Dictionary:
 
 
 func _draw() -> void:
-	var center := Vector2(size.x * 0.5, size.y * 0.5 + 8.0)
+	var is_empty := state == "empty"
+	var center := Vector2(size.x * 0.5, size.y * 0.5 + (7.0 if is_empty else 8.0))
 	if state != "empty":
 		## 有棋子/选中时窝整体上挪 6px：立绘下半身落进窝心，不再踩在后沿上。
 		center.y -= 6.0
 	if pressed:
 		center.y += 2.0
-	# 1) 柔和椭圆投影：中心浓、边缘平滑衰减到 0（无点阵、无硬边）
-	var sh_half := Vector2(36.0, 26.0)
-	var sh_center := center + Vector2(1.0, 12.0)
+	# 1) 柔和椭圆投影：空窝扁而浅，影子收小调淡（无点阵、无硬边）
+	var sh_half := Vector2(30.0, 15.0) if is_empty else Vector2(36.0, 26.0)
+	var sh_center := center + Vector2(1.0, 6.0 if is_empty else 12.0)
 	draw_texture_rect(
-		UiArt.soft_shadow(), Rect2(sh_center - sh_half, sh_half * 2.0), false, Color(1, 1, 1, 1.0)
+		UiArt.soft_shadow(),
+		Rect2(sh_center - sh_half, sh_half * 2.0),
+		false,
+		Color(1, 1, 1, 0.55 if is_empty else 1.0)
 	)
 	# 2) 草窝本体（按 状态 + seed + 尺寸 + 悬停 缓存平涂贴图）
 	var pack := _nest_tex(center)
@@ -97,12 +102,14 @@ func _nest_tex(center: Vector2) -> Dictionary:
 	var key := "%s|%d|%.1f|%.1f|%d" % [state, seed_val, center.x, center.y, 1 if hovered else 0]
 	if _tex_cache.has(key):
 		return _tex_cache[key]
+	var is_empty := state == "empty"
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val
-	var half := Vector2(29.0 + rng.randf_range(-1.6, 1.6), 20.0 + rng.randf_range(-1.4, 1.4))
+	var base_y := 14.0 if is_empty else 20.0
+	var half := Vector2(29.0 + rng.randf_range(-1.6, 1.6), base_y + rng.randf_range(-1.4, 1.4))
 	if state != "empty":
 		half.y += 1.0
-	var wall_px := 11.0
+	var wall_px := 5.0 if is_empty else 11.0
 	var tbl := FlatBlob.factor_table(seed_val, 0.12)
 	var rim_tbl := FlatBlob.factor_table(seed_val + 7, 0.10)
 	var inner_tbl := FlatBlob.factor_table(seed_val + 19, 0.10)
@@ -124,8 +131,12 @@ func _nest_tex(center: Vector2) -> Dictionary:
 	var c_wall := Color(str(pal["wall"]))
 	var c_wall_dark := Color(str(pal["wall_dark"]))
 	var c_inner := Color(str(pal["inner"]))
-	var c_deep := Color(str(pal["inner_deep"])) if state != "empty" else Color("241811", 0.5)
-	var deep_off := Vector2(-1.0, -1.0) if state != "empty" else Vector2(0.0, 2.0)
+	var c_deep := Color(str(pal["inner_deep"]))
+	var deep_off := Vector2(-1.0, -1.0)
+	if is_empty:
+		## 空窝的「深」只是窝底一层淡土色内影（浅凹槽感），不再压到近黑。
+		c_deep = Color("C4A06A", 0.42)
+		deep_off = Vector2(0.0, 2.0)
 	for iy in h:
 		for ix in w:
 			var dx := origin.x + float(ix) + 0.5

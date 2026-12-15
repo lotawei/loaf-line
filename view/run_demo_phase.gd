@@ -27,6 +27,7 @@ func refresh() -> void:
 	_demo._skill_stage.visible = phase != RunLoop.Phase.SHOP
 	_demo._lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_demo._lineup_actions.visible = phase == RunLoop.Phase.LINEUP
+	_demo._bench_dock.visible = phase == RunLoop.Phase.LINEUP
 	_demo._board_block.visible = (
 		phase == RunLoop.Phase.SHOP
 		or phase == RunLoop.Phase.LINEUP
@@ -51,6 +52,7 @@ func refresh() -> void:
 		_demo._paused = false
 		_demo._pause_card.visible = false
 	_demo._battle_bar.visible = phase == RunLoop.Phase.BATTLE and not _demo._paused
+	_demo._battle_dock.visible = _demo._battle_bar.visible
 	_demo._pause_card.visible = phase == RunLoop.Phase.BATTLE and _demo._paused
 	_demo._settle_card.visible = (
 		phase == RunLoop.Phase.SETTLE

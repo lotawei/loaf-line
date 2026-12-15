@@ -102,6 +102,8 @@ var _pause_card: PanelContainer
 var _paused: bool = false
 var _board_wrap: Control
 var _board_block: Control
+var _bench_dock: Panel
+var _battle_dock: Panel
 var _enemy_wrap: Control
 var _enemy_side_label: Label
 var _player_side_label: Label
@@ -325,12 +327,22 @@ func _build_ui() -> void:
 	_skill_stage = arena["skill_stage"]
 	_skill_banner = SkillBanner.new()
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
+	## 上阵屏下半部统一深色磨砂塢：备战席 + 底部动作同垫一块暖墨底，浅纸字与浅草窝才稳定可读。
+	_bench_dock = Panel.new()
+	_bench_dock.name = "LineupDock"
+	_bench_dock.add_theme_stylebox_override("panel", UiArt.frost_style(0))
+	_bench_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bench_dock.visible = false
+	_root.add_child(_bench_dock)
+	RunDemoLayout.place(_bench_dock, RunDemoLayout.LINEUP_DOCK_RECT)
 	## 我方备战席放在我方 5 格下方，固定逻辑像素落位，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
 	_bench_block.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	_root.add_child(_bench_block)
-	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count()))
+	var bench_label := UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count())
+	bench_label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94))
+	_bench_block.add_child(bench_label)
 	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
 	_bench_row = bench_host["row"]
 	_bench_block.add_child(bench_host["scroll"])
@@ -340,26 +352,26 @@ func _build_ui() -> void:
 	_lineup_actions = HBoxContainer.new()
 	_lineup_actions.name = "LineupActions"
 	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_lineup_actions.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
+	_lineup_actions.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_root.add_child(_lineup_actions)
 	var back_shop := Button.new()
 	back_shop.text = "回商店"
-	back_shop.custom_minimum_size = Vector2(132, 48)
+	back_shop.custom_minimum_size = Vector2(124, 46)
 	back_shop.pressed.connect(_on_back_shop)
 	UiArt.set_button_icon(back_shop, "back")
-	UiArt.style_button(back_shop, "paper")
+	UiArt.style_button(back_shop, "ghost_light")
 	_lineup_actions.add_child(back_shop)
 	var lineup_auto := Button.new()
 	lineup_auto.name = "BtnAutoPlaceLineup"
 	lineup_auto.text = "一键上阵"
-	lineup_auto.custom_minimum_size = Vector2(144, 48)
+	lineup_auto.custom_minimum_size = Vector2(140, 46)
 	lineup_auto.pressed.connect(_on_auto_place)
 	UiArt.set_button_icon(lineup_auto, "deploy")
-	UiArt.style_button(lineup_auto, "paper")
+	UiArt.style_button(lineup_auto, "ghost_light")
 	_lineup_actions.add_child(lineup_auto)
 	_btn_fight = Button.new()
 	_btn_fight.text = "开战"
-	_btn_fight.custom_minimum_size = Vector2(148, 54)
+	_btn_fight.custom_minimum_size = Vector2(180, 54)
 	_btn_fight.pressed.connect(_on_fight)
 	UiArt.set_button_icon(_btn_fight, "fight")
 	UiArt.style_button(_btn_fight, "primary")
@@ -413,31 +425,38 @@ func _build_ui() -> void:
 	_log_card.add_child(_log)
 	RunDemoLayout.place(_log_card, RunDemoLayout.LOG_RECT)
 
+	_battle_dock = Panel.new()
+	_battle_dock.name = "BattleDock"
+	_battle_dock.add_theme_stylebox_override("panel", UiArt.frost_style(0))
+	_battle_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_dock.visible = false
+	_root.add_child(_battle_dock)
+	RunDemoLayout.place(_battle_dock, RunDemoLayout.BATTLE_DOCK_RECT)
 	_battle_bar = HBoxContainer.new()
 	_battle_bar.alignment = BoxContainer.ALIGNMENT_CENTER
 	_battle_bar.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_root.add_child(_battle_bar)
 	_btn_pause = Button.new()
 	_btn_pause.text = "暂停"
-	_btn_pause.custom_minimum_size = Vector2(104, 48)
+	_btn_pause.custom_minimum_size = Vector2(104, 44)
 	_btn_pause.pressed.connect(_toggle_pause)
 	UiArt.set_button_icon(_btn_pause, "pause")
-	UiArt.style_button(_btn_pause, "paper")
+	UiArt.style_button(_btn_pause, "ghost_light")
 	_battle_bar.add_child(_btn_pause)
 	_btn_speed = Button.new()
 	_btn_speed.text = "×1"
 	_btn_speed.tooltip_text = "战斗速度（1× / 2× / 3×）"
-	_btn_speed.custom_minimum_size = Vector2(88, 48)
+	_btn_speed.custom_minimum_size = Vector2(88, 44)
 	_btn_speed.pressed.connect(_on_speed_pressed)
 	UiArt.set_button_icon(_btn_speed, "speed")
-	UiArt.style_button(_btn_speed, "paper")
+	UiArt.style_button(_btn_speed, "ghost_light")
 	_battle_bar.add_child(_btn_speed)
 	_btn_log = Button.new()
 	_btn_log.text = "日志"
-	_btn_log.custom_minimum_size = Vector2(104, 48)
+	_btn_log.custom_minimum_size = Vector2(104, 44)
 	_btn_log.pressed.connect(_toggle_log)
 	UiArt.set_button_icon(_btn_log, "log")
-	UiArt.style_button(_btn_log, "paper")
+	UiArt.style_button(_btn_log, "ghost_light")
 	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
 	_battle_bar.add_child(_btn_log)
 	RunDemoLayout.place(_battle_bar, RunDemoLayout.BATTLE_BAR_RECT)

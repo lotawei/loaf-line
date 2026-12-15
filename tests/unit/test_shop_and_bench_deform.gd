@@ -116,6 +116,12 @@ func test_bench_empty_slots_are_irregular_nests_not_plus_squares() -> void:
 			sb is StyleBoxFlat and (sb as StyleBoxFlat).border_width_left > 0, "备战席格子不套矩形描边"
 		)
 	assert_gte(seeds.size(), 8, "8 个空窝 seed 各不相同（形状不规则）")
+	## 空窝观感契约：浅暖纸凹槽（不再 6A4338/241811 深坑黑洞），低对比、浅而扁
+	var empty_pal: Dictionary = BenchNestArt.PALETTE["empty"]
+	for key in ["rim", "wall", "inner", "inner_deep"]:
+		var col := Color(str(empty_pal[key]))
+		assert_gt(col.get_luminance(), 0.45, "空窝 %s 须是浅色（不再黑洞）" % key)
+	assert_eq(str(empty_pal["inner_deep"]), "D1B184", "空窝内影只是浅一档土色")
 
 
 func test_bench_occupied_and_selected_states() -> void:

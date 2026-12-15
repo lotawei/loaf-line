@@ -20,7 +20,7 @@ func test_run_demo_has_no_edge_scrims() -> void:
 			assert_false(tex is GradientTexture2D, "不要再用渐变 TextureRect 做上下压暗")
 
 
-func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
+func test_shop_is_unified_frost_container_over_forest_background() -> void:
 	var demo: Node = RUN_DEMO.instantiate()
 	add_child_autofree(demo)
 	await get_tree().process_frame
@@ -31,12 +31,14 @@ func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
 	var card: PanelContainer = demo._shop_card
 	assert_not_null(card)
 	assert_true(card.visible)
-	## 半透明浮层：只铺一层半透明色块（alpha 0.55~0.75），不铺整块面板贴图
+	## 统一深色磨砂容器：暖墨底 alpha 0.88~0.96，遮住背后木屋/小路，浅纸字对比稳定
 	var style := card.get_theme_stylebox("panel")
-	assert_true(style is StyleBoxFlat, "商店浮层用半透明色块，不铺整块 9-slice 面板贴图")
+	assert_true(style is StyleBoxFlat, "商店浮层用深色磨砂色块，不铺整块 9-slice 面板贴图")
 	var flat := style as StyleBoxFlat
-	assert_gte(flat.bg_color.a, 0.55, "半透明浮层须能透出后面的森林/草地")
-	assert_lte(flat.bg_color.a, 0.75, "半透明浮层不要退化成实色面板")
+	assert_gte(flat.bg_color.a, 0.88, "深色磨砂容器遮住底图杂物")
+	assert_lte(flat.bg_color.a, 0.96, "留一点透气质感，不退化成纯黑实底")
+	assert_lt(flat.bg_color.get_luminance(), 0.2, "遮罩是暖墨深色而不是亮纸")
+	assert_true(bool(card.get_meta("panel_frost", false)), "商店与上阵底塢共用同一套磨砂语言")
 	## 无描边 + 大圆角 + 柔影：围栏只画上方横栏 + 两侧胶囊立柱
 	assert_eq(flat.border_width_left + flat.border_width_top, 0, "不做四边封闭描边")
 	assert_eq(flat.border_width_right + flat.border_width_bottom, 0, "不做四边封闭描边")
@@ -46,10 +48,12 @@ func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
 	## 无背景图：浮层本身不挂任何 TextureRect 底图（卡片内部的小图标不算）
 	for child in card.get_children():
 		assert_false(child is TextureRect, "商店浮层不要塞背景贴图：%s" % child.name)
-	## 事件条同样只垫半透明色块
+	## 事件条抬一档暖棕半透明块托住小字，比容器亮（不是更黑）
 	var event_style := (demo._event_card as PanelContainer).get_theme_stylebox("panel")
 	assert_true(event_style is StyleBoxFlat, "事件条不盖整块木牌贴图")
-	assert_lte((event_style as StyleBoxFlat).bg_color.a, 0.4, "事件条保持半透明")
+	var ev := event_style as StyleBoxFlat
+	assert_between(ev.bg_color.a, 0.45, 0.65, "事件条保持半透明暖棕底")
+	assert_gt(ev.bg_color.get_luminance(), flat.bg_color.get_luminance(), "事件条比容器亮一档，小字有对比")
 	assert_null(demo.find_child("ShopGrabber", true, false), "去掉 sheet grabber 条")
 	## 主 CTA 在商店内容底部
 	var go: Button = demo._btn_go_lineup
@@ -59,6 +63,47 @@ func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
 	assert_true(
 		go.global_position.y + 1.0 >= bench.global_position.y, "「去上阵」应在备战席同一屏靠下，而不是飘在 sheet 顶栏"
 	)
+
+
+func test_shop_keeps_single_accent_cta_and_text_buttons() -> void:
+	var demo: Node = RUN_DEMO.instantiate()
+	add_child_autofree(demo)
+	await get_tree().process_frame
+	demo._refresh_phase()
+	await get_tree().process_frame
+	var primary: Button = demo._btn_go_lineup
+	var style := primary.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(style)
+	if style != null:
+		assert_eq(str(style.get_meta("flat", "")), "btn_primary_normal", "去上阵是唯一实心焦糖橙主 CTA")
+	## 刷新 / 一键上阵 / 出售都是无底文字按钮，不再是一排米色圆角块
+	for btn in [
+		demo._shop_sheet.reroll,
+		demo._shop_sheet.auto,
+		demo._btn_sell,
+	]:
+		var b := btn as Button
+		var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+		assert_not_null(sb)
+		if sb != null:
+			assert_almost_eq(sb.bg_color.a, 0.0, 0.001, "%s 应为无底文字按钮" % b.text)
+			assert_eq(sb.shadow_size, 0, "%s 文字按钮不带块状投影" % b.text)
+		var font_col := b.get_theme_color("font_color")
+		assert_gt(font_col.get_luminance(), 0.6, "%s 在深色磨砂底上用浅纸字" % b.text)
+	## 事件带两个决策保留纸面淡底（仍弱于焦糖橙）
+	for btn in [demo._shop_sheet.accept, demo._shop_sheet.skip]:
+		var sb := (btn as Button).get_theme_stylebox("normal") as StyleBoxFlat
+		assert_not_null(sb)
+		if sb != null:
+			assert_eq(str(sb.get_meta("flat", "")), "btn_paper_normal", "事件带按钮是纸面淡底")
+	## 事件未处理：去上阵置灰（暗墨半透明、无投影），与可用态焦糖橙明显不同
+	assert_true(primary.disabled, "事件待处理时去上阵不可用")
+	var disabled_style := primary.get_theme_stylebox("disabled") as StyleBoxFlat
+	assert_not_null(disabled_style)
+	if disabled_style != null:
+		assert_eq(disabled_style.shadow_size, 0, "禁用主 CTA 不带投影")
+		assert_ne(disabled_style.bg_color, style.bg_color, "禁用态与可用态底色不同")
+		assert_lt(disabled_style.bg_color.get_luminance(), 0.3, "禁用主 CTA 不是米色块")
 
 
 func test_lineup_main_actions_sit_below_bench() -> void:
@@ -86,6 +131,31 @@ func test_lineup_main_actions_sit_below_bench() -> void:
 	var joined := " ".join(texts)
 	assert_true(joined.find("回商店") >= 0)
 	assert_true(joined.find("开战") >= 0)
+	## 下半部深色磨砂底座：与商店浮层同一套；只有「开战」实心焦糖橙，其余是浅纸字按钮
+	assert_true(demo._bench_dock.is_visible_in_tree(), "上阵底部磨砂底座须显示")
+	var dock_sb := demo._bench_dock.get_theme_stylebox("panel") as StyleBoxFlat
+	assert_not_null(dock_sb)
+	if dock_sb != null:
+		assert_lt(dock_sb.bg_color.get_luminance(), 0.2, "底座是暖墨深色")
+		assert_almost_eq(dock_sb.bg_color.a, 0.92, 0.02, "底座与商店磨砂同档")
+	var primary := demo._btn_fight as Button
+	var p_sb := primary.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(p_sb)
+	if p_sb != null:
+		assert_eq(str(p_sb.get_meta("flat", "")), "btn_primary_normal", "开战是唯一实心主 CTA")
+	var accent_count := 0
+	for child in demo._lineup_actions.get_children():
+		if not (child is Button) or child == primary:
+			continue
+		var b := child as Button
+		var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
+		assert_not_null(sb)
+		if sb != null:
+			assert_almost_eq(sb.bg_color.a, 0.0, 0.001, "%s 应为无底文字按钮" % b.text)
+			if sb.bg_color.r > 0.8 and sb.bg_color.a > 0.5:
+				accent_count += 1
+		assert_gt(b.get_theme_color("font_color").get_luminance(), 0.6, "%s 用浅纸字" % b.text)
+	assert_eq(accent_count, 0, "底部只有开战一个强调色块")
 
 
 func test_board_slots_are_transparent_arena_hotspots_not_card_shells() -> void:

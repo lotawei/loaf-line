@@ -452,9 +452,9 @@ func test_bench_chip_hit_area_is_larger_than_face_and_stays_in_slot() -> void:
 		var fr := face.get_global_rect()
 		var hr := chip.get_global_rect()
 		var br := b0.get_global_rect()
-		assert_almost_eq(fr.size.x, 23.0, 1.0, "%s：外观宽仍约 23" % label)
-		## 字号提到 caption(13) 后，按钮行高把外观从 23 撑到 ~27，仍须是小方形签
-		assert_between(fr.size.y, 23.0, 29.0, "%s：外观高约 23~27" % label)
+		assert_almost_eq(fr.size.x, 20.0, 1.0, "%s：外观宽已弱化到约 20" % label)
+		## 字号 small(12) 后按钮行高可能把外观从 20 撑到 ~21，仍须是小方形签
+		assert_between(fr.size.y, 20.0, 25.0, "%s：外观高约 20~24" % label)
 		assert_gte(hr.size.x, 40.0, "%s：「?」可点宽应至少 40" % label)
 		assert_gte(hr.size.y, 40.0, "%s：「?」可点高应至少 40" % label)
 		assert_true(hr.encloses(fr), "%s：可点区域应包住外观" % label)
@@ -462,6 +462,13 @@ func test_bench_chip_hit_area_is_larger_than_face_and_stays_in_slot() -> void:
 		assert_false(hr.has_point(_body_point(b0)), "%s：可点区域不应盖住格子主体点击点" % label)
 		assert_true(hr.has_point(_outside_face_in_slot(face)), "%s：外观外的点应在可点区域内" % label)
 		assert_lte(hr.end.x, b1.get_global_rect().position.x, "%s：可点区域不应伸进相邻格" % label)
+		## 弱化档：常态淡纸半透明底 + 半透明墨字，不再 5 个一样抢眼
+		var face_sb := face.get_theme_stylebox("normal") as StyleBoxFlat
+		assert_not_null(face_sb)
+		if face_sb != null:
+			assert_lte(face_sb.bg_color.a, 0.7, "%s：「?」常态底要淡" % label)
+		var chip_ink := face.get_theme_color("font_color")
+		assert_lt(chip_ink.a, 0.75, "%s：「?」常态字要淡" % label)
 
 
 func test_click_outside_bench_chip_face_inside_hit_area_only_opens_info() -> void:

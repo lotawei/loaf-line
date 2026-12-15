@@ -217,46 +217,48 @@ def _shadow_of(layer: Image.Image, offset: tuple[float, float], blur: float, alp
 
 
 def build_band() -> Image.Image:
-    """1080×1240 竞赛场带：平滑草皮 + 圆头栅栏。"""
+    """1080×1240 竞赛场带：平滑草皮 + 圆头栅栏；草场外透明，直接透出森林背景（不再压一圈深色矩形暗边）。"""
     rng = random.Random(20261215)
     fw, fh = W, BAND[3]
     fx0, fy0, fx1, fy1 = FIELD
-    # 1) 外圈深草 → 场内亮草（各自平滑纵向渐变）
-    outer = _gradient(fw, fh, OUTER_TOP, OUTER_BOT)
+    # 1) 场内亮草平滑纵向渐变 + 大块柔和明度变化（高斯模糊椭圆）
     field = _gradient(fw, fh, FIELD_TOP, FIELD_BOT)
-    # 2) 大块柔和明度变化（高斯模糊椭圆），场内亮斑多一点，外圈暗斑多一点
-    outer = _add_soft_blobs(outer, rng, (46, 74, 36), 24, (90, 200), 90, (0, 0, fw, fh))
     field = _add_soft_blobs(field, rng, FIELD_LIGHT, 20, (70, 170), 95, (fx0, fy0, fx1, fy1))
     field = _add_soft_blobs(field, rng, FIELD_DARK, 14, (60, 150), 80, (fx0, fy0, fx1, fy1))
-    # 3) 拼出"外圈垫底 + 亮草场"的圆角草场（大圆角、无描边）
-    band = outer.convert("RGBA")
+    # 2) 圆角草场（大圆角、无描边）；草场以外不铺任何底色 → 透明，让森林底图透出来
     field_mask = Image.new("L", (fw, fh), 0)
     ImageDraw.Draw(field_mask).rounded_rectangle((fx0, fy0, fx1, fy1), radius=56, fill=255)
-    band.paste(field, (0, 0), field_mask)
-    # 3b) 栅栏内沿的柔和环境遮蔽：贴着草场四边压一圈暗带（高斯模糊，无硬边），草场不再像硬切贴纸
+    field_rgba = field.convert("RGBA")
+    field_rgba.putalpha(field_mask)
+    band = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+    band.alpha_composite(field_rgba)
+    # 3) 栅栏内沿极淡的环境遮蔽：贴着草场四边压一圈很淡的暗带（高斯模糊，无硬边），保留一点纵深
     vignette = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
     ImageDraw.Draw(vignette).rounded_rectangle(
-        (fx0, fy0, fx1, fy1), radius=56, outline=(*SHADOW, 110), width=30
+        (fx0, fy0, fx1, fy1), radius=56, outline=(*SHADOW, 46), width=26
     )
-    vignette = vignette.filter(ImageFilter.GaussianBlur(18))
+    vignette = vignette.filter(ImageFilter.GaussianBlur(20))
     vmask = ImageChops.multiply(vignette.split()[3], field_mask)
     vignette.putalpha(vmask)
     band.alpha_composite(vignette)
-    # 4) 草叶 / 小花 / 亮点 / 碎石
-    band.alpha_composite(_deco_layer(rng))
-    # 5) 栅栏 + 柔和投影（先垫影子，再压栅栏本体）
+    # 4) 草叶 / 小花 / 亮点 / 碎石（只留在草场里，不飘到透明区和森林上）
+    deco = _deco_layer(rng)
+    deco_mask = ImageChops.multiply(deco.split()[3], field_mask)
+    deco.putalpha(deco_mask)
+    band.alpha_composite(deco)
+    # 5) 栅栏 + 很轻的贴地柔影（不是重矩形投影，只让栅栏离地一点点）
     fence = _fence_layer()
-    band.alpha_composite(_shadow_of(fence, (3, 5), 7.0, 0.30))
+    band.alpha_composite(_shadow_of(fence, (0, 3), 4.0, 0.16))
     band.alpha_composite(fence)
-    return band.convert("RGB")
+    return band
 
 
 def main() -> None:
     band = build_band()
-    # 全图用同色系渐变草垫底（band 外区域只作为裁切前备份，不参与显示）
-    full = _gradient(W, H, OUTER_TOP, OUTER_BOT)
+    # band 外透明（只作为裁切前备份，不参与显示；裁切带内草场以外同样透明）
+    full = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     bx, by, bw, bh = BAND
-    full.paste(band, (bx, by))
+    full.alpha_composite(band, (bx, by))
     full.save(OUT, optimize=True)
     print("wrote", OUT, full.size, "band", BAND)
 

@@ -152,6 +152,27 @@ func test_buttons_have_primary_paper_and_text_tiers() -> void:
 	assert_not_null(ghost)
 	assert_almost_eq(ghost.bg_color.a, 0.0, 0.001, "文字按钮常态无底")
 	assert_eq(ghost.shadow_size, 0, "文字按钮无投影")
+	var ghost_light := UiArt.button_styles("ghost_light")
+	var gl_norm := ghost_light["normal"] as StyleBoxFlat
+	assert_not_null(gl_norm)
+	assert_almost_eq(gl_norm.bg_color.a, 0.0, 0.001, "深底文字按钮常态无底")
+	assert_eq(gl_norm.shadow_size, 0, "深底文字按钮无投影")
+	assert_gt((ghost_light["_font"] as Color).get_luminance(), 0.6, "深底文字按钮用浅纸字")
+	assert_gt(((ghost_light["hover"] as StyleBoxFlat).bg_color).a, 0.05, "深底文字按钮悬停垫一层淡纸光")
+
+
+func test_disabled_primary_is_muted_dark_not_beige_paper() -> void:
+	var primary := UiArt.button_styles("primary")
+	var normal := primary["normal"] as StyleBoxFlat
+	var disabled := primary["disabled"] as StyleBoxFlat
+	assert_not_null(disabled)
+	if disabled != null:
+		assert_eq(disabled.shadow_size, 0, "禁用主 CTA 不带投影")
+		assert_lt(disabled.bg_color.get_luminance(), 0.3, "禁用主 CTA 是暗墨不是米色块")
+		assert_ne(disabled.bg_color.r, normal.bg_color.r, "禁用态与可用焦糖橙明显不同")
+		assert_almost_eq(disabled.bg_color.a, 0.55, 0.001, "禁用态半透明退后")
+		assert_gt((primary["_disabled_font"] as Color).a, 0.0, "禁用态仍有可读但退后的字色")
+		assert_lt((primary["_disabled_font"] as Color).a, 0.6, "禁用态字色明显弱于可用")
 
 
 func test_pad_states_switch_fill_not_outline() -> void:

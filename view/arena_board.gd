@@ -167,15 +167,15 @@ static func present(root: Control, compact: bool) -> void:
 
 
 static func _build_side_label(text: String, accent: Color) -> Label:
-	## 敌我站位提示：半透明低对比，层级退后，不和金币/生命争主次。
+	## 敌我站位提示：深磨砂小胶囊 + 浅纸字，压在我方/敌方边缘上也能读清（不抢主次）。
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(accent, 0.62))
-	label.add_theme_stylebox_override("normal", UiArt.flat_style("panel_flat", 10, 4, 10, 4))
-	label.modulate = Color(1, 1, 1, 0.72)
+	label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94).lerp(accent, 0.18))
+	label.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_SHADOW, 0.74)))
+	label.modulate = Color(1.0, 1.0, 1.0, 0.94)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
 

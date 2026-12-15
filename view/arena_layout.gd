@@ -26,7 +26,7 @@ const DEFAULT_ROWS := {
 }
 const DEFAULT_LABELS := {
 	"enemy": {"x": 250, "y": 177, "width": 220, "height": 31},
-	"player": {"x": 250, "y": 1300, "width": 220, "height": 31},
+	"player": {"x": 250, "y": 1288, "width": 220, "height": 31},
 }
 
 static var _cfg: Dictionary = {}

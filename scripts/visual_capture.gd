@@ -104,6 +104,8 @@ func _capture_run(screen: String) -> void:
 	var run: RunLoop = demo._run
 	match screen:
 		"shop":
+			## 商店常规可操作态：事件已处理（去上阵可用=实心焦糖橙主 CTA），而不是卡在禁用态。
+			_skip_shop_event(run)
 			demo._refresh_phase()
 		"lineup":
 			_skip_shop_event(run)
