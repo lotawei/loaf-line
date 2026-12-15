@@ -101,6 +101,8 @@ func reset() -> void:
 	_pose_rot = 0.0
 	_settled = false
 	_write(Vector2.ONE, 0.0, 1.0)
+	if _sprite != null and is_instance_valid(_sprite):
+		_sprite.pivot_offset = Vector2.ZERO
 
 
 func state() -> StringName:
