@@ -175,6 +175,50 @@
     "shadow": 0,
     "w": 32
   },
+  "card_shop_t2_hover": {
+    "cap": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "h": 34,
+    "shadow": 2,
+    "w": 34
+  },
+  "card_shop_t2_normal": {
+    "cap": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "h": 34,
+    "shadow": 2,
+    "w": 34
+  },
+  "card_shop_t3_hover": {
+    "cap": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "h": 34,
+    "shadow": 2,
+    "w": 34
+  },
+  "card_shop_t3_normal": {
+    "cap": [
+      8,
+      8,
+      8,
+      8
+    ],
+    "h": 34,
+    "shadow": 2,
+    "w": 34
+  },
   "chip_accent": {
     "cap": [
       4,

@@ -11,6 +11,11 @@ const NAME_HEIGHT := 26.0
 ## 竞技场棋盘面板（透明无壳）的 meta 标记：IdleCardPainter / BattleFx / EmptySlotMark 据此切换表现
 const ARENA_META := "arena_piece"
 const ARENA_SPRITE := 104.0
+## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
+const SHOP_CARD_WIDTH := 116.0
+const SHOP_CARD_HEIGHTS := [208.0, 232.0, 256.0]
+const SHOP_TIER_BAND := ["C4A06A", "7EC8C4", "F29AA8"]
+const SHOP_TIER_PRICE := ["EE8640", "3A7A8C", "9C3446"]
 
 
 class ArenaRing:
@@ -603,21 +608,56 @@ static func _slot_style(_alpha: float, elevated: bool) -> StyleBox:
 	return UiArt.wood_pad_state_style("occupied" if elevated else "empty")
 
 
+static func shop_card_tier(price: int) -> int:
+	return clampi(price, 1, 3)
+
+
+static func shop_card_height(price: int) -> float:
+	return float(SHOP_CARD_HEIGHTS[shop_card_tier(price) - 1])
+
+
+static func shop_tier_band_color(price: int) -> Color:
+	return Color(str(SHOP_TIER_BAND[shop_card_tier(price) - 1]))
+
+
+static func shop_tier_price_color(price: int) -> Color:
+	return Color(str(SHOP_TIER_PRICE[shop_card_tier(price) - 1]))
+
+
 static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: String) -> Button:
 	var unit_id := str(offer.get("unit_id", ""))
 	var item_id := str(offer.get("item_id", ""))
 	if tex == null and unit_id == "" and item_id != "":
 		## 纯饰品 / 零食没有棋子立绘，按 item id 取占位图标，避免货架空白
 		tex = ItemArt.texture_for(item_id)
+	var price := int(offer.get("price", 1))
+	var tier := shop_card_tier(price)
 	var btn := Button.new()
-	btn.custom_minimum_size = Vector2(116, 256)
-	btn.add_theme_stylebox_override("normal", UiArt.pixel_style("card_shop_normal", 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("hover", UiArt.pixel_style("card_shop_hover", 6, 6, 6, 6))
+	btn.custom_minimum_size = Vector2(SHOP_CARD_WIDTH, shop_card_height(price))
+	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	## 卡面底色也按价格档换：1 金暖纸 / 2 金桃纸 / 3 金金纸（同一套无描边像素块）
+	var normal_key := "card_shop_normal" if tier == 1 else "card_shop_t%d_normal" % tier
+	var hover_key := "card_shop_hover" if tier == 1 else "card_shop_t%d_hover" % tier
+	btn.add_theme_stylebox_override("normal", UiArt.pixel_style(normal_key, 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("hover", UiArt.pixel_style(hover_key, 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("pressed", UiArt.pixel_style("card_shop_pressed", 6, 8, 6, 4))
 	btn.add_theme_stylebox_override("disabled", UiArt.pixel_style("card_shop_disabled", 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 18, 0))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.9))
 	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.35))
+	## 价格档色带：1 金暖木 / 2 金青 / 3 金金，贴在卡面顶端内高光下方，不挡内容
+	var band := ColorRect.new()
+	band.name = "TierBand"
+	band.color = shop_tier_band_color(price)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	band.offset_left = 10
+	band.offset_top = 3
+	band.offset_right = -10
+	band.offset_bottom = 8
+	band.set_meta("price_tier", shop_card_tier(price))
+	band.set_meta("card_texture", normal_key)
+	btn.add_child(band)
 	var box := VBoxContainer.new()
 	box.name = "CardBox"
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -665,7 +705,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	price_l.name = "Price"
 	price_l.text = "%d 金" % int(offer.get("price", 1))
 	price_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	price_l.add_theme_color_override("font_color", UiArt.COL_ACCENT)
+	price_l.add_theme_color_override("font_color", shop_tier_price_color(price))
 	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	foot.add_child(price_l)
@@ -696,27 +736,46 @@ static func mark_sold(btn: Button) -> void:
 
 
 static func bench_slot_button(
-	text: String, tex: Texture2D, selected: bool, width := 78.0
+	text: String, tex: Texture2D, selected: bool, width := 78.0, slot_index := 0
 ) -> Button:
 	var btn := Button.new()
-	## 空格位一律中性暖白（0.12），不参与 accent：之前「选中场上棋子」会让整排空槽
-	## 一起亮橙，抢走真正选中项的注意力。
 	var empty := tex == null
 	var pick := selected and not empty
-	btn.add_theme_stylebox_override("normal", _bench_style(pick, 0.12 if empty else 0.34))
-	btn.add_theme_stylebox_override("hover", _bench_style(pick, 0.16 if empty else 0.44))
-	btn.add_theme_stylebox_override("pressed", _bench_style(pick, 0.30, true))
-	btn.add_theme_stylebox_override("disabled", _bench_style(false, 0.12 if empty else 0.34))
-	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0))
-	## 空格位不写「空」字，只留一个很淡的「+」：占位感靠明度分层，不靠文字
+	## 备战席格位不再用矩形卡片底：改成代码绘制的草窝/木筐（BenchNestArt），
+	## 空格是深凹空窝、占位是浅草垫窝、选中是焦糖亮窝；全部无描边。
+	for style_state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(
+			style_state, UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0)
+		)
+	var nest := BenchNestArt.new()
+	nest.name = "BenchNest"
+	nest.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	nest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	nest.show_behind_parent = true
+	nest.seed_val = 7919 + slot_index * 131
+	nest.set_state("selected" if pick else ("occupied" if not empty else "empty"))
+	btn.add_child(nest)
+	btn.mouse_entered.connect(nest.set_hover.bind(true))
+	btn.mouse_exited.connect(nest.set_hover.bind(false))
+	btn.button_down.connect(nest.set_pressed.bind(true))
+	btn.button_up.connect(nest.set_pressed.bind(false))
+	## 空格位文字「+」保留（旧判定用），但透明不显示，占位完全由空窝承担
 	btn.add_theme_font_size_override(
 		"font_size",
 		UiThemeConfig.font_size("body") if empty else UiThemeConfig.font_size("caption")
 	)
-	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.34 if empty else 0.86))
-	btn.add_theme_color_override(
-		"font_disabled_color", Color(UiArt.COL_INK, 0.28 if empty else 0.52)
-	)
+	if empty:
+		for color_key in [
+			"font_color",
+			"font_hover_color",
+			"font_pressed_color",
+			"font_focus_color",
+			"font_disabled_color",
+		]:
+			btn.add_theme_color_override(color_key, Color(UiArt.COL_INK, 0.0))
+	else:
+		btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+		btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.52))
 	btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:

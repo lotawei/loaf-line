@@ -47,7 +47,7 @@ static func fill(
 			if unit_id == "":
 				var item_id := str(piece.get("item_id", ""))
 				btn = UnitCard.bench_slot_button(
-					item_label(item_id), ItemArt.texture_for(item_id), false, slot_w
+					item_label(item_id), ItemArt.texture_for(item_id), selected_here, slot_w, i
 				)
 				_mark_loose_item(btn, selected_here, item_id)
 				_attach_waiting_badge(btn)
@@ -56,11 +56,11 @@ static func fill(
 				if str(piece.get("item_id", "")) != "":
 					label += "·%s" % item_label(str(piece.get("item_id", "")))
 				btn = UnitCard.bench_slot_button(
-					label, textures.get(unit_id, null), selected_here, slot_w
+					label, textures.get(unit_id, null), selected_here, slot_w, i
 				)
 			btn.set_meta("bench_index", i)
 		else:
-			btn = UnitCard.bench_slot_button("+", null, false, slot_w)
+			btn = UnitCard.bench_slot_button("+", null, false, slot_w, i)
 			btn.disabled = not empty_enabled
 			btn.set_meta("bench_empty", true)
 		row.add_child(btn)
@@ -76,10 +76,8 @@ static func item_label(item_id: String) -> String:
 	return str(items.get_item(item_id).get("name", item_id))
 
 
-static func _mark_loose_item(btn: Button, selected: bool, item_id: String) -> void:
-	## 纯饰品格没有棋子立绘，用暖色底与名字区分于空格。
-	var alpha := 0.55 if selected else 0.36
-	btn.add_theme_stylebox_override("normal", UnitCard._bench_style(selected, alpha))
+static func _mark_loose_item(btn: Button, _selected: bool, item_id: String) -> void:
+	## 纯饰品格没有棋子立绘，用暖色底与名字区分于空格；底由草窝承担，这里只排字。
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	btn.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	btn.tooltip_text = "待装散件：先点它，再点一只没带饰品的棋装上"

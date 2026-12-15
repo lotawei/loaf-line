@@ -248,6 +248,14 @@ def build_panels() -> None:
         "card_shop_disabled", block(32, 32, 4, "PAPER_MID", "PAPER", THICKNESS), (8, 8, 8, 8), 1
     )
     save_lice("card_selected", block(32, 32, 4, "BELLY", "PAPER_HI", THICKNESS), (8, 8, 8, 8))
+    # 价格档卡面：2 金桃纸、3 金金纸，和 1 金暖纸同一套无描边像素块，只换底色
+    for tier, fill in [(2, "BELLY"), (3, "YELLOW")]:
+        save_lice(
+            f"card_shop_t{tier}_normal", block(32, 32, 4, fill, "PAPER_HI", THICKNESS), (8, 8, 8, 8)
+        )
+        save_lice(
+            f"card_shop_t{tier}_hover", block(32, 32, 4, fill, "PAPER_HI", THICKNESS), (8, 8, 8, 8)
+        )
 
 
 def build_buttons() -> None:
