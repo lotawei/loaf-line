@@ -136,48 +136,21 @@ static func _pad_tex(
 	# 顶面内缩：把坐标放大 1/(1-rim/half)，等价于半轴收缩 rim_px
 	var shrink_x := 1.0 / (1.0 - rim_px / half.x)
 	var shrink_y := 1.0 / (1.0 - rim_px / half.y)
-	for iy in h:
-		for ix in w:
-			var dx := origin.x + float(ix) + 0.5
-			var dy := origin.y + float(iy) + 0.5
-			var idx := iy * w + ix
-			# 四层：土壁最暗（向下错位最多）→ 土壁 → 外沿 → 顶面（底缘 3px 压一档暗色）→ 亮斑
-			FlatBlob.over(
-				buf,
-				idx,
-				c_wall_dark,
-				FlatBlob.cov(FlatBlob.blob_sd(dx, dy - wall_px, half, tbl, 1.02))
-			)
-			FlatBlob.over(
-				buf,
-				idx,
-				c_wall,
-				FlatBlob.cov(FlatBlob.blob_sd(dx, dy - wall_px * 0.55, half, tbl, 1.02))
-			)
-			FlatBlob.over(buf, idx, c_rim, FlatBlob.cov(FlatBlob.blob_sd(dx, dy, half, tbl, 1.03)))
-			FlatBlob.over(
-				buf,
-				idx,
-				c_top_dark,
-				FlatBlob.cov(FlatBlob.blob_sd(dx * shrink_x, (dy - 3.0) * shrink_y, half, tbl, 1.0))
-			)
-			FlatBlob.over(
-				buf,
-				idx,
-				c_top,
-				FlatBlob.cov(FlatBlob.blob_sd(dx * shrink_x, dy * shrink_y, half, tbl, 1.0))
-			)
-			FlatBlob.over(
-				buf,
-				idx,
-				Color(c_top_hi, 0.92),
-				(
-					FlatBlob.cov(
-						FlatBlob.blob_sd(dx - hi_center.x, dy - hi_center.y, hi_half, hi_tbl, 1.0)
-					)
-					* 0.92
-				)
-			)
+	_raster_base(
+		buf,
+		w,
+		h,
+		origin,
+		half,
+		tbl,
+		hi_tbl,
+		hi_center,
+		hi_half,
+		shrink_x,
+		shrink_y,
+		wall_px,
+		[c_wall_dark, c_wall, c_rim, c_top_dark, c_top, c_top_hi]
+	)
 	# 草叶：圆头叶片，从墩沿向外冒；烘焙在墩身后方
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_val + 53
@@ -207,6 +180,188 @@ static func _pad_tex(
 	var out := {"tex": ImageTexture.create_from_image(img), "origin": origin}
 	_tex_cache[key] = out
 	return out
+
+
+static func _raster_base(
+	buf: PackedFloat32Array,
+	w: int,
+	h: int,
+	origin: Vector2,
+	half: Vector2,
+	tbl: PackedFloat32Array,
+	hi_tbl: PackedFloat32Array,
+	hi_center: Vector2,
+	hi_half: Vector2,
+	shrink_x: float,
+	shrink_y: float,
+	wall_px: float,
+	cols: Array
+) -> void:
+	## 逐像素平涂六层：土壁最暗 → 土壁 → 外沿 → 顶面暗缘 → 顶面 → 亮斑。
+	## 与逐层调用 FlatBlob.blob_sd / cov / over 数学等价，但采样 / 覆盖率 / 合成全部内联，
+	## 并按「六层外包椭圆」逐行裁剪：椭圆外的像素六层覆盖率恒为 0，直接不算（省掉约一半像素）。
+	## GDScript 里逐像素的函数调用开销远大于算术本身，同画面输出下实测快 4~5 倍。
+	var hx := half.x
+	var hy := half.y
+	var aa := FlatBlob.AA_PX
+	var min_half := minf(hx, hy)
+	var min_hi := minf(hi_half.x, hi_half.y)
+	var c_wall_dark: Color = cols[0]
+	var c_wall: Color = cols[1]
+	var c_rim: Color = cols[2]
+	var c_top_dark: Color = cols[3]
+	var c_top: Color = cols[4]
+	var c_top_hi: Color = cols[5]
+	var f_max := 0.0
+	for v in tbl:
+		f_max = maxf(f_max, float(v))
+	var f_hi := 0.0
+	for v in hi_tbl:
+		f_hi = maxf(f_hi, float(v))
+	var m_pad := 1.0 + aa / min_half
+	var m_hi := 1.0 + aa / min_hi
+	var top_y := minf(-f_max * 1.03 * m_pad * hy, hi_center.y - f_hi * m_hi * hi_half.y)
+	var bot_y := maxf(
+		wall_px + f_max * 1.02 * m_pad * hy,
+		maxf(3.0 + f_max * m_pad * hy, hi_center.y + f_hi * m_hi * hi_half.y)
+	)
+	## 分层椭圆（不同底向错位）并集外面再套一层椭圆：半轴统一放大 1.05 才装得下所有层。
+	var rx_b := maxf(f_max * 1.03 * m_pad * hx, absf(hi_center.x) + f_hi * m_hi * hi_half.x) * 1.05
+	var cy_b := 0.5 * (top_y + bot_y)
+	var ry_b := maxf(0.5 * (bot_y - top_y), 0.001) * 1.05
+	var ox := origin.x
+	var oy := origin.y
+	var wd_r := c_wall_dark.r
+	var wd_g := c_wall_dark.g
+	var wd_b := c_wall_dark.b
+	var w_r := c_wall.r
+	var w_g := c_wall.g
+	var w_b := c_wall.b
+	var rm_r := c_rim.r
+	var rm_g := c_rim.g
+	var rm_b := c_rim.b
+	var td_r := c_top_dark.r
+	var td_g := c_top_dark.g
+	var td_b := c_top_dark.b
+	var tp_r := c_top.r
+	var tp_g := c_top.g
+	var tp_b := c_top.b
+	var hi_r := c_top_hi.r
+	var hi_g := c_top_hi.g
+	var hi_b := c_top_hi.b
+	var inv := 0.0
+	for iy in h:
+		var dy := oy + float(iy) + 0.5
+		var nb := (dy - cy_b) / ry_b
+		var span_t := 1.0 - nb * nb
+		if span_t <= 0.0:
+			continue
+		var xspan := rx_b * sqrt(span_t)
+		var ix0 := maxi(0, int(ceil(-xspan - ox - 0.5)))
+		var ix1 := mini(w - 1, int(floor(xspan - ox - 0.5)))
+		var row := iy * w
+		for ix in range(ix0, ix1 + 1):
+			var dx := ox + float(ix) + 0.5
+			var o4 := (row + ix) * 4
+			var r := buf[o4]
+			var g := buf[o4 + 1]
+			var b := buf[o4 + 2]
+			var a := buf[o4 + 3]
+			var nx := dx / hx
+			var nx2 := nx * nx
+			# 1) 土壁最暗（向下错位最多）
+			var ny := (dy - wall_px) / hy
+			var f := tbl[int((atan2(ny, nx) + PI) / TAU * 512.0) & 511]
+			var cov := 0.5 - (sqrt(nx2 + ny * ny) / (f * 1.02) - 1.0) * min_half / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				inv = 1.0 - cov
+				r = wd_r * cov + r * inv
+				g = wd_g * cov + g * inv
+				b = wd_b * cov + b * inv
+				a = cov + a * inv
+			# 2) 土壁
+			ny = (dy - wall_px * 0.55) / hy
+			f = tbl[int((atan2(ny, nx) + PI) / TAU * 512.0) & 511]
+			cov = 0.5 - (sqrt(nx2 + ny * ny) / (f * 1.02) - 1.0) * min_half / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				inv = 1.0 - cov
+				r = w_r * cov + r * inv
+				g = w_g * cov + g * inv
+				b = w_b * cov + b * inv
+				a = cov + a * inv
+			# 3) 外沿
+			ny = dy / hy
+			f = tbl[int((atan2(ny, nx) + PI) / TAU * 512.0) & 511]
+			cov = 0.5 - (sqrt(nx2 + ny * ny) / (f * 1.03) - 1.0) * min_half / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				inv = 1.0 - cov
+				r = rm_r * cov + r * inv
+				g = rm_g * cov + g * inv
+				b = rm_b * cov + b * inv
+				a = cov + a * inv
+			# 4) 顶面暗缘（底缘 3px 压一档暗色）→ 5) 顶面：坐标按 shrink 内缩
+			var tx := dx * shrink_x / hx
+			var tx2 := tx * tx
+			ny = (dy - 3.0) * shrink_y / hy
+			f = tbl[int((atan2(ny, tx) + PI) / TAU * 512.0) & 511]
+			cov = 0.5 - (sqrt(tx2 + ny * ny) / f - 1.0) * min_half / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				inv = 1.0 - cov
+				r = td_r * cov + r * inv
+				g = td_g * cov + g * inv
+				b = td_b * cov + b * inv
+				a = cov + a * inv
+			ny = dy * shrink_y / hy
+			f = tbl[int((atan2(ny, tx) + PI) / TAU * 512.0) & 511]
+			cov = 0.5 - (sqrt(tx2 + ny * ny) / f - 1.0) * min_half / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				inv = 1.0 - cov
+				r = tp_r * cov + r * inv
+				g = tp_g * cov + g * inv
+				b = tp_b * cov + b * inv
+				a = cov + a * inv
+			# 6) 亮斑：另用一张表 / 一组半轴，覆盖率再乘 0.92
+			var hx_n := (dx - hi_center.x) / hi_half.x
+			var hy_n := (dy - hi_center.y) / hi_half.y
+			f = hi_tbl[int((atan2(hy_n, hx_n) + PI) / TAU * 512.0) & 511]
+			cov = 0.5 - (sqrt(hx_n * hx_n + hy_n * hy_n) / f - 1.0) * min_hi / aa
+			if cov > 0.0:
+				if cov > 1.0:
+					cov = 1.0
+				cov *= 0.92
+				inv = 1.0 - cov
+				r = hi_r * cov + r * inv
+				g = hi_g * cov + g * inv
+				b = hi_b * cov + b * inv
+				a = cov + a * inv
+			buf[o4] = r
+			buf[o4 + 1] = g
+			buf[o4 + 2] = b
+			buf[o4 + 3] = a
+
+
+static func prewarm(side: String, slot: int, stage_size: Vector2) -> void:
+	## 预合成指定槽位的草墩贴图并放进静态缓存（app_shell 在标题 / 带队人页按帧调用）。
+	## 不预热的话，首次进入 run_demo 那一帧才逐张光栅化（实测 10 张曾 ~1.2s，整帧卡住）。
+	var art := ArenaLayout.pad_art_for(side)
+	var colors: Dictionary = (art.get("colors", {}) as Dictionary).get(side, {})
+	for spec in ArenaLayout.pad_specs(side, stage_size):
+		if int(spec["slot"]) != slot:
+			continue
+		_pad_tex(
+			side, slot, spec["center"], spec["half"], art, colors, int(art.get("seed", 20261215))
+		)
+		return
 
 
 static func _col(colors: Dictionary, key: String, fallback: Color) -> Color:

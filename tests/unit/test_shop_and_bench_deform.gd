@@ -57,9 +57,9 @@ func test_shop_cards_differ_by_price_tier_without_breaking_row() -> void:
 		if price_l != null:
 			prices.append(price_l.get_theme_color("font_color"))
 			assert_eq(price_l.text, "%d 金" % price)
-	assert_lt(heights[0], heights[1], "2 金卡比 1 金卡高")
-	assert_lt(heights[1], heights[2], "3 金卡比 2 金卡高")
-	assert_eq(heights[2], 256.0, "3 金卡保持原高，整排不越界")
+	assert_eq(heights[0], 232.0, "1 金卡统一高度")
+	assert_eq(heights[1], heights[0], "2 金卡与 1 金卡同高（价格档不换尺寸）")
+	assert_eq(heights[2], heights[0], "3 金卡与 1 金卡同高（价格档不换尺寸）")
 	assert_ne(bands[0], bands[1], "1/2 金卡色带不同")
 	assert_ne(bands[1], bands[2], "2/3 金卡色带不同")
 	assert_ne(prices[0], prices[1], "1/2 金价格颜色不同")
