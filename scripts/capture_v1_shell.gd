@@ -3,6 +3,7 @@ extends SceneTree
 ## 真渲染截屏（配合 xvfb）：标题 / 设置 / 商店 / 上阵备战席 / 战斗 / 整趟结束。
 
 const OUT := "/workspace/v1-shell-check"
+const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 
 
 func _init() -> void:
@@ -44,7 +45,7 @@ func _capture_shell_title_settings() -> void:
 
 
 func _capture_shop_and_lineup() -> void:
-	var demo: Control = load("res://view/run_demo.tscn").instantiate()
+	var demo: Control = RUN_DEMO_SCENE.instantiate()
 	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(demo)
 	await process_frame
@@ -81,7 +82,7 @@ func _capture_shop_and_lineup() -> void:
 
 
 func _capture_battle() -> void:
-	var demo: Control = load("res://view/run_demo.tscn").instantiate()
+	var demo: Control = RUN_DEMO_SCENE.instantiate()
 	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(demo)
 	await process_frame
@@ -101,7 +102,7 @@ func _capture_battle() -> void:
 
 
 func _capture_run_end() -> void:
-	var demo: Control = load("res://view/run_demo.tscn").instantiate()
+	var demo: Control = RUN_DEMO_SCENE.instantiate()
 	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(demo)
 	await process_frame

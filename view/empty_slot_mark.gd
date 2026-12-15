@@ -9,8 +9,9 @@ extends Control
 ## - 可放置 / 选中时才提亮到 alpha 0.70 + accent 色，提示「可以下棋」。
 
 const NODE_NAME := "EmptyMark"
-const STATION_FONT := 10
-const UNIT_FONT := 11
+## 默认值与 data/ui/theme.json 对齐；实际绘制走 station_font()/unit_font() 实时读配置。
+const STATION_FONT := 13
+const UNIT_FONT := 13
 const ALPHA_IDLE_CROSS := 0.12
 const ALPHA_IDLE_TEXT := 0.40
 const ALPHA_ACTIVE := 0.70
@@ -31,6 +32,14 @@ static func attach(sprite: Control) -> EmptySlotMark:
 
 static func of(panel: Control) -> EmptySlotMark:
 	return panel.find_child(NODE_NAME, true, false) as EmptySlotMark
+
+
+static func station_font() -> int:
+	return UiThemeConfig.font_size("caption")
+
+
+static func unit_font() -> int:
+	return UiThemeConfig.font_size("caption")
 
 
 static func station_text(slot: int) -> String:
@@ -60,6 +69,17 @@ static func paint_empty(panel: PanelContainer) -> void:
 static func sync(panel: Control, occupied: bool, active: bool) -> void:
 	## 占用时记号必须收起，空格时按「是否可下棋」给两档明度。
 	var mark := of(panel)
+	if UnitCard.is_arena(panel):
+		## 竞技场棋盘：站位由底图草垫表达 —— 不画「+」、不写「前/后」；空格连名字位一起收起。
+		if mark != null:
+			mark.visible = false
+		var arena_name: Label = panel.get_node_or_null("VBoxContainer/Name")
+		if arena_name != null and not occupied:
+			arena_name.visible = false
+		var arena_star: Label = panel.get_node_or_null("VBoxContainer/Star")
+		if arena_star != null and not occupied:
+			arena_star.visible = false
+		return
 	if mark != null:
 		mark.visible = not occupied
 		mark.set_active(active)
@@ -67,7 +87,7 @@ static func sync(panel: Control, occupied: bool, active: bool) -> void:
 	if name_l == null:
 		return
 	## 占用卡的名字回到 11px（空格提示是 10px，别把字号漏给棋子名）
-	name_l.add_theme_font_size_override("font_size", UNIT_FONT if occupied else STATION_FONT)
+	name_l.add_theme_font_size_override("font_size", unit_font() if occupied else station_font())
 	if occupied:
 		return
 	name_l.text = station_text(int(panel.get_meta("board_slot", 0)))
@@ -92,5 +112,5 @@ func _draw() -> void:
 		return
 	var col := cross_color(true)
 	var center := size * 0.5
-	draw_line(center - Vector2(ARM_LEN, 0.0), center + Vector2(ARM_LEN, 0.0), col, STROKE, true)
-	draw_line(center - Vector2(0.0, ARM_LEN), center + Vector2(0.0, ARM_LEN), col, STROKE, true)
+	draw_line(center - Vector2(ARM_LEN, 0.0), center + Vector2(ARM_LEN, 0.0), col, STROKE, false)
+	draw_line(center - Vector2(0.0, ARM_LEN), center + Vector2(0.0, ARM_LEN), col, STROKE, false)

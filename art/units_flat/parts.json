@@ -1,0 +1,1118 @@
+{
+ "meta": {
+  "project": "趴趴战线 / Loaf Line — flat-vector 6-unit full set (v2)",
+  "date": "2026-12-15",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "export_scale": 2,
+  "composite_px": [
+   512,
+   512
+  ],
+  "coordinate_rule": "x,y,w,h are in unit space (0..256). A part PNG exported at @2x covers the rectangle (x, y, x+w, y+h) of the unit canvas; place the Texture at (x*S, y*S) on a 256*S canvas to reassemble. Pivot is a suggested rotation origin in the same space.",
+  "fx_note": "fx parts (Zz / notes) are exported in the DARK-BACKGROUND colour (#FFF6E2). For light backgrounds tint them to #8A6642 (see design_tokens.json → palette.fx).",
+  "naming": {
+   "dir": "parts/<unit_id>/<part>.png",
+   "parts": {
+    "body": "躯干（含肚皮/胸毛等贴色）；有独立头的单位也画在 head 之下",
+    "head": "头 + 五官（眼/鼻/嘴/腮红/胡须）",
+    "face": "无独立头时的整张脸（腮帮+眼+鼻+腮红）—— snore_cotton 用",
+    "belly": "肚皮贴色（独立成层，便于挤压时单独动）—— snore_cotton 用",
+    "ear_l": "左耳（观众视角左）",
+    "ear_r": "右耳",
+    "arm_l": "左手/前肢/翅膀（观众视角左）",
+    "arm_r": "右手/前肢/翅膀",
+    "foot_l": "左脚/后肢（观众视角左）",
+    "foot_r": "右脚/后肢",
+    "tail": "尾巴（含尾尖）",
+    "prop": "道具（毛巾 / 小鱼干）",
+    "mouth": "闭嘴口型（默认态）",
+    "mouth_open": "可选：张口口型（含舌）——替换 mouth 使用；静帧合成不含舌",
+    "fx_zz": "可选特效：睡眠 Zz（snore_cotton）",
+    "fx_notes": "可选特效：音符（sparrow_chorus）"
+   },
+   "z_order": "units[].z 从底到顶；合成时按此顺序叠放，坐标用每个 part 的 x,y。"
+  }
+ },
+ "units": {
+  "snore_cotton": {
+   "name": "呼噜棉棉",
+   "species": "hamster (asleep)",
+   "main_color": "#F4BE78",
+   "composite": "units/snore_cotton.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    22.0,
+    17.0,
+    234.0,
+    244.5
+   ],
+   "pivot_feet": [
+    128.0,
+    248
+   ],
+   "z": [
+    "body",
+    "belly",
+    "face",
+    "ear_l",
+    "ear_r",
+    "arm_l",
+    "arm_r",
+    "foot_l",
+    "foot_r",
+    "fx_zz"
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "file": "parts/snore_cotton/body.png",
+     "x": 20,
+     "y": 40,
+     "w": 216,
+     "h": 200,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      140
+     ]
+    },
+    {
+     "name": "belly",
+     "file": "parts/snore_cotton/belly.png",
+     "x": 74,
+     "y": 146,
+     "w": 108,
+     "h": 92,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      192
+     ]
+    },
+    {
+     "name": "face",
+     "file": "parts/snore_cotton/face.png",
+     "x": 41,
+     "y": 90,
+     "w": 174,
+     "h": 83,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      132
+     ]
+    },
+    {
+     "name": "ear_l",
+     "file": "parts/snore_cotton/ear_l.png",
+     "x": 37,
+     "y": 15,
+     "w": 58,
+     "h": 58,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      66,
+      62
+     ]
+    },
+    {
+     "name": "ear_r",
+     "file": "parts/snore_cotton/ear_r.png",
+     "x": 161,
+     "y": 15,
+     "w": 58,
+     "h": 58,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      190,
+      62
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/snore_cotton/arm_l.png",
+     "x": 81,
+     "y": 188,
+     "w": 46,
+     "h": 36,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      104,
+      196
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/snore_cotton/arm_r.png",
+     "x": 129,
+     "y": 188,
+     "w": 46,
+     "h": 36,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      152,
+      196
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/snore_cotton/foot_l.png",
+     "x": 48,
+     "y": 214,
+     "w": 60,
+     "h": 33,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      78,
+      222
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/snore_cotton/foot_r.png",
+     "x": 148,
+     "y": 214,
+     "w": 60,
+     "h": 33,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      178,
+      222
+     ]
+    },
+    {
+     "name": "fx_zz",
+     "file": "parts/snore_cotton/fx_zz.png",
+     "x": 212,
+     "y": 2,
+     "w": 36,
+     "h": 74,
+     "optional": false,
+     "fx": true,
+     "pivot": [
+      230,
+      39
+     ]
+    }
+   ],
+   "palette": {
+    "main": "#F4BE78",
+    "dark": "#E7A25C",
+    "cheek": "#FFFCF3",
+    "belly": "#FFD8A0",
+    "inner": "#F6B39A",
+    "blush": "#F6A48D",
+    "nose": "#E2806C",
+    "eye": "#2E2118"
+   }
+  },
+  "possum_flop": {
+   "name": "负鼠翻车",
+   "species": "possum (belly-up)",
+   "main_color": "#A89E90",
+   "composite": "units/possum_flop.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    8.7,
+    82.0,
+    247.3,
+    238.0
+   ],
+   "pivot_feet": [
+    128.0,
+    248
+   ],
+   "z": [
+    "tail",
+    "body",
+    "arm_l",
+    "arm_r",
+    "foot_l",
+    "foot_r",
+    "head",
+    "ear_l",
+    "ear_r"
+   ],
+   "parts": [
+    {
+     "name": "tail",
+     "file": "parts/possum_flop/tail.png",
+     "x": 175,
+     "y": 141,
+     "w": 75,
+     "h": 92,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      212,
+      208
+     ]
+    },
+    {
+     "name": "body",
+     "file": "parts/possum_flop/body.png",
+     "x": 40,
+     "y": 122,
+     "w": 176,
+     "h": 118,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      181
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/possum_flop/arm_l.png",
+     "x": 109,
+     "y": 101,
+     "w": 46,
+     "h": 54,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      124,
+      136
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/possum_flop/arm_r.png",
+     "x": 140,
+     "y": 80,
+     "w": 36,
+     "h": 52,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      156,
+      126
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/possum_flop/foot_l.png",
+     "x": 170,
+     "y": 81,
+     "w": 40,
+     "h": 54,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      190,
+      130
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/possum_flop/foot_r.png",
+     "x": 199,
+     "y": 99,
+     "w": 46,
+     "h": 54,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      222,
+      146
+     ]
+    },
+    {
+     "name": "head",
+     "file": "parts/possum_flop/head.png",
+     "x": 14,
+     "y": 80,
+     "w": 100,
+     "h": 136,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      64,
+      190
+     ]
+    },
+    {
+     "name": "ear_l",
+     "file": "parts/possum_flop/ear_l.png",
+     "x": 6,
+     "y": 85,
+     "w": 54,
+     "h": 54,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      38,
+      128
+     ]
+    },
+    {
+     "name": "ear_r",
+     "file": "parts/possum_flop/ear_r.png",
+     "x": 69,
+     "y": 83,
+     "w": 54,
+     "h": 54,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      90,
+      126
+     ]
+    }
+   ],
+   "palette": {
+    "main": "#A89E90",
+    "dark": "#5F554C",
+    "cream": "#FFFBF2",
+    "pink": "#F2938B",
+    "pink_tail": "#E8A39A",
+    "blush": "#F5A38C",
+    "eye": "#2E2118",
+    "mouth": "#5A3B33",
+    "tongue": "#F58A7A",
+    "hi": "#FFFDF5"
+   }
+  },
+  "hamster_cheek": {
+   "name": "仓鼠腮帮",
+   "species": "hamster (stuffed cheeks)",
+   "main_color": "#C68F5C",
+   "composite": "units/hamster_cheek.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    38.0,
+    20.0,
+    218.0,
+    246.0
+   ],
+   "pivot_feet": [
+    128.0,
+    248
+   ],
+   "z": [
+    "body",
+    "foot_l",
+    "foot_r",
+    "prop",
+    "arm_l",
+    "arm_r",
+    "head",
+    "ear_l",
+    "ear_r"
+   ],
+   "parts": [
+    {
+     "name": "body",
+     "file": "parts/hamster_cheek/body.png",
+     "x": 38,
+     "y": 56,
+     "w": 180,
+     "h": 192,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      152
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/hamster_cheek/foot_l.png",
+     "x": 55,
+     "y": 216,
+     "w": 58,
+     "h": 32,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      84,
+      224
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/hamster_cheek/foot_r.png",
+     "x": 143,
+     "y": 216,
+     "w": 58,
+     "h": 32,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      172,
+      224
+     ]
+    },
+    {
+     "name": "prop",
+     "file": "parts/hamster_cheek/prop.png",
+     "x": 57,
+     "y": 154,
+     "w": 129,
+     "h": 79,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      134,
+      196
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/hamster_cheek/arm_l.png",
+     "x": 78,
+     "y": 206,
+     "w": 40,
+     "h": 35,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      98,
+      214
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/hamster_cheek/arm_r.png",
+     "x": 146,
+     "y": 204,
+     "w": 40,
+     "h": 35,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      166,
+      212
+     ]
+    },
+    {
+     "name": "head",
+     "file": "parts/hamster_cheek/head.png",
+     "x": 37,
+     "y": 26,
+     "w": 182,
+     "h": 139,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      140
+     ]
+    },
+    {
+     "name": "ear_l",
+     "file": "parts/hamster_cheek/ear_l.png",
+     "x": 36,
+     "y": 18,
+     "w": 48,
+     "h": 48,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      60,
+      60
+     ]
+    },
+    {
+     "name": "ear_r",
+     "file": "parts/hamster_cheek/ear_r.png",
+     "x": 172,
+     "y": 18,
+     "w": 48,
+     "h": 48,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      196,
+      60
+     ]
+    }
+   ],
+   "palette": {
+    "main": "#C68F5C",
+    "dark": "#A9743F",
+    "cheek": "#FFF9EE",
+    "belly": "#FFDDAE",
+    "inner": "#F6B39A",
+    "blush": "#F29E86",
+    "nose": "#E2806C",
+    "eye": "#2E2118",
+    "fish": "#F6C172",
+    "fish_dark": "#E3A64E",
+    "fish_eye": "#6B4A2E",
+    "mouth": "#4A3326",
+    "hi": "#FFFDF5"
+   }
+  },
+  "corgi_wiggle": {
+   "name": "柯基摇摇",
+   "species": "corgi",
+   "main_color": "#E8923A",
+   "composite": "units/corgi_wiggle.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    27.0,
+    7.0,
+    253.0,
+    247.5
+   ],
+   "pivot_feet": [
+    140.0,
+    248
+   ],
+   "z": [
+    "tail",
+    "foot_l",
+    "foot_r",
+    "body",
+    "arm_l",
+    "arm_r",
+    "head",
+    "mouth",
+    "ear_l",
+    "ear_r",
+    "mouth_open"
+   ],
+   "parts": [
+    {
+     "name": "tail",
+     "file": "parts/corgi_wiggle/tail.png",
+     "x": 193,
+     "y": 169,
+     "w": 62,
+     "h": 58,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      196,
+      190
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/corgi_wiggle/foot_l.png",
+     "x": 34,
+     "y": 202,
+     "w": 40,
+     "h": 44,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      54,
+      206
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/corgi_wiggle/foot_r.png",
+     "x": 182,
+     "y": 202,
+     "w": 40,
+     "h": 44,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      202,
+      206
+     ]
+    },
+    {
+     "name": "body",
+     "file": "parts/corgi_wiggle/body.png",
+     "x": 25,
+     "y": 129,
+     "w": 206,
+     "h": 96,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      177
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/corgi_wiggle/arm_l.png",
+     "x": 78,
+     "y": 195,
+     "w": 38,
+     "h": 55,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      97,
+      196
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/corgi_wiggle/arm_r.png",
+     "x": 140,
+     "y": 195,
+     "w": 38,
+     "h": 55,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      159,
+      196
+     ]
+    },
+    {
+     "name": "head",
+     "file": "parts/corgi_wiggle/head.png",
+     "x": 54,
+     "y": 24,
+     "w": 148,
+     "h": 126,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      146
+     ]
+    },
+    {
+     "name": "mouth",
+     "file": "parts/corgi_wiggle/mouth.png",
+     "x": 112,
+     "y": 118,
+     "w": 32,
+     "h": 20,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      128
+     ]
+    },
+    {
+     "name": "ear_l",
+     "file": "parts/corgi_wiggle/ear_l.png",
+     "x": 32,
+     "y": 5,
+     "w": 76,
+     "h": 90,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      70,
+      88
+     ]
+    },
+    {
+     "name": "ear_r",
+     "file": "parts/corgi_wiggle/ear_r.png",
+     "x": 148,
+     "y": 5,
+     "w": 76,
+     "h": 90,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      186,
+      88
+     ]
+    },
+    {
+     "name": "mouth_open",
+     "file": "parts/corgi_wiggle/mouth_open.png",
+     "x": 111,
+     "y": 116,
+     "w": 34,
+     "h": 29,
+     "optional": true,
+     "fx": false,
+     "pivot": [
+      128,
+      130
+     ]
+    }
+   ],
+   "palette": {
+    "main": "#E8923A",
+    "dark": "#D97F31",
+    "leg_dark": "#C8712A",
+    "cream": "#FFF6E6",
+    "tail": "#F0DAB4",
+    "inner": "#FFE2BC",
+    "blush": "#F5A38C",
+    "eye": "#2E2118",
+    "mouth": "#4A2A22",
+    "tongue": "#F58A7A",
+    "hi": "#FFFDF5"
+   }
+  },
+  "otter_towel": {
+   "name": "水獭毛巾",
+   "species": "otter (with towel)",
+   "main_color": "#BA8357",
+   "composite": "units/otter_towel.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    29.0,
+    15.0,
+    249.3,
+    251.0
+   ],
+   "pivot_feet": [
+    139.2,
+    248
+   ],
+   "z": [
+    "tail",
+    "foot_l",
+    "foot_r",
+    "body",
+    "prop",
+    "head",
+    "ear_l",
+    "ear_r",
+    "arm_l",
+    "arm_r"
+   ],
+   "parts": [
+    {
+     "name": "tail",
+     "file": "parts/otter_towel/tail.png",
+     "x": 154,
+     "y": 161,
+     "w": 98,
+     "h": 81,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      172,
+      212
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/otter_towel/foot_l.png",
+     "x": 76,
+     "y": 223,
+     "w": 48,
+     "h": 30,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      100,
+      228
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/otter_towel/foot_r.png",
+     "x": 122,
+     "y": 223,
+     "w": 48,
+     "h": 30,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      146,
+      228
+     ]
+    },
+    {
+     "name": "body",
+     "file": "parts/otter_towel/body.png",
+     "x": 72,
+     "y": 86,
+     "w": 100,
+     "h": 152,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      122,
+      162
+     ]
+    },
+    {
+     "name": "prop",
+     "file": "parts/otter_towel/prop.png",
+     "x": 48,
+     "y": 97,
+     "w": 148,
+     "h": 134,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      122,
+      104
+     ]
+    },
+    {
+     "name": "head",
+     "file": "parts/otter_towel/head.png",
+     "x": 27,
+     "y": 13,
+     "w": 190,
+     "h": 105,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      122,
+      106
+     ]
+    },
+    {
+     "name": "ear_l",
+     "file": "parts/otter_towel/ear_l.png",
+     "x": 35,
+     "y": 31,
+     "w": 26,
+     "h": 26,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      48,
+      52
+     ]
+    },
+    {
+     "name": "ear_r",
+     "file": "parts/otter_towel/ear_r.png",
+     "x": 183,
+     "y": 31,
+     "w": 26,
+     "h": 26,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      196,
+      52
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/otter_towel/arm_l.png",
+     "x": 61,
+     "y": 121,
+     "w": 34,
+     "h": 62,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      80,
+      130
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/otter_towel/arm_r.png",
+     "x": 157,
+     "y": 128,
+     "w": 34,
+     "h": 61,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      172,
+      136
+     ]
+    }
+   ],
+   "palette": {
+    "main": "#BA8357",
+    "dark": "#9C6E47",
+    "cream": "#FBEFDC",
+    "belly": "#F6E1C2",
+    "towel": "#6BBFB2",
+    "stripe": "#DDF3EB",
+    "fold": "#59AC9F",
+    "blush": "#F5A38C",
+    "nose": "#2E2118",
+    "whisker": "#FFF4E4",
+    "eye": "#2E2118",
+    "smile": "#3A2A22",
+    "hi": "#FFFDF5"
+   }
+  },
+  "sparrow_chorus": {
+   "name": "麻雀合唱",
+   "species": "sparrow (singing)",
+   "main_color": "#B9855A",
+   "composite": "units/sparrow_chorus.png",
+   "canvas": [
+    512,
+    512
+   ],
+   "bbox": [
+    16.0,
+    32.0,
+    240.0,
+    249.0
+   ],
+   "pivot_feet": [
+    128.0,
+    248
+   ],
+   "z": [
+    "tail",
+    "body",
+    "foot_l",
+    "foot_r",
+    "head",
+    "arm_l",
+    "arm_r",
+    "fx_notes"
+   ],
+   "parts": [
+    {
+     "name": "tail",
+     "file": "parts/sparrow_chorus/tail.png",
+     "x": 142,
+     "y": 191,
+     "w": 69,
+     "h": 48,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      152,
+      204
+     ]
+    },
+    {
+     "name": "body",
+     "file": "parts/sparrow_chorus/body.png",
+     "x": 51,
+     "y": 52,
+     "w": 154,
+     "h": 176,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      140
+     ]
+    },
+    {
+     "name": "foot_l",
+     "file": "parts/sparrow_chorus/foot_l.png",
+     "x": 92,
+     "y": 217,
+     "w": 40,
+     "h": 34,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      112,
+      224
+     ]
+    },
+    {
+     "name": "foot_r",
+     "file": "parts/sparrow_chorus/foot_r.png",
+     "x": 124,
+     "y": 217,
+     "w": 40,
+     "h": 34,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      144,
+      224
+     ]
+    },
+    {
+     "name": "head",
+     "file": "parts/sparrow_chorus/head.png",
+     "x": 65,
+     "y": 30,
+     "w": 126,
+     "h": 113,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      116
+     ]
+    },
+    {
+     "name": "arm_l",
+     "file": "parts/sparrow_chorus/arm_l.png",
+     "x": 14,
+     "y": 125,
+     "w": 75,
+     "h": 53,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      80,
+      152
+     ]
+    },
+    {
+     "name": "arm_r",
+     "file": "parts/sparrow_chorus/arm_r.png",
+     "x": 167,
+     "y": 125,
+     "w": 75,
+     "h": 53,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      176,
+      152
+     ]
+    },
+    {
+     "name": "fx_notes",
+     "file": "parts/sparrow_chorus/fx_notes.png",
+     "x": 203,
+     "y": 30,
+     "w": 47,
+     "h": 79,
+     "optional": false,
+     "fx": true,
+     "pivot": [
+      226,
+      70
+     ]
+    }
+   ],
+   "palette": {
+    "body": "#B9855A",
+    "cap": "#8E5C39",
+    "wing": "#7E5132",
+    "bar": "#FFF1DC",
+    "cream": "#FFF3E0",
+    "black": "#3A2A22",
+    "beak": "#F0913F",
+    "beak_low": "#DD7C31",
+    "mouth": "#5C3020",
+    "feet": "#E08A42",
+    "eye": "#2E2118",
+    "blush": "#F5A38C",
+    "hi": "#FFFDF5"
+   }
+  }
+ }
+}

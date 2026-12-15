@@ -3,5 +3,7 @@
   "name": "蝴蝶结",
   "kind": "trinket",
   "price": 2,
+  "benefit": "摇尾巴多吸一次",
+  "cost": "柯基自己多扛一份伤害",
   "summary": "摇尾巴多吸一次（同一击再按 absorb_ratio 吸一轮）。柯基摇摇。"
 }

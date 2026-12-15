@@ -1,0 +1,230 @@
+class_name BenchNestArt
+extends Control
+
+## 备战席格子的草窝/木筐（纯代码绘制，扁平矢量，无描边）：
+## 不规则椭圆窝沿 + 下方窝壁厚度 + 柔和椭圆投影（UiArt.soft_shadow，无点阵）+ 窝沿圆头草芽；
+## 三种状态：empty 深色凹窝（空）/ occupied 浅色草垫（有棋子）/ selected 焦糖亮窝（选中）。
+## 每格 seed 由槽位索引决定，8 个窝形状各不相同；边界解析抗锯齿、平涂色层，不画闭合描边。
+
+const PALETTE := {
+	"empty":
+	{
+		"rim_dark": "C4A06A",
+		"rim": "E8B889",
+		"wall": "B5784E",
+		"wall_dark": "6A4338",
+		"inner": "6A4338",
+		"inner_deep": "241811",
+		"tuft": "7DAF5A",
+	},
+	"occupied":
+	{
+		"rim_dark": "C4A06A",
+		"rim": "F7E8CE",
+		"wall": "E8B889",
+		"wall_dark": "B5784E",
+		"inner": "EAD3AE",
+		"inner_deep": "FFF6E6",
+		"tuft": "7DAF5A",
+	},
+	"selected":
+	{
+		"rim_dark": "EE8640",
+		"rim": "F7B065",
+		"wall": "EE8640",
+		"wall_dark": "B4561F",
+		"inner": "F6C7B0",
+		"inner_deep": "FFF6E6",
+		"tuft": "F5D15A",
+	},
+}
+
+static var _tex_cache: Dictionary = {}
+
+var state := "empty"
+var seed_val := 7919
+var hovered := false
+var pressed := false
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+
+
+func set_state(state_name: String) -> void:
+	state = state_name if PALETTE.has(state_name) else "empty"
+	queue_redraw()
+
+
+func set_hover(value: bool) -> void:
+	if hovered == value:
+		return
+	hovered = value
+	queue_redraw()
+
+
+func set_pressed(value: bool) -> void:
+	if pressed == value:
+		return
+	pressed = value
+	queue_redraw()
+
+
+func _palette() -> Dictionary:
+	return PALETTE.get(state, PALETTE["empty"]) as Dictionary
+
+
+func _draw() -> void:
+	var center := Vector2(size.x * 0.5, size.y * 0.5 + 8.0)
+	if state != "empty":
+		## 有棋子/选中时窝整体上挪 6px：立绘下半身落进窝心，不再踩在后沿上。
+		center.y -= 6.0
+	if pressed:
+		center.y += 2.0
+	# 1) 柔和椭圆投影：中心浓、边缘平滑衰减到 0（无点阵、无硬边）
+	var sh_half := Vector2(36.0, 26.0)
+	var sh_center := center + Vector2(1.0, 12.0)
+	draw_texture_rect(
+		UiArt.soft_shadow(), Rect2(sh_center - sh_half, sh_half * 2.0), false, Color(1, 1, 1, 1.0)
+	)
+	# 2) 草窝本体（按 状态 + seed + 尺寸 + 悬停 缓存平涂贴图）
+	var pack := _nest_tex(center)
+	draw_texture(pack["tex"], center + pack["origin"])
+
+
+func _nest_tex(center: Vector2) -> Dictionary:
+	var key := "%s|%d|%.1f|%.1f|%d" % [state, seed_val, center.x, center.y, 1 if hovered else 0]
+	if _tex_cache.has(key):
+		return _tex_cache[key]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var half := Vector2(29.0 + rng.randf_range(-1.6, 1.6), 20.0 + rng.randf_range(-1.4, 1.4))
+	if state != "empty":
+		half.y += 1.0
+	var wall_px := 11.0
+	var tbl := FlatBlob.factor_table(seed_val, 0.12)
+	var rim_tbl := FlatBlob.factor_table(seed_val + 7, 0.10)
+	var inner_tbl := FlatBlob.factor_table(seed_val + 19, 0.10)
+	var depth_tbl := FlatBlob.factor_table(seed_val + 31, 0.08)
+	var rim_center := Vector2(0.0, -1.0)
+	var rim_half := Vector2(half.x - 2.0, half.y - 2.0)
+	var inner_half := Vector2(half.x - 6.0, half.y - 5.0)
+	var depth_half := Vector2(inner_half.x - 3.5, inner_half.y - 3.2)
+	var ext_x := half.x * 1.22 + 8.0
+	var ext_y := half.y * 1.22 + 14.0
+	var origin := Vector2(-ext_x, -ext_y)
+	var w := int(ceil(ext_x * 2.0))
+	var h := int(ceil(ext_y * 2.0 + wall_px))
+	var buf := PackedFloat32Array()
+	buf.resize(w * h * 4)
+	var pal := _palette()
+	var c_rim_dark := Color(str(pal["rim_dark"]))
+	var c_rim := Color(str(pal["rim"]))
+	var c_wall := Color(str(pal["wall"]))
+	var c_wall_dark := Color(str(pal["wall_dark"]))
+	var c_inner := Color(str(pal["inner"]))
+	var c_deep := Color(str(pal["inner_deep"])) if state != "empty" else Color("241811", 0.5)
+	var deep_off := Vector2(-1.0, -1.0) if state != "empty" else Vector2(0.0, 2.0)
+	for iy in h:
+		for ix in w:
+			var dx := origin.x + float(ix) + 0.5
+			var dy := origin.y + float(iy) + 0.5
+			var idx := iy * w + ix
+			FlatBlob.over(
+				buf,
+				idx,
+				c_wall_dark,
+				FlatBlob.cov(FlatBlob.blob_sd(dx, dy - wall_px, half, tbl, 1.02))
+			)
+			FlatBlob.over(
+				buf,
+				idx,
+				c_wall,
+				FlatBlob.cov(FlatBlob.blob_sd(dx, dy - wall_px * 0.55, half, tbl, 1.02))
+			)
+			FlatBlob.over(
+				buf, idx, c_rim_dark, FlatBlob.cov(FlatBlob.blob_sd(dx, dy, half, tbl, 1.03))
+			)
+			FlatBlob.over(
+				buf,
+				idx,
+				c_rim,
+				FlatBlob.cov(
+					FlatBlob.blob_sd(dx - rim_center.x, dy - rim_center.y, rim_half, rim_tbl, 1.0)
+				)
+			)
+			FlatBlob.over(
+				buf,
+				idx,
+				c_inner,
+				FlatBlob.cov(FlatBlob.blob_sd(dx, dy - 0.5, inner_half, inner_tbl, 1.0))
+			)
+			FlatBlob.over(
+				buf,
+				idx,
+				c_deep,
+				FlatBlob.cov(
+					FlatBlob.blob_sd(dx - deep_off.x, dy - deep_off.y, depth_half, depth_tbl, 1.0)
+				)
+			)
+	# 窝沿草芽：圆头小叶从窝沿冒出（同草墩语言，无描边）
+	var c_tuft := Color(str(pal["tuft"]))
+	var rng2 := RandomNumberGenerator.new()
+	rng2.seed = seed_val + 97
+	for i in 3:
+		var ang := -PI * 0.5 + rng2.randf_range(-0.9, 0.9)
+		var base := Vector2(cos(ang) * half.x * 0.94, sin(ang) * half.y * 0.94)
+		var dir := Vector2(rng2.randf_range(-0.45, 0.45), -1.0).normalized()
+		var length := rng2.randf_range(5.0, 8.0)
+		_tuft_into(buf, w, h, origin, base + dir * length * 0.5, dir, length * 0.58, 2.1, c_tuft)
+	if hovered and state != "selected":
+		# 悬停只提亮窝沿一档：不换描边、不缩放
+		for iy in h:
+			for ix in w:
+				var dx := origin.x + float(ix) + 0.5
+				var dy := origin.y + float(iy) + 0.5
+				var sd := FlatBlob.blob_sd(
+					dx - rim_center.x,
+					dy - rim_center.y,
+					Vector2(rim_half.x - 1.0, rim_half.y - 1.0),
+					rim_tbl,
+					1.0
+				)
+				FlatBlob.over(buf, iy * w + ix, Color("FFF6E6", 0.22), FlatBlob.cov(sd) * 0.22)
+	var img := FlatBlob.to_image(buf, w, h)
+	img.generate_mipmaps()
+	var out := {"tex": ImageTexture.create_from_image(img), "origin": origin}
+	_tex_cache[key] = out
+	return out
+
+
+static func _tuft_into(
+	buf: PackedFloat32Array,
+	w: int,
+	h: int,
+	origin: Vector2,
+	mid: Vector2,
+	dir: Vector2,
+	half_len: float,
+	across: float,
+	col: Color
+) -> void:
+	var reach := half_len + 3.0
+	var x0 := maxi(int(floor(mid.x - reach - origin.x)), 0)
+	var x1 := mini(int(ceil(mid.x + reach - origin.x)), w - 1)
+	var y0 := maxi(int(floor(mid.y - reach - origin.y)), 0)
+	var y1 := mini(int(ceil(mid.y + reach - origin.y)), h - 1)
+	var perp := Vector2(-dir.y, dir.x)
+	for iy in range(y0, y1 + 1):
+		for ix in range(x0, x1 + 1):
+			var px := origin.x + float(ix) + 0.5 - mid.x
+			var py := origin.y + float(iy) + 0.5 - mid.y
+			var u := (px * dir.x + py * dir.y) / half_len
+			var v := (px * perp.x + py * perp.y) / across
+			var q := sqrt(u * u + v * v)
+			var coverage := clampf(
+				0.5 - (q - 1.0) * minf(half_len, across) / FlatBlob.AA_PX, 0.0, 1.0
+			)
+			if coverage > 0.0:
+				FlatBlob.over(buf, iy * w + ix, col, coverage)

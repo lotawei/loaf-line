@@ -4,6 +4,7 @@ extends SceneTree
 
 const OUT := "/workspace/v1-items-check"
 const REVIEW_DIR := "/workspace/loaf-line/docs/review"
+const APP_SHELL_SCENE := preload("res://view/app_shell.tscn")
 
 
 func _init() -> void:
@@ -42,7 +43,7 @@ func _fake_click() -> InputEventMouseButton:
 
 
 func _capture_leader() -> void:
-	var shell: Control = load("res://view/app_shell.tscn").instantiate()
+	var shell: Control = APP_SHELL_SCENE.instantiate()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(shell)
 	await process_frame
@@ -64,7 +65,7 @@ func _capture_leader() -> void:
 
 
 func _capture_shop_items() -> void:
-	var shell: Control = load("res://view/app_shell.tscn").instantiate()
+	var shell: Control = APP_SHELL_SCENE.instantiate()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(shell)
 	await process_frame
@@ -131,7 +132,7 @@ func _walk(node: Node, parts: PackedStringArray) -> void:
 
 func _capture_replay_leader() -> void:
 	## 整趟结束后「再来一局」回到选择页：不应保留上次选中，「出发」应禁用。
-	var shell: Control = load("res://view/app_shell.tscn").instantiate()
+	var shell: Control = APP_SHELL_SCENE.instantiate()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(shell)
 	await process_frame

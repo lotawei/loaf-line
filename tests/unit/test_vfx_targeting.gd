@@ -170,8 +170,51 @@ func test_player_skill_event_lands_on_occupied_enemy_slot() -> void:
 		demo._catalog
 	)
 	assert_not_null(effect)
-	var want := VfxPlayer.center_of(front_right) - vfx.global_position
+	var want := (
+		VfxPlayer.center_of(front_right)
+		- vfx.global_position
+		+ Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("slash_arc")))
+	)
 	var avoid := VfxPlayer.center_of(front_left) - vfx.global_position
 	assert_ne(want, avoid, "两格中心应不同")
 	assert_eq(effect.to_pos, want, "湿毛巾特效应落到有人的敌前右，而不是空的敌前左")
+	demo.queue_free()
+
+
+func test_basic_attack_ring_is_centered_on_the_victim_card() -> void:
+	## 缺陷回归：受击光圈曾经画在出手者卡片中心（看起来「光束朝下、爆炸在上方角色腹部」）。
+	## 这一条走真实棋盘 + 真实事件：光圈圆心必须是受击卡片中心，且不等于出手点。
+	var demo := _boot_battle()
+	await get_tree().process_frame
+	var vfx: VfxPlayer = demo._vfx
+	var enemy: int = Battle.Side.ENEMY
+	var foe_slot := -1
+	for slot in Board.SLOT_COUNT:
+		if demo._run.battle().get_combatant(enemy, slot) != null:
+			foe_slot = slot
+			break
+	assert_ne(foe_slot, -1, "敌方至少要有一只")
+	var ev := {
+		"type": "basic_attack",
+		"side": Battle.Side.PLAYER,
+		"slot": Board.Slot.FRONT_RIGHT,
+		"target_side": enemy,
+		"target_slot": foe_slot,
+		"damage": 1,
+	}
+	var effect := vfx.play_event("basic_attack", ev, demo._catalog)
+	assert_not_null(effect)
+	var victim: PanelContainer = demo._enemy_slots[foe_slot]
+	var shift := Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("slash_arc")))
+	var want := VfxPlayer.center_of(victim) - vfx.global_position + shift
+	assert_eq(effect.hit_pos, want, "命中光圈圆心 = 受击卡片中心 + 配方偏移")
+	assert_eq(effect.to_pos, want, "光束终点必须和圆心同一个偏移，保持同心")
+	assert_ne(effect.hit_pos, effect.from_pos, "绝不在出手者身上画光圈")
+	var ring_centers: Array[Vector2] = []
+	for layer in effect.layers():
+		if layer.kind == VfxLayer.KIND_FLASH and layer.anchor == "hit":
+			ring_centers.append(layer._origin)
+	assert_gte(ring_centers.size(), 1, "配方里至少一层命中光圈")
+	for center in ring_centers:
+		assert_eq(center, want, "光圈层圆心 = 受击卡片中心")
 	demo.queue_free()

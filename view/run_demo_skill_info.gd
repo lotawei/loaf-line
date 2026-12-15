@@ -15,7 +15,7 @@ func setup(host: Control, demo: Node) -> void:
 	panel.name = "SkillInfoPanel"
 	host.add_child(panel)
 	panel.buy_pressed.connect(_on_buy_from_panel)
-	panel.closed.connect(func() -> void: _shop_offer_index = -1)
+	panel.closed.connect(_on_panel_closed)
 
 
 func wire_shop_button(btn: Button, index: int) -> void:
@@ -23,19 +23,21 @@ func wire_shop_button(btn: Button, index: int) -> void:
 
 
 func wire_bench_buttons(buttons: Array, on_piece: Callable, on_empty: Callable) -> void:
-	## 备战席接线从 run_demo 挪来：格子本身仍走原处理；有内容的格子加缩小版「?」。
+	## 备战席接线：短按走原处理（选中/撤回），长按只开该格只读详情；「?」等价于长按。
 	for b in buttons:
 		var btn := b as Button
 		if btn.has_meta("bench_index"):
 			var index := int(btn.get_meta("bench_index"))
-			btn.pressed.connect(on_piece.bind(index))
+			PieceGestures.wire(
+				btn, on_piece.bind(index), Callable(self, "open_bench_slot").bind(index)
+			)
 			ShopInfoChip.wire_bench(btn, index, Callable(self, "open_bench_slot"))
 		else:
 			btn.pressed.connect(on_empty)
 
 
 func open_bench_slot(index: int) -> void:
-	## 备战席「?」：只打开该格说明，不改选中，不装备、不上阵、不换位、不撤回。
+	## 备战席「?」/ 长按：只打开该格只读说明，不改选中，不装备、不上阵、不换位、不撤回。
 	var run: RunLoop = _demo._run
 	var phase := int(run.snapshot()["phase"])
 	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
@@ -49,9 +51,37 @@ func open_bench_slot(index: int) -> void:
 	if str(piece.get("unit_id", "")) == "":
 		if item_id == "":
 			return
-		panel.show_model(SkillInfoCopy.build_item(item_id), "select", ItemArt.texture_for(item_id))
+		_present(SkillInfoCopy.build_item(item_id), "readonly", ItemArt.texture_for(item_id))
 		return
-	_show_piece(piece, "select", "我方")
+	_show_piece(piece, "readonly", "我方")
+
+
+func open_field_slot(slot: int) -> void:
+	## 我方棋盘棋子长按：只读详情，不改选中、不落子。
+	var run: RunLoop = _demo._run
+	var phase := int(run.snapshot()["phase"])
+	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
+		return
+	if slot < 0 or slot >= Board.SLOT_COUNT or run.field_unit_id(slot) == "":
+		return
+	_shop_offer_index = -1
+	_apply_dock()
+	_show_piece(run.field_piece(slot), "readonly", "我方")
+
+
+func open_slot_detail(is_player: bool, slot: int) -> void:
+	## 长按棋盘格：战斗/敌方看只读详情；我方布阵相位看该格棋子详情。
+	var phase := int(_demo._run.snapshot()["phase"])
+	if phase == RunLoop.Phase.BATTLE:
+		show_battle_slot(is_player, slot)
+		return
+	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
+		return
+	if not is_player:
+		if phase == RunLoop.Phase.LINEUP:
+			show_enemy_slot(slot)
+		return
+	open_field_slot(slot)
 
 
 func open_shop_offer(index: int) -> void:
@@ -77,7 +107,7 @@ func open_shop_offer(index: int) -> void:
 		tex = ItemArt.texture_for(item_id)
 	else:
 		return
-	panel.show_model(model, "shop", tex)
+	_present(model, "shop", tex)
 
 
 func _apply_dock() -> void:
@@ -89,44 +119,10 @@ func _apply_dock() -> void:
 
 
 func sync_selection() -> void:
-	## 备战席 / 我方棋盘选中时弹出；取消选中则关闭（商店「?」独占时除外）。
-	var run: RunLoop = _demo._run
-	var phase := int(run.snapshot()["phase"])
-	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
-		return
-	_apply_dock()
-	var bench: int = int(_demo._selected_bench)
-	var field: int = int(_demo._selected_field)
-	if field >= 0:
-		_shop_offer_index = -1
-		var piece: Dictionary = run.field_piece(field)
-		_show_piece(piece, "select", "我方")
-		return
-	if bench >= 0 and bench < run.bench_count():
-		_shop_offer_index = -1
-		var bp: Dictionary = run.bench_piece(bench)
-		if str(bp.get("unit_id", "")) == "" and str(bp.get("item_id", "")) != "":
-			var model := SkillInfoCopy.build_item(str(bp.get("item_id", "")))
-			panel.show_model(model, "select", ItemArt.texture_for(str(bp.get("item_id", ""))))
-			return
-		_show_piece(bp, "select", "我方")
-		return
-	## 无选中：若不是商店说明，关掉
-	if _shop_offer_index < 0:
+	## 选中/取消选中不再自动弹出或关闭详情：详情只由长按棋子或点「?」打开。
+	## 选中变化时若详情还开着（脚本/测试直调路径），关掉，避免残留模态层。
+	if panel != null and panel.is_open():
 		panel.close_panel()
-
-
-func handle_board_press(is_player: bool, slot: int) -> bool:
-	## 返回 true 表示已处理（战斗只读 / 敌方只读），调用方不要再走布阵。
-	var phase := int(_demo._run.snapshot()["phase"])
-	if phase == RunLoop.Phase.BATTLE:
-		show_battle_slot(is_player, slot)
-		return true
-	if not is_player:
-		if phase == RunLoop.Phase.LINEUP:
-			show_enemy_slot(slot)
-		return true
-	return false
 
 
 func show_enemy_slot(slot: int) -> void:
@@ -167,7 +163,7 @@ func show_battle_slot(is_player: bool, slot: int) -> void:
 		model["skill_body"] = _replace_current_damage(body, unit.atk)
 	_shop_offer_index = -1
 	_apply_dock()
-	panel.show_model(model, "readonly", _demo._idle_textures.get(unit_id, null))
+	_present(model, "readonly", _demo._idle_textures.get(unit_id, null))
 
 
 func close_panel() -> void:
@@ -185,7 +181,23 @@ func _show_piece(piece: Dictionary, mode: String, side_label: String) -> void:
 	if item_id != "":
 		opts["item_id"] = item_id
 	var model := SkillInfoCopy.build(_demo._catalog, unit_id, star, opts)
-	panel.show_model(model, mode, _demo._idle_textures.get(unit_id, null))
+	_present(model, mode, _demo._idle_textures.get(unit_id, null))
+
+
+func _present(model: Dictionary, mode: String, texture: Texture2D = null) -> void:
+	## 打开详情即锁底层：面板打开期间出售按钮不可点；关闭时在 _on_panel_closed 里恢复。
+	panel.show_model(model, mode, texture)
+	_refresh_sell()
+
+
+func _on_panel_closed() -> void:
+	_shop_offer_index = -1
+	_refresh_sell()
+
+
+func _refresh_sell() -> void:
+	if _demo != null and _demo._copy != null:
+		_demo._copy.refresh_sell_button()
 
 
 func _on_buy_from_panel() -> void:
@@ -202,15 +214,16 @@ func _guess_star(unit: Combatant) -> int:
 	var def: Dictionary = _demo._catalog.get_unit(unit.unit_id)
 	var base_atk := int(def.get("atk", 1))
 	var base_hp := int(def.get("hp", 1))
+	var rarity := str(def.get("rarity", "common"))
 	for star in [3, 2, 1]:
 		if (
-			SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk
-			and SkillInfoCopy.scaled_stat(base_hp, star) == unit.max_hp
+			SkillInfoCopy.scaled_stat(base_atk, star, rarity) == unit.atk
+			and SkillInfoCopy.scaled_stat(base_hp, star, rarity) == unit.max_hp
 		):
 			return star
 	## 创可贴开场 -1 血：只比 atk
 	for star in [3, 2, 1]:
-		if SkillInfoCopy.scaled_stat(base_atk, star) == unit.atk:
+		if SkillInfoCopy.scaled_stat(base_atk, star, rarity) == unit.atk:
 			return star
 	return 1
 

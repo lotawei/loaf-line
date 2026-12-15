@@ -1,0 +1,73 @@
+{
+  "id": "heal_rise",
+  "note": "治疗上浮：底部柔光（200ms）打底 → 8 颗错拍上浮颗粒（500ms）→ 淡金残留（700ms）。三层都锚在受治疗者身上（anchor=hit），治疗不该在别人身上闪光。impact 只用来定圆心：hitstop_ms=0、squash=1.0、shake=0——治疗不许锤一下。",
+  "total_ms": 820,
+  "layers": [
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 200,
+      "blend": "add",
+      "color": "#B7E3A0",
+      "core_color": "#F2FFE2",
+      "alpha_from": 0.3,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.16,
+      "core_scale": 0.5,
+      "radius_from": 10.0,
+      "radius_to": 22.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 500,
+      "blend": "add",
+      "color": "#A8DF8E",
+      "core_color": "#FFFBE6",
+      "alpha_from": 0.6,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.55,
+      "radius_from": 3.2,
+      "radius_to": 2.4,
+      "motes": 8,
+      "rise_px": 42.0,
+      "spread_px": 22.0,
+      "stagger": 0.7,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 100,
+      "life_ms": 700,
+      "blend": "add",
+      "color": "#F0D79A",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.26,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.25,
+      "core_alpha": 0.05,
+      "core_scale": 0.2,
+      "radius_from": 14.0,
+      "radius_to": 30.0,
+      "ring_alpha": 0.55,
+      "ring_width": 4.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

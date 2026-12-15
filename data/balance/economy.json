@@ -1,0 +1,20 @@
+{
+  "name": "一局经济：发金 / 利息 / 刷新 / 出售 / 爱心 / 胜利",
+  "note": "改这里的数字就是改玩法。改完必须跑 scripts/balance_probe.gd 对比胜率曲线，并过 data/balance/README.md 的验收带。",
+  "starting_gold": 10,
+  "gold_per_round": 6,
+  "gold_per_win": 2,
+  "interest_per_stack": 5,
+  "interest_cap": 5,
+  "reroll_cost": 1,
+  "sell_refund_floor": 1,
+  "starting_hearts": 6,
+  "wins_to_clear": 8,
+  "shop_slot_count": 5,
+  "bench_slot_count": 8,
+  "rarity_price": {
+    "common": 1,
+    "uncommon": 2,
+    "rare": 3
+  }
+}

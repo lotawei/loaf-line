@@ -1,7 +1,8 @@
 class_name UnitSprites
 extends RefCounted
 
-## 正式 64×64 战斗精灵挂载。读 art/units/<id>/，不把概念渲染稿当精灵。
+## 棋子立绘入口（薄适配）：待机立绘优先取 pen.dev 扁平矢量合成图（UnitArtFlat，512 平滑缩放），
+## 没有才回退到 art/units/<id>/ 的 64×64 像素逐帧表。公开接口保持不变，调用点不用改。
 
 const ROOT := "res://art/units"
 const FRAME := 64
@@ -25,7 +26,14 @@ const STATE_FILES := ["idle", "attack", "skill", "hit", "faint"]
 
 
 static func has_formal_sprite(unit_id: String) -> bool:
-	return FileAccess.file_exists("%s/%s/idle/00.png" % [ROOT, unit_id])
+	## 纹理在导出包里只剩 .ctex（源 .png 不作为文件存在），必须问 ResourceLoader；
+	## 用 FileAccess.file_exists 查 .png 只在编辑器里成立，导出后立绘会全灭。
+	return UnitArtFlat.has_art(unit_id) or ResourceLoader.exists(idle_frame_path(unit_id))
+
+
+static func has_flat_art(unit_id: String) -> bool:
+	## 这只走扁平矢量（五态改代码动效）还是旧 64×64 逐帧表。
+	return UnitArtFlat.has_art(unit_id)
 
 
 static func idle_frame_path(unit_id: String) -> String:
@@ -47,13 +55,17 @@ static func all_lean_formal() -> bool:
 		if not FileAccess.file_exists(animation_path(unit_id)):
 			return false
 		for st in STATE_FILES:
-			if not FileAccess.file_exists(sheet_path(unit_id, st)):
+			if not ResourceLoader.exists(sheet_path(unit_id, st)):
 				return false
 	return true
 
 
 static func load_idle_texture(unit_id: String) -> Texture2D:
-	if not has_formal_sprite(unit_id):
+	## 待机立绘：扁平矢量合成图（512，linear+mipmap）优先；没有才回退像素 idle 帧。
+	var flat := UnitArtFlat.load_composite(unit_id)
+	if flat != null:
+		return flat
+	if not ResourceLoader.exists(idle_frame_path(unit_id)):
 		return null
 	return load(idle_frame_path(unit_id)) as Texture2D
 

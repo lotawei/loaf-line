@@ -25,7 +25,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	center.add_child(card)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 18)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xl"))
 	card.add_child(col)
 
 	var plaque := PanelContainer.new()
@@ -33,14 +33,14 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	plaque.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
 	col.add_child(plaque)
 	var plaque_col := VBoxContainer.new()
-	plaque_col.add_theme_constant_override("separation", 4)
+	plaque_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	plaque.add_child(plaque_col)
 
 	var title_l := Label.new()
 	title_l.name = "TitleMain"
 	title_l.text = "趴趴战线"
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_l.add_theme_font_size_override("font_size", 42)
+	title_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("title"))
 	title_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	plaque_col.add_child(title_l)
 
@@ -48,7 +48,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	sub.name = "TitleSub"
 	sub.text = "Loaf Line"
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", 18)
+	sub.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	sub.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 	plaque_col.add_child(sub)
 
@@ -59,7 +59,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	start.name = "BtnStartAdventure"
 	start.text = "开始冒险"
 	start.custom_minimum_size = Vector2(0, 56)
-	start.add_theme_font_size_override("font_size", 18)
+	UiArt.set_button_icon(start, "go")
 	UiArt.style_button(start, "primary")
 	start.pressed.connect(hooks["on_start"])
 	col.add_child(start)
@@ -68,7 +68,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	settings.name = "BtnSettings"
 	settings.text = "设置"
 	settings.custom_minimum_size = Vector2(0, 48)
-	settings.add_theme_font_size_override("font_size", 15)
+	settings.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(settings, "paper")
 	settings.pressed.connect(hooks["on_settings"])
 	col.add_child(settings)
@@ -82,7 +82,7 @@ func _mascot_shelf() -> Control:
 	frame.name = "TitleShelf"
 	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(12, 1.0))
 	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", 8)
+	wrap.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
 	frame.add_child(wrap)
 	var rows := [
@@ -92,7 +92,7 @@ func _mascot_shelf() -> Control:
 	for ids in rows:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", 12)
+		row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 		wrap.add_child(row)
 		for unit_id in ids:
 			var tex := UnitSprites.load_idle_texture(str(unit_id))
@@ -100,7 +100,7 @@ func _mascot_shelf() -> Control:
 			sprite.custom_minimum_size = Vector2(72, 72)
 			sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sprite.texture_filter = UnitArtFlat.filter_for(tex)
 			sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			if tex != null:
 				sprite.texture = tex

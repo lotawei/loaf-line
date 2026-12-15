@@ -16,6 +16,8 @@ var _pending_leader_id: String = ""
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	UiArt.use_flat_filter(self)
+	UiArt.apply_theme_config(self)
 	_run_host = Control.new()
 	_run_host.name = "RunHost"
 	_run_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

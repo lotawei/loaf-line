@@ -35,8 +35,8 @@ static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
 	back.name = "BtnBackToTitle"
 	back.text = "回标题"
 	back.visible = false
-	back.custom_minimum_size = Vector2(260, 48)
-	back.add_theme_font_size_override("font_size", 15)
+	back.custom_minimum_size = Vector2(220, 48)
+	UiArt.set_button_icon(back, "home")
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(on_back_title)
 	var wrap := CenterContainer.new()
@@ -91,9 +91,7 @@ static func present_full_page(
 		hud.visible = false
 	settle_card.visible = true
 	settle_card.custom_minimum_size = Vector2(640, 1400)
-	var style := UiArt.wood_frame_style(28, 1.0)
-	style.bg_color = Color(UiArt.COL_PAPER, 1.0)
-	settle_card.add_theme_stylebox_override("panel", style)
+	settle_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(28, 1.0))
 	return true
 
 
@@ -102,7 +100,7 @@ static func _mascot_row() -> Control:
 	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(10, 1.0))
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 16)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	frame.add_child(row)
 	for unit_id in ["corgi_wiggle", "snore_cotton", "sparrow_chorus"]:
 		var tex := UnitSprites.load_idle_texture(str(unit_id))
@@ -110,7 +108,7 @@ static func _mascot_row() -> Control:
 		sprite.custom_minimum_size = Vector2(80, 80)
 		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.texture_filter = UnitArtFlat.filter_for(tex)
 		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if tex != null:
 			sprite.texture = tex
@@ -126,6 +124,10 @@ static func handle_settle_pressed(demo: Node) -> void:
 		demo.replay_requested.emit()
 		return
 	if run.return_to_shop():
+		## 结算收尾、进商店/上阵页之前：阵亡回备战席的棋子自动补位（只填空位、幂等、不碰敌方）。
+		## 补位后旧的开战快照作废，上阵页不再画幽灵格，只留顶部一句提示。
+		var res := SettleAutoPlace.apply(run, demo._pre_battle_field)
+		demo._lineup_notice.show_note(str(res["note"]))
 		demo._append_log("回商店")
 		demo._refresh_phase()
 

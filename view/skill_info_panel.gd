@@ -1,8 +1,8 @@
 class_name SkillInfoPanel
 extends Control
 
-## 角色技能说明浮层：木框暖垫，浮在上半部，不挡我方棋盘/备战席/底栏。
-## 面板本体拦截点击；根节点不吃事件，方便布阵「先点再点」穿透。
+## 角色技能说明浮层：只读模态层，木框暖垫，不挡我方棋盘/备战席/底部主操作按钮。
+## 打开时全屏遮罩拦住底层所有点击；点遮罩或「关闭」关掉，点面板内部不关。
 
 signal buy_pressed
 signal closed
@@ -18,10 +18,14 @@ const DOCK_UPPER := "upper"
 const DOCK_SHOP := "shop"
 const UPPER_TOP := 168.0
 const UPPER_HEIGHT := 520.0
-## 商店我方棋子格底边约 662，备战席标题约 1235：面板落在两者之间
+## 商店我方棋子格底边约 662；底部主操作（一键上阵 / 出售）顶边约 1169：
+## 面板落在两者之间，底边留 9px 缝，绝不遮住出售 / 去上阵。
 const SHOP_TOP := 676.0
-const SHOP_BOTTOM := 1228.0
+const SHOP_BOTTOM := 1160.0
+## 遮罩压暗：让焦点落在只读说明上，同时明示底层不可点
+const MASK_COLOR := Color(0.10, 0.07, 0.05, 0.38)
 
+var _mask: ColorRect
 var _card: PanelContainer
 var _scroll: ScrollContainer
 var _body: VBoxContainer
@@ -48,6 +52,10 @@ func is_open() -> bool:
 
 func get_card() -> Control:
 	return _card
+
+
+func get_mask() -> Control:
+	return _mask
 
 
 func get_title_text() -> String:
@@ -84,6 +92,7 @@ func show_model(model: Dictionary, mode: String, portrait: Texture2D = null) -> 
 	_mode = mode
 	_open = true
 	visible = true
+	_mask.visible = true
 	_paint(model, portrait)
 	_buy_btn.visible = mode == "shop" and model.has("price") and str(model.get("unit_id", "")) != ""
 	if _buy_btn.visible:
@@ -98,6 +107,8 @@ func close_panel() -> void:
 		return
 	_open = false
 	visible = false
+	if _mask != null:
+		_mask.visible = false
 	_mode = ""
 	closed.emit()
 
@@ -105,14 +116,22 @@ func close_panel() -> void:
 func _hint_for(mode: String) -> String:
 	match mode:
 		"shop":
-			return "点面板外也关闭 · 长按仍是冻结"
-		"readonly":
-			return "只读 · 战斗继续，不暂停 · 点面板外关闭"
+			return "点遮罩或「关闭」返回 · 长按货架卡仍是冻结"
 		_:
-			return "点关闭或面板外关闭"
+			return "只读说明 · 点遮罩或「关闭」返回 · 底层点击已锁定"
 
 
 func _build() -> void:
+	## 全屏遮罩垫在卡片下面：MOUSE_FILTER_STOP 吃掉所有底层点击，点一下即关
+	_mask = ColorRect.new()
+	_mask.name = "InfoMask"
+	_mask.color = MASK_COLOR
+	_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_mask.mouse_filter = Control.MOUSE_FILTER_STOP
+	_mask.visible = false
+	_mask.gui_input.connect(_on_mask_input)
+	add_child(_mask)
+
 	_card = PanelContainer.new()
 	_card.name = "InfoCard"
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
@@ -130,28 +149,28 @@ func _build() -> void:
 	add_child(_card)
 
 	var outer := VBoxContainer.new()
-	outer.add_theme_constant_override("separation", 8)
+	outer.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_card.add_child(outer)
 
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 10)
+	head.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	outer.add_child(head)
 
 	_portrait = TextureRect.new()
 	_portrait.custom_minimum_size = Vector2(72, 72)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait.texture_filter = UnitArtFlat.filter_for(null)
 	head.add_child(_portrait)
 
 	var head_col := VBoxContainer.new()
 	head_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head_col.add_theme_constant_override("separation", 4)
+	head_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	head.add_child(head_col)
 
 	_title = Label.new()
 	_title.name = "Title"
-	_title.add_theme_font_size_override("font_size", 22)
+	_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	head_col.add_child(_title)
 
@@ -166,13 +185,13 @@ func _build() -> void:
 	_scroll = ScrollContainer.new()
 	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_scroll.custom_minimum_size = Vector2(0, 360)
-	_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	UiArt.style_scroll(_scroll)
 	outer.add_child(_scroll)
 
 	_body = VBoxContainer.new()
 	_body.name = "Body"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", 8)
+	_body.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_scroll.add_child(_body)
 
 	_buy_btn = Button.new()
@@ -184,7 +203,7 @@ func _build() -> void:
 	outer.add_child(_buy_btn)
 
 	_foot_hint = Label.new()
-	_foot_hint.add_theme_font_size_override("font_size", 12)
+	_foot_hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	_foot_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
 	_foot_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	outer.add_child(_foot_hint)
@@ -195,12 +214,13 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	_portrait.texture = portrait
+	_portrait.texture_filter = UnitArtFlat.filter_for(portrait)
 	var star := int(model.get("star", 0))
 	var name := str(model.get("name", ""))
 	_title.text = name if star <= 0 else "%s ★%d" % [name, star]
 
 	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 6)
+	tags.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_body.add_child(tags)
 	_add_chip(tags, str(model.get("rarity_label", "")), Color(UiArt.COL_CREAM, 1.0))
 	var row := str(model.get("row_label", ""))
@@ -216,11 +236,11 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 
 	if int(model.get("atk", 0)) > 0 or int(model.get("hp", 0)) > 0:
 		var stats := HBoxContainer.new()
-		stats.add_theme_constant_override("separation", 16)
+		stats.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 		_body.add_child(stats)
 		var atk_l := Label.new()
 		atk_l.text = "攻击 %d" % int(model.get("atk", 0))
-		atk_l.add_theme_font_size_override("font_size", 18)
+		atk_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		atk_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(atk_l)
 		var hp_l := Label.new()
@@ -228,7 +248,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			hp_l.text = "生命 %d/%d" % [int(model["hp_now"]), int(model.get("hp", 0))]
 		else:
 			hp_l.text = "生命 %d" % int(model.get("hp", 0))
-		hp_l.add_theme_font_size_override("font_size", 18)
+		hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		hp_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(hp_l)
 
@@ -242,7 +262,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 				"%d★ %d/%d" % [int(d.get("star", 0)), int(d.get("atk", 0)), int(d.get("hp", 0))]
 			)
 		ladder_l.text = "  ".join(bits)
-		ladder_l.add_theme_font_size_override("font_size", 13)
+		ladder_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		ladder_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(ladder_l)
 
@@ -250,12 +270,12 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if skill_name != "":
 		var sk_title := Label.new()
 		sk_title.text = "技能 · %s" % skill_name
-		sk_title.add_theme_font_size_override("font_size", 16)
+		sk_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		sk_title.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 		_body.add_child(sk_title)
 		var trig := Label.new()
 		trig.text = "触发：%s" % str(model.get("skill_trigger", ""))
-		trig.add_theme_font_size_override("font_size", 13)
+		trig.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		trig.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(trig)
 		_body.add_child(_rich_skill_body(str(model.get("skill_body", ""))))
@@ -263,23 +283,11 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
 		var box := PanelContainer.new()
-		var st := StyleBoxFlat.new()
-		st.bg_color = Color(COL_STAR3_BG, 0.55)
-		st.set_corner_radius_all(8)
-		st.border_width_left = 1
-		st.border_width_top = 1
-		st.border_width_right = 1
-		st.border_width_bottom = 1
-		st.border_color = COL_BORDER
-		st.content_margin_left = 10
-		st.content_margin_right = 10
-		st.content_margin_top = 6
-		st.content_margin_bottom = 6
-		box.add_theme_stylebox_override("panel", st)
+		box.add_theme_stylebox_override("panel", UiArt.flat_style("chip_pink", 12, 8, 12, 8))
 		var s3 := Label.new()
 		s3.text = "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		s3.add_theme_font_size_override("font_size", 13)
+		s3.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		s3.add_theme_color_override("font_color", UiArt.COL_INK)
 		box.add_child(s3)
 		_body.add_child(box)
@@ -288,7 +296,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if not habits.is_empty():
 		var h_title := Label.new()
 		h_title.text = "习性（同习性凑够件数才生效）"
-		h_title.add_theme_font_size_override("font_size", 13)
+		h_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		h_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(h_title)
 		for h in habits:
@@ -298,7 +306,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			var line := Label.new()
 			line.text = "%s：%s" % [str(hd.get("name", "")), str(hd.get("tier2", ""))]
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_theme_font_size_override("font_size", 13)
+			line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 			line.add_theme_color_override("font_color", UiArt.COL_INK)
 			_body.add_child(line)
 
@@ -308,16 +316,31 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			"饰品 · %s：%s" % [str(model.get("item_name", "")), str(model.get("item_summary", ""))]
 		)
 		item_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		item_l.add_theme_font_size_override("font_size", 13)
+		item_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		item_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(item_l)
+		_add_cost_label(str(model.get("item_cost", "")))
 	elif str(model.get("unit_id", "")) == "" and str(model.get("skill_body", "")) != "":
 		var summary := Label.new()
 		summary.text = str(model.get("skill_body", ""))
 		summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		summary.add_theme_font_size_override("font_size", 14)
+		summary.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		summary.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(summary)
+		_add_cost_label(str(model.get("item_cost", "")))
+
+
+func _add_cost_label(cost: String) -> void:
+	## 散件说明里的代价行：玫瑰色、不加描边，玩家一眼看到取舍。
+	if cost.strip_edges() == "":
+		return
+	var line := Label.new()
+	line.name = "CostLine"
+	line.text = SkillInfoCopy.cost_line(cost)
+	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	line.add_theme_color_override("font_color", UiArt.COL_PINK)
+	_body.add_child(line)
 
 
 func _rich_skill_body(text: String) -> RichTextLabel:
@@ -326,7 +349,7 @@ func _rich_skill_body(text: String) -> RichTextLabel:
 	rtl.fit_content = true
 	rtl.scroll_active = false
 	rtl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rtl.add_theme_font_size_override("normal_font_size", 15)
+	rtl.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("body"))
 	rtl.add_theme_color_override("default_color", UiArt.COL_INK)
 	rtl.custom_minimum_size = Vector2(0, 0)
 	## 伤害 / 治疗 / 状态着色（按关键词）
@@ -375,52 +398,29 @@ func _add_chip(parent: Control, text: String, fill: Color) -> void:
 		return
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", 12)
+	l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	l.add_theme_color_override("font_color", UiArt.COL_INK)
-	var st := StyleBoxFlat.new()
-	st.bg_color = fill if fill.a > 0.2 else Color(UiArt.COL_CREAM, 0.95)
-	st.set_corner_radius_all(6)
-	st.border_width_left = 1
-	st.border_width_top = 1
-	st.border_width_right = 1
-	st.border_width_bottom = 1
-	st.border_color = COL_BORDER
-	st.content_margin_left = 8
-	st.content_margin_right = 8
-	st.content_margin_top = 3
-	st.content_margin_bottom = 3
-	l.add_theme_stylebox_override("normal", st)
+	l.add_theme_stylebox_override(
+		"normal", UiArt.mini_chip_style(fill if fill.a > 0.2 else UiArt.COL_CREAM)
+	)
 	parent.add_child(l)
 
 
-func _frame_style() -> StyleBoxFlat:
-	var s := StyleBoxFlat.new()
-	s.bg_color = Color(UiArt.COL_CARD, 0.98)
-	s.set_corner_radius_all(12)
-	s.border_width_left = 1
-	s.border_width_top = 1
-	s.border_width_right = 1
-	s.border_width_bottom = 1
-	s.border_color = COL_BORDER
-	s.content_margin_left = 16
-	s.content_margin_right = 16
-	s.content_margin_top = 14
-	s.content_margin_bottom = 12
-	s.shadow_color = Color(COL_BORDER, 0.22)
-	s.shadow_size = 12
-	s.shadow_offset = Vector2(0, 4)
-	return s
+func _frame_style() -> StyleBox:
+	return UiArt.paper_style(16, 1.0)
 
 
-func _input(event: InputEvent) -> void:
-	## 用 _input 而不是 _unhandled_input：面板外的空白多半被底板/容器吃掉，到不了 unhandled。
-	## 只观察、不吞事件，这一下点击照常落到下面的格子或按钮。
+func _on_mask_input(event: InputEvent) -> void:
+	## 遮罩只认「按下」：长按抬手落在遮罩上（长按触发时面板才打开）不会误关面板。
 	if not _open:
 		return
+	var pressed_on_mask := false
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if not mb.pressed:
-			return
-		if _card.get_global_rect().has_point(mb.global_position):
-			return
-		close_panel()
+		pressed_on_mask = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	elif event is InputEventScreenTouch:
+		pressed_on_mask = (event as InputEventScreenTouch).pressed
+	if not pressed_on_mask:
+		return
+	_mask.accept_event()
+	close_panel()

@@ -9,7 +9,8 @@ extends RefCounted
 const SLOT_WIDTH := 152.0
 const ROW_HEIGHT := 152.0
 const COLUMNS := 3
-const ROW_SEPARATION := 6
+## 与 data/ui/theme.json spacing 对齐：格间距 = sm(8)，区边距 = xs(4)
+const ROW_SEPARATION := 8
 const ZONE_PAD := 4
 const ZONE_WIDTH := SLOT_WIDTH * COLUMNS + ROW_SEPARATION * (COLUMNS - 1) + ZONE_PAD * 2
 
@@ -23,7 +24,11 @@ static func shop_gap() -> Control:
 
 
 static func block(
-	parent: Control, is_player: bool, preview_only: bool, on_press: Callable
+	parent: Control,
+	is_player: bool,
+	preview_only: bool,
+	on_press: Callable,
+	on_long_press: Callable = Callable()
 ) -> Dictionary:
 	## 返回 slot → PanelContainer 的字典，节点路径契约由 UnitCard 保证。
 	## 底盘由 BoardFrame 统一给（一整块暖白磨砂面）；这里锁死两区同宽同轴的几何，
@@ -37,7 +42,7 @@ static func block(
 	parent.add_child(zone)
 	var wrap := VBoxContainer.new()
 	wrap.name = "Rows"
-	wrap.add_theme_constant_override("separation", ROW_SEPARATION)
+	wrap.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	zone.add_child(wrap)
 	var rows: Array = (
 		BoardViewLayout.player_row_order() if is_player else BoardViewLayout.enemy_row_order()
@@ -48,22 +53,18 @@ static func block(
 	for row_slots in rows:
 		var row := HBoxContainer.new()
 		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", ROW_SEPARATION)
+		row.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 		## 2 格行与 3 格行都撑满同一条宽度，牌在行内居中：两区外缘因此严格对齐
 		row.custom_minimum_size = Vector2(row_width, ROW_HEIGHT)
 		wrap.add_child(row)
 		for slot in row_slots:
-			## 敌我都可点：敌方/战斗点开只读说明；布阵逻辑由回调自己区分 is_player。
-			slots[slot] = UnitCard.build(row, not preview_only, int(slot), on_press, fill)
+			## 敌我都可点：短按走回调（我方布阵 / 敌方与战斗无操作）；长按开只读说明。
+			slots[slot] = UnitCard.build(
+				row, not preview_only, int(slot), on_press, fill, on_long_press
+			)
 	return slots
 
 
-static func _zone_style() -> StyleBoxFlat:
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(UiArt.COL_CARD, 0.10)
-	style.set_corner_radius_all(10)
-	style.content_margin_left = ZONE_PAD
-	style.content_margin_right = ZONE_PAD
-	style.content_margin_top = ZONE_PAD
-	style.content_margin_bottom = ZONE_PAD
-	return style
+static func _zone_style() -> StyleBox:
+	## 敌我分区：低一档的平涂块，无描边、无投影。
+	return UiArt.flat_style("panel_flat", ZONE_PAD, ZONE_PAD, ZONE_PAD, ZONE_PAD)

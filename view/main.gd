@@ -91,6 +91,8 @@ var _float_text: Dictionary = {}
 
 func _ready() -> void:
 	_build_ui()
+	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
+	get_viewport().size_changed.connect(_apply_safe_insets)
 	_catalog = UnitCatalog.new()
 	_catalog.load_all()
 	_hooks = AnimHooks.new()
@@ -143,6 +145,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				_status.text = "已暂停" if not _playing else _status_text()
 
 
+func _apply_safe_insets() -> void:
+	DisplayLayout.apply_insets(_board_wrap, DisplayLayout.current_insets())
+
+
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var bg := ColorRect.new()
@@ -153,30 +159,27 @@ func _build_ui() -> void:
 
 	var root := VBoxContainer.new()
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.offset_left = DisplayLayout.SAFE_SIDE
-	root.offset_top = DisplayLayout.SAFE_TOP
-	root.offset_right = -DisplayLayout.SAFE_SIDE
-	root.offset_bottom = -DisplayLayout.SAFE_BOTTOM
+	DisplayLayout.apply_insets(root, DisplayLayout.current_insets())
 	root.add_theme_constant_override("separation", 10)
 	add_child(root)
 
 	_title = Label.new()
 	_title.text = "趴趴战线 · 试玩战斗"
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_title.add_theme_font_size_override("font_size", 28)
+	_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	_title.add_theme_color_override("font_color", Color("FFF3DC"))
 	root.add_child(_title)
 
 	_status = Label.new()
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_status.add_theme_font_size_override("font_size", 18)
+	_status.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	_status.add_theme_color_override("font_color", Color("F6C7B0"))
 	root.add_child(_status)
 
 	_synergy_label = Label.new()
 	_synergy_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_synergy_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_synergy_label.add_theme_font_size_override("font_size", 14)
+	_synergy_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	_synergy_label.add_theme_color_override("font_color", Color("E8B889"))
 	root.add_child(_synergy_label)
 
@@ -205,7 +208,7 @@ func _build_ui() -> void:
 	_log.scroll_following = true
 	_log.custom_minimum_size = Vector2(0, 280)
 	_log.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_log.add_theme_font_size_override("normal_font_size", 14)
+	_log.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("body"))
 	root.add_child(_log)
 
 	_board_wrap = root
@@ -229,7 +232,7 @@ func _build_ui() -> void:
 	hint.text = "底栏仅暂停+速度；空格再来一局。手感：气泡/跳字/状态/触觉壳（占位几何）"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 12)
+	hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	hint.add_theme_color_override("font_color", Color("9A8378"))
 	root.add_child(hint)
 
@@ -267,9 +270,12 @@ func _make_unit_card(parent: Control) -> PanelContainer:
 	panel.custom_minimum_size = Vector2(120, 92)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("6A4338")
-	style.border_color = Color("3B2A28")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(12)
+	style.anti_aliasing = true
+	style.shadow_color = Color("241811", 0.18)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 2)
 	style.content_margin_left = 6
 	style.content_margin_right = 6
 	style.content_margin_top = 4
@@ -283,14 +289,14 @@ func _make_unit_card(parent: Control) -> PanelContainer:
 	var name_l := Label.new()
 	name_l.name = "Name"
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.add_theme_font_size_override("font_size", 13)
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	name_l.add_theme_color_override("font_color", Color("FFF3DC"))
 	col.add_child(name_l)
 
 	var hp_l := Label.new()
 	hp_l.name = "Hp"
 	hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_l.add_theme_font_size_override("font_size", 12)
+	hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	hp_l.add_theme_color_override("font_color", Color("F6C7B0"))
 	col.add_child(hp_l)
 
@@ -306,14 +312,14 @@ func _make_unit_card(parent: Control) -> PanelContainer:
 	var st := Label.new()
 	st.name = "Status"
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	st.add_theme_font_size_override("font_size", 11)
+	st.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	st.add_theme_color_override("font_color", Color("F5D15A"))
 	col.add_child(st)
 
 	var bubble := Label.new()
 	bubble.name = "Bubble"
 	bubble.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	bubble.add_theme_font_size_override("font_size", 12)
+	bubble.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	bubble.add_theme_color_override("font_color", Color("FFF3DC"))
 	bubble.text = ""
 	col.add_child(bubble)
@@ -321,7 +327,7 @@ func _make_unit_card(parent: Control) -> PanelContainer:
 	var flo := Label.new()
 	flo.name = "Float"
 	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	flo.add_theme_font_size_override("font_size", 13)
+	flo.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	flo.add_theme_color_override("font_color", Color("F29AA8"))
 	flo.text = ""
 	col.add_child(flo)

@@ -1,0 +1,248 @@
+{
+  "canvas": {
+    "width": 720,
+    "height": 1560
+  },
+  "stage": {
+    "x": 9,
+    "y": 351,
+    "width": 702,
+    "height": 806
+  },
+  "stage_compact": {
+    "x": 90,
+    "y": 106,
+    "width": 540,
+    "height": 620
+  },
+  "labels": {
+    "enemy": {
+      "x": 250,
+      "y": 177,
+      "width": 220,
+      "height": 31
+    },
+    "player": {
+      "x": 250,
+      "y": 1300,
+      "width": 220,
+      "height": 31
+    }
+  },
+  "background": {
+    "texture": "res://art/ui/arena_bg.png",
+    "image": [
+      1080,
+      2340
+    ],
+    "band": [
+      0,
+      559,
+      1080,
+      1240
+    ]
+  },
+  "pads": {
+    "enemy": {
+      "0": {
+        "u": 0.63,
+        "v": 0.36,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "front"
+      },
+      "1": {
+        "u": 0.37,
+        "v": 0.36,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "front"
+      },
+      "2": {
+        "u": 0.73,
+        "v": 0.19,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      },
+      "3": {
+        "u": 0.5,
+        "v": 0.19,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      },
+      "4": {
+        "u": 0.27,
+        "v": 0.19,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      }
+    },
+    "player": {
+      "0": {
+        "u": 0.63,
+        "v": 0.64,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "front"
+      },
+      "1": {
+        "u": 0.37,
+        "v": 0.64,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "front"
+      },
+      "2": {
+        "u": 0.73,
+        "v": 0.81,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      },
+      "3": {
+        "u": 0.5,
+        "v": 0.81,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      },
+      "4": {
+        "u": 0.27,
+        "v": 0.81,
+        "hw": 0.078,
+        "hh": 0.055,
+        "row": "back"
+      }
+    }
+  },
+  "pad_art": {
+    "seed": 20261215,
+    "noise_samples": 44,
+    "noise_amplitude": 0.14,
+    "wall_px": 13,
+    "rim_px": 3,
+    "shadow_offset": [
+      4,
+      7
+    ],
+    "blade_px": 9,
+    "blade_count": 14,
+    "sides": {
+      "enemy": {
+        "noise_amplitude": 0.16,
+        "wall_px": 15,
+        "rim_px": 4,
+        "blade_px": 8,
+        "blade_count": 9
+      },
+      "player": {
+        "noise_amplitude": 0.14,
+        "wall_px": 13,
+        "rim_px": 3,
+        "blade_px": 9,
+        "blade_count": 14
+      }
+    },
+    "colors": {
+      "enemy": {
+        "shadow": "#241811",
+        "wall": "#8A603E",
+        "wall_dark": "#573823",
+        "rim": "#8A5A3A",
+        "top": "#D0A778",
+        "top_hi": "#F0D0A6",
+        "top_dark": "#A67B50",
+        "blade": "#8FA85A"
+      },
+      "player": {
+        "shadow": "#241811",
+        "wall": "#4A6E34",
+        "wall_dark": "#2B4220",
+        "rim": "#2F4A24",
+        "top": "#8CC061",
+        "top_hi": "#B6DD88",
+        "top_dark": "#6BA04A",
+        "blade": "#4E8A3A"
+      }
+    }
+  },
+  "rows": {
+    "enemy_back": {
+      "side": "enemy",
+      "row": "back",
+      "slots": [
+        2,
+        3,
+        4
+      ],
+      "center": [
+        0.5,
+        0.19
+      ],
+      "rx": 0.078,
+      "ry": 0.055,
+      "piece_scale": 1.0,
+      "anchor_ratio": 0.55,
+      "info_offset_y": 16,
+      "anchor_y": 0.22025
+    },
+    "enemy_front": {
+      "side": "enemy",
+      "row": "front",
+      "slots": [
+        0,
+        1
+      ],
+      "center": [
+        0.5,
+        0.36
+      ],
+      "rx": 0.078,
+      "ry": 0.055,
+      "piece_scale": 1.0,
+      "anchor_ratio": 0.55,
+      "info_offset_y": 0,
+      "anchor_y": 0.39025
+    },
+    "player_front": {
+      "side": "player",
+      "row": "front",
+      "slots": [
+        0,
+        1
+      ],
+      "center": [
+        0.5,
+        0.64
+      ],
+      "rx": 0.078,
+      "ry": 0.055,
+      "piece_scale": 1.0,
+      "anchor_ratio": 0.55,
+      "info_offset_y": 0,
+      "anchor_y": 0.67025
+    },
+    "player_back": {
+      "side": "player",
+      "row": "back",
+      "slots": [
+        2,
+        3,
+        4
+      ],
+      "center": [
+        0.5,
+        0.81
+      ],
+      "rx": 0.078,
+      "ry": 0.055,
+      "piece_scale": 1.0,
+      "anchor_ratio": 0.55,
+      "info_offset_y": 0,
+      "anchor_y": 0.84025
+    }
+  }
+}

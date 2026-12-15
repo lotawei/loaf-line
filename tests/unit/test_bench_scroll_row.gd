@@ -51,8 +51,28 @@ func test_bench_rows_are_horizontal_boxes_not_wrapping_grids() -> void:
 	var lineup_scroll: ScrollContainer = demo._bench_row.get_parent() as ScrollContainer
 	assert_not_null(shop_scroll, "商店备战席须包在水平 ScrollContainer 里")
 	assert_not_null(lineup_scroll, "上阵备战席须包在水平 ScrollContainer 里")
-	assert_eq(shop_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
-	assert_eq(lineup_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED)
+	assert_eq(shop_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_eq(lineup_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_eq(shop_scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_eq(lineup_scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_false(shop_scroll.get_h_scroll_bar().visible, "商店备战席不显示水平滚动条")
+	assert_false(shop_scroll.get_v_scroll_bar().visible, "商店备战席不显示垂直滚动条")
+	assert_false(lineup_scroll.get_h_scroll_bar().visible, "上阵备战席不显示水平滚动条")
+	assert_false(lineup_scroll.get_v_scroll_bar().visible, "上阵备战席不显示垂直滚动条")
+
+
+func test_skill_info_scroll_hides_bars_but_keeps_scrolling() -> void:
+	var demo := _demo()
+	await get_tree().process_frame
+	var panel = demo._skill_info.panel
+	## 触发一次详情面板构建（_ready 时已建好 _scroll）
+	var scroll: ScrollContainer = panel._scroll
+	assert_not_null(scroll)
+	assert_eq(scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_eq(scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
+	assert_ne(scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_DISABLED, "滑动能力保留")
+	assert_false(scroll.get_h_scroll_bar().visible, "技能说明面板不显示水平滚动条")
+	assert_false(scroll.get_v_scroll_bar().visible, "技能说明面板不显示垂直滚动条")
 
 
 func test_bench_title_marks_eight_not_six_or_nine() -> void:
@@ -83,6 +103,16 @@ func test_overflow_ninth_stays_on_same_hbox_row() -> void:
 	## 同一父节点 = 同一排；没有第二行容器
 	for btn in buttons:
 		assert_eq((btn as Node).get_parent(), demo._shop_bench_row)
+	## 溢出时仍可横向滑动，但灰滚动条必须隐藏
+	var scroll: ScrollContainer = demo._shop_bench_row.get_parent() as ScrollContainer
+	assert_not_null(scroll)
+	assert_gt(demo._shop_bench_row.size.x, scroll.size.x, "9 格溢出一排：内容宽于视口才有得滑")
+	await get_tree().process_frame
+	assert_false(scroll.get_h_scroll_bar().visible, "溢出时也不显示水平滚动条")
+	assert_false(scroll.get_v_scroll_bar().visible, "溢出时也不显示垂直滚动条")
+	scroll.scroll_horizontal = 9999
+	await get_tree().process_frame
+	assert_gt(scroll.scroll_horizontal, 0, "隐藏滚动条后滑动本身仍要可用")
 
 
 func test_no_room_background_in_run_demo() -> void:

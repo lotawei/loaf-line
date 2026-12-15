@@ -23,14 +23,14 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 28)
-	margin.add_theme_constant_override("margin_right", 28)
-	margin.add_theme_constant_override("margin_top", 36)
-	margin.add_theme_constant_override("margin_bottom", 28)
+	margin.add_theme_constant_override("margin_left", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_right", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_top", UiThemeConfig.spacing("xl"))
+	margin.add_theme_constant_override("margin_bottom", UiThemeConfig.spacing("xl"))
 	_root.add_child(margin)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 16)
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	margin.add_child(col)
 
 	var title_card := PanelContainer.new()
@@ -40,14 +40,19 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title.name = "LeaderTitle"
 	title.text = "带队人"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 28)
+	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title_card.add_child(title)
 
+	var top_spacer := Control.new()
+	top_spacer.name = "LeaderTopSpacer"
+	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(top_spacer)
+
 	var list := VBoxContainer.new()
 	list.name = "LeaderCardList"
-	list.add_theme_constant_override("separation", 12)
-	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	col.add_child(list)
 
 	var leaders := LeaderCatalog.new()
@@ -60,8 +65,15 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 			continue
 		list.add_child(_make_card(leader_id, def))
 
+	## 上下等权弹性留白：三张卡在「标题与底部按钮之间」的可用区里垂直居中，底部按钮固定贴底。
+	var bottom_spacer := Control.new()
+	bottom_spacer.name = "LeaderBottomSpacer"
+	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_child(bottom_spacer)
+
 	var bottom := HBoxContainer.new()
-	bottom.add_theme_constant_override("separation", 16)
+	bottom.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(bottom)
 
@@ -69,7 +81,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	back.name = "BtnLeaderBack"
 	back.text = "返回"
 	back.custom_minimum_size = Vector2(140, 48)
-	back.add_theme_font_size_override("font_size", 15)
+	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
 	back.pressed.connect(
 		func() -> void:
@@ -82,8 +94,8 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	_btn_go.name = "BtnLeaderGo"
 	_btn_go.text = "出发"
 	_btn_go.custom_minimum_size = Vector2(140, 48)
-	_btn_go.add_theme_font_size_override("font_size", 15)
 	_btn_go.disabled = true
+	UiArt.set_button_icon(_btn_go, "go")
 	UiArt.style_button(_btn_go, "primary")
 	_btn_go.pressed.connect(_on_go)
 	bottom.add_child(_btn_go)
@@ -108,7 +120,7 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	)
 
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 	card.add_child(row)
 
 	var sprite := TextureRect.new()
@@ -116,31 +128,31 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	sprite.custom_minimum_size = Vector2(96, 96)
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var starter := str(def.get("starter_unit_id", ""))
 	var tex := UnitSprites.load_idle_texture(starter)
+	sprite.texture_filter = UnitArtFlat.filter_for(tex)
+	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex != null:
 		sprite.texture = tex
 	row.add_child(sprite)
 
 	var text_col := VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_col.add_theme_constant_override("separation", 4)
+	text_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_col)
 
 	var name_l := Label.new()
 	name_l.name = "LeaderName_%s" % leader_id
 	name_l.text = str(def.get("name", leader_id))
-	name_l.add_theme_font_size_override("font_size", 20)
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	text_col.add_child(name_l)
 
 	var starter_l := Label.new()
 	starter_l.name = "LeaderStarter_%s" % leader_id
 	starter_l.text = "起始：%s" % str(def.get("starter_name", starter))
-	starter_l.add_theme_font_size_override("font_size", 14)
+	starter_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
 	text_col.add_child(starter_l)
 
@@ -148,7 +160,7 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	passive_l.name = "LeaderPassive_%s" % leader_id
 	passive_l.text = str(def.get("passive", ""))
 	passive_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	passive_l.add_theme_font_size_override("font_size", 13)
+	passive_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	passive_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.85))
 	text_col.add_child(passive_l)
 
@@ -169,19 +181,12 @@ func _select(leader_id: String) -> void:
 		card.add_theme_stylebox_override("panel", _card_style(str(id) == leader_id))
 
 
-static func _card_style(selected: bool) -> StyleBoxFlat:
-	## 仍是木框卡：选中时描边换成 accent 并加粗，底色铺一层暖 accent，投影改 accent。
-	## 不加小圆点、不加圆圈标记。
-	var style := UiArt.wood_frame_style(16, 1.0)
-	if not selected:
-		return style
-	style.border_color = UiArt.COL_ACCENT
-	style.set_border_width_all(6)
-	style.bg_color = UiArt.COL_CARD.lerp(UiArt.COL_ACCENT, 0.22)
-	style.shadow_color = Color(UiArt.COL_ACCENT, 0.45)
-	style.shadow_size = 16
-	style.shadow_offset = Vector2(0, 0)
-	return style
+static func _card_style(selected: bool) -> StyleBox:
+	## 像素风选中：不描边，整块底换成肚皮暖底 + 焦糖厚度边（card_selected），
+	## 未选中是普通厚木面板（panel_wood）。只换色块，不加圆点/圆圈标记。
+	if selected:
+		return UiArt.flat_style("card_selected", 16, 14, 16, 14)
+	return UiArt.wood_frame_style(16, 1.0)
 
 
 func _on_go() -> void:

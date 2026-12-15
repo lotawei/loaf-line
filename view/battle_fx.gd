@@ -4,8 +4,12 @@ extends RefCounted
 ## 战场表现辅助：槽位动画、挤压、贴花、姿势。不改 sim。
 
 const FRAME_SEC := 0.125
+## 命中压扁的宽高：旧像素逐帧的挤压值，扁平矢量攻击/受击走 UnitMotion 时读 flat_motion.json 里同一组数
+const SQUASH_SCALE := Vector2(1.12, 0.82)
 
 var slot_anims: Dictionary = {}
+## 扁平矢量棋子的五态代码动效：key → UnitMotion（逐帧表缺席时由它接手）
+var motions: Dictionary = {}
 var squash_left: Dictionary = {}
 var flash_left: Dictionary = {}
 var flash_kind: Dictionary = {}
@@ -27,6 +31,7 @@ func flush_transients() -> void:
 
 func clear() -> void:
 	slot_anims.clear()
+	motions.clear()
 	squash_left.clear()
 	flash_left.clear()
 	flash_kind.clear()
@@ -38,12 +43,16 @@ func clear() -> void:
 
 func bind_battle(battle: Battle) -> void:
 	slot_anims.clear()
+	motions.clear()
 	if battle == null:
 		return
 	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
 		for slot in range(Board.SLOT_COUNT):
 			var unit: Combatant = battle.get_combatant(side, slot)
 			if unit == null:
+				continue
+			if UnitArtFlat.has_art(unit.unit_id):
+				## 扁平矢量：五态改代码动效（UnitMotion），不建逐帧播放器；贴图由 texture_for 回退到 512 合成图
 				continue
 			var player := UnitAnimPlayer.load_for(unit.unit_id)
 			if player != null:
@@ -69,21 +78,30 @@ func advance(delta: float, speed: float) -> bool:
 
 func play(side: int, slot: int, anim_state: StringName) -> void:
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	var player: UnitAnimPlayer = slot_anims[key]
-	player.play(anim_state)
+	if slot_anims.has(key):
+		var player: UnitAnimPlayer = slot_anims[key]
+		player.play(anim_state)
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(anim_state)
 
 
 func play_skill(side: int, slot: int) -> void:
 	## 技能是「此刻发生」的事件：无条件起播，不被上一拍的攻击动作吞掉
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+	if slot_anims.has(key):
+		(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(UnitMotion.STATE_SKILL, true)
 
 
+## 命中通道的单一负责人：配方特效（impact_burst 等）声明了白闪/抖动后，
+## 这里的旧命中染色与旧命中闪白一律不再叠——否则同一次命中会双闪双抖。
+## 技能高亮、状态高亮不走这条判定，行为不变。
 func push_flash(key: String, sec: float, kind: String = "skill") -> void:
+	if kind == "hit" and VfxLibrary.hit_feedback_owner() != "":
+		return
 	flash_left[key] = maxf(float(flash_left.get(key, 0.0)), sec)
 	flash_kind[key] = kind
 
@@ -93,6 +111,8 @@ func push_spark(key: String, sec: float) -> void:
 
 
 func push_hit_flash(key: String, sec: float) -> void:
+	if VfxLibrary.hit_feedback_owner() != "":
+		return
 	hit_flash_left[key] = maxf(float(hit_flash_left.get(key, 0.0)), sec)
 
 
@@ -140,10 +160,12 @@ func _tick_flash(dt: float) -> bool:
 
 func cancel(side: int, slot: int) -> void:
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	var player: UnitAnimPlayer = slot_anims[key]
-	player.cancel_to_idle()
+	if slot_anims.has(key):
+		var player: UnitAnimPlayer = slot_anims[key]
+		player.cancel_to_idle()
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(UnitMotion.STATE_IDLE, true)
 
 
 func push_squash(key: String, frames: int) -> void:
@@ -182,8 +204,15 @@ func texture_for(key: String, fallback: Texture2D) -> Texture2D:
 
 
 func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		## 扁平矢量：挤压/姿态交给代码动效（每帧都会重画，直接写 scale/rotation 会把动效拍回原形）
+		if squash_left.has(key) and float(squash_left[key]) > 0.0:
+			motion.play(UnitMotion.STATE_HIT)
+		motion.set_pose(str(pose_tag.get(key, "")))
+		return
 	if squash_left.has(key) and float(squash_left[key]) > 0.0:
-		sprite.scale = Vector2(1.12, 0.82)
+		sprite.scale = SQUASH_SCALE
 	else:
 		sprite.scale = Vector2.ONE
 	var pose := str(pose_tag.get(key, ""))
@@ -225,6 +254,8 @@ static func pose_label(pose: String) -> String:
 
 
 static func reset_sprite(sprite: TextureRect) -> void:
+	## 代码动效一起收（姿态 / 缩放 / 透明度写回原值），否则摊平姿态会残留到回商店之后
+	UnitMotion.release(sprite)
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
 
@@ -253,13 +284,10 @@ func paint_battle_card(
 	var status_overlay: Dictionary = opts.get("status_overlay", {})
 	var bubble_text: Dictionary = opts.get("bubble_text", {})
 	var float_text: Dictionary = opts.get("float_text", {})
-	var col_accent: Color = opts.get("col_accent", Color.WHITE)
-	var col_ink: Color = opts.get("col_ink", Color.BLACK)
-	var col_teal: Color = opts.get("col_teal", Color.CYAN)
 	var col_pink: Color = opts.get("col_pink", Color.PINK)
-	var col_paper: Color = opts.get("col_paper", Color.WHITE)
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	var name_l: Label = panel.get_node("VBoxContainer/Name")
+	var star_l: Label = panel.get_node_or_null("VBoxContainer/Star") as Label
 	var hp_l: Label = panel.get_node("VBoxContainer/Hp")
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
@@ -267,12 +295,29 @@ func paint_battle_card(
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
+	## 扁平矢量合成图平滑缩放（linear + mipmap）；像素兜底图仍是 NEAREST
+	UnitArtFlat.sync_filter(sprite)
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		motions[key] = motion
 	apply_sprite_fx(sprite, key)
 	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
 	sprite.self_modulate = base_tint
-	name_l.text = unit_name
-	name_l.add_theme_color_override("font_color", Color(col_ink, 0.70))
+	var arena := UnitCard.is_arena(panel)
+	if arena:
+		## 棋盘不显示棋子名：Name 收起，星级写在极小 Star 标签上
+		name_l.text = ""
+		name_l.visible = false
+		if star_l != null:
+			star_l.text = "★%d" % clampi(int(opts.get("star", 1)), 1, 3)
+			star_l.visible = true
+	else:
+		name_l.text = unit_name
+		name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, 0.72))
+		if star_l != null:
+			star_l.text = ""
+			star_l.visible = false
 	if unit.is_fainted():
 		hp_l.text = "倒下"
 		bar.value = 0
@@ -306,11 +351,16 @@ func paint_battle_card(
 	_apply_decal_node(decal, str(decal_ids.get(key, "")))
 	bubble.text = str(bubble_text.get(key, ""))
 	flo.text = str(float_text.get(key, ""))
+	## 跳字体量按「伤害占目标最大生命的比例」取（上下限在 data/vfx/float_number.json），
+	## 绝不按绝对值线性放大：我方血少挨得重，按绝对值放大会比敌方数字大一圈。
+	flo.add_theme_font_size_override(
+		"font_size", FloatNumberStyle.font_size_for_text(flo.text, unit.max_hp)
+	)
 	if flo.text.begins_with("+"):
 		flo.add_theme_color_override("font_color", Color("7DAF5A"))
 	elif flo.text != "":
 		flo.add_theme_color_override("font_color", col_pink)
-	name_l.visible = true
+	name_l.visible = not arena
 	hp_l.visible = true
 	bar.visible = true
 	st.visible = st.text != ""
@@ -327,23 +377,20 @@ func paint_battle_card(
 			spark.scale = Vector2.ONE * (0.75 + 0.7 * (1.0 - t))
 		else:
 			spark.visible = false
-	var style: StyleBoxFlat = panel.get_theme_stylebox("panel").duplicate() as StyleBoxFlat
 	var flashing := flash_left.has(key)
 	var is_hit: bool = str(flash_kind.get(key, "skill")) == "hit"
-	## 保留木垫描边；只改填充与投影做闪白/高亮
+	## 像素风无描边：名单卡换底毡色块；竞技场棋盘不套卡片壳，只切脚下椭圆圈
+	var state := "occupied"
 	if is_hit and flashing:
-		style.bg_color = Color(col_pink, 0.32)
-		style.shadow_color = Color(col_pink, 0.30)
-		style.shadow_size = 14
+		state = "hit"
 	elif highlight.has(key) or flashing:
-		style.bg_color = Color(col_accent, 0.26)
-		style.shadow_color = Color(col_accent, 0.34)
-		style.shadow_size = 14
+		state = "selected"
+	if UnitCard.is_arena(panel):
+		UnitCard.set_arena_ring(
+			panel, "hit" if state == "hit" else ("selected" if state == "selected" else "")
+		)
 	else:
-		style.bg_color = Color(col_paper, 0.44)
-		style.shadow_color = Color(col_ink, 0.12)
-		style.shadow_size = 9
-	panel.add_theme_stylebox_override("panel", style)
+		panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
 	panel.self_modulate = Color(1, 1, 1, 1)
 
 
@@ -359,7 +406,7 @@ func clear_card_fx(panel: PanelContainer) -> void:
 
 
 static func hide_card_overlays(panel: PanelContainer) -> void:
-	for child_name in ["Hp", "Status", "Bubble", "Float"]:
+	for child_name in ["Star", "Hp", "Status", "Bubble", "Float"]:
 		var lab: Label = panel.find_child(child_name, true, false)
 		if lab == null:
 			continue

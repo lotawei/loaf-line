@@ -1,0 +1,15 @@
+{
+  "name": "全局乘区：星级倍率 / 稀有度倍率 / 全局缩放",
+  "note": "乘区顺序 = 基底 × 星级 × 稀有度 × 全局 × 事件饰品。改任一乘区都要重跑 scripts/balance_probe.gd。",
+  "star_multiplier": {
+    "1": 1.0,
+    "2": 1.9,
+    "3": 4.2
+  },
+  "rarity_multiplier": {
+    "common": 1.0,
+    "uncommon": 1.0,
+    "rare": 1.0
+  },
+  "global_multiplier": 1.0
+}

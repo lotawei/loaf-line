@@ -1,0 +1,37 @@
+{
+  "id": "tiers",
+  "note": "技能强度档：同一套配方在播放时按棋子星级套一层乘区，配方本体（data/vfx/<id>.json）一个数都不改。星级→档位：1★=tier1、2★=tier2、3★=tier3；星级未知或本文件缺失/字段坏掉一律回退 tier2（= 配方原样，不崩）。count_mult 乘射线/颗粒数（取整后夹进 VfxRecipe 的 RAYS/MOTES 上下限），size_mult 乘半径、宽度、上浮高度与命中圆心下移量，duration_mult 乘每层时长、总时长与位移错拍，extra_layers 追加额外冲击层（比原配方最亮的一层晚 extra_delay_ms 起、时长再乘 extra_life_mult）。alpha_mult 只抬峰值透明度，且被夹在 VfxRecipe.MAX_PEAK_ALPHA 以下——加色层叠多了会把角色糊白。",
+  "default_tier": "tier2",
+  "tiers": {
+    "tier1": {
+      "note": "1★：射线 12→6、环径 0.75、时长 0.85，明显“轻一下”",
+      "count_mult": 0.5,
+      "size_mult": 0.75,
+      "duration_mult": 0.85,
+      "alpha_mult": 0.85,
+      "extra_layers": 0,
+      "extra_delay_ms": 0,
+      "extra_life_mult": 1.0
+    },
+    "tier2": {
+      "note": "2★：现状基线，所有乘区 1.0 = 配方原样",
+      "count_mult": 1.0,
+      "size_mult": 1.0,
+      "duration_mult": 1.0,
+      "alpha_mult": 1.0,
+      "extra_layers": 0,
+      "extra_delay_ms": 0,
+      "extra_life_mult": 1.0
+    },
+    "tier3": {
+      "note": "3★：射线 12→18、环径 1.30、时长 1.15，再加一层晚到的冲击",
+      "count_mult": 1.5,
+      "size_mult": 1.3,
+      "duration_mult": 1.15,
+      "alpha_mult": 1.1,
+      "extra_layers": 1,
+      "extra_delay_ms": 70,
+      "extra_life_mult": 1.2
+    }
+  }
+}

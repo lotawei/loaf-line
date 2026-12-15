@@ -1,0 +1,231 @@
+class_name RunDemoBattlePlayback
+extends RefCounted
+
+## 战场事件播放：把 Battle.events() 一批批推给动画 / 特效 / 音效 / 反馈调度，
+## 并重画双方 5 格卡片。只消费模拟层事件，不决定胜负与伤害。
+
+const ItemCostSignals := preload("res://view/item_cost_signals.gd")
+
+var _demo: Node
+## 本场「饰品代价」提示去重：同一件同一只最多一次。
+var _cost_seen: Dictionary = {}
+
+
+func setup(demo: Node) -> void:
+	_demo = demo
+
+
+func step_once() -> void:
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var cont: bool = _demo._run.step_battle()
+	drain_events()
+	refresh_cards()
+	if not cont or int(_demo._run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
+		_demo._playing = false
+		_demo._refresh_phase()
+
+
+func drain_events() -> void:
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var evs: Array = battle.events()
+	var batch: Array = []
+	while _demo._event_cursor < evs.size():
+		var ev: Dictionary = evs[_demo._event_cursor]
+		_demo._event_cursor += 1
+		batch.append(ev)
+		present_event(ev)
+	if batch.is_empty():
+		return
+	var cmds: Array = (
+		_demo
+		. _feedback
+		. schedule(
+			batch,
+			{
+				"skill_names": RunNames.for_battle(_demo._catalog),
+				"speed": _demo._speed,
+				"gold_wet_towel": _demo.GOLD_WET_TOWEL
+			},
+		)
+	)
+	var applied: Dictionary = RunDemoBattleFeed.apply_feedback_cmds(
+		cmds, _demo._highlight, _demo._status_overlay, _demo._float_text, _demo._fx, _demo._shell
+	)
+	RunDemoBattleFeed.merge_bubbles(
+		_demo._bubble_text, _demo._bubble_ttl, applied.get("bubble_text", {}), _demo.SKILL_HOLD_SEC
+	)
+	_demo._vfx.request_shake(
+		float(int(applied.get("pad_shake", 0))) * _demo.SHAKE_PX_PER_FRAME, 0.22
+	)
+	for key in applied.get("float_keys", []):
+		_demo._float_ttl[key] = _demo.FLOAT_HOLD_SEC
+	refresh_cards()
+
+
+func card_key(side: int, slot: int) -> String:
+	return "%d:%d" % [side, slot]
+
+
+## 战场卡片的星级：棋子（piece）在 sim 里带 star，战斗单位（Combatant）只有算完的数值，
+## 所以这里回棋盘查棋子本体。取不到（空格 / 已收走）当 1★，不崩也不假装。
+func star_of(side: int, slot: int) -> int:
+	var run: RunLoop = _demo._run
+	if run == null:
+		return 1
+	var piece: Dictionary = (
+		run.enemy_field_piece(slot) if side == Battle.Side.ENEMY else run.field_piece(slot)
+	)
+	if piece.is_empty():
+		return 1
+	return clampi(int(piece.get("star", 1)), 1, 3)
+
+
+func side_slot_panel(side: int, slot: int) -> PanelContainer:
+	var slots: Dictionary = _demo._enemy_slots if side == Battle.Side.ENEMY else _demo._player_slots
+	return slots.get(slot, null)
+
+
+func lunge_attack(side: int, slot: int, target_side: int, target_slot: int) -> void:
+	## 用目标卡的 Sprite 位置做目标点：冲过去 30% 再弹回，玩家才看得出这一拍谁打谁。
+	var src_panel := side_slot_panel(side, slot)
+	var dst_panel := side_slot_panel(target_side, target_slot)
+	if src_panel == null or dst_panel == null:
+		return
+	var src: TextureRect = src_panel.get_node_or_null("VBoxContainer/Sprite")
+	var dst: TextureRect = dst_panel.get_node_or_null("VBoxContainer/Sprite")
+	if src == null or dst == null:
+		return
+	_demo._lunge.play(src, dst.global_position, _demo._speed, card_key(side, slot))
+
+
+func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var unit: Combatant = battle.get_combatant(side, slot)
+	if unit == null:
+		return
+	var names := RunNames.for_battle(_demo._catalog)
+	_demo._skill_banner.show_cast(
+		"%s · %s" % [RunNames.unit(_demo._catalog, unit.unit_id), RunNames.skill(names, skill_id)]
+	)
+	_demo._fx.push_flash("%d:%d" % [side, slot], _demo.SKILL_HOLD_SEC)
+
+
+func present_event(ev: Dictionary) -> void:
+	var etype := str(ev.get("type", ""))
+	if etype == "battle_start":
+		_cost_seen.clear()
+	var side := int(ev.get("side", 0))
+	var slot := int(ev.get("slot", 0))
+	match etype:
+		"tick":
+			_demo._hooks.bind_tick(slot, int(ev.get("beat", 0)))
+		"basic_attack":
+			_demo._fx.play(side, slot, &"attack")
+			lunge_attack(
+				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
+			)
+			_demo._sfx.play("attack")
+		"skill":
+			_demo._fx.play_skill(side, slot)
+			show_skill_banner(side, slot, str(ev.get("skill_id", "")))
+			_demo._sfx.play("skill")
+		"hit":
+			_demo._hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
+			_demo._fx.play(side, slot, &"hit")
+			var hit_key := "%d:%d" % [side, slot]
+			_demo._fx.push_flash(hit_key, 0.32, "hit")
+			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
+			_demo._fx.push_hit_flash(hit_key, 0.12)
+			_demo._vfx.request_shake(2.0 * _demo.SHAKE_PX_PER_FRAME, 0.18)
+			_demo._sfx.play("hit")
+		"faint":
+			_demo._fx.play(side, slot, &"faint")
+			_demo._lunge.cancel(card_key(side, slot))
+			_demo._sfx.play("faint")
+		"cancel":
+			_demo._hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
+			_demo._fx.cancel(side, slot)
+			_demo._lunge.cancel(card_key(side, slot))
+		_:
+			pass
+	## 特效层统一入口：含装死独立事件；未知类型在库内回退。
+	## 星级由出手者的棋子给（sim 不往事件里塞星级），同一套配方按 1★/2★/3★ 演成三档强度。
+	if etype in ["basic_attack", "skill", "hit", "play_dead"]:
+		_demo._vfx.play_event(etype, ev, _demo._catalog, star_of(side, slot))
+	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_demo._catalog))
+	if line != "":
+		_demo._append_log(line)
+	_maybe_show_item_cost(ev)
+
+
+func _maybe_show_item_cost(ev: Dictionary) -> void:
+	## 代价真的发生：弹出一次短提示；每局每件同一只最多 1 次。
+	var battle: Battle = _demo._run.battle()
+	var item_id := ItemCostSignals.detect(ev, battle)
+	if item_id == "":
+		return
+	var key := "%s:%d:%d" % [item_id, int(ev.get("side", 0)), int(ev.get("slot", 0))]
+	if _cost_seen.has(key):
+		return
+	_cost_seen[key] = true
+	var text := ItemCostSignals.line_for(item_id)
+	if text != "":
+		_demo._toast_show(text)
+
+
+func refresh_cards() -> void:
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var sides: Array = [
+		[Battle.Side.ENEMY, _demo._enemy_slots],
+		[Battle.Side.PLAYER, _demo._player_slots],
+	]
+	for side_pair in sides:
+		var side: int = side_pair[0]
+		var slots: Dictionary = side_pair[1]
+		for slot in Board.SLOT_COUNT:
+			var unit: Combatant = battle.get_combatant(side, slot)
+			var panel: PanelContainer = slots[slot]
+			var key := "%d:%d" % [side, slot]
+			if unit == null:
+				_demo._paint_idle_card(panel, "", 0, 1)
+				_demo._fx.clear_card_fx(panel)
+				StarAura.clear(panel)
+				## 空格上的地面贴花（如开场水洼）仍要画出来；其余瞬时层照旧清掉。
+				var ground: String = _demo._fx.decal_id_of(key)
+				if ground != "":
+					BattleFx._apply_decal_node(panel.find_child("Decal", true, false), ground)
+				continue
+			(
+				_demo
+				. _fx
+				. paint_battle_card(
+					panel,
+					unit,
+					key,
+					{
+						"idle_tex": _demo._idle_textures.get(unit.unit_id, null),
+						"unit_name": RunNames.unit(_demo._catalog, unit.unit_id),
+						"star": star_of(side, slot),
+						"unit_color": _demo.UNIT_COLORS.get(unit.unit_id, _demo.COL_PAPER),
+						"highlight": _demo._highlight,
+						"status_overlay": _demo._status_overlay,
+						"bubble_text": _demo._bubble_text,
+						"float_text": _demo._float_text,
+						"col_accent": _demo.COL_ACCENT,
+						"col_ink": _demo.COL_INK,
+						"col_teal": _demo.COL_TEAL,
+						"col_pink": _demo.COL_PINK,
+						"col_paper": _demo.COL_PAPER,
+					},
+				)
+			)
+			## 战场卡片也带星级光：同一张卡按棋子星级重配光效（节点复用，不重建卡片）
+			StarAura.sync(panel, star_of(side, slot), unit.unit_id)
