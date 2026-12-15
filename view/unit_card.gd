@@ -18,7 +18,8 @@ const STAR_SIZE := Vector2(40.0, 21.0)
 const STAR_INSET := Vector2(4.0, 10.0)
 ## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
 const SHOP_CARD_WIDTH := 116.0
-const SHOP_CARD_HEIGHTS := [208.0, 232.0, 256.0]
+## 货架五张卡统一高度（价格档只换底色/色带/价格颜色，不再换尺寸——饰品卡与棋子卡一样大）
+const SHOP_CARD_HEIGHTS := [232.0, 232.0, 232.0]
 const SHOP_TIER_BAND := ["C4A06A", "7EC8C4", "F29AA8"]
 const SHOP_TIER_PRICE := ["EE8640", "3A7A8C", "9C3446"]
 
