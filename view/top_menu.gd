@@ -9,10 +9,13 @@ extends RefCounted
 ## 主按钮逻辑边长（圆形直径）：与 HudBar 的 HudMenuSlot 槽位同源（见 RunDemoLayout）。
 const MAIN_SIZE := RunDemoLayout.MENU_BUTTON_SIZE
 const OPTION_SIZE := 76.0
-## 选项圆钮中心到主按钮中心的距离：四枚沿 180°→90° 弧等距排开（弦长 89 > 直径 76，留 13px 缝隙）。
-const RING_RADIUS := 172.0
-## 屏幕坐标（y 向下）：180° = 主按钮正左，90° = 正下。顺序对应 OPTIONS。
-const OPTION_ANGLES := [180.0, 150.0, 120.0, 90.0]
+## 选项圆钮中心到主按钮中心的距离：四枚沿 155°→90° 弧等距排开（弦长约 86 > 直径 76，留 10px 缝隙）；
+## 整条弧落在右上角回合/金币信息框下方，展开时圆钮不压信息框。
+const RING_RADIUS := 228.0
+## 屏幕坐标（y 向下）：155° = 主按钮左下方，90° = 正下。顺序对应 OPTIONS。
+const OPTION_ANGLES := [155.0, 133.3, 111.7, 90.0]
+## 环形导轨两端比最外侧圆钮多画一小截弧（度）。
+const ARC_PAD_DEG := 6.0
 const OPEN_SEC := 0.2
 const OPTIONS := [
 	{"id": "settings", "label": "设置", "icon": "settings", "style": "paper"},
@@ -145,11 +148,19 @@ func _build_ring() -> void:
 
 
 func _draw_ring() -> void:
-	## 环形导轨：以主按钮为圆心的整圈细环（超出画布的上/右段由 clip_contents 裁掉），
+	## 环形导轨：以主按钮为圆心、沿圆钮排列的那段弧（不扫过右上信息框），
 	## 软纸底 + 亮纸芯两道弧，圆钮就落在这圈环上。
 	var center := RunDemoLayout.menu_button_rect().get_center()
-	_ring.draw_arc(center, RING_RADIUS, 0.0, TAU, 96, Color(UiArt.COL_PAPER_HI, 0.22), 20.0, true)
-	_ring.draw_arc(center, RING_RADIUS, 0.0, TAU, 96, Color(UiArt.COL_PAPER_HI, 0.78), 6.0, true)
+	var start_deg := float(OPTION_ANGLES[OPTION_ANGLES.size() - 1]) - ARC_PAD_DEG
+	var end_deg := float(OPTION_ANGLES[0]) + ARC_PAD_DEG
+	var start_rad := deg_to_rad(start_deg)
+	var end_rad := deg_to_rad(end_deg)
+	_ring.draw_arc(
+		center, RING_RADIUS, start_rad, end_rad, 96, Color(UiArt.COL_PAPER_HI, 0.22), 20.0, true
+	)
+	_ring.draw_arc(
+		center, RING_RADIUS, start_rad, end_rad, 96, Color(UiArt.COL_PAPER_HI, 0.78), 6.0, true
+	)
 
 
 func _build_options() -> void:
@@ -308,12 +319,14 @@ func _option_palette(kind: String) -> Dictionary:
 				"text": UiArt.COL_PAPER_HI,
 			}
 		"muted":
-			var base := Color(UiArt.COL_PAPER_MID, 0.86)
+			## 预留钮：深木底 + 亮白字，禁用态也清楚可辨（不描边）。
+			var base := UiArt.COL_WOOD_DK
 			return {
 				"normal": base,
 				"hover": base,
 				"pressed": base,
-				"text": Color(UiArt.COL_WOOD_DK, 0.72),
+				"disabled": base,
+				"text": UiArt.COL_PAPER_HI,
 			}
 		_:
 			return {

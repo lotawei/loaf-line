@@ -8,6 +8,10 @@ extends HBoxContainer
 
 ## 回合标签：低对比退后（不和金币/生命争主次）
 const ALPHA_ROUND := 0.5
+## 右信息框与主菜单圆钮之间的留白：圆钮独立成区，不和回合/金币面板挤在一起。
+const MENU_SLOT_GAP := 28.0
+## HUD 信息小牌里的图标边长：原 64px 会把小牌撑到 117 高、顶出 86px HUD 条并让主按钮错位。
+const STAT_ICON_SIZE := 26.0
 ## 状态里的分隔点：更淡一档
 const ALPHA_DOT := 0.32
 ## 生命衰减：每掉 1 点心的节拍（秒）。比战斗受击的 140ms 慢一点，HUD 小字才看清「逐点掉」。
@@ -55,6 +59,7 @@ func build(parent: Control) -> void:
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(spacer)
 	_right_pill()
+	_menu_gap()
 	_menu_slot()
 
 
@@ -130,6 +135,16 @@ func _right_pill() -> void:
 	row.add_child(_gold)
 
 
+func _menu_gap() -> void:
+	## 固定留白把右信息框往左推，主按钮与回合/金币面板之间留出清晰间隔。
+	var gap := Control.new()
+	gap.name = "HudMenuGap"
+	gap.custom_minimum_size = Vector2(MENU_SLOT_GAP, 0)
+	gap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(gap)
+
+
 func _menu_slot() -> void:
 	## 环形功能菜单的圆形主按钮由 TopMenu 放在同层最上面；这里只留同尺寸槽位，
 	## HBox 把末位子节点右对齐到 HUD 右缘，按钮坐标固定由 RunDemoLayout.menu_button_rect() 给出。
@@ -163,11 +178,11 @@ func _stat_icon(icon_name: String, color: Color) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.name = "HudIcon_%s" % icon_name
 	icon.texture = UiIcons.texture(icon_name, color)
-	icon.custom_minimum_size = Vector2(UiIcons.SIZE, UiIcons.SIZE)
+	icon.custom_minimum_size = Vector2(STAT_ICON_SIZE, STAT_ICON_SIZE)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return icon
 
