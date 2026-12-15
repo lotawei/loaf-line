@@ -53,7 +53,8 @@ var _fx: BattleFx = BattleFx.new()
 var _lunge: AttackLunge = AttackLunge.new()
 var _vfx: VfxPlayer = VfxPlayer.new()  ## 技能特效：id 来自 data/skills 的 vfx
 
-var _root: VBoxContainer
+var _root: Control
+var _canvas: LogicalCanvas
 var _hud_bar: HudBar
 var _shop_sheet: ShopSheet
 var _shop_panel: VBoxContainer
@@ -100,7 +101,7 @@ var _pause_panel: VBoxContainer
 var _pause_card: PanelContainer
 var _paused: bool = false
 var _board_wrap: Control
-var _board_block: VBoxContainer
+var _board_block: Control
 var _enemy_wrap: Control
 var _enemy_side_label: Label
 var _player_side_label: Label
@@ -154,7 +155,7 @@ func _ready() -> void:
 	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
 	get_viewport().size_changed.connect(_apply_safe_insets)
 	_skill_info = RunDemoSkillInfo.new()
-	_skill_info.setup(self, self)  ## 技能说明浮层，勿再堆进本文件
+	_skill_info.setup(_canvas, self)  ## 技能说明浮层，勿再堆进本文件
 	_run.start_run(1)
 	if pending_leader_id != "":
 		_run.apply_leader(pending_leader_id)
@@ -209,49 +210,50 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _apply_safe_insets() -> void:
-	DisplayLayout.apply_insets(
-		_root, DisplayLayout.current_insets(), float(UiThemeConfig.spacing("sm"))
-	)
+	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
 
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiArt.use_pixel_filter(self)
 	UiArt.apply_theme_config(self)
+	## L0 背景层：森林底图铺满视口（cover，不拉伸变形），独立于战斗模块/画布缩放。
 	var bg := UiArt.make_background()
 	bg.name = "PaperBg"
 	add_child(bg)
-	## 全屏森林场景底图（缺资源时回退纸纹）。
-
-	_root = VBoxContainer.new()
+	## L1 固定逻辑画布 720×1560：整体等比缩放并居中，内部全部逻辑像素定位。
+	_canvas = LogicalCanvas.new()
+	_canvas.name = "LogicalCanvas"
+	add_child(_canvas)
+	_root = Control.new()
+	_root.name = "SafeRoot"
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	DisplayLayout.apply_insets(
-		_root, DisplayLayout.current_insets(), float(UiThemeConfig.spacing("sm"))
-	)
-	_root.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	add_child(_root)
+	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
 
 	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
 	_modal_dim = ColorRect.new()
 	_modal_dim.name = "ModalDim"
 	_modal_dim.color = Color(UiArt.COL_SHADOW, 0.58)
-	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_dim.visible = false
-	add_child(_modal_dim)
+	_canvas.add_child(_modal_dim)
+	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	## 模态层：结算/暂停卡居中覆盖，不参与 _root 的纵向排版
+	## 模态层：结算/暂停卡居中覆盖，不参与任何流式排版
 	_modal_layer = CenterContainer.new()
 	_modal_layer.name = "ModalLayer"
-	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_modal_layer)
+	_canvas.add_child(_modal_layer)
+	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	_hud_bar = HudBar.new()
 	_hud_bar.build(_root)
+	RunDemoLayout.place(_hud_bar, RunDemoLayout.HUD_RECT)
 	_battle_exit.build(self, _hud_bar)
 	_toast = ItemEquipToast.make()
-	add_child(_toast)
+	_canvas.add_child(_toast)
 
 	## —— 上阵屏动作区（棋盘复用下方 board） ——
 	_lineup_panel = VBoxContainer.new()
@@ -298,22 +300,13 @@ func _build_ui() -> void:
 		)
 	)
 	_sync_lineup_hint()
+	RunDemoLayout.place(_lineup_panel, RunDemoLayout.HINT_RECT)
 
-	## —— 棋盘（上阵 / 战场共用）：俯视草地竞技场（Blender 渲染底图 + 草垫站位透明热区） ——
-	## 棋盘不再画矩形格位/卡片壳/「前/后」标签：站位由底图草垫表达，热区与草垫同源对齐。
-	var board_plate := BoardFrame.arena_host()
-	_root.add_child(board_plate)
-	_board_block = VBoxContainer.new()
-	_board_block.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	_board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_board_block.alignment = BoxContainer.ALIGNMENT_CENTER
-	board_plate.add_child(_board_block)
-	_enemy_side_label = _side_label(BoardViewLayout.enemy_side_label(), UiArt.COL_PINK)
-	_board_block.add_child(_enemy_side_label)
+	## —— 棋盘（上阵 / 战场共用）：自包含战斗模块，固定逻辑像素定位（见 ArenaBoard） ——
 	var arena: Dictionary = (
 		ArenaBoard
 		. build(
-			_board_block,
+			_root,
 			{
 				"enemy_press": _on_enemy_slot_pressed,
 				"enemy_long_press": _on_enemy_slot_long_press,
@@ -322,24 +315,26 @@ func _build_ui() -> void:
 			}
 		)
 	)
+	_board_block = arena["root"]
 	_enemy_slots = arena["enemy_slots"]
 	_player_slots = arena["player_slots"]
 	_enemy_wrap = arena["enemy_wrap"]
+	_enemy_side_label = arena["enemy_label"]
+	_player_side_label = arena["player_label"]
 	## 技能横幅常驻在竞技场中缝：空场时显示 VS 回合胶囊，施放时炸开技能名
 	_skill_stage = arena["skill_stage"]
 	_skill_banner = SkillBanner.new()
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
-	_player_side_label = _side_label(BoardViewLayout.player_side_label(), UiArt.COL_TEAL)
-	_board_block.add_child(_player_side_label)
-	## 我方备战席放在我方 5 格下方，避免视觉上被当成敌方备战席。
+	## 我方备战席放在我方 5 格下方，固定逻辑像素落位，避免视觉上被当成敌方备战席。
 	_bench_block = VBoxContainer.new()
 	_bench_block.name = "BenchBlock"
 	_bench_block.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	_board_block.add_child(_bench_block)
+	_root.add_child(_bench_block)
 	_bench_block.add_child(UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count()))
 	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
 	_bench_row = bench_host["row"]
 	_bench_block.add_child(bench_host["scroll"])
+	RunDemoLayout.place(_bench_block, RunDemoLayout.BENCH_RECT)
 
 	## 上阵主操作在备战席下方（回商店 / 开战）
 	_lineup_actions = HBoxContainer.new()
@@ -369,6 +364,7 @@ func _build_ui() -> void:
 	UiArt.set_button_icon(_btn_fight, "fight")
 	UiArt.style_button(_btn_fight, "primary")
 	_lineup_actions.add_child(_btn_fight)
+	RunDemoLayout.place(_lineup_actions, RunDemoLayout.ACTIONS_RECT)
 
 	## 商店整屏木框
 	_shop_sheet = ShopSheet.new()
@@ -400,6 +396,7 @@ func _build_ui() -> void:
 	_event_label = _shop_sheet.event_label
 	_btn_accept_event = _shop_sheet.accept
 	_btn_skip_event = _shop_sheet.skip
+	RunDemoLayout.place(_shop_card, RunDemoLayout.SHOP_RECT)
 
 	_log_card = PanelContainer.new()
 	_log_card.name = "BattleLog"
@@ -414,6 +411,7 @@ func _build_ui() -> void:
 	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.78))
 	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_log_card.add_child(_log)
+	RunDemoLayout.place(_log_card, RunDemoLayout.LOG_RECT)
 
 	_battle_bar = HBoxContainer.new()
 	_battle_bar.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -442,6 +440,7 @@ func _build_ui() -> void:
 	UiArt.style_button(_btn_log, "paper")
 	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
 	_battle_bar.add_child(_btn_log)
+	RunDemoLayout.place(_battle_bar, RunDemoLayout.BATTLE_BAR_RECT)
 
 	_settle_card = PanelContainer.new()
 	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(24, 1.0))
@@ -509,21 +508,7 @@ func _build_ui() -> void:
 	UiArt.style_button(btn_forfeit, "paper")
 	_pause_panel.add_child(btn_forfeit)
 
-	_board_wrap = board_plate
-
-
-func _side_label(text: String, accent: Color) -> Label:
-	## 敌我站位提示：半透明低对比，层级退后，不和金币/生命争主次。
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(accent, 0.62))
-	label.add_theme_stylebox_override("normal", UiArt.pixel_style("panel_flat", 10, 4, 10, 4))
-	label.modulate = Color(1, 1, 1, 0.72)
-	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	label.custom_minimum_size = Vector2(0, 24)
-	return label
+	_board_wrap = _board_block
 
 
 func _sync_lineup_hint() -> void:
@@ -702,7 +687,11 @@ func _toast_show(line: String, cost_line: String = "") -> void:
 	## 商店相位压在 HUD 下方；上阵相位改压在中间「VS」条上，别盖住「先点再点」的布局说明。
 	var top_y := ItemEquipToast.DEFAULT_TOP
 	if int(_run.snapshot()["phase"]) != RunLoop.Phase.SHOP:
-		top_y = _skill_stage.get_global_rect().position.y - 1.0
+		## toast 在固定逻辑画布内用逻辑像素；global 坐标含画布缩放，先换算回逻辑空间
+		var stage_xf := (
+			_canvas.get_global_transform().affine_inverse() * _skill_stage.get_global_transform()
+		)
+		top_y = stage_xf.origin.y - 1.0
 	_toast.show_line(line, top_y, cost_line)
 
 

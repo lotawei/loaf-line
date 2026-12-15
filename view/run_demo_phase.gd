@@ -14,6 +14,8 @@ func setup(demo: Node) -> void:
 func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
 	var phase := int(snap["phase"])
+	## 棋盘先按相位落到对应固定逻辑矩形（布阵/战斗/结算 stage；商店 stage_compact），再重画棋子
+	ArenaBoard.present(_demo._board_block, phase == RunLoop.Phase.SHOP)
 	_demo._hud_bar.refresh(snap)
 	_demo._battle_exit.refresh(phase)
 	_demo._shop_card.visible = phase == RunLoop.Phase.SHOP
@@ -56,7 +58,7 @@ func refresh() -> void:
 		or phase == RunLoop.Phase.RUN_OVER
 	)
 	var run_end_page := RunEndChrome.present_full_page(
-		_demo._settle_card, _demo._modal_dim, _demo._board_block.get_parent(), phase, _demo._hud_bar
+		_demo._settle_card, _demo._modal_dim, _demo._board_block, phase, _demo._hud_bar
 	)
 	var modal_on: bool = (
 		(_demo._settle_card.visible and not run_end_page) or _demo._pause_card.visible

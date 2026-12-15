@@ -428,37 +428,43 @@ static func build_arena(
 
 
 static func arena_scale(panel: Control) -> float:
-	## 棋子相对「设计尺度下这块草垫」的缩放比：舞台被等比缩小/放大时，棋子同步缩放。
+	## 棋子视觉缩放 = 舞台等比缩放 × 该行 piece_scale（行参数来自 arena_layout.json）。
 	var side := str(panel.get_meta("arena_side", "player"))
 	var slot := int(panel.get_meta("board_slot", 0))
 	var ref := ArenaBoard.hot_rect_uv(side, slot).size.x * float(ArenaBoard.STAGE_W)
 	if ref <= 0.5 or panel.size.x <= 1.0:
 		return 1.0
-	return clampf(panel.size.x / ref, 0.3, 1.4)
+	var stage_k := clampf(panel.size.x / ref, 0.3, 1.6)
+	return stage_k * float(panel.get_meta("piece_scale", 1.0))
 
 
 static func apply_arena_scale(panel: PanelContainer) -> void:
-	## 棋盘棋子全部件按草垫缩放等比定位：立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 / 状态 / 跳字。
-	## 像素偏移全部按 k 缩放，舞台从 702 缩到 547（商店相位）时棋子比草垫比例不变、不穿模。
+	## 棋盘棋子全部件按「行 piece_scale × 舞台缩放」等比定位：
+	## 脚底锚点 = 该行草墩下沿（center.y + ry*0.55）；立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 /
+	## 状态 / 跳字全按同一个 k 缩放，锚点以下的脚底不浮空，缩放后也不压到相邻草墩。
 	var k := arena_scale(panel)
 	var box := panel.get_node_or_null("VBoxContainer") as Control
 	if box == null:
 		return
+	var ax := panel.size.x * 0.5
+	var ay := panel.size.y * float(panel.get_meta("foot_ratio", 0.5))
 	var ring := box.get_node_or_null("Ring") as Control
 	if ring != null:
-		_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0 * k, -18.0 * k, 56.0 * k, 18.0 * k)
+		_anchor_rect(
+			ring, 0.0, 0.0, 0.0, 0.0, ax - 56.0 * k, ay - 18.0 * k, ax + 56.0 * k, ay + 18.0 * k
+		)
 	var sprite := box.get_node_or_null("Sprite") as Control
 	if sprite != null:
 		_anchor_rect(
 			sprite,
-			0.5,
-			0.5,
-			0.5,
-			0.5,
-			-ARENA_SPRITE * 0.5 * k,
-			(10.0 - ARENA_SPRITE) * k,
-			ARENA_SPRITE * 0.5 * k,
-			10.0 * k
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			ax - ARENA_SPRITE * 0.5 * k,
+			ay - ARENA_SPRITE * k,
+			ax + ARENA_SPRITE * 0.5 * k,
+			ay
 		)
 		var pedestal := sprite.get_node_or_null("Pedestal") as Control
 		if pedestal != null:
@@ -478,22 +484,32 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 			_scale_arena_font(flo, int(flo.get_meta("base_font_size", 24)), k)
 	var bar := box.get_node_or_null("Bar") as Control
 	if bar != null:
-		_anchor_rect(bar, 0.5, 0.5, 0.5, 0.5, -36.0 * k, -107.0 * k, 36.0 * k, -102.0 * k)
+		_anchor_rect(
+			bar, 0.0, 0.0, 0.0, 0.0, ax - 36.0 * k, ay - 117.0 * k, ax + 36.0 * k, ay - 112.0 * k
+		)
 	var hp_l := box.get_node_or_null("Hp") as Label
 	if hp_l != null:
-		_anchor_rect(hp_l, 0.5, 0.5, 0.5, 0.5, -44.0 * k, -128.0 * k, 44.0 * k, -108.0 * k)
+		_anchor_rect(
+			hp_l, 0.0, 0.0, 0.0, 0.0, ax - 44.0 * k, ay - 138.0 * k, ax + 44.0 * k, ay - 118.0 * k
+		)
 		_scale_arena_font_token(hp_l, "caption", k)
 	var name_l := box.get_node_or_null("Name") as Label
 	if name_l != null:
-		_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0 * k, 0.0, 26.0 * k)
+		_anchor_rect(
+			name_l, 0.0, 0.0, 0.0, 0.0, ax - 60.0 * k, ay + 4.0 * k, ax + 60.0 * k, ay + 25.0 * k
+		)
 		_scale_arena_font_token(name_l, "small", k)
 	var star_l := box.get_node_or_null("Star") as Label
 	if star_l != null:
-		_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -14.0 * k, -86.0 * k, 26.0 * k, -65.0 * k)
+		_anchor_rect(
+			star_l, 0.0, 0.0, 0.0, 0.0, ax - 14.0 * k, ay - 96.0 * k, ax + 26.0 * k, ay - 75.0 * k
+		)
 		_scale_arena_font_token(star_l, "small", k)
 	var pill := box.get_node_or_null("Status") as Label
 	if pill != null:
-		_anchor_rect(pill, 0.5, 0.5, 0.5, 0.5, -66.0 * k, -152.0 * k, 66.0 * k, -132.0 * k)
+		_anchor_rect(
+			pill, 0.0, 0.0, 0.0, 0.0, ax - 66.0 * k, ay - 162.0 * k, ax + 66.0 * k, ay - 142.0 * k
+		)
 		_scale_arena_font_token(pill, "caption", k)
 
 

@@ -37,3 +37,21 @@
 文件缺失、JSON 损坏或某字段缺值/类型不对时，`view/ui_theme_config.gd` 逐字段回退到内置默认值并 `push_warning`，界面不会崩。
 `view/ui_theme.tres` 的 `default_font_size` 与 `Label/line_spacing` 是静态兜底（对应 `font_size.body` 与 `spacing.xs`）；
 运行时 `UiThemeConfig.apply_to(root)` 会按 JSON 再覆盖一次。
+
+
+## 竞技场布局（`data/ui/arena_layout.json`）
+
+竞技场（战斗模块）也走数据表：换关卡/换草墩样式只改这一个 JSON，不在代码里写死坐标。
+
+| 字段 | 作用 |
+| --- | --- |
+| `canvas` | 固定逻辑画布尺寸（720×1560）；画布整体按视口等比缩放并居中，内部全是逻辑像素。 |
+| `stage` / `stage_compact` | 布阵/战斗/结算与商店紧凑态的两个固定逻辑舞台矩形（不存在由容器内容反推的尺寸）。 |
+| `rows` | 4 行（`enemy_back` / `enemy_front` / `player_front` / `player_back`）的行参数：`center`、`rx`、`ry`、`piece_scale`、`anchor_y`。当前选正交布局（无透视）：10 个草墩等大、`piece_scale` 敌我一致；`anchor_y = center.y + ry*0.55` 是棋子脚底锚点。 |
+| `pads` | 我方/敌方 5 个槽位的归一化中心与半轴（`u`、`v`、`hw`、`hh`，附带 `row`）。草墩绘制与点击热区共用这份坐标。 |
+| `pad_art` | 草墩纯代码绘制参数：`seed`、边界噪声、土壁厚度、底边厚度、硬投影偏移、草叶小刺，以及敌方（土坑）/我方（草墩）各层配色。 |
+| `background` | 纯草地 + 木栅栏底图路径与裁切带（草墩不烘焙进底图；改底图可重跑 `scripts/build_arena_field.py`）。 |
+| `labels` | 敌我侧标签的固定逻辑矩形。 |
+
+草墩由 `view/arena_pads_draw.gd` 按 JSON 动态生成（不规则椭圆 + 土壁厚边 + 顶面亮色 + 硬投影 + 草叶小刺，NEAREST 硬像素）；
+`view/arena_board.gd` 只负责固定逻辑舞台与热区对齐，棋子立绘/血条/选中圈按行 `piece_scale` 缩放并锚在草墩下沿。

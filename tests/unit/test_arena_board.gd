@@ -143,7 +143,11 @@ func test_board_pieces_have_no_card_shell_and_no_station_labels() -> void:
 	var panel_rect := occupied.get_global_rect()
 	assert_almost_eq(sprite_rect.get_center().x, panel_rect.get_center().x, 2.0, "立绘水平居中于草垫")
 	assert_gte(sprite_rect.size.x, 100.0, "去掉名字后立绘放大（≥100px 宽）")
-	assert_between(sprite_rect.end.y - panel_rect.get_center().y, 0.0, 18.0, "立绘脚底压在草垫中心略下，下方不留大空白")
+	## 脚底锚点 = 草墩下沿（center.y + ry*0.55），立绘底边压在锚点上，不浮空
+	var foot_y: float = (
+		panel_rect.position.y + panel_rect.size.y * float(occupied.get_meta("foot_ratio", 0.5))
+	)
+	assert_almost_eq(sprite_rect.end.y, foot_y, 1.0, "立绘脚底锚在草墩下沿锚点，不浮空")
 	## 空位：名字与星级都收起（站位由草垫表达）
 	var empty: PanelContainer = demo._player_slots[Board.Slot.BACK_MIDDLE]
 	var empty_name: Label = empty.get_node("VBoxContainer/Name")

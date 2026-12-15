@@ -5,7 +5,10 @@ cd "$ROOT"
 GDFORMAT="${GDFORMAT:-gdformat}"
 GDLINT="${GDLINT:-gdlint}"
 
-mapfile -t FILES < <(find sim view platform tests -name '*.gd' -type f | sort)
+FILES=()
+while IFS= read -r f; do
+  FILES+=("$f")
+done < <(find sim view platform tests -name '*.gd' -type f | sort)
 if [[ ${#FILES[@]} -eq 0 ]]; then
   echo "no gd files under sim/view/platform/tests"
   exit 1
