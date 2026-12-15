@@ -28,6 +28,12 @@ const ARC_SEGMENTS := 40
 const MOTE_TWO_PI := 6.283185307
 ## 叠层上限：再多是白烧，也更容易叠出可见的同心轮廓
 const MAX_SOFT_LAYERS := 8
+## 旋转光环 / 偶发星花的安全上限：再多就成噪点，也不许可越出卡片
+const MAX_HALO_LOBES := 6
+const MAX_SPARKLES := 4
+const MAX_SPARKLE_PX := 12.0
+const HALO_ROTATE_MIN := 1.0
+const HALO_ROTATE_MAX := 30.0
 ## 单层光的径向剖面：与 soft_texture() 的渐变色标一一对应（都是线性插值）。
 ## 中心 0 → 0.52 处最亮 → 1.0 处归零，两头都是平滑的，没有一刀切的边。
 const SOFT_STOPS := [0.0, 0.28, 0.52, 0.74, 0.9, 1.0]
@@ -47,6 +53,7 @@ static var _cache_loaded := false
 static var _dot_tex: GradientTexture2D = null
 static var _soft_tex: GradientTexture2D = null
 static var _pool_tex: GradientTexture2D = null
+static var _ring_tex: GradientTexture2D = null
 
 var star := 1
 var _spec: Dictionary = {}
@@ -142,6 +149,26 @@ static func pool_level(ratio: float) -> float:
 	return 0.0
 
 
+## 3★ 旋转光环用的柔环贴图：纯径向渐变，中间亮（0.72 半径处）、两边平滑归零。
+## 它不是一条描边线，而是一圈化开的光；再叠上沿线旋转的柔光彗尾，才有「缓慢转动」的读感。
+static func ring_texture() -> GradientTexture2D:
+	if _ring_tex == null:
+		var stops := Gradient.new()
+		stops.offsets = PackedFloat32Array([0.0, 0.42, 0.56, 0.72, 0.86, 1.0])
+		stops.colors = PackedColorArray(
+			[
+				Color(1, 1, 1, 0),
+				Color(1, 1, 1, 0),
+				Color(1, 1, 1, 0.12),
+				Color(1, 1, 1, 0.86),
+				Color(1, 1, 1, 0.16),
+				Color(1, 1, 1, 0),
+			]
+		)
+		_ring_tex = _radial(stops, 128)
+	return _ring_tex
+
+
 ## 光点用的径向渐变：中心最亮、边缘化开。
 static func dot_texture() -> GradientTexture2D:
 	if _dot_tex == null:
@@ -229,6 +256,39 @@ static func is_valid_tier(entry: Dictionary) -> bool:
 	if not ground.is_empty():
 		if float(ground.get("alpha", 0.0)) > MAX_ALPHA:
 			return false
+	var base_glow: Dictionary = _dict_of(entry.get("base_glow", {}))
+	if not base_glow.is_empty():
+		if float(base_glow.get("alpha", 0.0)) > MAX_ALPHA:
+			return false
+		if float(base_glow.get("radius_x", 0.0)) > MAX_RADIUS:
+			return false
+		if float(base_glow.get("radius_y", 0.0)) > MAX_RADIUS * 0.5:
+			return false
+		if not _pulse_ok({"pulse_sec": base_glow.get("pulse_sec", 1.0)}):
+			return false
+	var halo: Dictionary = _dict_of(entry.get("halo", {}))
+	if not halo.is_empty():
+		if float(halo.get("radius_x", 0.0)) > MAX_RADIUS:
+			return false
+		if float(halo.get("radius_y", 0.0)) > MAX_RADIUS:
+			return false
+		if int(halo.get("lobes", 0)) > MAX_HALO_LOBES:
+			return false
+		var rotate_sec := float(halo.get("rotate_sec", 1.0))
+		if rotate_sec < HALO_ROTATE_MIN or rotate_sec > HALO_ROTATE_MAX:
+			return false
+		if float(halo.get("alpha", 0.0)) > 1.0 or float(halo.get("ring_alpha", 0.0)) > 1.0:
+			return false
+		if not _pulse_ok({"pulse_sec": halo.get("pulse_sec", 1.0)}):
+			return false
+	var sparkles: Dictionary = _dict_of(entry.get("sparkles", {}))
+	if not sparkles.is_empty():
+		if int(sparkles.get("count", 0)) > MAX_SPARKLES:
+			return false
+		if float(sparkles.get("size_px", 0.0)) > MAX_SPARKLE_PX:
+			return false
+		if not _pulse_ok({"pulse_sec": sparkles.get("period_sec", 1.0)}):
+			return false
 	return true
 
 
@@ -248,13 +308,26 @@ static func spec_in(tbl: Dictionary, star_value: int) -> Dictionary:
 	var glow: Dictionary = _dict_of((entry as Dictionary).get("glow", {}))
 	var motes: Dictionary = _dict_of((entry as Dictionary).get("motes", {}))
 	var ground: Dictionary = _dict_of((entry as Dictionary).get("ground_ring", {}))
-	if float(glow.get("alpha", 0.0)) <= 0.0 and int(motes.get("count", 0)) <= 0:
+	var base_glow: Dictionary = _dict_of((entry as Dictionary).get("base_glow", {}))
+	var halo: Dictionary = _dict_of((entry as Dictionary).get("halo", {}))
+	var sparkles: Dictionary = _dict_of((entry as Dictionary).get("sparkles", {}))
+	if (
+		float(glow.get("alpha", 0.0)) <= 0.0
+		and int(motes.get("count", 0)) <= 0
+		and float(ground.get("alpha", 0.0)) <= 0.0
+		and float(base_glow.get("alpha", 0.0)) <= 0.0
+		and float(halo.get("alpha", 0.0)) <= 0.0
+		and int(sparkles.get("count", 0)) <= 0
+	):
 		return {}
 	return {
 		"star": star_value,
 		"glow": _normalize_glow(glow),
 		"motes": _normalize_motes(motes),
 		"ground": _normalize_ground(ground),
+		"base_glow": _normalize_base_glow(base_glow),
+		"halo": _normalize_halo(halo),
+		"sparkles": _normalize_sparkles(sparkles),
 	}
 
 
@@ -400,8 +473,11 @@ func _draw() -> void:
 		return
 	var center := size * 0.5
 	_draw_glow(center)
+	_draw_base_glow(center)
 	_draw_ground(center)
+	_draw_halo(center)
 	_draw_motes(center)
+	_draw_sparkles(center)
 
 
 ## 外光：一层柔光是「一团光」，多层柔光是「更大的一团光」。
@@ -474,6 +550,135 @@ func _draw_ground(center: Vector2) -> void:
 			false,
 			Color(color, float(layer["alpha"]) * pulse)
 		)
+
+
+## 2★ 专属的浅金底座光晕：单层柔光池（径向剖面两头归零、无硬边），随呼吸轻轻起伏。
+## 比 3★ 的多层光池 + 旋转光环弱一档，但让 2★ 与 1★ 的素身有明确的地面存在感。
+func _draw_base_glow(center: Vector2) -> void:
+	var glow: Dictionary = _spec.get("base_glow", {})
+	var alpha := float(glow.get("alpha", 0.0))
+	if alpha <= 0.001:
+		return
+	var rx := float(glow.get("radius_x", 0.0))
+	var ry := float(glow.get("radius_y", 0.0))
+	if rx <= 0.5 or ry <= 0.5:
+		return
+	var origin := center + Vector2(0.0, float(glow.get("offset_y", 0.0)))
+	var pulse := _pulse(float(glow.get("pulse_sec", 2.4)), float(glow.get("pulse_depth", 0.4)))
+	var color: Color = glow.get("color", Color.WHITE)
+	var box := Vector2(rx * 2.0, ry * 2.0)
+	draw_texture_rect(
+		pool_texture(), Rect2(origin - box * 0.5, box), false, Color(color, alpha * pulse)
+	)
+
+
+## 3★ 缓慢旋转光环：先铺一圈径向渐变柔环（不是线，是一条化开的光带），
+## 再让 3 颗柔光彗尾沿椭圆缓慢游走——看得出在转，又没有一像素硬边。
+## 全部加法混合、画在立绘后面，只在轮廓外与脚下可见。
+func _draw_halo(center: Vector2) -> void:
+	var halo: Dictionary = _spec.get("halo", {})
+	var alpha := float(halo.get("alpha", 0.0))
+	if alpha <= 0.001:
+		return
+	var rx := float(halo.get("radius_x", 0.0))
+	var ry := float(halo.get("radius_y", 0.0))
+	if rx <= 0.5 or ry <= 0.5:
+		return
+	var origin := center + Vector2(0.0, float(halo.get("offset_y", 0.0)))
+	var pulse := _pulse(float(halo.get("pulse_sec", 2.0)), float(halo.get("pulse_depth", 0.2)))
+	var color: Color = halo.get("color", Color.WHITE)
+	var ring_alpha := float(halo.get("ring_alpha", 0.0))
+	if ring_alpha > 0.001:
+		var box := Vector2(rx * 2.0, ry * 2.0)
+		draw_texture_rect(
+			ring_texture(),
+			Rect2(origin - box * 0.5, box),
+			false,
+			Color(color, ring_alpha * alpha * pulse)
+		)
+	var lobes := clampi(int(halo.get("lobes", 0)), 0, MAX_HALO_LOBES)
+	var lobe_alpha := float(halo.get("lobe_alpha", 0.0))
+	if lobes <= 0 or lobe_alpha <= 0.001:
+		return
+	var rotate_sec := clampf(float(halo.get("rotate_sec", 8.0)), HALO_ROTATE_MIN, HALO_ROTATE_MAX)
+	var direction := -1.0 if float(halo.get("direction", 1.0)) < 0.0 else 1.0
+	var lobe_size := clampf(float(halo.get("lobe_size", 16.0)), 4.0, 40.0)
+	var core: Color = halo.get("core_color", Color.WHITE)
+	var sway := _age / rotate_sec * TAU * direction
+	for i in lobes:
+		var angle := sway + TAU * float(i) / float(lobes)
+		var pos := origin + Vector2(cos(angle) * rx, sin(angle) * ry)
+		var blob := lobe_size * 2.4
+		draw_texture_rect(
+			soft_texture(),
+			Rect2(pos - Vector2(blob, blob) * 0.5, Vector2(blob, blob)),
+			false,
+			Color(color, lobe_alpha * alpha * pulse)
+		)
+		var core_size := lobe_size * 0.55
+		draw_texture_rect(
+			dot_texture(),
+			Rect2(pos - Vector2(core_size, core_size) * 0.5, Vector2(core_size, core_size)),
+			false,
+			Color(core, lobe_alpha * alpha * pulse * 0.85)
+		)
+
+
+## 偶尔冒出的四角星花：每颗有独立周期 + duty，只在周期里的一小段时间亮起再消失。
+func _draw_sparkles(center: Vector2) -> void:
+	var sparkles: Dictionary = _spec.get("sparkles", {})
+	var count := clampi(int(sparkles.get("count", 0)), 0, MAX_SPARKLES)
+	var alpha := float(sparkles.get("alpha", 0.0))
+	if count <= 0 or alpha <= 0.001:
+		return
+	var period := clampf(float(sparkles.get("period_sec", 3.0)), MIN_PULSE_SEC, MAX_PULSE_SEC)
+	var duty := clampf(float(sparkles.get("duty", 0.3)), 0.05, 1.0)
+	var color: Color = sparkles.get("color", Color.WHITE)
+	var core: Color = sparkles.get("core_color", Color.WHITE)
+	var size_px := clampf(float(sparkles.get("size_px", 6.0)), 1.0, MAX_SPARKLE_PX)
+	var side_px := float(sparkles.get("side_px", 36.0))
+	var rise := float(sparkles.get("rise_px", 22.0))
+	var drift := float(sparkles.get("drift_px", 4.0))
+	var stagger := float(sparkles.get("stagger", 0.5))
+	var base_y := float(sparkles.get("offset_y", 0.0))
+	for i in count:
+		var phase := fmod(_age / period + stagger * float(i) / float(count), 1.0)
+		if phase >= duty:
+			continue
+		var local := phase / duty
+		var fade := sin(local * PI)
+		if fade <= 0.01:
+			continue
+		var side := -1.0 if i % 2 == 0 else 1.0
+		var wobble := sin(float(i) * 2.399963 + _age * 0.8) * drift
+		var pos := center + Vector2(side * (side_px + wobble), base_y - rise * local)
+		var s := size_px * (0.62 + 0.38 * fade)
+		var glow_size := s * 3.6
+		draw_texture_rect(
+			dot_texture(),
+			Rect2(pos - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)),
+			false,
+			Color(color, alpha * fade * 0.5)
+		)
+		draw_colored_polygon(_four_point_star(pos, s, 0.22), Color(color, alpha * fade))
+		draw_colored_polygon(_four_point_star(pos, s * 0.5, 0.22), Color(core, alpha * fade))
+
+
+## 四角星多边形：radius 是尖角长度，waist 是内凹比例（越小越尖）。
+func _four_point_star(center: Vector2, radius: float, waist: float) -> PackedVector2Array:
+	var w := radius * waist
+	return PackedVector2Array(
+		[
+			center + Vector2(0.0, -radius),
+			center + Vector2(w, -w),
+			center + Vector2(radius, 0.0),
+			center + Vector2(w, w),
+			center + Vector2(0.0, radius),
+			center + Vector2(-w, w),
+			center + Vector2(-radius, 0.0),
+			center + Vector2(-w, -w),
+		]
+	)
 
 
 ## 上浮粒子：每颗各带一个相位（错拍），**贴着角色两侧**往上飘，越飘越淡。
@@ -652,6 +857,54 @@ static func _normalize_ground(ground: Dictionary) -> Dictionary:
 		"radius_y": clampf(float(ground.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
 		"offset_y": clampf(float(ground.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
 		"layers": ground_layers_of(ground),
+	}
+
+
+static func _normalize_base_glow(glow: Dictionary) -> Dictionary:
+	return {
+		"color": _color_of(glow.get("color", "#FFE3A6")),
+		"alpha": clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA),
+		"radius_x": clampf(float(glow.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
+		"radius_y": clampf(float(glow.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
+		"offset_y": clampf(float(glow.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
+		"pulse_sec": clampf(float(glow.get("pulse_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
+		"pulse_depth": clampf(float(glow.get("pulse_depth", 0.4)), 0.0, 0.9),
+	}
+
+
+static func _normalize_halo(halo: Dictionary) -> Dictionary:
+	return {
+		"color": _color_of(halo.get("color", "#FFDD7A")),
+		"core_color": _color_of(halo.get("core_color", "#FFF8D8")),
+		"alpha": clampf(float(halo.get("alpha", 0.0)), 0.0, 1.0),
+		"ring_alpha": clampf(float(halo.get("ring_alpha", 0.0)), 0.0, 1.0),
+		"radius_x": clampf(float(halo.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
+		"radius_y": clampf(float(halo.get("radius_y", 0.0)), 0.0, MAX_RADIUS),
+		"offset_y": clampf(float(halo.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
+		"rotate_sec": clampf(float(halo.get("rotate_sec", 9.0)), HALO_ROTATE_MIN, HALO_ROTATE_MAX),
+		"direction": -1.0 if float(halo.get("direction", 1.0)) < 0.0 else 1.0,
+		"lobes": clampi(int(halo.get("lobes", 0)), 0, MAX_HALO_LOBES),
+		"lobe_size": clampf(float(halo.get("lobe_size", 16.0)), 4.0, 40.0),
+		"lobe_alpha": clampf(float(halo.get("lobe_alpha", 0.0)), 0.0, 1.0),
+		"pulse_sec": clampf(float(halo.get("pulse_sec", 2.0)), MIN_PULSE_SEC, MAX_PULSE_SEC),
+		"pulse_depth": clampf(float(halo.get("pulse_depth", 0.2)), 0.0, 0.9),
+	}
+
+
+static func _normalize_sparkles(sparkles: Dictionary) -> Dictionary:
+	return {
+		"count": clampi(int(sparkles.get("count", 0)), 0, MAX_SPARKLES),
+		"color": _color_of(sparkles.get("color", "#FFE9A8")),
+		"core_color": _color_of(sparkles.get("core_color", "#FFFFFF")),
+		"size_px": clampf(float(sparkles.get("size_px", 6.0)), 1.0, MAX_SPARKLE_PX),
+		"alpha": clampf(float(sparkles.get("alpha", 0.0)), 0.0, 1.0),
+		"period_sec": clampf(float(sparkles.get("period_sec", 3.2)), MIN_PULSE_SEC, MAX_PULSE_SEC),
+		"duty": clampf(float(sparkles.get("duty", 0.3)), 0.05, 1.0),
+		"stagger": clampf(float(sparkles.get("stagger", 0.5)), 0.0, 0.95),
+		"side_px": clampf(float(sparkles.get("side_px", 36.0)), 0.0, MAX_RADIUS),
+		"rise_px": clampf(float(sparkles.get("rise_px", 22.0)), 0.0, 60.0),
+		"offset_y": clampf(float(sparkles.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
+		"drift_px": clampf(float(sparkles.get("drift_px", 4.0)), 0.0, 12.0),
 	}
 
 
