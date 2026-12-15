@@ -15,8 +15,18 @@ const PADS_PATH := "res://data/ui/arena_pads.json"
 const HOT_PAD := 0.06
 const DEFAULT_BAND := [0, 630, 1080, 1080]
 const SIDES := ["enemy", "player"]
+## 固定舞台尺度：设计分辨率 720×1560 下，竞技场固定占裁切带的 0.65 倍 = 702×806 整数像素。
+## 第 1/2/3 回合、布阵/战斗相位都必须是同一个 rect（内容多少不许改动棋盘尺寸/位置）。
+const STAGE_SCALE := 0.65
+const STAGE_W := 702
+const STAGE_H := 806
+## 竞技场底图四侧羽化（view/arena_feather.gdshader）：让矩形四边渐隐进森林背景，不留硬接缝。
+const FEATHER_SHADER_PATH := "res://view/arena_feather.gdshader"
+const FEATHER_X := 0.04
+const FEATHER_Y := 0.035
 
 static var _cfg: Dictionary = {}
+static var _feather_mat: ShaderMaterial = null
 
 
 static func config() -> Dictionary:
@@ -73,21 +83,44 @@ static func arena_texture() -> Texture2D:
 	return null
 
 
+static func fit_stage(host_size: Vector2) -> Rect2i:
+	## 竞技场舞台在可用区域里的整数像素 rect（位置与尺寸都取整）。
+	## 设计尺度 702×806 放得下就固定用它（回合/内容多少不影响）；放不下才等比缩小，
+	## 仍然按裁切带长宽比取整（底图与热区同一套缩放，永不变形）。
+	var band_size := band().size
+	var bw := float(maxi(band_size.x, 1))
+	var bh := float(maxi(band_size.y, 1))
+	var w := mini(STAGE_W, int(host_size.x))
+	var h := mini(STAGE_H, int(host_size.y))
+	if w <= 0 or h <= 0:
+		return Rect2i(0, 0, 0, 0)
+	if float(w) * bh > float(h) * bw:
+		w = int(floor(float(h) * bw / bh))
+		h = int(round(float(w) * bh / bw))
+	else:
+		h = int(floor(float(w) * bh / bw))
+		w = int(round(float(h) * bw / bh))
+	var x := (int(host_size.x) - w) / 2
+	var y := (int(host_size.y) - h) / 2
+	return Rect2i(x, y, w, h)
+
+
+static func stage_scale(stage_size: Vector2) -> float:
+	## 舞台相对设计尺度的缩放（棋子部件按它等比缩放，与草垫永远同源）。
+	return stage_size.x / float(STAGE_W)
+
+
 static func build(parent: Control, handlers: Dictionary) -> Dictionary:
 	## 建整个竞技场棋盘并挂到 parent（调用方负责把 root 放进自己的排版）。
 	## 返回 {root, stage, skill_stage, enemy_wrap, player_wrap, enemy_slots, player_slots}。
 	## enemy_wrap 收拢敌方 5 个热区（商店阶段整块收起用）。
 	var band_rect := band()
-	var aspect := float(band_rect.size.x) / float(maxi(band_rect.size.y, 1))
-	var host := AspectRatioContainer.new()
+	var host := Control.new()
 	host.name = "ArenaRatio"
-	host.ratio = aspect
-	host.stretch_mode = AspectRatioContainer.STRETCH_FIT
-	host.alignment_horizontal = AspectRatioContainer.ALIGNMENT_CENTER
-	host.alignment_vertical = AspectRatioContainer.ALIGNMENT_CENTER
 	host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	host.clip_contents = false
 	parent.add_child(host)
 
 	var stage := Control.new()
@@ -96,6 +129,8 @@ static func build(parent: Control, handlers: Dictionary) -> Dictionary:
 	stage.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	host.add_child(stage)
 	_add_background(stage, band_rect)
+	host.resized.connect(_layout_stage.bind(host, stage))
+	_layout_stage(host, stage)
 
 	var out := {
 		"root": host,
@@ -114,6 +149,13 @@ static func build(parent: Control, handlers: Dictionary) -> Dictionary:
 	return out
 
 
+static func _layout_stage(host: Control, stage: Control) -> void:
+	## 唯一给舞台定尺寸的地方：整数像素 rect，固定设计尺度；子节点（底图/草垫/棋子）全按它缩放。
+	var rect := fit_stage(host.size)
+	stage.position = Vector2(rect.position)
+	stage.size = Vector2(rect.size)
+
+
 static func _add_background(stage: Control, band_rect: Rect2i) -> void:
 	var tex := arena_texture()
 	if tex != null:
@@ -127,6 +169,7 @@ static func _add_background(stage: Control, band_rect: Rect2i) -> void:
 		bg.stretch_mode = TextureRect.STRETCH_SCALE
 		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg.material = feather_material()
 		bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		stage.add_child(bg)
 		return
@@ -137,6 +180,32 @@ static func _add_background(stage: Control, band_rect: Rect2i) -> void:
 	fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	fallback.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stage.add_child(fallback)
+
+
+static func feather_material() -> ShaderMaterial:
+	## 四侧羽化材质：底图矩形四边渐隐进森林背景，不出现硬切边。
+	if _feather_mat != null:
+		return _feather_mat
+	var shader := load(FEATHER_SHADER_PATH) as Shader
+	if shader == null:
+		return null
+	_feather_mat = ShaderMaterial.new()
+	_feather_mat.shader = shader
+	_feather_mat.set_shader_parameter("feather", FEATHER_X)
+	_feather_mat.set_shader_parameter("feather_y", FEATHER_Y)
+	_feather_mat.set_shader_parameter("band_uv", band_uv())
+	return _feather_mat
+
+
+static func band_uv() -> Vector4:
+	## 裁切带在整张底图里的归一化区域：AtlasTexture 的 UV 是整图坐标，着色器要按它换算回 0..1。
+	var img: Array = config().get("image", [1080, 2340])
+	var w := maxf(float(img[0]), 1.0)
+	var h := maxf(float(img[1]), 1.0)
+	var b := band()
+	return Vector4(
+		float(b.position.x) / w, float(b.position.y) / h, float(b.size.x) / w, float(b.size.y) / h
+	)
 
 
 static func _build_side(stage: Control, side: String, handlers: Dictionary) -> Control:

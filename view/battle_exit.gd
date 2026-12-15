@@ -18,12 +18,14 @@ func setup(demo: Node) -> void:
 func build(host: Control, hud: HBoxContainer) -> void:
 	_btn = Button.new()
 	_btn.name = "BtnBattleExit"
-	_btn.text = "退出"
+	_btn.text = ""
 	_btn.tooltip_text = "退出战斗"
-	_btn.custom_minimum_size = Vector2(104, 44)
+	_btn.custom_minimum_size = Vector2(48, 44)
 	_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	UiArt.set_button_icon(_btn, "exit")
 	UiArt.style_button(_btn, "paper")
+	## 只留图标：图标放大到 20px，按钮不带「退出」文字
+	_btn.add_theme_constant_override("icon_max_width", 20)
 	_btn.pressed.connect(open)
 	_btn.visible = false
 	hud.add_child(_btn)

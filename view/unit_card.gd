@@ -401,6 +401,7 @@ static func build_arena(
 	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	flo.add_theme_font_size_override("font_size", int(FloatNumberStyle.config()["font_size_max"]))
+	flo.set_meta("base_font_size", int(FloatNumberStyle.config()["font_size_max"]))
 	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
 	flo.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
 	flo.add_theme_constant_override("outline_size", 4)
@@ -420,7 +421,90 @@ static func build_arena(
 		btn.pressed.connect(on_press.bind(slot))
 	panel.add_child(btn)
 	parent.add_child(panel)
+	## 草垫缩放变化（舞台尺寸/相位变化）时所有部件跟着等比缩放，永远不脱版
+	panel.resized.connect(apply_arena_scale.bind(panel))
+	apply_arena_scale(panel)
 	return panel
+
+
+static func arena_scale(panel: Control) -> float:
+	## 棋子相对「设计尺度下这块草垫」的缩放比：舞台被等比缩小/放大时，棋子同步缩放。
+	var side := str(panel.get_meta("arena_side", "player"))
+	var slot := int(panel.get_meta("board_slot", 0))
+	var ref := ArenaBoard.hot_rect_uv(side, slot).size.x * float(ArenaBoard.STAGE_W)
+	if ref <= 0.5 or panel.size.x <= 1.0:
+		return 1.0
+	return clampf(panel.size.x / ref, 0.3, 1.4)
+
+
+static func apply_arena_scale(panel: PanelContainer) -> void:
+	## 棋盘棋子全部件按草垫缩放等比定位：立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 / 状态 / 跳字。
+	## 像素偏移全部按 k 缩放，舞台从 702 缩到 547（商店相位）时棋子比草垫比例不变、不穿模。
+	var k := arena_scale(panel)
+	var box := panel.get_node_or_null("VBoxContainer") as Control
+	if box == null:
+		return
+	var ring := box.get_node_or_null("Ring") as Control
+	if ring != null:
+		_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0 * k, -18.0 * k, 56.0 * k, 18.0 * k)
+	var sprite := box.get_node_or_null("Sprite") as Control
+	if sprite != null:
+		_anchor_rect(
+			sprite,
+			0.5,
+			0.5,
+			0.5,
+			0.5,
+			-ARENA_SPRITE * 0.5 * k,
+			(10.0 - ARENA_SPRITE) * k,
+			ARENA_SPRITE * 0.5 * k,
+			10.0 * k
+		)
+		var pedestal := sprite.get_node_or_null("Pedestal") as Control
+		if pedestal != null:
+			_anchor_rect(pedestal, 0.0, 1.0, 1.0, 1.0, 8.0 * k, -19.0 * k, -8.0 * k, -1.0 * k)
+		var spark := sprite.get_node_or_null("Spark") as Control
+		if spark != null:
+			_anchor_rect(spark, 0.0, 0.0, 1.0, 1.0, -14.0 * k, -14.0 * k, 14.0 * k, 14.0 * k)
+		var bubble := sprite.get_node_or_null("Bubble") as Control
+		if bubble != null:
+			_anchor_rect(bubble, 0.0, 0.0, 1.0, 0.0, 0.0, -8.0 * k, 0.0, 12.0 * k)
+		var decal := sprite.get_node_or_null("Decal") as Control
+		if decal != null:
+			decal.custom_minimum_size = Vector2(28.0, 28.0) * k
+			_anchor_rect(decal, 0.0, 1.0, 1.0, 1.0, 0.0, -28.0 * k, 0.0, 0.0)
+		var flo := sprite.get_node_or_null("Float") as Label
+		if flo != null:
+			_scale_arena_font(flo, int(flo.get_meta("base_font_size", 24)), k)
+	var bar := box.get_node_or_null("Bar") as Control
+	if bar != null:
+		_anchor_rect(bar, 0.5, 0.5, 0.5, 0.5, -36.0 * k, -107.0 * k, 36.0 * k, -102.0 * k)
+	var hp_l := box.get_node_or_null("Hp") as Label
+	if hp_l != null:
+		_anchor_rect(hp_l, 0.5, 0.5, 0.5, 0.5, -44.0 * k, -128.0 * k, 44.0 * k, -108.0 * k)
+		_scale_arena_font_token(hp_l, "caption", k)
+	var name_l := box.get_node_or_null("Name") as Label
+	if name_l != null:
+		_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0 * k, 0.0, 26.0 * k)
+		_scale_arena_font_token(name_l, "small", k)
+	var star_l := box.get_node_or_null("Star") as Label
+	if star_l != null:
+		_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -14.0 * k, -86.0 * k, 26.0 * k, -65.0 * k)
+		_scale_arena_font_token(star_l, "small", k)
+	var pill := box.get_node_or_null("Status") as Label
+	if pill != null:
+		_anchor_rect(pill, 0.5, 0.5, 0.5, 0.5, -66.0 * k, -152.0 * k, 66.0 * k, -132.0 * k)
+		_scale_arena_font_token(pill, "caption", k)
+
+
+static func _scale_arena_font_token(label: Label, token: String, k: float) -> void:
+	_scale_arena_font(label, UiThemeConfig.font_size(token), k)
+
+
+static func _scale_arena_font(label: Label, base_px: int, k: float) -> void:
+	## 字号随舞台等比缩小，但不低于 9px（再小就糊成一团）；设计尺度下保持原字号。
+	var scaled := int(round(float(base_px) * minf(k, 1.0)))
+	label.add_theme_font_size_override("font_size", maxi(scaled, 9))
 
 
 static func set_arena_ring(panel: Control, state: String) -> void:

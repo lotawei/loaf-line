@@ -27,9 +27,9 @@ func set_idle_text(text: String) -> void:
 	_idle_text = text
 	if _left <= 0.0:
 		_label.text = text
-		_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-		_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-		_label.modulate = Color(1, 1, 1, 1)
+		_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+		_label.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.55))
+		_label.modulate = Color(1, 1, 1, 0.8)
 
 
 func show_cast(text: String) -> void:

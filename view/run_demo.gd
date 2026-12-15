@@ -72,6 +72,7 @@ var _btn_go_lineup: Button
 var _shop_bench_row: Container
 var _lineup_panel: VBoxContainer
 var _lineup_hint: Label
+var _lineup_hint_chip: PanelContainer
 var _lineup_notice: LineupNotice
 var _bench_row: Container
 var _bench_block: VBoxContainer
@@ -257,24 +258,46 @@ func _build_ui() -> void:
 	_lineup_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_lineup_panel.alignment = BoxContainer.ALIGNMENT_CENTER
 	_root.add_child(_lineup_panel)
-	## 结算自动补位的那句话（可点关闭）：幽灵格不画了，改在这里说明棋子去哪儿了。
-	_lineup_notice = LineupNotice.make()
-	_lineup_panel.add_child(_lineup_notice)
+	## 上阵页提示条 + 结算补位提示共用同一个固定高度的槽：
+	## 提示条出现/收起只换内容，不改 _lineup_panel 高度 —— 否则第 2/3 回合棋盘会被顶下去、缩放跳变。
+	var hint_slot := Control.new()
+	hint_slot.name = "LineupHintSlot"
+	hint_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_lineup_panel.add_child(hint_slot)
 	_lineup_hint = Label.new()
 	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
 	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_lineup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
 	_lineup_hint.clip_text = true
 	_lineup_hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
 	## 提示条不再直接飘在房间照片上：垫一层半透明纸片，墨色小字才有足够对比。
 	## 纸片必须撑满整行 —— Label 开了 clip_text，最小宽度是 0，SHRINK 会被压成左侧一个小白点。
-	var hint_chip := PanelContainer.new()
-	hint_chip.name = "LineupHintChip"
-	hint_chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint_chip.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_flat", 10, 6, 10, 6))
-	hint_chip.add_child(_lineup_hint)
-	_lineup_panel.add_child(hint_chip)
+	_lineup_hint_chip = PanelContainer.new()
+	_lineup_hint_chip.name = "LineupHintChip"
+	_lineup_hint_chip.add_theme_stylebox_override(
+		"panel", UiArt.pixel_style("panel_flat", 10, 6, 10, 6)
+	)
+	_lineup_hint_chip.add_child(_lineup_hint)
+	hint_slot.add_child(_lineup_hint_chip)
+	_lineup_hint_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	## 结算自动补位的那句话（可点关闭）：幽灵格不画了，改在这里说明棋子去哪儿了。
+	_lineup_notice = LineupNotice.make()
+	hint_slot.add_child(_lineup_notice)
+	_lineup_notice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_lineup_notice.dismissed.connect(_sync_lineup_hint)
+	hint_slot.custom_minimum_size = Vector2(
+		0,
+		ceilf(
+			maxf(
+				_lineup_hint_chip.get_combined_minimum_size().y,
+				_lineup_notice.get_combined_minimum_size().y
+			)
+		)
+	)
+	_sync_lineup_hint()
 
 	## —— 棋盘（上阵 / 战场共用）：俯视草地竞技场（Blender 渲染底图 + 草垫站位透明热区） ——
 	## 棋盘不再画矩形格位/卡片壳/「前/后」标签：站位由底图草垫表达，热区与草垫同源对齐。
@@ -490,20 +513,29 @@ func _build_ui() -> void:
 
 
 func _side_label(text: String, accent: Color) -> Label:
+	## 敌我站位提示：半透明低对比，层级退后，不和金币/生命争主次。
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", accent)
+	label.add_theme_color_override("font_color", Color(accent, 0.62))
 	label.add_theme_stylebox_override("normal", UiArt.pixel_style("panel_flat", 10, 4, 10, 4))
+	label.modulate = Color(1, 1, 1, 0.72)
 	label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	label.custom_minimum_size = Vector2(0, 24)
 	return label
 
 
+func _sync_lineup_hint() -> void:
+	## 结算补位提示可见时让位给提示条：同一槽位只露一条，槽高恒定。
+	if _lineup_hint_chip != null and _lineup_notice != null:
+		_lineup_hint_chip.visible = not _lineup_notice.visible
+
+
 func _refresh_phase() -> void:
 	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
 	_phase.refresh()
+	_sync_lineup_hint()
 
 
 func _refresh_lineup_field_cards() -> void:

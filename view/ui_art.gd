@@ -45,6 +45,7 @@ const COL_BASE_RIM := Color("B5784E")
 
 const PIXEL_DIR := "res://art/ui/pixel/"
 const MANIFEST_PATH := "res://art/ui/pixel/manifest.json"
+const SCENE_BG_PATH := "res://art/ui/forest_bg.jpg"
 
 ## floor/填充色 → 胶囊贴图变体（软面板取色时按最近色归类，不另开颜色）
 const FILL_VARIANTS := [
@@ -71,6 +72,7 @@ const FILL_VARIANTS := [
 ]
 
 static var _paper_tex: Texture2D
+static var _scene_bg_tex: Texture2D
 static var _shadow_tex: Texture2D
 static var _spark_tex: Texture2D
 static var _manifest: Dictionary = {}
@@ -102,13 +104,30 @@ static func paper_tile() -> Texture2D:
 	return _paper_tex
 
 
+static func scene_background_texture() -> Texture2D:
+	if _scene_bg_tex != null:
+		return _scene_bg_tex
+	if ResourceLoader.exists(SCENE_BG_PATH):
+		_scene_bg_tex = load(SCENE_BG_PATH) as Texture2D
+	if _scene_bg_tex == null:
+		return paper_tile()
+	return _scene_bg_tex
+
+
 static func make_background() -> TextureRect:
 	var bg := TextureRect.new()
 	bg.name = "PaperBg"
-	bg.texture = paper_tile()
-	bg.stretch_mode = TextureRect.STRETCH_TILE
-	bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var tex := scene_background_texture()
+	bg.texture = tex
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	if tex == _paper_tex:
+		bg.stretch_mode = TextureRect.STRETCH_TILE
+		bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	else:
+		bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		## 森林底图是照片感插画，保留线性过滤；UI 其余部分由根节点统一 NEAREST
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return bg
