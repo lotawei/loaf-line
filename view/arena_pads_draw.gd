@@ -171,19 +171,19 @@ func _draw_poly(pts: PackedVector2Array, col: Color) -> void:
 
 
 func _draw() -> void:
-	var art := ArenaLayout.pad_art()
-	var colors_all: Dictionary = art.get("colors", {})
 	var specs: Array = []
 	for side in SIDES:
-		var colors: Dictionary = colors_all.get(side, {})
+		var art := ArenaLayout.pad_art_for(side)
+		var colors: Dictionary = (art.get("colors", {}) as Dictionary).get(side, {})
 		for spec in ArenaLayout.pad_specs(side, stage_size):
-			# 记下本墩配色，按中心 y 从远到近画：前排压住后排，叠压关系清楚
+			# 记下本墩配色与 side 参数，按中心 y 从远到近画：前排压住后排，叠压关系清楚
 			var item: Dictionary = (spec as Dictionary).duplicate()
 			item["_colors"] = colors
+			item["_art"] = art
 			specs.append(item)
 	specs.sort_custom(
 		func(a: Dictionary, b: Dictionary) -> bool:
 			return (a["center"] as Vector2).y < (b["center"] as Vector2).y
 	)
 	for spec in specs:
-		_draw_pad(spec, art, spec["_colors"])
+		_draw_pad(spec, spec["_art"], spec["_colors"])

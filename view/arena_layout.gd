@@ -226,6 +226,20 @@ static func pad_art() -> Dictionary:
 			"shadow_offset": [4, 7],
 			"blade_px": 9,
 			"blade_count": 14,
+			"sides": {},
 			"colors": {},
 		}
+	return art
+
+
+static func pad_art_for(side: String) -> Dictionary:
+	## 敌我共用同一套草墩生成器，只按 side 覆盖 JSON 里的绘制参数（土色更厚更疏草 / 草色更薄更茂）。
+	var art: Dictionary = pad_art().duplicate(true)
+	var sides: Variant = art.get("sides", {})
+	if sides is Dictionary and (sides as Dictionary).get(side, null) is Dictionary:
+		var override: Dictionary = (sides as Dictionary)[side]
+		for key in override.keys():
+			if str(key) == "colors":
+				continue
+			art[str(key)] = override[key]
 	return art

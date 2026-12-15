@@ -130,6 +130,22 @@
     ],
     "blade_px": 9,
     "blade_count": 14,
+    "sides": {
+      "enemy": {
+        "noise_amplitude": 0.16,
+        "wall_px": 15,
+        "rim_px": 4,
+        "blade_px": 8,
+        "blade_count": 9
+      },
+      "player": {
+        "noise_amplitude": 0.14,
+        "wall_px": 13,
+        "rim_px": 3,
+        "blade_px": 9,
+        "blade_count": 14
+      }
+    },
     "colors": {
       "enemy": {
         "shadow": "#241811",

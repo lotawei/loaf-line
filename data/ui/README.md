@@ -47,9 +47,9 @@
 | --- | --- |
 | `canvas` | 固定逻辑画布尺寸（720×1560）；画布整体按视口等比缩放并居中，内部全是逻辑像素。 |
 | `stage` / `stage_compact` | 布阵/战斗/结算与商店紧凑态的两个固定逻辑舞台矩形（不存在由容器内容反推的尺寸）。 |
-| `rows` | 4 行（`enemy_back` / `enemy_front` / `player_front` / `player_back`）的行参数：`center`、`rx`、`ry`、`piece_scale`、`anchor_y`。当前选正交布局（无透视）：10 个草墩等大、`piece_scale` 敌我一致；`anchor_y = center.y + ry*0.55` 是棋子脚底锚点。 |
+| `rows` | 4 行（`enemy_back` / `enemy_front` / `player_front` / `player_back`）的行参数：`center`、`rx`、`ry`、`piece_scale`、`anchor_y`、`info_offset_y`。当前选正交布局（无透视）：10 个草墩等大、`piece_scale` 敌我一致；`anchor_y = center.y + ry*0.55` 是棋子脚底锚点；`info_offset_y` 把该行棋子的血条/HP/状态整组下移，敌方后排用它避开顶部栅栏带。 |
 | `pads` | 我方/敌方 5 个槽位的归一化中心与半轴（`u`、`v`、`hw`、`hh`，附带 `row`）。草墩绘制与点击热区共用这份坐标。 |
-| `pad_art` | 草墩纯代码绘制参数：`seed`、边界噪声、土壁厚度、底边厚度、硬投影偏移、草叶小刺，以及敌方（土坑）/我方（草墩）各层配色。 |
+| `pad_art` | 草墩纯代码绘制参数：`seed`、边界噪声、土壁厚度、底边厚度、硬投影偏移、草叶小刺，`sides.enemy` / `sides.player` 按阵营覆盖参数（棕土墩更厚更疏草），`colors` 给敌我各层配色。 |
 | `background` | 纯草地 + 木栅栏底图路径与裁切带（草墩不烘焙进底图；改底图可重跑 `scripts/build_arena_field.py`）。 |
 | `labels` | 敌我侧标签的固定逻辑矩形。 |
 
