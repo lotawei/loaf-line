@@ -8,11 +8,13 @@ const ACCEPT_COST := 1
 
 var _by_id: Dictionary = {}
 var _ids: Array[String] = []
+var _enabled_ids: Array[String] = []
 
 
 func load_all() -> void:
 	_by_id.clear()
 	_ids.clear()
+	_enabled_ids.clear()
 	var dir := DirAccess.open(DIR)
 	if dir == null:
 		return
@@ -28,12 +30,20 @@ func load_all() -> void:
 				if event_id != "":
 					_by_id[event_id] = d
 					_ids.append(event_id)
+					if bool(d.get("enabled", false)):
+						_enabled_ids.append(event_id)
 		file_name = dir.get_next()
 	_ids.sort()
+	_enabled_ids.sort()
 
 
 func all_ids() -> Array[String]:
 	return _ids.duplicate()
+
+
+func enabled_ids() -> Array[String]:
+	## 可被回合抽取的事件；数据里 enabled:false 的仅保留定义，不进池。
+	return _enabled_ids.duplicate()
 
 
 func get_event(event_id: String) -> Dictionary:
@@ -41,7 +51,7 @@ func get_event(event_id: String) -> Dictionary:
 
 
 func pick_random(rng: RandomNumberGenerator) -> Dictionary:
-	if _ids.is_empty():
+	if _enabled_ids.is_empty():
 		return {}
-	var event_id: String = _ids[rng.randi_range(0, _ids.size() - 1)]
+	var event_id: String = _enabled_ids[rng.randi_range(0, _enabled_ids.size() - 1)]
 	return get_event(event_id)

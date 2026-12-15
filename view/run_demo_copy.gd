@@ -56,11 +56,16 @@ static func event_line(state: String, event_name: String, summary: String) -> St
 		"pending":
 			return "事件 · %s：%s" % [event_name, summary]
 		"accepted":
-			return "已接受 · %s" % event_name
+			return "已接受 · %s：%s" % [event_name, summary]
 		"skipped":
-			return "已跳过 · %s" % event_name
+			return "已跳过 · %s：%s" % [event_name, summary]
 		_:
 			return "事件 · %s" % event_name
+
+
+static func accept_event_log(event_name: String, summary: String) -> String:
+	## 接受事件的操作流水：名字 + 一句话效果，不只留一句「-1 金」。
+	return "接受事件：%s（%s）" % [event_name, summary]
 
 
 static func item_equip_line(result: Dictionary, catalog: UnitCatalog) -> String:

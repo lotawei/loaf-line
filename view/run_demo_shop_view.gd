@@ -38,6 +38,11 @@ func rebuild_shop() -> void:
 	for child in _demo._shop_row.get_children():
 		child.queue_free()
 	var offers: Array = _demo._run.shop_offers()
+	## 纸箱到货可能把货架临时撑到 6 格（不覆盖在售棋子）：只在这时收紧卡宽/间距，常规 5 格不动。
+	var compact := offers.size() > 5
+	_demo._shop_row.add_theme_constant_override(
+		"separation", UiThemeConfig.spacing("xs") if compact else UiThemeConfig.spacing("sm")
+	)
 	for i in offers.size():
 		var offer: Dictionary = (offers[i] as Dictionary).duplicate(true)
 		var unit_id := str(offer.get("unit_id", ""))
@@ -52,6 +57,8 @@ func rebuild_shop() -> void:
 		var btn: Button = UnitCard.shop_offer_button(
 			offer, _demo._idle_textures.get(unit_id, null), hint
 		)
+		if compact:
+			btn.custom_minimum_size.x = 102.0
 		if bool(offer.get("sold", false)) or (unit_id == "" and item_id == ""):
 			UnitCard.mark_sold(btn)
 		else:

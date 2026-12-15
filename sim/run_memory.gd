@@ -24,9 +24,11 @@ func apply_accepted_event_to_battle() -> void:
 				if unit == null or not unit.is_alive():
 					continue
 				unit.apply_status("wet", 2)
+				_emit_event_status(unit, "wet", 2, "open_wet_all")
 				## 毛茸茸掉毛变沉：已有掉毛则加重（多掉一团）
 				if unit.has_habit("fluffy"):
 					r._battle._habits._drop_fur(unit)
+		_set_event_battle_notice("shower")
 		r._pending_battle_flags.erase("open_wet_all")
 
 
@@ -284,8 +286,10 @@ func apply_pending_event_flags_to_battle() -> void:
 					continue
 				if unit.has_habit("nap"):
 					unit.apply_status("drowsy", 1)
+					_emit_event_status(unit, "drowsy", 1, "catnip_tea")
 					## 哈欠必触发：给技能加 fail_chance=0 的标记位（本来就无失败）
 					unit.skill["guaranteed"] = true
+		_set_event_battle_notice("catnip_tea")
 		r._pending_battle_flags.erase("nap_yawn_guaranteed_late")
 	if bool(r._pending_battle_flags.get("both_stretch", false)):
 		for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
@@ -294,24 +298,39 @@ func apply_pending_event_flags_to_battle() -> void:
 				if unit2 == null or not unit2.is_alive():
 					continue
 				unit2._mark_stretch_ready()
+				_emit_event_status(unit2, "stretch", 1, "nap_bell")
 				unit2.apply_status("drowsy", 1)
-				if unit2.has_habit("nap") and bool(r._pending_battle_flags.get("nap_heal", false)):
-					unit2.heal(1)
-					(
-						r
-						. _battle
-						. _emit(
-							{
-								"type": "heal",
-								"side": unit2.side,
-								"slot": unit2.slot,
-								"amount": 1,
-								"source": "nap_bell",
-							}
-						)
-					)
+				_emit_event_status(unit2, "drowsy", 1, "nap_bell")
+		_set_event_battle_notice("nap_bell")
 		r._pending_battle_flags.erase("both_stretch")
-		r._pending_battle_flags.erase("nap_heal")
+
+
+func _emit_event_status(unit: Combatant, status: String, beats: int, source: String) -> void:
+	## 事件施加的状态走 status_applied：表现层据此出战报与状态图标。
+	(
+		r
+		. _battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": status,
+				"side": unit.side,
+				"slot": unit.slot,
+				"beats": beats,
+				"unit_id": unit.unit_id,
+				"source": source,
+			}
+		)
+	)
+
+
+func _set_event_battle_notice(event_id: String) -> void:
+	## 开战横幅一句话：取事件数据里的 battle_notice，不写死文案。
+	var ev: Dictionary = r._event_catalog.get_event(event_id)
+	var notice := str(ev.get("battle_notice", ""))
+	if notice == "":
+		return
+	r._battle_event_notice = "事件生效：%s · %s" % [str(ev.get("name", event_id)), notice]
 
 
 func ensure_shop_frozen_flags() -> void:
@@ -478,28 +497,36 @@ func apply_accepted_event_to_shop() -> void:
 			r._glutton_shop_discount = -1
 		"open_wet_all":
 			r._pending_battle_flags["open_wet_all"] = true
-		"box_discount_1":
-			r._playdead_shop_discount = -1
-			r._shop_item_offers_forced.append("old_box")
-			## 立刻插入旧纸箱到当前货架
-			var inserted := false
-			for i in r._shop.size():
-				var o: Dictionary = r._shop[i]
-				if bool(o.get("frozen", false)) or bool(o.get("sold", false)):
-					continue
-				if str(o.get("item_id", "")) != "":
-					continue
-				r._shop[i] = make_item_offer("old_box")
-				inserted = true
-				break
-			if not inserted and r._shop.size() < RunEconomy.shop_slot_count():
-				r._shop.append(make_item_offer("old_box"))
-			r._shop_item_offers_forced.clear()
-		"both_stretch_nap_heal":
+		"deliver_old_box":
+			if "old_box" not in r._shop_item_offers_forced:
+				r._shop_item_offers_forced.append("old_box")
+			place_forced_item_offer("old_box")
+		"both_stretch":
 			r._pending_battle_flags["both_stretch"] = true
-			r._pending_battle_flags["nap_heal"] = true
 		_:
 			pass
+
+
+func place_forced_item_offer(item_id: String) -> void:
+	## 优先占空槽 / 已售槽；绝不覆盖在售棋子或饰品；没空槽就追加（允许临时 6 格，不丢商品）。
+	for existing in r._shop:
+		if (
+			typeof(existing) == TYPE_DICTIONARY
+			and str(existing.get("item_id", "")) == item_id
+			and not bool(existing.get("sold", false))
+		):
+			return
+	for i in r._shop.size():
+		var o: Variant = r._shop[i]
+		if typeof(o) != TYPE_DICTIONARY:
+			r._shop[i] = make_item_offer(item_id)
+			return
+		var d: Dictionary = o
+		var empty := str(d.get("unit_id", "")) == "" and str(d.get("item_id", "")) == ""
+		if bool(d.get("sold", false)) or empty:
+			r._shop[i] = make_item_offer(item_id)
+			return
+	r._shop.append(make_item_offer(item_id))
 
 
 func activate_opening_item(unit: Combatant) -> void:

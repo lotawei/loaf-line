@@ -17,9 +17,11 @@ func test_event_catalog_loads_five_design_events() -> void:
 	var ids := catalog.all_ids()
 	ids.sort()
 	assert_eq(ids, ["box_delivery", "catnip_tea", "nap_bell", "shower", "treat_sale"], "五条事件对齐策划")
+	assert_eq(catalog.enabled_ids(), ["box_delivery", "nap_bell"], "当前只启用纸箱到货与集体午睡铃")
 	var shower := catalog.get_event("shower")
 	assert_eq(str(shower.get("name", "")), "阵雨")
 	assert_eq(int(shower.get("accept_cost", -1)), 1)
+	assert_false(bool(shower.get("enabled", true)), "阵雨下线，数据保留")
 
 
 func test_shop_opens_with_at_most_one_pending_event_not_applied() -> void:

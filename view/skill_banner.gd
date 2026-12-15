@@ -44,6 +44,19 @@ func show_cast(text: String) -> void:
 	_left = _hold
 
 
+func show_event_notice(text: String) -> void:
+	## 开战事件生效提示：沿用同一胶囊横幅，body 字号保证一句话一行可读。
+	if _label == null:
+		return
+	_label.text = text
+	_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	_label.add_theme_color_override("font_color", UiArt.COL_INK)
+	_label.pivot_offset = _label.size * 0.5
+	_label.modulate = Color(1, 1, 1, 1)
+	_label.scale = Vector2.ONE
+	_left = _hold
+
+
 func tick(delta: float) -> void:
 	if _label == null or _left <= 0.0:
 		return

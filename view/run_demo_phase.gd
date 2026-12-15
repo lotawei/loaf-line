@@ -149,6 +149,10 @@ func _enter_battle() -> void:
 	_demo._playback.drain_events()
 	if _demo._event_cursor == cursor_before:
 		_demo._refresh_battle_cards()
+	var notice := str(_demo._run.snapshot().get("battle_notice", ""))
+	if notice != "":
+		_demo._skill_banner.show_event_notice(notice)
+		_demo._append_log("[color=#8A6A00]%s[/color]" % notice)
 
 
 func _clear_field_cards() -> void:

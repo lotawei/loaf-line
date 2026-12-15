@@ -611,7 +611,10 @@ func _paint_idle_card(
 
 func _on_accept_event() -> void:
 	if _run.accept_shop_event():
-		_append_log("接受商店事件（-1 金）")
+		var ev: Dictionary = _run.shop_event()
+		_append_log(
+			RunDemoCopy.accept_event_log(str(ev.get("name", "?")), str(ev.get("summary", "")))
+		)
 		_refresh_phase()
 	else:
 		_append_log("[color=#B3465C]无法接受事件[/color]")

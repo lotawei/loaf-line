@@ -1,7 +1,9 @@
 {
   "id": "nap_bell",
   "name": "集体午睡铃",
-  "summary": "下一场双方开场都先伸懒腰；午睡单位改为回一点血。",
+  "summary": "下一场双方开场先伸懒腰：下一击 +1 伤，晚半拍出手。",
   "accept_cost": 1,
-  "effect": "both_stretch_nap_heal"
+  "effect": "both_stretch",
+  "battle_notice": "双方开场先伸懒腰（下一击 +1 伤，晚半拍）",
+  "enabled": true
 }
