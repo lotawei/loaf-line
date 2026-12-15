@@ -184,33 +184,36 @@ static func pad_slots(side: String) -> Array[int]:
 	return slots
 
 
+static func pad_spec_for(side: String, slot: int, stage_size: Vector2) -> Dictionary:
+	## 单个草墩的规格（逻辑像素）：center = 归一化中心 × 舞台尺寸，half = 归一化半轴 × 舞台尺寸。
+	## 草墩绘制、热区落位、棋子脚底锚点/缩放全部从这里取，禁止调用方各自按 HOT_PAD 反推。
+	if pad_entry(side, slot).is_empty():
+		return {}
+	var center := pad_center_uv(side, slot) * stage_size
+	var half := pad_half_uv(side, slot) * stage_size
+	var ratio := anchor_ratio_for(side, slot)
+	var anchor := Vector2(center.x, center.y + half.y * ratio)
+	return {
+		"side": side,
+		"slot": slot,
+		"row": "front" if slot <= 1 else "back",
+		"center": center,
+		"half": half,
+		"radius": half,
+		"anchor": anchor,
+		"anchor_y": anchor.y,
+		"anchor_ratio": ratio,
+		"piece_scale": piece_scale_for(side, slot),
+	}
+
+
 static func pad_specs(side: String, stage_size: Vector2) -> Array:
-	## 指定 side 的草墩规格（逻辑像素）：center = 归一化中心 × 舞台尺寸，half = 归一化半轴 × 舞台尺寸。
+	## 指定 side 的草墩规格（逻辑像素）；逐槽位委托 pad_spec_for，保证单槽与批量同源。
 	var out: Array = []
 	for slot in pad_slots(side):
-		var entry := pad_entry(side, slot)
-		if entry.is_empty():
-			continue
-		var center := pad_center_uv(side, slot) * stage_size
-		var half := pad_half_uv(side, slot) * stage_size
-		var ratio := anchor_ratio_for(side, slot)
-		(
-			out
-			. append(
-				{
-					"side": side,
-					"slot": slot,
-					"row": "front" if slot <= 1 else "back",
-					"center": center,
-					"half": half,
-					"radius": half,
-					"anchor": Vector2(center.x, center.y + half.y * ratio),
-					"anchor_y": center.y + half.y * ratio,
-					"anchor_ratio": ratio,
-					"piece_scale": piece_scale_for(side, slot),
-				}
-			)
-		)
+		var spec := pad_spec_for(side, slot, stage_size)
+		if not spec.is_empty():
+			out.append(spec)
 	return out
 
 

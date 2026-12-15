@@ -435,26 +435,54 @@ static func build_arena(
 
 
 static func arena_scale(panel: Control) -> float:
-	## 棋子视觉缩放 = 舞台等比缩放 × 该行 piece_scale（行参数来自 arena_layout.json）。
-	var side := str(panel.get_meta("arena_side", "player"))
-	var slot := int(panel.get_meta("board_slot", 0))
-	var ref := ArenaBoard.hot_rect_uv(side, slot).size.x * float(ArenaBoard.STAGE_W)
-	if ref <= 0.5 or panel.size.x <= 1.0:
+	## 棋子视觉缩放 = 舞台等比缩放 × 该行 piece_scale。
+	## 舞台尺寸来自 ArenaBoard.place_hotspot 写入的 stage_size meta（与草墩/热区同一份 rect），
+	## 不再从面板尺寸反推（面板尺寸只因布局原因变过就会和草墩脱节），也不做 clamp。
+	if panel.size.x <= 1.0:
 		return 1.0
-	var stage_k := clampf(panel.size.x / ref, 0.3, 1.6)
+	var stage_size: Vector2 = panel.get_meta("stage_size", ArenaLayout.stage_rect(false).size)
+	var stage_k := 1.0
+	if stage_size.x > 1.0:
+		stage_k = ArenaBoard.stage_scale(stage_size)
 	return stage_k * float(panel.get_meta("piece_scale", 1.0))
+
+
+static func arena_foot_local(panel: Control) -> Vector2:
+	## 棋子脚底锚点（面板局部坐标）：由 ArenaBoard 从 ArenaLayout.pad_spec_for 的 anchor
+	## （center.y + half.y*anchor_ratio）直接换算写入，与草墩同源，不在这里二次推导。
+	var foot: Variant = panel.get_meta("foot_local") if panel.has_meta("foot_local") else null
+	if foot is Vector2:
+		return foot as Vector2
+	return Vector2(panel.size.x * 0.5, panel.size.y * float(panel.get_meta("foot_ratio", 0.5)))
+
+
+static func arena_sprite_rect(panel: Control, k: float) -> Rect2:
+	## 立绘框（面板局部坐标）：方形 s×s（s = ARENA_SPRITE × k）。
+	## 合成图脚底枢轴（parts.json pivot_feet）x 对草垫中轴；图内实际有像素的最低点（bbox 底）
+	## 落在脚底锚点 y 上 —— 不同棋子的透明留白 / 躺姿 / 尾巴偏置不会再让它浮空或偏向一侧。
+	var foot := arena_foot_local(panel)
+	var s := ARENA_SPRITE * k
+	var unit_id := str(panel.get_meta("arena_unit_id", ""))
+	var pivot := UnitArtFlat.pivot_feet(unit_id)
+	var ink_bottom := UnitArtFlat.ground_bottom(unit_id)
+	var left := foot.x - s * pivot.x / UnitArtFlat.UNIT_SPACE
+	var top := foot.y - s * ink_bottom / UnitArtFlat.UNIT_SPACE
+	return Rect2(left, top, s, s)
 
 
 static func apply_arena_scale(panel: PanelContainer) -> void:
 	## 棋盘棋子全部件按「行 piece_scale × 舞台缩放」等比定位：
 	## 脚底锚点 = 该行草墩下沿（center.y + ry*0.55）；立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 /
 	## 状态 / 跳字全按同一个 k 缩放，锚点以下的脚底不浮空，缩放后也不压到相邻草墩。
+	if not is_arena(panel):
+		return
 	var k := arena_scale(panel)
 	var box := panel.get_node_or_null("VBoxContainer") as Control
 	if box == null:
 		return
-	var ax := panel.size.x * 0.5
-	var ay := panel.size.y * float(panel.get_meta("foot_ratio", 0.5))
+	var foot := arena_foot_local(panel)
+	var ax := foot.x
+	var ay := foot.y
 	var side := str(panel.get_meta("arena_side", "player"))
 	var slot := int(panel.get_meta("board_slot", 0))
 	## 行信息带下移量：敌方后排贴围栏，整组血条/HP/状态按 JSON 行参数内移，避免压在栅栏上看不清。
@@ -466,18 +494,12 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 		)
 	var sprite := box.get_node_or_null("Sprite") as Control
 	if sprite != null:
-		## 框底往下补 FOOT_PAD_RATIO：合成图底边到脚底基线还有 8/256 的空边，补完脚底正好踩在草墩锚点 ay
-		var foot_pad := ARENA_SPRITE * k * UnitArtFlat.FOOT_PAD_RATIO
+		## 立绘框 = 方形 s×s，按「合成图脚底枢轴（parts.json pivot_feet）」落位：
+		## 枢轴 x 对草垫中轴、枢轴 y 对脚底锚点 ay；再按该只图里真正有像素的最低点（bbox 底）
+		## 把基线补齐 —— 不同棋子留白/躺姿/尾巴偏置不同，这样每只画出来的脚都踩在同一条锚点上。
+		var art := arena_sprite_rect(panel, k)
 		_anchor_rect(
-			sprite,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			ax - ARENA_SPRITE * 0.5 * k,
-			ay - ARENA_SPRITE * k,
-			ax + ARENA_SPRITE * 0.5 * k,
-			ay + foot_pad
+			sprite, 0.0, 0.0, 0.0, 0.0, art.position.x, art.position.y, art.end.x, art.end.y
 		)
 		var pedestal := sprite.get_node_or_null("Pedestal") as Control
 		if pedestal != null:

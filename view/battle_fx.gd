@@ -297,6 +297,8 @@ func paint_battle_card(
 	sprite.texture = texture_for(key, idle_tex)
 	## 扁平矢量合成图平滑缩放（linear + mipmap）；像素兜底图仍是 NEAREST
 	UnitArtFlat.sync_filter(sprite)
+	## 该格现在是谁：立绘按这只的脚底枢轴（pivot_feet / bbox 底）落位，换卡要重新锚一次
+	panel.set_meta("arena_unit_id", unit.unit_id)
 	var motion := UnitMotion.of(sprite)
 	if motion != null:
 		motions[key] = motion
@@ -389,6 +391,7 @@ func paint_battle_card(
 		UnitCard.set_arena_ring(
 			panel, "hit" if state == "hit" else ("selected" if state == "selected" else "")
 		)
+		UnitCard.apply_arena_scale(panel)
 	else:
 		panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
 	panel.self_modulate = Color(1, 1, 1, 1)

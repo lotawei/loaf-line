@@ -263,6 +263,8 @@ static func place_hotspot(
 	panel: Control, side: String, slot: int, stage_size: Vector2 = Vector2(STAGE_W, STAGE_H)
 ) -> void:
 	## 热区按固定逻辑舞台尺寸算出逻辑像素矩形，直接落位（不走 anchors/容器比例）。
+	## 舞台尺寸、草墩中心/半轴、脚底锚点（center.y + half.y*anchor_ratio）、行 piece_scale
+	## 全部写进 panel meta，棋子缩放与落位只读这一份（与草墩/热区同一个 stage_size 源）。
 	var rect := hot_rect_px(side, slot, stage_size)
 	panel.anchor_left = 0.0
 	panel.anchor_top = 0.0
@@ -275,12 +277,20 @@ static func place_hotspot(
 	panel.position = rect.position
 	panel.size = rect.size
 	if UnitCard.is_arena(panel):
+		var spec := ArenaLayout.pad_spec_for(side, slot, stage_size)
 		## 行参数：立绘/血条/选中圈按 piece_scale 缩放，脚底锚在该行草墩下沿（center.y+ry*0.55）
-		var ratio := ArenaLayout.anchor_ratio_for(side, slot)
-		var foot_ratio := (1.0 + HOT_PAD + ratio) / (2.0 * (1.0 + HOT_PAD))
-		panel.set_meta("piece_scale", ArenaLayout.piece_scale_for(side, slot))
-		panel.set_meta("anchor_ratio", ratio)
-		panel.set_meta("foot_ratio", foot_ratio)
+		var anchor: Vector2 = spec.get(
+			"anchor", rect.position + Vector2(rect.size.x * 0.5, rect.size.y * 0.5)
+		)
+		var foot_local := anchor - rect.position
+		panel.set_meta("stage_size", stage_size)
+		panel.set_meta("pad_anchor", anchor)
+		panel.set_meta("piece_scale", float(spec.get("piece_scale", 1.0)))
+		panel.set_meta(
+			"anchor_ratio", float(spec.get("anchor_ratio", ArenaLayout.DEFAULT_ANCHOR_RATIO))
+		)
+		panel.set_meta("foot_local", foot_local)
+		panel.set_meta("foot_ratio", foot_local.y / maxf(rect.size.y, 0.001))
 		UnitCard.apply_arena_scale(panel)
 
 

@@ -312,23 +312,26 @@ func test_rows_params_anchor_on_pad_lower_edge_and_no_neighbor_pad_overlap() -> 
 			var panel: PanelContainer = slots[slot]
 			var sprite := panel.get_node("VBoxContainer/Sprite") as Control
 			assert_not_null(sprite, "%s:%d 有立绘包围盒" % [side, slot])
-			var sr_global := sprite.get_global_rect()
-			var sr := Rect2((sr_global.position - cpos) / k - stage_origin, sr_global.size / k)
+			## 立绘布局框（舞台局部，不含 UnitMotion 呼吸的瞬时缩放）：方块 = 面板相对面板的位置
+			var sr := Rect2(panel.position + sprite.position, sprite.size)
 			var spec_center := ArenaBoard.pad_center_uv(side, slot) * stage_size
 			var spec_half := ArenaBoard.pad_half_uv(side, slot) * stage_size
 			var ratio := ArenaLayout.anchor_ratio_for(side, slot)
 			var anchor_y := spec_center.y + spec_half.y * ratio
 			var pad_lower := spec_center.y + spec_half.y
-			## 底边 = 脚底锚点 + 合成图底部空边（256 空间里脚底基线 y=248，底边还剩 8 单位 → 8/256）：
-			## 扁平矢量合成图把这段空边补到框底下，画出来的脚底才正好踩在锚点上（不浮空、不压草墩）
-			var foot_pad := (
-				104.0 * ArenaLayout.piece_scale_for(side, slot) * UnitArtFlat.FOOT_PAD_RATIO
+			## 底边 = 脚底锚点 + 图内实际像素最低点（parts.json bbox 底）到画布底的空边：
+			## 每只棋子的透明留白不同（负鼠躺姿只到 238、水獭到 251），按真实底边画出来的脚才踩在锚点上
+			var unit_id := str(panel.get_meta("arena_unit_id", ""))
+			var ink_gap := (
+				(UnitArtFlat.UNIT_SPACE - UnitArtFlat.ground_bottom(unit_id))
+				/ UnitArtFlat.UNIT_SPACE
 			)
+			var ink_pad := 104.0 * ArenaLayout.piece_scale_for(side, slot) * ink_gap
 			assert_almost_eq(
 				sr.end.y,
-				anchor_y + foot_pad,
+				anchor_y + ink_pad,
 				1.0,
-				"%s:%d 立绘底边 = 脚底锚点 + 基线空边（脚底踩在锚点上）" % [side, slot]
+				"%s:%d 立绘底边 = 脚底锚点 + 图内基线空边（脚底踩在锚点上）" % [side, slot]
 			)
 			assert_lte(sr.end.y, pad_lower + 2.0, "%s:%d 棋子包围盒底边 ≤ 该行草墩下沿 + 2px" % [side, slot])
 			## 包围盒按 piece_scale 缩放

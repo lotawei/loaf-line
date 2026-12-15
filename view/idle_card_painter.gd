@@ -35,6 +35,8 @@ static func paint(
 	sprite.self_modulate = Color(1, 1, 1, 1)
 	sprite.visible = true
 	panel.set_meta(GHOST_META, false)
+	## 该格现在是谁：立绘按这只的脚底枢轴（pivot_feet / bbox 底）落位
+	panel.set_meta("arena_unit_id", unit_id)
 	## 空位不能留落地投影：没有棋子时那团柔影会被读成「格子里的脏点」
 	if pedestal != null:
 		pedestal.visible = unit_id != ""
@@ -44,6 +46,7 @@ static func paint(
 		EmptySlotMark.paint_empty(panel)
 		## 空格必须把光效收干净：换卡 / 卖棋后不许留下上一只的光
 		StarAura.clear(panel)
+		_sync_arena_anchor(panel)
 		return
 	EmptySlotMark.sync(panel, true, false)
 	panel.modulate = Color(1, 1, 1, 1)
@@ -65,6 +68,13 @@ static func paint(
 	bubble.visible = false
 	flo.text = ""
 	flo.visible = false
+	_sync_arena_anchor(panel)
+
+
+static func _sync_arena_anchor(panel: PanelContainer) -> void:
+	## 换卡 / 升星后按新棋子重锚立绘（只有竞技场棋盘面板吃这套；商店/备战席卡片不参与）。
+	if UnitCard.is_arena(panel):
+		UnitCard.apply_arena_scale(panel)
 
 
 static func paint_ghost(
@@ -88,6 +98,9 @@ static func paint_ghost(
 	sprite.texture = idle_textures.get(unit_id, null)
 	UnitArtFlat.sync_filter(sprite)
 	sprite.self_modulate = Color(1, 1, 1, GHOST_ALPHA)
+	## 幽灵格也是这只的立绘：同样按它的脚底枢轴落位
+	panel.set_meta("arena_unit_id", unit_id)
+	_sync_arena_anchor(panel)
 	## 幽灵格是淡影，不再叠星级光：否则「半透明 + 发光」会被读成正常棋子
 	StarAura.clear(panel)
 	panel.modulate = Color(1, 1, 1, 1)
