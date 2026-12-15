@@ -221,6 +221,51 @@ func test_lean_loop_skill_bubbles_use_data_names() -> void:
 		assert_eq(str(bubbles[0].get("text", "")), pair[1], "窄循环技能名 %s" % pair[0])
 
 
+func test_skip_event_explains_itself_on_card_and_clears_act_mark() -> void:
+	## 轮到了却没出手（犯困 / 装死…）必须看得见：气泡写清原因，并撤掉 tick 落的「出手」标。
+	var cmds := (
+		_sched()
+		. schedule(
+			[
+				{"type": "tick", "side": 0, "slot": 1, "beat": 2, "unit_id": "snore_cotton"},
+				{
+					"type": "skip",
+					"side": 0,
+					"slot": 1,
+					"reason": "drowsy",
+					"unit_id": "snore_cotton",
+				},
+			],
+			_opts()
+		)
+	)
+	var bubbles := _find(cmds, "bubble")
+	assert_eq(bubbles.size(), 1, "歇一拍要有气泡")
+	assert_string_contains(str(bubbles[0].get("text", "")), "犯困", "气泡写清为什么没出手")
+	assert_true(_kinds(cmds).has("unhighlight"), "跳过行动时撤掉「出手」标")
+	## 打空 / 没目标同样要说明，不能只是卡住不动
+	var miss := _sched().schedule(
+		[{"type": "miss", "side": 1, "slot": 0, "unit_id": "possum_flop"}], _opts()
+	)
+	assert_eq(str(_find(miss, "bubble")[0].get("text", "")), "扑空")
+	var no_target := (
+		_sched()
+		. schedule(
+			[
+				{
+					"type": "cancel",
+					"side": 0,
+					"slot": 3,
+					"reason": "no_target",
+					"unit_id": "otter_towel",
+				}
+			],
+			_opts()
+		)
+	)
+	assert_eq(str(_find(no_target, "bubble")[0].get("text", "")), "没目标")
+
+
 func test_play_dead_revive_haptic_soft_then_heavy_on_true_faint() -> void:
 	var soft_cmds := _sched().schedule(
 		[{"type": "play_dead", "side": 1, "slot": 0, "unit_id": "possum_flop"}], _opts()

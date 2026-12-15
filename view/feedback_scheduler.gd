@@ -128,6 +128,71 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 				if not emitted_soft_status:
 					_push_haptic(cmds, "soft", speed)
 					emitted_soft_status = true
+			"skip":
+				## 犯困 / 装死 / 藏起来等跳过行动：卡片上给一句气泡，并撤掉 tick 落的「出手」标，
+				## 否则玩家只看到轮到了它、却什么也没发生。
+				(
+					cmds
+					. append(
+						{
+							"kind": "bubble",
+							"side": int(ev.get("side", 0)),
+							"slot": int(ev.get("slot", 0)),
+							"text": _skip_bubble_text(str(ev.get("reason", ""))),
+							"frames": BUBBLE_FRAMES,
+						}
+					)
+				)
+				(
+					cmds
+					. append(
+						{
+							"kind": "unhighlight",
+							"side": int(ev.get("side", 0)),
+							"slot": int(ev.get("slot", 0)),
+						}
+					)
+				)
+			"miss":
+				(
+					cmds
+					. append(
+						{
+							"kind": "bubble",
+							"side": int(ev.get("side", 0)),
+							"slot": int(ev.get("slot", 0)),
+							"text": "扑空",
+							"frames": BUBBLE_FRAMES,
+						}
+					)
+				)
+			"cancel":
+				if str(ev.get("reason", "")) == "no_target":
+					(
+						cmds
+						. append(
+							{
+								"kind": "bubble",
+								"side": int(ev.get("side", 0)),
+								"slot": int(ev.get("slot", 0)),
+								"text": "没目标",
+								"frames": BUBBLE_FRAMES,
+							}
+						)
+					)
+			"fur_block":
+				(
+					cmds
+					. append(
+						{
+							"kind": "bubble",
+							"side": int(ev.get("side", 0)),
+							"slot": int(ev.get("slot", 0)),
+							"text": "毛团挡下",
+							"frames": BUBBLE_FRAMES,
+						}
+					)
+				)
 			"puddle":
 				(
 					cmds
@@ -208,6 +273,23 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 		_append_gold_wet_towel(cmds, events, wet_towel_casters, speed, emitted_soft_status)
 
 	return cmds
+
+
+func _skip_bubble_text(reason: String) -> String:
+	## 跳过行动的气泡文案：把「为什么没出手」直接写在卡片上。
+	match reason:
+		"drowsy":
+			return "犯困 · 歇一拍"
+		"play_dead":
+			return "装死中 · 歇一拍"
+		"hide":
+			return "藏着 · 歇一拍"
+		"bath":
+			return "泡澡 · 歇一拍"
+		"slipper":
+			return "拖鞋 · 歇一拍"
+		_:
+			return "歇一拍"
 
 
 func _append_gold_wet_towel(

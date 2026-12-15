@@ -264,8 +264,10 @@ func _perform_action(actor: Combatant) -> void:
 		_skills.on_attacker_missed(actor)
 		return
 	var trigger := str(actor.skill.get("trigger", ""))
-	## 创可贴：无失败判定时首动优先放技能（跳过本次普攻，直接结算技能效果）
-	if actor.has_bandage_first_skill() and trigger != "as_action" and trigger != "":
+	## 创可贴：无失败判定时首动优先放技能（跳过本次普攻，直接结算技能效果）。
+	## 只对主动型技能 trigger 成立：被动触发类技能（on_lethal / on_front_ally_hit 等）
+	## 当行动结算不出任何效果，硬走会消费掉创可贴还白丢这一拍，所以照常普攻。
+	if actor.has_bandage_first_skill() and _skills.can_cast_priority_skill(actor):
 		actor.consume_bandage_first_skill()
 		_skills.perform_priority_skill(actor)
 		return
