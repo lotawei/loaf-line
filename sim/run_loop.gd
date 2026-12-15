@@ -76,6 +76,7 @@ var _event_catalog: ShopEventCatalog
 var _item_catalog: ItemCatalog
 var _shop_event: Dictionary = {}
 var _accepted_effect: String = ""
+var _battle_event_notice: String = ""
 var _bandage_rules_applied: bool = false
 var _next_piece_uid: int = 1
 var _mood_notes: Array = []
@@ -149,6 +150,7 @@ func start_run(seed_value: int = 1) -> void:
 	_settle_note = ""
 	_shop_event = {}
 	_accepted_effect = ""
+	_battle_event_notice = ""
 	_bandage_rules_applied = false
 	_mood_notes.clear()
 	_fluff_note = ""
@@ -194,6 +196,7 @@ func snapshot() -> Dictionary:
 		"round_index": _round_index,
 		"interest": RunEconomy.interest_for_gold(_gold),
 		"event_applied": _shop_event.get("state", "") == "accepted",
+		"battle_notice": _battle_event_notice,
 		"leader_id": _leader_id,
 	}
 
@@ -405,6 +408,8 @@ func buy_shop_slot(index: int) -> bool:
 	_gold -= price
 	if item_id != "":
 		_last_item_equip = _memory.receive_item(item_id)
+		## 事件送来的饰品（如旧纸箱）买下后不再强制回填；本轮未买则刷新仍保留。
+		_shop_item_offers_forced.erase(item_id)
 	else:
 		var piece := _make_piece(unit_id, int(offer.get("star", 1)))
 		_receive_piece(piece)
@@ -627,6 +632,7 @@ func begin_battle() -> bool:
 		_place_starred(_battle, Battle.Side.PLAYER, slot, piece as Dictionary)
 	_place_enemy_lineup(_battle)
 	_battle.start()
+	_battle_event_notice = ""
 	_memory.apply_accepted_event_to_battle()
 	_memory.apply_opening_fluff_and_items()
 	_memory.apply_pending_event_flags_to_battle()
@@ -678,9 +684,11 @@ func return_to_shop() -> bool:
 	_settle_note = ""
 	_shop_event = {}
 	_accepted_effect = ""
+	_battle_event_notice = ""
 	_event_resolved_this_visit = false
 	_glutton_shop_discount = 0
 	_playdead_shop_discount = 0
+	_shop_item_offers_forced.clear()
 	## 把仍冻结的货品带到下一回合
 	_carried_frozen_offers.clear()
 	for offer in _shop:
@@ -843,12 +851,9 @@ func _roll_shop() -> void:
 		if uid != "":
 			taken[uid] = int(taken.get(uid, 0)) + 1
 		_shop.append(k)
-	## 强制饰品（纸箱到货等）
+	## 强制饰品（纸箱到货等）：刷新后仍在，不因冻结格/满架被挤掉，也不重复追加。
 	for forced in _shop_item_offers_forced:
-		if _shop.size() >= RunEconomy.shop_slot_count():
-			break
-		_shop.append(_memory.make_item_offer(str(forced)))
-	_shop_item_offers_forced.clear()
+		_memory.place_forced_item_offer(str(forced))
 	## 小情绪：若无零食则必刷 1 件小鱼干（货架满则替换未冻结格）
 	if _force_snack_next_shop:
 		var has_snack := false

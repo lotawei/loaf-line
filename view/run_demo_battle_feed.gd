@@ -97,6 +97,8 @@ static func _status_name(status: String) -> String:
 			return "湿"
 		"drowsy":
 			return "犯困"
+		"stretch":
+			return "伸懒腰"
 		"raincoat":
 			return "雨衣"
 		"nap_blanket":

@@ -1,6 +1,6 @@
 extends GutTest
 
-## 一局记忆 · 五条商店事件真正生效。
+## 一局记忆 · 商店事件效果（当前启用纸箱到货 / 集体午睡铃；其余数据保留）。
 
 
 func _loop() -> RunLoop:
@@ -52,15 +52,28 @@ func test_treat_sale_discounts_glutton_purchases() -> void:
 		assert_eq(int(run.snapshot()["gold"]), gold_before - maxi(1, price - 1))
 
 
-func test_box_delivery_spawns_old_box_and_discounts_playdead() -> void:
+func test_box_delivery_spawns_old_box_and_keeps_shelf() -> void:
 	var run := _loop()
+	var before_ids: Array = []
+	for offer in run.shop_offers():
+		before_ids.append(str(offer.get("unit_id", "")))
 	_accept(run, "box_delivery")
 	var has_box := false
+	var after_ids: Array = []
 	for offer in run.shop_offers():
-		if str(offer.get("item_id", "")) == "old_box" or str(offer.get("unit_id", "")) == "old_box":
+		if str(offer.get("item_id", "")) == "old_box":
 			has_box = true
+		if str(offer.get("unit_id", "")) != "":
+			after_ids.append(str(offer.get("unit_id", "")))
 	assert_true(has_box, "接受纸箱到货后本回合商店出现旧纸箱")
-	assert_eq(run.shop_price_modifier_for_unit("possum_flop"), -1, "装死单位本回合省 1 金")
+	assert_eq(after_ids, before_ids, "旧纸箱不覆盖在售棋子")
+	assert_eq(run.shop_price_modifier_for_unit("possum_flop"), 0, "不再挂当前池无法兑现的装死折扣")
+	assert_true(run.reroll_shop())
+	var box_after_reroll := false
+	for offer in run.shop_offers():
+		if str(offer.get("item_id", "")) == "old_box":
+			box_after_reroll = true
+	assert_true(box_after_reroll, "刷新货架后旧纸箱仍在")
 
 
 func test_nap_bell_stretches_both_sides_next_battle() -> void:
@@ -103,7 +116,7 @@ func test_shower_applies_wet_to_all_at_battle_start() -> void:
 	assert_true(any_wet, "场上应有单位可断言湿状态")
 
 
-func test_nap_bell_heals_nap_units() -> void:
+func test_nap_bell_does_not_emit_fake_heal() -> void:
 	var run := _loop()
 	_accept(run, "nap_bell")
 	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
@@ -111,17 +124,20 @@ func test_nap_bell_heals_nap_units() -> void:
 	assert_true(run.go_to_lineup())
 	assert_true(run.begin_battle())
 	var player := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
-	## 午睡单位开场回 1 血；满血时看 heal 事件
 	var healed := false
+	var stretch_status := false
 	for ev in run.battle().events():
+		if str(ev.get("type", "")) == "heal" and str(ev.get("source", "")) == "nap_bell":
+			healed = true
 		if (
-			str(ev.get("type", "")) == "heal"
-			and str(ev.get("source", "")) == "nap_bell"
+			str(ev.get("type", "")) == "status_applied"
+			and str(ev.get("status", "")) == "stretch"
 			and int(ev.get("slot", -1)) == Board.Slot.FRONT_LEFT
 		):
-			healed = true
-	assert_true(healed or player.hp >= player.max_hp, "午睡单位应回一点血（或已满血）")
-	assert_true(healed, "集体午睡铃应对午睡单位发出回血事件")
+			stretch_status = true
+	assert_false(healed, "不碰血：不得再发满血也 +1 的假治疗事件")
+	assert_eq(player.hp, player.max_hp, "开场保持满血")
+	assert_true(stretch_status, "伸懒腰走 status_applied 出战报与状态图标")
 
 
 func test_catnip_tea_nap_yawn_has_no_fail_roll() -> void:

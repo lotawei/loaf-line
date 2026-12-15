@@ -1,7 +1,8 @@
 {
   "id": "box_delivery",
   "name": "纸箱到货",
-  "summary": "商店出现旧纸箱；装死和猫猫纸箱本回合省 1 金。",
+  "summary": "商店出现旧纸箱（2 金）：开场钻进纸箱，1 拍内不可被选为目标（代价：少动一拍）。",
   "accept_cost": 1,
-  "effect": "box_discount_1"
+  "effect": "deliver_old_box",
+  "enabled": true
 }

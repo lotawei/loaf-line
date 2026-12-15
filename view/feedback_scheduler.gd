@@ -7,6 +7,7 @@ extends RefCounted
 const STATUS_LABELS := {
 	"wet": "湿",
 	"drowsy": "犯困",
+	"stretch": "伸懒腰",
 	"miss_prone": "易空",
 	"play_dead": "装死",
 	"damage_reduce": "减伤 1 拍",
