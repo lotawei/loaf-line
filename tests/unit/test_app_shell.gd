@@ -6,6 +6,11 @@ const APP_SHELL := preload("res://view/app_shell.tscn")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 
 
+func before_each() -> void:
+	## 存档隔离：外壳用例用内存实现，不读写真实 user:// 存档目录。
+	SaveStore.set_shared(MemorySaveStore.new())
+
+
 func test_project_main_scene_is_app_shell() -> void:
 	var main := str(ProjectSettings.get_setting("application/run/main_scene", ""))
 	assert_eq(main, "res://view/app_shell.tscn", "启动须进外壳标题，不再直接进 run_demo")

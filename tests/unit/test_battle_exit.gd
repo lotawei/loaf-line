@@ -8,6 +8,11 @@ const RUN_DEMO := preload("res://view/run_demo.tscn")
 const MENU_IDS := ["settings", "home", "quit", "reserved"]
 
 
+func before_each() -> void:
+	## 存档隔离：设置开关落盘走内存实现，不读写真实 user:// 存档目录。
+	SaveStore.set_shared(MemorySaveStore.new())
+
+
 func _skip_event(run: RunLoop) -> void:
 	if str(run.shop_event().get("state", "")) == "pending":
 		assert_true(run.skip_shop_event())

@@ -137,7 +137,7 @@ func _open_confirm(kind: String) -> void:
 	_demo._playing = false
 	if kind == "quit":
 		_title.text = "退出游戏？"
-		_note.text = "退出会关闭游戏，本趟冒险进度不保留。"
+		_note.text = "退出会关闭游戏，下次启动可在标题页「继续上一局」。"
 		_confirm_btn.text = "退出游戏"
 		UiArt.set_button_icon(_confirm_btn, "exit")
 	else:

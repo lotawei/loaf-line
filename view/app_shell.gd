@@ -14,31 +14,74 @@ var _leader_screen: LeaderScreen
 var _run_host: Control
 var _run_demo: Node
 var _pending_leader_id: String = ""
+var _pending_resume_snapshot: Dictionary = {}
 
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	UiArt.use_flat_filter(self)
 	UiArt.apply_theme_config(self)
+	_load_saved_settings()
 	_run_host = Control.new()
 	_run_host.name = "RunHost"
 	_run_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_run_host.visible = false
 	add_child(_run_host)
 
-	TitleScreen.new().build(
-		self, {"on_start": _on_start_adventure, "on_settings": _on_open_settings}
+	(
+		TitleScreen
+		. new()
+		. build(
+			self,
+			{
+				"on_start": _on_start_adventure,
+				"on_settings": _on_open_settings,
+				"on_continue": _on_continue_run,
+			}
+		)
 	)
 	_title = get_node("TitleScreen") as Control
 
-	SettingsScreen.new().build(self, {"on_back": _on_settings_back})
+	SettingsScreen.new().build(
+		self, {"on_back": _on_settings_back, "on_haptics_changed": _on_haptics_changed}
+	)
 	_settings = get_node("SettingsScreen") as Control
 
 	_leader_screen = LeaderScreen.new()
-	_leader_screen.build(self, {"on_back": _on_leader_back, "on_depart": _on_leader_depart})
+	(
+		_leader_screen
+		. build(
+			self,
+			{
+				"on_back": _on_leader_back,
+				"on_depart": _on_leader_depart,
+				"on_continue": _on_continue_run,
+			}
+		)
+	)
 	_leader = get_node("LeaderScreen") as Control
 	_show_title()
 	_prewarm_run_assets()
+
+
+func _load_saved_settings() -> void:
+	## 启动时把存档里的设置应用到全局音效（触觉壳在 run_demo 启动时读取同一份设置）。
+	var settings: Dictionary = GameSave.new().load_settings()
+	Sfx.muted = bool(settings.get("sfx_muted", false))
+
+
+func _apply_saved_settings_to_run() -> void:
+	if _run_demo == null or not is_instance_valid(_run_demo):
+		return
+	var settings: Dictionary = GameSave.new().load_settings()
+	Sfx.muted = bool(settings.get("sfx_muted", false))
+	if _run_demo._shell != null:
+		_run_demo._shell.haptic_enabled = bool(settings.get("haptics", true))
+
+
+func _on_haptics_changed(enabled: bool) -> void:
+	if _run_demo != null and is_instance_valid(_run_demo) and _run_demo._shell != null:
+		_run_demo._shell.haptic_enabled = enabled
 
 
 func _prewarm_run_assets() -> void:
@@ -133,27 +176,74 @@ func _on_leader_back() -> void:
 
 func _on_leader_depart(leader_id: String) -> void:
 	_pending_leader_id = leader_id
+	_pending_resume_snapshot = {}
+	GameSave.new().record_run_started()
 	_after_leader_pick()
 
 
+func _on_continue_run() -> void:
+	## 继续上一局：读断点快照，恢复不动规则；存档坏了就清掉并收起入口。
+	var snap: Dictionary = GameSave.new().load_run()
+	if not RunSnapshot.can_resume(snap):
+		GameSave.new().clear_run()
+		_refresh_continue_entries()
+		return
+	_pending_leader_id = ""
+	_pending_resume_snapshot = snap
+	_enter_run()
+	_pending_resume_snapshot = {}
+
+
+func _refresh_continue_entries() -> void:
+	## 标题页 / 带队人页的「继续上一局」：有可续玩存档才显示，带回合与血量摘要。
+	var snap: Dictionary = GameSave.new().load_run()
+	var available := RunSnapshot.can_resume(snap)
+	var text := "继续上一局"
+	if available:
+		text = (
+			"继续上一局 · 第 %d 回合 · %d 心" % [int(snap.get("round_index", 1)), int(snap.get("hearts", 0))]
+		)
+	var title_btn := _title.find_child("BtnContinueRun", true, false) as Button
+	if title_btn != null:
+		title_btn.visible = available
+		title_btn.text = text
+	if _leader != null:
+		var leader_btn := _leader.find_child("BtnLeaderContinue", true, false) as Button
+		if leader_btn != null:
+			leader_btn.visible = available
+			leader_btn.text = text
+
+
 func _enter_run() -> void:
+	var resuming := not _pending_resume_snapshot.is_empty()
 	if _run_demo != null and is_instance_valid(_run_demo):
-		## 已预建好（标题页空闲时搭完 UI 树）：补带队人 → 重画一次相位 → 显形，点「出发」不再现搭。
-		if _pending_leader_id != "":
-			_run_demo._run.apply_leader(_pending_leader_id)
-		if _run_demo.has_method("_refresh_phase"):
-			_run_demo._refresh_phase()
+		## 已预建好（标题页空闲时搭完 UI 树）：新开补带队人 / 续玩恢复快照 → 重画相位 → 显形。
+		if resuming:
+			if not _run_demo.restore_run(_pending_resume_snapshot):
+				GameSave.new().clear_run()
+				_pending_resume_snapshot = {}
+				_refresh_continue_entries()
+				return
+		else:
+			if _pending_leader_id != "":
+				_run_demo._run.apply_leader(_pending_leader_id)
+			if _run_demo.has_method("_refresh_phase"):
+				_run_demo._refresh_phase()
 	else:
 		_clear_run()
 		_run_demo = RUN_DEMO_SCENE.instantiate()
 		_run_demo.name = "RunDemo"
-		if _pending_leader_id != "":
+		if resuming:
+			_run_demo.pending_resume_snapshot = _pending_resume_snapshot.duplicate(true)
+		elif _pending_leader_id != "":
 			_run_demo.pending_leader_id = _pending_leader_id
 		if _run_demo.has_signal("exit_to_title"):
 			_run_demo.exit_to_title.connect(_on_exit_to_title)
 		if _run_demo.has_signal("replay_requested"):
 			_run_demo.replay_requested.connect(_on_replay_requested)
 		_run_host.add_child(_run_demo)
+	_pending_resume_snapshot = {}
+	_apply_saved_settings_to_run()
 	_title.visible = false
 	_settings.visible = false
 	_leader.visible = false
@@ -172,6 +262,9 @@ func _on_settings_back() -> void:
 
 
 func _on_exit_to_title() -> void:
+	## 回主页（含局内顶部菜单确认）结束本趟：清掉进行中的断点存档。
+	GameSave.new().clear_run()
+	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
 	_show_title()
@@ -179,6 +272,8 @@ func _on_exit_to_title() -> void:
 
 func _on_replay_requested() -> void:
 	## 整趟结束「再来一局」：回到带队人选择页。
+	GameSave.new().clear_run()
+	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
 	_show_leader()
@@ -189,6 +284,7 @@ func _show_title() -> void:
 	_settings.visible = false
 	_leader.visible = false
 	_run_host.visible = false
+	_refresh_continue_entries()
 
 
 func _show_leader() -> void:
@@ -197,6 +293,7 @@ func _show_leader() -> void:
 	_settings.visible = false
 	_leader.visible = true
 	_run_host.visible = false
+	_refresh_continue_entries()
 
 
 func _clear_run() -> void:

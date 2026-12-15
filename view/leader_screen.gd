@@ -9,6 +9,7 @@ var _content: Control
 var _selected: String = ""
 var _cards: Dictionary = {}
 var _btn_go: Button
+var _btn_continue: Button
 var _hooks: Dictionary = {}
 
 
@@ -60,6 +61,21 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title_card.add_child(title)
+
+	## 有断点存档时才显示（app_shell 刷新显隐与摘要文本）；无存档时不占布局。
+	_btn_continue = Button.new()
+	_btn_continue.name = "BtnLeaderContinue"
+	_btn_continue.text = "继续上一局"
+	_btn_continue.visible = false
+	_btn_continue.custom_minimum_size = Vector2(0, 52)
+	UiArt.set_button_icon(_btn_continue, "go")
+	UiArt.style_button(_btn_continue, "paper")
+	_btn_continue.pressed.connect(
+		func() -> void:
+			if _hooks.has("on_continue"):
+				_hooks["on_continue"].call()
+	)
+	col.add_child(_btn_continue)
 
 	var top_spacer := Control.new()
 	top_spacer.name = "LeaderTopSpacer"
