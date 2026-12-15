@@ -1,0 +1,175 @@
+class_name GameSave
+extends RefCounted
+
+## 应用层存档视图：设置 / 元进度（新手引导、战绩计数）/ 进行中的一趟。
+## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
+## 槽位：
+##   settings → {sfx_muted, haptics}
+##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round}
+##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
+
+const SLOT_SETTINGS := "settings"
+const SLOT_META := "meta"
+const SLOT_RUN := "run"
+const RUN_SCHEMA := 1
+
+const DEFAULT_SETTINGS := {"sfx_muted": false, "haptics": true}
+const DEFAULT_META := {
+	"tutorial_done": false,
+	"runs_started": 0,
+	"runs_cleared": 0,
+	"runs_lost": 0,
+	"best_round": 0,
+}
+
+var store: SaveStore
+
+
+func _init(save_store: SaveStore = null) -> void:
+	store = save_store if save_store != null else SaveStore.shared()
+
+
+# —— 设置 ——
+
+
+func load_settings() -> Dictionary:
+	var out: Dictionary = DEFAULT_SETTINGS.duplicate()
+	var raw: Variant = store.load(SLOT_SETTINGS)
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	var d: Dictionary = raw
+	out["sfx_muted"] = _as_bool(d.get("sfx_muted", false), false)
+	out["haptics"] = _as_bool(d.get("haptics", true), true)
+	return out
+
+
+func save_settings(settings: Dictionary) -> Error:
+	var clean := {
+		"sfx_muted": _as_bool(settings.get("sfx_muted", false), false),
+		"haptics": _as_bool(settings.get("haptics", true), true),
+	}
+	return store.save(SLOT_SETTINGS, clean)
+
+
+func sfx_muted() -> bool:
+	return bool(load_settings().get("sfx_muted", false))
+
+
+func set_sfx_muted(muted: bool) -> void:
+	var settings := load_settings()
+	settings["sfx_muted"] = muted
+	save_settings(settings)
+
+
+func haptics_enabled() -> bool:
+	return bool(load_settings().get("haptics", true))
+
+
+func set_haptics(enabled: bool) -> void:
+	var settings := load_settings()
+	settings["haptics"] = enabled
+	save_settings(settings)
+
+
+# —— 元进度（新手引导 / 战绩统计，下一单引导直接用）——
+
+
+func load_meta() -> Dictionary:
+	var out: Dictionary = DEFAULT_META.duplicate()
+	var raw: Variant = store.load(SLOT_META)
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	var d: Dictionary = raw
+	out["tutorial_done"] = _as_bool(d.get("tutorial_done", false), false)
+	for key in ["runs_started", "runs_cleared", "runs_lost", "best_round"]:
+		out[key] = maxi(_as_int(d.get(key, 0), 0), 0)
+	return out
+
+
+func save_meta(meta: Dictionary) -> Error:
+	var clean := {
+		"tutorial_done": _as_bool(meta.get("tutorial_done", false), false),
+		"runs_started": maxi(_as_int(meta.get("runs_started", 0), 0), 0),
+		"runs_cleared": maxi(_as_int(meta.get("runs_cleared", 0), 0), 0),
+		"runs_lost": maxi(_as_int(meta.get("runs_lost", 0), 0), 0),
+		"best_round": maxi(_as_int(meta.get("best_round", 0), 0), 0),
+	}
+	return store.save(SLOT_META, clean)
+
+
+func tutorial_done() -> bool:
+	return bool(load_meta().get("tutorial_done", false))
+
+
+func mark_tutorial_done() -> void:
+	var meta := load_meta()
+	meta["tutorial_done"] = true
+	save_meta(meta)
+
+
+func record_run_started() -> void:
+	var meta := load_meta()
+	meta["runs_started"] = int(meta.get("runs_started", 0)) + 1
+	save_meta(meta)
+
+
+func finish_run(cleared: bool, round_index: int) -> void:
+	## 整趟结束（通关/失败）：记入 meta 并清掉进行中的一趟。
+	var meta := load_meta()
+	if cleared:
+		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
+	else:
+		meta["runs_lost"] = int(meta.get("runs_lost", 0)) + 1
+	meta["best_round"] = maxi(int(meta.get("best_round", 0)), round_index)
+	save_meta(meta)
+	clear_run()
+
+
+# —— 进行中的一趟（断点续玩）——
+
+
+func save_run(snapshot: Dictionary) -> Error:
+	return store.save(SLOT_RUN, {"schema": RUN_SCHEMA, "snapshot": snapshot.duplicate(true)})
+
+
+func load_run() -> Dictionary:
+	var raw: Variant = store.load(SLOT_RUN)
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	var d: Dictionary = raw
+	var schema := _as_int(d.get("schema", 0), 0)
+	if schema <= 0 or schema > RUN_SCHEMA:
+		return {}
+	var snap: Variant = d.get("snapshot", null)
+	if typeof(snap) != TYPE_DICTIONARY:
+		return {}
+	return (snap as Dictionary).duplicate(true)
+
+
+func has_run() -> bool:
+	return not load_run().is_empty()
+
+
+func clear_run() -> Error:
+	return store.clear(SLOT_RUN)
+
+
+static func _as_bool(value: Variant, fallback: bool) -> bool:
+	if typeof(value) == TYPE_BOOL:
+		return bool(value)
+	return fallback
+
+
+static func _as_int(value: Variant, fallback: int) -> int:
+	match typeof(value):
+		TYPE_INT:
+			return int(value)
+		TYPE_FLOAT:
+			return int(value)
+		TYPE_STRING:
+			var s := str(value)
+			if s.is_valid_int():
+				return int(s)
+		_:
+			pass
+	return fallback

@@ -35,8 +35,11 @@ const COL_PINK := Color("F29AA8")
 const BATTLE_EXIT_SCRIPT := preload("res://view/battle_exit.gd")
 
 var pending_leader_id: String = ""
+var pending_resume_snapshot: Dictionary = {}
 var _catalog: UnitCatalog
 var _run: RunLoop
+var _save_bridge: RunSaveBridge
+var _run_end_recorded: bool = false
 var _hooks: AnimHooks
 var _feedback: FeedbackScheduler
 var _shell: IosShell
@@ -139,9 +142,12 @@ func _ready() -> void:
 	_catalog = UnitCatalog.new()
 	_catalog.load_all()
 	_run = RunLoop.new(_catalog)
+	_save_bridge = RunSaveBridge.new()
+	_save_bridge.setup(self)
 	_hooks = AnimHooks.new()
 	_feedback = FeedbackScheduler.new()
 	_shell = IosShell.new()
+	_save_bridge.apply_settings()
 	_sfx = Sfx.new()
 	add_child(_sfx)
 	_copy = RunDemoCopy.new()
@@ -170,10 +176,7 @@ func _ready() -> void:
 	_top_menu.build(_hud_layer)
 	_canvas.child_order_changed.connect(_queue_keep_hud_on_top)
 	_keep_hud_on_top()
-	_run.start_run(1)
-	if pending_leader_id != "":
-		_run.apply_leader(pending_leader_id)
-	_refresh_phase()
+	_save_bridge.start_or_resume(pending_resume_snapshot, pending_leader_id)
 
 
 func _cache_idle_textures() -> void:
@@ -220,7 +223,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_F1:
 				_toggle_log()
 			KEY_M:
-				_append_log("音效已%s" % ("关闭" if Sfx.toggle_mute() else "打开"))
+				_save_bridge.toggle_sfx_muted()
 
 
 func _apply_safe_insets(insets_override: Dictionary = {}) -> void:
@@ -584,6 +587,12 @@ func _refresh_phase() -> void:
 	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
 	_phase.refresh()
 	_sync_lineup_hint()
+	_save_bridge.save_breakpoint()
+
+
+func restore_run(state: Dictionary) -> bool:
+	## 从断点快照恢复（外壳预建好 run_demo 后走这里）；失败返回 false。
+	return _save_bridge.restore(state)
 
 
 func _refresh_lineup_field_cards() -> void:

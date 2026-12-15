@@ -33,6 +33,7 @@ var _main_icon: TextureRect
 var _options: Array[Button] = []
 var _settings_layer: CenterContainer
 var _sound_btn: Button
+var _haptic_btn: Button
 var _open: bool = false
 var _settings_open: bool = false
 var _tween: Tween
@@ -247,6 +248,14 @@ func _build_settings() -> void:
 	UiArt.set_button_icon(_sound_btn, "accept")
 	UiArt.style_button(_sound_btn, "paper")
 	col.add_child(_sound_btn)
+	_haptic_btn = Button.new()
+	_haptic_btn.name = "BtnSettingsHaptics"
+	_haptic_btn.custom_minimum_size = Vector2(0, 54)
+	_haptic_btn.text = _haptic_text()
+	_haptic_btn.pressed.connect(_on_toggle_haptics)
+	UiArt.set_button_icon(_haptic_btn, "accept")
+	UiArt.style_button(_haptic_btn, "paper")
+	col.add_child(_haptic_btn)
 	var close_btn := Button.new()
 	close_btn.name = "BtnSettingsClose"
 	close_btn.text = "关闭"
@@ -346,6 +355,16 @@ func _sound_text() -> String:
 	return "音效：关" if Sfx.muted else "音效：开"
 
 
+func _haptics_on() -> bool:
+	if _demo != null and _demo._shell != null:
+		return bool(_demo._shell.haptic_enabled)
+	return GameSave.new().haptics_enabled()
+
+
+func _haptic_text() -> String:
+	return "震动：开" if _haptics_on() else "震动：关"
+
+
 # —— 交互 ——
 
 
@@ -389,15 +408,26 @@ func _open_settings() -> void:
 		_place_option(btn, i)
 	_mask.visible = true
 	_sound_btn.text = _sound_text()
+	if _haptic_btn != null:
+		_haptic_btn.text = _haptic_text()
 	_settings_layer.visible = true
 	_set_main_icon("exit")
 
 
 func _on_toggle_sound() -> void:
 	var muted := Sfx.toggle_mute()
+	GameSave.new().set_sfx_muted(muted)
 	_sound_btn.text = _sound_text()
 	if not muted and _demo != null and _demo._sfx != null:
 		_demo._sfx.play("click")
+
+
+func _on_toggle_haptics() -> void:
+	var enabled := not _haptics_on()
+	GameSave.new().set_haptics(enabled)
+	if _demo != null and _demo._shell != null:
+		_demo._shell.haptic_enabled = enabled
+	_haptic_btn.text = _haptic_text()
 
 
 func _place_option(btn: Button, index: int) -> void:

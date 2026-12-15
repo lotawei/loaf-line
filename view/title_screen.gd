@@ -64,6 +64,21 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	start.pressed.connect(hooks["on_start"])
 	col.add_child(start)
 
+	## 有断点存档时才显示（app_shell 刷新显隐与摘要文本）；无存档时不占布局、不影响标题页视觉。
+	var cont := Button.new()
+	cont.name = "BtnContinueRun"
+	cont.text = "继续上一局"
+	cont.visible = false
+	cont.custom_minimum_size = Vector2(0, 52)
+	UiArt.set_button_icon(cont, "go")
+	UiArt.style_button(cont, "paper")
+	cont.pressed.connect(
+		func() -> void:
+			if hooks.has("on_continue"):
+				hooks["on_continue"].call()
+	)
+	col.add_child(cont)
+
 	var settings := Button.new()
 	settings.name = "BtnSettings"
 	settings.text = "设置"

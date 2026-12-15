@@ -23,6 +23,8 @@ func _init() -> void:
 
 
 func _run() -> void:
+	## 截图回归固定用内存存档：不读写真实 user://，也避免本机已有存档让标题页多出「继续上一局」。
+	SaveStore.set_shared(MemorySaveStore.new())
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
