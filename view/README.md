@@ -11,11 +11,12 @@
 
 全局 UI 字体：`res://view/ui_theme.tres`（Noto Sans SC + Symbols2，SIL OFL；见 `fonts/README.md`）。
 
-## 像素风 UI 皮肤
+## 扁平矢量 UI 皮肤
 
-整套界面与精灵/森林背景统一为像素硬边风：24 色暖垫色板、**无描边**（色块分层 + 左上内高光 + 右下硬投影 + 阶梯圆角），
-9-slice 贴图在 `art/ui/pixel/`（`manifest.json` 给切边与投影），由 `scripts/build_pixel_ui.py` 生成、可重跑；
-代码入口 `view/ui_art.gd`，规范与组件规格见 `designs/pixel-ui-spec.md`，契约测试 `tests/unit/test_pixel_ui_skin.gd`。
+整套界面与 pen.dev 扁平棋子同一设计语言：24 色暖色板、纯平色块 + 圆角、**无描边**、柔和投影（`shadow_size/offset/alpha`），
+不再贴像素 9-slice 贴图；样式由 `view/ui_art.gd` 代码生成 `StyleBoxFlat`（圆角 / 投影读 `data/ui/theme.json`），
+图标是 `view/ui_icons.gd` 的 64×64 SDF 平滑矢量图标，草墩 / 草窝走 `view/flat_blob.gd` 解析抗锯齿 + `UiArt.soft_shadow()` 柔影；
+规范见 `designs/flat-ui-spec.md`，契约测试 `tests/unit/test_flat_ui_skin.gd` 与 `tests/unit/test_ui_theme_config.gd`。
 
 ```bash
 godot --path .
