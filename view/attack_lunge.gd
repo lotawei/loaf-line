@@ -22,6 +22,9 @@ var _tweens: Dictionary = {}
 var _bases: Dictionary = {}
 var _sprites: Dictionary = {}
 var _cards: Dictionary = {}
+## 冲刺前的卡片裁切状态：冲刺期间放开裁切，收尾时必须还原成「原来是什么」而不是一律 true。
+## 棋盘卡（竞技场）待机本就不裁切，立绘框比热区高（头顶探出卡片上沿）——一律写 true 会把脑袋切掉。
+var _clip_before: Dictionary = {}
 
 
 ## 纯函数：给间距，返回这次冲刺的位移长度。
@@ -50,9 +53,10 @@ func play(sprite: TextureRect, target_global: Vector2, speed: float, key := "") 
 	var rate := 1.0 / maxf(speed, 0.05)
 	_bases[id] = base
 	_sprites[id] = sprite
-	## 卡片平时裁切子节点（防中缝漏字），冲刺这几帧要放开，否则冲出去的头会被切掉
+	## 冲刺这几帧要放开卡片裁切，否则冲出去的头会被切掉；先记下原值，收尾时原样还原
 	var card := _card_of(sprite)
 	if card != null:
+		_clip_before[id] = card.clip_contents
 		card.clip_contents = false
 		_cards[id] = card
 	var tween := sprite.create_tween()
@@ -86,7 +90,9 @@ func _settle(key: String) -> void:
 	var card: Control = _cards.get(key, null)
 	_cards.erase(key)
 	if card != null and is_instance_valid(card):
-		card.clip_contents = true
+		## 还原成冲刺前的裁切状态：棋盘卡本来就不裁切，写死 true 会把头顶切掉
+		card.clip_contents = bool(_clip_before.get(key, false))
+	_clip_before.erase(key)
 	var sprite: TextureRect = _sprites.get(key, null)
 	var base: Variant = _bases.get(key, null)
 	_sprites.erase(key)

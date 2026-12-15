@@ -62,6 +62,9 @@ static func reset_card(panel: PanelContainer) -> void:
 	panel.scale = Vector2.ONE
 	panel.pivot_offset = Vector2.ZERO
 	panel.modulate = Color(1, 1, 1, 1)
+	if UnitCard.is_arena(panel):
+		## 棋盘卡待机不裁切（立绘框头顶探出热区）；任何战斗路径留下的裁切都在这里收掉
+		panel.clip_contents = false
 	var sprite := panel.get_node_or_null("VBoxContainer/Sprite") as TextureRect
 	if sprite != null:
 		reset_sprite(sprite)
