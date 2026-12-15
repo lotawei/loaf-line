@@ -283,7 +283,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UiArt.pixel_style("chip_pink", 12, 8, 12, 8))
+		box.add_theme_stylebox_override("panel", UiArt.flat_style("chip_pink", 12, 8, 12, 8))
 		var s3 := Label.new()
 		s3.text = "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

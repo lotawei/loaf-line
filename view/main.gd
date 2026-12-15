@@ -270,9 +270,12 @@ func _make_unit_card(parent: Control) -> PanelContainer:
 	panel.custom_minimum_size = Vector2(120, 92)
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("6A4338")
-	style.border_color = Color("3B2A28")
-	style.set_border_width_all(2)
-	style.set_corner_radius_all(8)
+	style.set_border_width_all(0)
+	style.set_corner_radius_all(12)
+	style.anti_aliasing = true
+	style.shadow_color = Color("241811", 0.18)
+	style.shadow_size = 6
+	style.shadow_offset = Vector2(0, 2)
 	style.content_margin_left = 6
 	style.content_margin_right = 6
 	style.content_margin_top = 4

@@ -16,9 +16,19 @@
     "lg": 16,
     "xl": 24
   },
-  "edge": {
-    "thickness": 1,
-    "shadow": 2
+  "radius": {
+    "xs": 4,
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 22,
+    "pill": 999
   },
-  "corner_step": 2
+  "shadow": {
+    "blur": 8,
+    "offset_y": 2,
+    "alpha_pct": 18,
+    "small_blur": 4,
+    "small_alpha_pct": 12
+  }
 }

@@ -37,9 +37,11 @@ func test_shop_is_translucent_fence_overlay_not_bottom_sheet() -> void:
 	var flat := style as StyleBoxFlat
 	assert_gte(flat.bg_color.a, 0.55, "半透明浮层须能透出后面的森林/草地")
 	assert_lte(flat.bg_color.a, 0.75, "半透明浮层不要退化成实色面板")
-	## 四边不封闭：无描边、无圆角，围栏只画上方横栏 + 两侧立柱
+	## 无描边 + 大圆角 + 柔影：围栏只画上方横栏 + 两侧胶囊立柱
 	assert_eq(flat.border_width_left + flat.border_width_top, 0, "不做四边封闭描边")
 	assert_eq(flat.border_width_right + flat.border_width_bottom, 0, "不做四边封闭描边")
+	assert_eq(flat.corner_radius_top_left, UiThemeConfig.radius("xl"), "浮层大圆角")
+	assert_gte(flat.shadow_size, 4, "浮层带柔和投影")
 	assert_true(bool(card.get_meta("shop_fence", false)), "围栏造型由卡片代码自绘")
 	## 无背景图：浮层本身不挂任何 TextureRect 底图（卡片内部的小图标不算）
 	for child in card.get_children():
@@ -108,10 +110,12 @@ func test_hud_uses_wood_frame_not_large_capsule() -> void:
 	var left: PanelContainer = demo.find_child("HudLeft", true, false) as PanelContainer
 	assert_not_null(left)
 	var style := left.get_theme_stylebox("panel")
-	assert_true(style is StyleBoxTexture, "HUD 须是像素厚木小牌")
-	var tex_style := style as StyleBoxTexture
-	assert_eq(str(tex_style.get_meta("pixel", "")), "panel_wood")
-	assert_lte(tex_style.texture_margin_left, 16.0, "HUD 不要两端大圆角胶囊")
+	assert_true(style is StyleBoxFlat, "HUD 须是扁平圆角小牌")
+	var flat := style as StyleBoxFlat
+	assert_eq(str(flat.get_meta("flat", "")), "panel_wood")
+	assert_eq(flat.corner_radius_top_left, UiThemeConfig.radius("lg"), "圆角跟 radius.lg 走，不是大胶囊")
+	assert_eq(flat.border_width_left + flat.border_width_top, 0, "HUD 小牌无描边")
+	assert_gte(flat.shadow_size, 4, "HUD 小牌带柔和投影")
 
 
 func test_run_end_is_full_page_not_dimmed_modal() -> void:
@@ -147,8 +151,11 @@ func test_title_uses_wood_plaque_without_reserved_footer() -> void:
 	if plaque == null:
 		return
 	var style := plaque.get_theme_stylebox("panel")
-	assert_true(style is StyleBoxTexture, "标题牌须是像素厚木面板")
-	assert_eq(str((style as StyleBoxTexture).get_meta("pixel", "")), "panel_wood")
+	assert_true(style is StyleBoxFlat, "标题牌须是扁平圆角面板")
+	var flat := style as StyleBoxFlat
+	assert_eq(str(flat.get_meta("flat", "")), "panel_wood")
+	assert_eq(flat.corner_radius_top_left, UiThemeConfig.radius("lg"))
+	assert_eq(flat.border_width_left + flat.border_width_top, 0, "标题牌无描边")
 	var tree_text := _collect_label_text(shell)
 	assert_true(tree_text.find("预留") < 0)
 	assert_true(tree_text.find("进度位置") < 0)

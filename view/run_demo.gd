@@ -215,7 +215,7 @@ func _apply_safe_insets() -> void:
 
 func _build_ui() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UiArt.use_pixel_filter(self)
+	UiArt.use_flat_filter(self)
 	UiArt.apply_theme_config(self)
 	## L0 背景层：森林底图铺满视口（cover，不拉伸变形），独立于战斗模块/画布缩放。
 	var bg := UiArt.make_background()
@@ -280,7 +280,7 @@ func _build_ui() -> void:
 	_lineup_hint_chip = PanelContainer.new()
 	_lineup_hint_chip.name = "LineupHintChip"
 	_lineup_hint_chip.add_theme_stylebox_override(
-		"panel", UiArt.pixel_style("panel_flat", 10, 6, 10, 6)
+		"panel", UiArt.flat_style("panel_flat", 10, 6, 10, 6)
 	)
 	_lineup_hint_chip.add_child(_lineup_hint)
 	hint_slot.add_child(_lineup_hint_chip)
@@ -400,7 +400,7 @@ func _build_ui() -> void:
 
 	_log_card = PanelContainer.new()
 	_log_card.name = "BattleLog"
-	_log_card.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_flat", 12, 8, 12, 8))
+	_log_card.add_theme_stylebox_override("panel", UiArt.flat_style("panel_flat", 12, 8, 12, 8))
 	_root.add_child(_log_card)
 	_log = RichTextLabel.new()
 	_log.bbcode_enabled = true

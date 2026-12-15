@@ -2,7 +2,7 @@ class_name HudBar
 extends HBoxContainer
 
 ## 顶部 HUD：两侧木框小牌（左：标题 + 心/胜/利息 · 右：回合 + 金币）。
-## 图标化：金币 / 利息走 PixelIcons 图标 + 数字，不写「金」「利息」长文字；
+## 图标化：金币 / 利息走 UiIcons 平滑矢量图标 + 数字，不写「金」「利息」长文字；
 ## 回合标签半透明低对比，把主次让给金币与生命。字号/间距全部走 data/ui/theme.json token。
 
 ## 回合标签：低对比退后（不和金币/生命争主次）
@@ -114,8 +114,8 @@ func _stat_dot() -> Label:
 func _stat_icon(icon_name: String, color: Color) -> TextureRect:
 	var icon := TextureRect.new()
 	icon.name = "HudIcon_%s" % icon_name
-	icon.texture = PixelIcons.texture(icon_name, color)
-	icon.custom_minimum_size = Vector2(PixelIcons.SIZE, PixelIcons.SIZE)
+	icon.texture = UiIcons.texture(icon_name, color)
+	icon.custom_minimum_size = Vector2(UiIcons.SIZE, UiIcons.SIZE)
 	icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED

@@ -154,16 +154,17 @@ func _assert_bench_chips(demo: Node, lineup: bool, label: String) -> void:
 			assert_lt(cr.position.x - br.position.x, br.size.x * 0.5, "%s：「?」应在格子左上角" % label)
 			assert_lt(cr.position.y - br.position.y, br.size.y * 0.5, "%s：「?」应在格子左上角" % label)
 			assert_almost_eq(cr.size.x, cr.size.y, 4.0, "%s：「?」应是方形小签" % label)
-			var sb := _face(chip).get_theme_stylebox("normal") as StyleBoxTexture
-			assert_not_null(sb, "%s：「?」应使用像素方形小签" % label)
+			var sb := _face(chip).get_theme_stylebox("normal") as StyleBoxFlat
+			assert_not_null(sb, "%s：「?」应使用扁平圆角方形小签" % label)
 			if sb != null:
-				assert_eq(str(sb.get_meta("pixel", "")), "chip_paper")
-				assert_true(sb.texture != null, "%s：小签应有 9-slice 贴图" % label)
-				assert_eq(int(sb.get_meta("pixel_shadow", 0)), 2, "%s：小签带 2px 硬投影" % label)
-				assert_false(
-					cr.size.y > 24.0 and int(sb.texture_margin_top) >= int(cr.size.y * 0.5),
-					"%s：小切边，不是圆徽章" % label
+				assert_eq(str(sb.get_meta("flat", "")), "mini_chip")
+				assert_eq(sb.border_width_left + sb.border_width_top, 0, "%s：小签无描边" % label)
+				assert_eq(
+					sb.corner_radius_top_left,
+					UiThemeConfig.radius("sm"),
+					"%s：小签是小圆角方签，不是圆徽章" % label
 				)
+				assert_eq(sb.shadow_size, UiThemeConfig.shadow_small_blur(), "%s：小签带小柔影" % label)
 		else:
 			assert_null(chip, "%s：空格「+」不应有「?」" % label)
 

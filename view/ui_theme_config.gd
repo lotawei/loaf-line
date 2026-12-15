@@ -1,7 +1,7 @@
 class_name UiThemeConfig
 extends RefCounted
 
-## UI 主题配置：从 data/ui/theme.json 读字号 / 字体 / 间距 / 像素边参数。
+## UI 主题配置：从 data/ui/theme.json 读字号 / 字体 / 间距 / 圆角 / 柔和投影参数。
 ## 缺文件、坏 JSON、缺字段时逐项回退内置默认并 push_warning，界面不崩。
 ## 改 JSON 即可全局改 UI，不用改 view/*.gd。
 
@@ -20,10 +20,20 @@ const DEFAULTS := {
 		"number": 26,
 	},
 	"spacing": {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 24},
-	"edge": {"thickness": 1, "shadow": 2},
-	"corner_step": 2,
+	## 扁平矢量皮肤：圆角半径（pill = 全圆角胶囊）
+	"radius": {"xs": 4, "sm": 8, "md": 12, "lg": 16, "xl": 22, "pill": 999},
+	## 柔和投影：blur = shadow_size 像素，offset_y = 向下偏移，alpha_pct = 透明度百分比
+	"shadow":
+	{
+		"blur": 8,
+		"offset_y": 2,
+		"alpha_pct": 18,
+		"small_blur": 4,
+		"small_alpha_pct": 12,
+	},
 }
-const _INT_GROUPS := ["font_size", "spacing", "edge"]
+const _INT_GROUPS := ["font_size", "spacing", "radius", "shadow"]
+const _MAX_VALUE := {"shadow": 100}
 
 static var _data: Dictionary = {}
 static var _loaded: bool = false
@@ -87,21 +97,14 @@ static func load_data(path: String) -> Dictionary:
 				push_warning("UiThemeConfig: %s.%s 不是数字，回退 %d" % [group, key, int(dst[key])])
 				continue
 			var ivalue := int(value)
-			var minimum := 1 if group == "font_size" else 0
+			var minimum := 1 if group == "font_size" else (0 if group != "radius" else 1)
 			if ivalue < minimum:
 				push_warning(
 					"UiThemeConfig: %s.%s=%d 过小，回退 %d" % [group, key, ivalue, int(dst[key])]
 				)
 				continue
-			dst[key] = ivalue
-	if not raw.has("corner_step"):
-		push_warning("UiThemeConfig: 缺少 corner_step，回退 %d" % int(DEFAULTS["corner_step"]))
-	else:
-		var step: Variant = raw["corner_step"]
-		if step is int or step is float:
-			merged["corner_step"] = maxi(int(step), 0)
-		else:
-			push_warning("UiThemeConfig: corner_step 不是数字，回退内置默认")
+			var ceiling := int(_MAX_VALUE.get(group, 9999))
+			dst[key] = mini(ivalue, ceiling)
 	return merged
 
 
@@ -139,18 +142,43 @@ static func spacing(token: String) -> int:
 	return int(fallback.get("sm", 8))
 
 
-static func edge_thickness() -> int:
-	var edge: Dictionary = data().get("edge", {})
-	return int(edge.get("thickness", DEFAULTS["edge"]["thickness"]))
+static func radius(token: String) -> int:
+	## 圆角半径 token：xs/sm/md/lg/xl 阶梯，pill 为全圆角胶囊。
+	var radii: Dictionary = data().get("radius", {})
+	var fallback: Dictionary = DEFAULTS["radius"]
+	if radii.has(token):
+		return int(radii[token])
+	push_warning("UiThemeConfig: 未知圆角 token「%s」，回退 md" % token)
+	return int(fallback.get("md", 12))
 
 
-static func edge_shadow() -> int:
-	var edge: Dictionary = data().get("edge", {})
-	return int(edge.get("shadow", DEFAULTS["edge"]["shadow"]))
+static func shadow_blur() -> int:
+	return _shadow_value("blur")
 
 
-static func corner_step() -> int:
-	return int(data().get("corner_step", DEFAULTS["corner_step"]))
+static func shadow_offset_y() -> int:
+	return _shadow_value("offset_y")
+
+
+static func shadow_alpha() -> float:
+	return float(_shadow_value("alpha_pct")) / 100.0
+
+
+static func shadow_small_blur() -> int:
+	return _shadow_value("small_blur")
+
+
+static func shadow_small_alpha() -> float:
+	return float(_shadow_value("small_alpha_pct")) / 100.0
+
+
+static func _shadow_value(key: String) -> int:
+	var shadow: Dictionary = data().get("shadow", {})
+	var fallback: Dictionary = DEFAULTS["shadow"]
+	if shadow.has(key):
+		return int(shadow[key])
+	push_warning("UiThemeConfig: 未知投影 token「%s」，回退默认" % key)
+	return int(fallback[key])
 
 
 static func load_font(path := "") -> Font:

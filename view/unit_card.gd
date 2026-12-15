@@ -112,7 +112,7 @@ static func build(
 	sprite.custom_minimum_size = Vector2(SPRITE_SIZE, SPRITE_SIZE)
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = UnitArtFlat.FILTER_FLAT
 	## 落地柔影画在精灵后面：只加子节点，不动 VBoxContainer/Sprite 的既有路径
 	var shadow := TextureRect.new()
 	shadow.name = "Pedestal"
@@ -125,7 +125,7 @@ static func build(
 	shadow.offset_bottom = -2
 	shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	sprite.add_child(shadow)
 	## 命中星花：受击瞬间由 BattleFx 打开，平时隐藏
@@ -139,7 +139,7 @@ static func build(
 	spark.offset_bottom = 14
 	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spark.visible = false
 	sprite.add_child(spark)
@@ -298,7 +298,7 @@ static func build_arena(
 	pedestal.show_behind_parent = true
 	pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_anchor_rect(pedestal, 0.0, 1.0, 1.0, 1.0, 8.0, -19.0, -8.0, -1.0)
 	sprite.add_child(pedestal)
@@ -312,7 +312,7 @@ static func build_arena(
 	spark.offset_bottom = 14
 	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	spark.visible = false
 	sprite.add_child(spark)
@@ -651,10 +651,10 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	## 卡面底色也按价格档换：1 金暖纸 / 2 金桃纸 / 3 金金纸（同一套无描边像素块）
 	var normal_key := "card_shop_normal" if tier == 1 else "card_shop_t%d_normal" % tier
 	var hover_key := "card_shop_hover" if tier == 1 else "card_shop_t%d_hover" % tier
-	btn.add_theme_stylebox_override("normal", UiArt.pixel_style(normal_key, 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("hover", UiArt.pixel_style(hover_key, 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("pressed", UiArt.pixel_style("card_shop_pressed", 6, 8, 6, 4))
-	btn.add_theme_stylebox_override("disabled", UiArt.pixel_style("card_shop_disabled", 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("normal", UiArt.flat_style(normal_key, 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("hover", UiArt.flat_style(hover_key, 6, 6, 6, 6))
+	btn.add_theme_stylebox_override("pressed", UiArt.flat_style("card_shop_pressed", 6, 8, 6, 4))
+	btn.add_theme_stylebox_override("disabled", UiArt.flat_style("card_shop_disabled", 6, 6, 6, 6))
 	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 18, 0))
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.9))
 	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.35))
@@ -804,15 +804,15 @@ static func bench_slot_button(
 static func _shop_style(alpha: float) -> StyleBox:
 	## 兼容旧签名：亮纸卡 / 已售抖动卡二选一。
 	if alpha <= 0.5:
-		return UiArt.pixel_style("card_shop_disabled", 6, 6, 6, 6)
-	return UiArt.pixel_style("card_shop_normal", 6, 6, 6, 6)
+		return UiArt.flat_style("card_shop_disabled", 6, 6, 6, 6)
+	return UiArt.flat_style("card_shop_normal", 6, 6, 6, 6)
 
 
 static func _bench_style(selected: bool, alpha: float, pressed := false) -> StyleBox:
 	if selected:
-		return UiArt.pixel_style("card_selected", 2, 3, 2, 3)
+		return UiArt.flat_style("card_selected", 2, 3, 2, 3)
 	if alpha <= 0.2:
-		return UiArt.pixel_style("wood_pad_empty", 2, 3, 2, 3)
+		return UiArt.flat_style("wood_pad_empty", 2, 3, 2, 3)
 	if pressed:
-		return UiArt.pixel_style("card_shop_pressed", 2, 5, 2, 1)
-	return UiArt.pixel_style("card_shop_normal", 2, 3, 2, 3)
+		return UiArt.flat_style("card_shop_pressed", 2, 5, 2, 1)
+	return UiArt.flat_style("card_shop_normal", 2, 3, 2, 3)

@@ -45,11 +45,13 @@ func test_shop_cards_differ_by_price_tier_without_breaking_row() -> void:
 			bands.append(band.color)
 			assert_eq(int(band.get_meta("price_tier", 0)), price, "色带记录价格档")
 			var want_tex := "card_shop_normal" if price == 1 else "card_shop_t%d_normal" % price
-			assert_eq(str(band.get_meta("card_texture", "")), want_tex, "卡面底色按价格档换贴图")
-			var sb := btn.get_theme_stylebox("normal") as StyleBoxTexture
-			assert_not_null(sb, "%d 金卡 normal 是像素 9-slice" % price)
+			assert_eq(str(band.get_meta("card_texture", "")), want_tex, "卡面底色按价格档换样式")
+			var sb := btn.get_theme_stylebox("normal") as StyleBoxFlat
+			assert_not_null(sb, "%d 金卡 normal 是扁平圆角卡面" % price)
 			if sb != null:
-				assert_eq(str(sb.get_meta("pixel", "")), want_tex)
+				assert_eq(str(sb.get_meta("flat", "")), want_tex)
+				assert_eq(sb.border_width_left + sb.border_width_top, 0, "卡面无描边")
+				assert_gt(sb.corner_radius_top_left, 0, "卡面圆角")
 		var price_l := btn.find_child("Price", true, false) as Label
 		assert_not_null(price_l)
 		if price_l != null:

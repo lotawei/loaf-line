@@ -44,7 +44,7 @@ static func _spawn_star(parent: Control, card: Control, index: int) -> void:
 	star.custom_minimum_size = star.size
 	star.pivot_offset = star.size * 0.5
 	star.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	star.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 	var center := card.get_global_rect().get_center() - parent.global_position
 	star.position = center - star.size * 0.5
 	star.scale = Vector2(0.35, 0.35)

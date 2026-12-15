@@ -1,7 +1,7 @@
 extends GutTest
 
 ## UI 主题配置（data/ui/theme.json）：
-## JSON 可读、缺文件/缺字段回退内置默认、改字号与间距能全局生效、像素图标齐整硬边。
+## JSON 可读、缺文件/缺字段回退内置默认、改字号与间距能全局生效、圆角/投影 token 可读、矢量图标平滑齐整。
 
 const THEME_JSON := "res://data/ui/theme.json"
 const TMP_THEME := "user://ui_theme_test_partial.json"
@@ -33,10 +33,18 @@ func test_theme_json_ships_required_tokens_and_readable_sizes() -> void:
 	assert_eq(int(spacing.get("md", 0)), 12)
 	assert_eq(int(spacing.get("lg", 0)), 16)
 	assert_eq(int(spacing.get("xl", 0)), 24)
-	var edge: Dictionary = raw.get("edge", {})
-	assert_eq(int(edge.get("thickness", 0)), 1, "厚度 token 当前为 1px")
-	assert_eq(int(edge.get("shadow", 0)), 2, "唯一阴影 token 当前为 2px")
-	assert_eq(int(raw.get("corner_step", 0)), 2)
+	var radius: Dictionary = raw.get("radius", {})
+	for token in ["xs", "sm", "md", "lg", "xl", "pill"]:
+		assert_true(radius.has(token), "缺圆角 token：%s" % token)
+	assert_eq(int(radius.get("md", 0)), 12, "卡面圆角 12")
+	assert_eq(int(radius.get("lg", 0)), 16, "面板/按钮圆角 16")
+	assert_eq(int(radius.get("pill", 0)), 999, "胶囊全圆角")
+	var shadow: Dictionary = raw.get("shadow", {})
+	for token in ["blur", "offset_y", "alpha_pct", "small_blur", "small_alpha_pct"]:
+		assert_true(shadow.has(token), "缺投影 token：%s" % token)
+	assert_eq(int(shadow.get("blur", 0)), 8, "柔和投影 blur 8")
+	assert_eq(int(shadow.get("offset_y", 0)), 2, "柔和投影向下偏移 2")
+	assert_eq(int(shadow.get("alpha_pct", 0)), 18, "柔和投影 alpha 18%")
 
 
 func test_loader_reads_json_values() -> void:
@@ -44,16 +52,17 @@ func test_loader_reads_json_values() -> void:
 	assert_eq(int(data["font_size"]["body"]), 16)
 	assert_eq(int(data["font_size"]["caption"]), 13)
 	assert_eq(int(data["spacing"]["md"]), 12)
-	assert_eq(int(data["edge"]["thickness"]), 1)
-	assert_eq(int(data["edge"]["shadow"]), 2)
-	assert_eq(int(data["corner_step"]), 2)
+	assert_eq(int(data["radius"]["md"]), 12)
+	assert_eq(int(data["shadow"]["blur"]), 8)
+	assert_eq(int(data["shadow"]["alpha_pct"]), 18)
 
 
 func test_missing_file_and_fields_fall_back_to_defaults() -> void:
 	var missing := UiThemeConfig.load_data("res://data/ui/__not_there__.json")
 	assert_eq(int(missing["font_size"]["body"]), 16, "缺文件回退内置正文字号")
 	assert_eq(int(missing["spacing"]["md"]), 12, "缺文件回退内置间距")
-	assert_eq(int(missing["edge"]["shadow"]), 2, "缺文件回退内置阴影")
+	assert_eq(int(missing["radius"]["md"]), 12, "缺文件回退内置圆角")
+	assert_eq(int(missing["shadow"]["blur"]), 8, "缺文件回退内置柔影")
 
 	var f := FileAccess.open(TMP_THEME, FileAccess.WRITE)
 	assert_not_null(f)
@@ -64,7 +73,8 @@ func test_missing_file_and_fields_fall_back_to_defaults() -> void:
 	assert_eq(int(partial["font_size"]["title"]), 40, "缺的字段回退默认")
 	assert_eq(int(partial["spacing"]["md"]), 20, "间距有值字段生效")
 	assert_eq(int(partial["spacing"]["lg"]), 16, "缺的间距回退默认")
-	assert_eq(int(partial["edge"]["thickness"]), 1, "缺 edge 整组回退默认")
+	assert_eq(int(partial["radius"]["md"]), 12, "缺 radius 整组回退默认")
+	assert_eq(int(partial["shadow"]["blur"]), 8, "缺 shadow 整组回退默认")
 	assert_eq(str(partial["font_family"]), "res://fonts/cjk_ui_font.tres", "缺字体回退默认")
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(TMP_THEME))
 
@@ -89,7 +99,7 @@ func test_changing_spacing_tokens_reflows_ui() -> void:
 	UiThemeConfig.use_data({"spacing": {"xs": 5, "sm": 9, "md": 20, "lg": 26, "xl": 30}})
 	assert_eq(UiArt.space("md"), 20)
 	var st := UiArt.button_styles("primary")
-	var normal := st["normal"] as StyleBoxTexture
+	var normal := st["normal"] as StyleBoxFlat
 	assert_eq(normal.content_margin_left, 26.0, "按钮左右内边距跟 lg token 走")
 	var demo: Node = RUN_DEMO.instantiate()
 	add_child_autofree(demo)
@@ -104,28 +114,32 @@ func test_changing_spacing_tokens_reflows_ui() -> void:
 	assert_eq(board_block.get_theme_constant("separation"), 9, "棋盘区块间距跟 sm token 走")
 
 
-func test_pixel_icons_are_sixteen_hard_pixel_and_not_boxes() -> void:
-	assert_gte(PixelIcons.names().size(), 8, "主要按钮都要有图标")
-	for key in PixelIcons.names():
-		var rows: Array = PixelIcons.mask_rows(str(key))
-		assert_eq(rows.size(), 16, "%s 须 16 行" % key)
-		var filled := 0
-		for row in rows:
-			var line := str(row)
-			assert_eq(line.length(), 16, "%s 每行 16 列" % key)
-			filled += line.count("#")
-		assert_gt(filled, 20, "%s 不许是空图" % key)
-		assert_lt(filled, 230, "%s 不许是实心方框" % key)
-		var tex := PixelIcons.texture(str(key))
+func test_vector_icons_are_smooth_not_pixel_hard() -> void:
+	assert_gte(UiIcons.names().size(), 8, "主要按钮都要有图标")
+	for required in ["coin", "interest", "exit", "refresh", "deploy", "sell", "freeze", "back"]:
+		assert_true(UiIcons.has_icon(required), "缺图标：%s" % required)
+	for key in UiIcons.names():
+		var tex := UiIcons.texture(str(key))
 		assert_not_null(tex, "%s 贴图应生成" % key)
+		if tex == null:
+			continue
 		var img := tex.get_image()
-		assert_eq(img.get_width(), 16)
-		assert_eq(img.get_height(), 16)
-		for y in 16:
-			for x in 16:
+		assert_eq(img.get_width(), UiIcons.SIZE, "%s 矢量光栅宽度" % key)
+		assert_eq(img.get_height(), UiIcons.SIZE, "%s 矢量光栅高度" % key)
+		var solid := 0
+		var soft := 0
+		for y in img.get_height():
+			for x in img.get_width():
 				var a := img.get_pixel(x, y).a
-				assert_true(a == 0.0 or a == 1.0, "%s 须硬 alpha（0/255）" % key)
-		assert_null(PixelIcons.texture("__no_such_icon__"), "未知图标返回空，不画方框")
+				if a >= 0.99:
+					solid += 1
+				elif a > 0.01:
+					soft += 1
+		var total := img.get_width() * img.get_height()
+		assert_gt(solid, int(total * 0.04), "%s 不许是空图" % key)
+		assert_lt(solid, int(total * 0.80), "%s 不许是实心方框" % key)
+		assert_gt(soft, 40, "%s 边缘须有抗锯齿过渡（不是 0/255 硬像素）" % key)
+	assert_null(UiIcons.texture("__no_such_icon__"), "未知图标返回空，不画方框")
 
 
 func test_main_buttons_carry_icons_and_short_labels() -> void:
@@ -146,10 +160,10 @@ func test_main_buttons_carry_icons_and_short_labels() -> void:
 	]:
 		var b := btn as Button
 		assert_not_null(b, "主按钮须存在")
-		assert_not_null(b.icon, "按钮 %s 须带 16×16 像素图标" % b.text)
+		assert_not_null(b.icon, "按钮 %s 须带平滑矢量图标" % b.text)
 		assert_lte(b.text.length(), 6, "按钮 %s 文案须短，不做细长条纯文字" % b.text)
-		assert_eq(b.icon.get_width(), 16)
-		assert_eq(b.icon.get_height(), 16)
+		assert_eq(b.icon.get_width(), UiIcons.SIZE)
+		assert_eq(b.icon.get_height(), UiIcons.SIZE)
 	## 货架卡顶只留「?」一个入口：不再叠「冻」小按钮（触屏冻结走长按，见 test_shop_freeze_long_press）
 	var offer_btn: Button = demo._shop_row.get_child(0) as Button
 	assert_null(offer_btn.get_node_or_null("FreezeChip"), "货架卡不再叠「冻」小按钮")

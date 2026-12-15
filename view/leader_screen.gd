@@ -185,7 +185,7 @@ static func _card_style(selected: bool) -> StyleBox:
 	## 像素风选中：不描边，整块底换成肚皮暖底 + 焦糖厚度边（card_selected），
 	## 未选中是普通厚木面板（panel_wood）。只换色块，不加圆点/圆圈标记。
 	if selected:
-		return UiArt.pixel_style("card_selected", 16, 14, 16, 14)
+		return UiArt.flat_style("card_selected", 16, 14, 16, 14)
 	return UiArt.wood_frame_style(16, 1.0)
 
 

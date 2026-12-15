@@ -14,7 +14,7 @@ static func make() -> LineupNotice:
 	notice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	notice.visible = false
 	notice.mouse_filter = Control.MOUSE_FILTER_STOP
-	notice.add_theme_stylebox_override("panel", UiArt.pixel_style("panel_paper", 10, 6, 10, 6))
+	notice.add_theme_stylebox_override("panel", UiArt.flat_style("panel_paper", 10, 6, 10, 6))
 	var row := HBoxContainer.new()
 	row.name = "NoticeRow"
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE

@@ -18,7 +18,7 @@ func build(parent: Control, hold_sec: float) -> void:
 	_label.custom_minimum_size = Vector2(0, 34)
 	_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	_label.add_theme_stylebox_override("normal", UiArt.pixel_style("chip_paper", 10, 4, 10, 5))
+	_label.add_theme_stylebox_override("normal", UiArt.flat_style("chip_paper", 10, 4, 10, 5))
 	_label.modulate = Color(1, 1, 1, 0)
 	parent.add_child(_label)
 

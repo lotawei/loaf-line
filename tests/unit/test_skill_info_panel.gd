@@ -65,14 +65,14 @@ func test_shop_info_chip_is_square_question_not_round_badge() -> void:
 	var chip: Button = btn.get_node_or_null("InfoChip") as Button
 	assert_not_null(chip, "货架卡左上角应有 InfoChip")
 	assert_eq(chip.text, "?")
-	## 方形小签：圆角远小于宽高一半（不是圆徽章）
+	## 方形小签：小圆角远小于宽高一半（不是圆徽章）
 	var style := chip.get_theme_stylebox("normal")
-	assert_true(style is StyleBoxTexture, "像素小签用 9-slice 贴图")
-	var tex_style := style as StyleBoxTexture
-	assert_eq(str(tex_style.get_meta("pixel", "")), "chip_paper")
+	assert_true(style is StyleBoxFlat, "小签用扁平圆角块")
+	var flat := style as StyleBoxFlat
+	assert_eq(str(flat.get_meta("flat", "")), "mini_chip")
 	var min_side := mini(chip.custom_minimum_size.x, chip.custom_minimum_size.y)
-	assert_lt(tex_style.texture_margin_left, min_side * 0.5, "小切边，不要圆徽章")
-	assert_eq(tex_style.texture_margin_left, tex_style.texture_margin_top)
+	assert_lt(float(flat.corner_radius_top_left), min_side * 0.5, "小切边，不要圆徽章")
+	assert_eq(flat.border_width_left + flat.border_width_top + flat.border_width_right, 0, "小签无描边")
 	## 卡顶只保留「?」一个入口（左上）；冻结走长按/右键，不再在卡顶挤「冻」小按钮
 	assert_gt(chip.anchor_left + chip.offset_left, -0.1)
 	assert_null(btn.get_node_or_null("FreezeChip"), "货架卡顶不再叠「冻」按钮")

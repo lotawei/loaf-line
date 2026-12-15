@@ -174,7 +174,7 @@ static func _build_side_label(text: String, accent: Color) -> Label:
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	label.add_theme_color_override("font_color", Color(accent, 0.62))
-	label.add_theme_stylebox_override("normal", UiArt.pixel_style("panel_flat", 10, 4, 10, 4))
+	label.add_theme_stylebox_override("normal", UiArt.flat_style("panel_flat", 10, 4, 10, 4))
 	label.modulate = Color(1, 1, 1, 0.72)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return label
@@ -197,7 +197,7 @@ static func _add_background(stage: Control) -> void:
 		bg.texture = atlas
 		bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		bg.stretch_mode = TextureRect.STRETCH_SCALE
-		bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bg.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
 		bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg.material = feather_material()
 		stage.add_child(bg)

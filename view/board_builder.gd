@@ -67,4 +67,4 @@ static func block(
 
 static func _zone_style() -> StyleBox:
 	## 敌我分区：低一档的平涂块，无描边、无投影。
-	return UiArt.pixel_style("panel_flat", ZONE_PAD, ZONE_PAD, ZONE_PAD, ZONE_PAD)
+	return UiArt.flat_style("panel_flat", ZONE_PAD, ZONE_PAD, ZONE_PAD, ZONE_PAD)
