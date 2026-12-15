@@ -9,6 +9,8 @@ const MIX_RATE := 22050
 const VOICES := 6
 
 static var muted: bool = false
+## 合成的 PCM 只跟代码常量有关、与实例无关：进程内静态缓存一份，重复进入（或外壳预热后）不再重算。
+static var _shared_streams: Dictionary = {}
 
 var _streams: Dictionary = {}
 var _players: Array[AudioStreamPlayer] = []
@@ -24,9 +26,20 @@ func _ready() -> void:
 	_build_library()
 
 
+static func prewarm() -> void:
+	## 外壳空闲时先把 8 段 PCM 合成好；之后 Sfx.new() 直接复用。
+	if _shared_streams.is_empty():
+		_shared_streams = _make_streams()
+
+
 func _build_library() -> void:
+	prewarm()
+	_streams = _shared_streams
+
+
+static func _make_streams() -> Dictionary:
 	## 名字 → [起始频率, 结束频率, 时长, 波形, 音量]
-	_streams = {
+	return {
 		"click": _tone(880.0, 660.0, 0.05, "square", 0.18),
 		"attack": _tone(520.0, 240.0, 0.09, "square", 0.22),
 		"hit": _tone(300.0, 120.0, 0.10, "square", 0.30),
@@ -55,7 +68,7 @@ static func toggle_mute() -> bool:
 	return muted
 
 
-func _tone(
+static func _tone(
 	start_hz: float, end_hz: float, seconds: float, wave: String, volume: float
 ) -> AudioStreamWAV:
 	var count := int(MIX_RATE * seconds)
@@ -82,7 +95,7 @@ func _tone(
 	return _wav(data)
 
 
-func _arpeggio(notes: Array, note_sec: float, volume: float) -> AudioStreamWAV:
+static func _arpeggio(notes: Array, note_sec: float, volume: float) -> AudioStreamWAV:
 	var per := int(MIX_RATE * note_sec)
 	var count := per * notes.size()
 	var data := PackedByteArray()
@@ -101,7 +114,7 @@ func _arpeggio(notes: Array, note_sec: float, volume: float) -> AudioStreamWAV:
 	return _wav(data)
 
 
-func _wav(data: PackedByteArray) -> AudioStreamWAV:
+static func _wav(data: PackedByteArray) -> AudioStreamWAV:
 	var stream := AudioStreamWAV.new()
 	stream.format = AudioStreamWAV.FORMAT_16_BITS
 	stream.mix_rate = MIX_RATE
