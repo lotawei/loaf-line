@@ -55,7 +55,12 @@ var _vfx: VfxPlayer = VfxPlayer.new()  ## 技能特效：id 来自 data/skills �
 
 var _root: Control
 var _canvas: LogicalCanvas
+var _hud_layer: Control
 var _hud_bar: HudBar
+## HUD 置顶延迟标记：避免在父节点整理子节点途中同步 move_child
+var _hud_raise_queued: bool = false
+## 顶部常驻环形功能菜单（圆形主按钮 + 环形散开的圆钮）；逻辑在 view/top_menu.gd
+var _top_menu: TopMenu
 var _shop_sheet: ShopSheet
 var _shop_panel: VBoxContainer
 var _shop_card: PanelContainer
@@ -158,6 +163,13 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_apply_safe_insets)
 	_skill_info = RunDemoSkillInfo.new()
 	_skill_info.setup(_canvas, self)  ## 技能说明浮层，勿再堆进本文件
+	## 顶部菜单：圆形主按钮 + 环形散开的圆钮，整层压在 HUD / 弹层 / 技能说明之上；
+	## 任何相位（商店/布阵/战斗/结算）都常驻可见。
+	_top_menu = TopMenu.new()
+	_top_menu.setup(self)
+	_top_menu.build(_hud_layer)
+	_canvas.child_order_changed.connect(_queue_keep_hud_on_top)
+	_keep_hud_on_top()
 	_run.start_run(1)
 	if pending_leader_id != "":
 		_run.apply_leader(pending_leader_id)
@@ -256,10 +268,17 @@ func _build_ui() -> void:
 	_canvas.add_child(_modal_layer)
 	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
+	## 顶部 HUD 单独一层：压在结算/暂停压暗层与弹卡之上，顶部信息在弹窗出现时也常驻可见、不被盖。
+	_hud_layer = Control.new()
+	_hud_layer.name = "HudLayer"
+	_hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_canvas.add_child(_hud_layer)
+	_hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	## 确认弹层放在 HUD 层最底下：遮罩盖住棋盘/商店，HUD 与顶部菜单按钮仍压在上面
+	_battle_exit.build(_hud_layer)
 	_hud_bar = HudBar.new()
-	_hud_bar.build(_root)
+	_hud_bar.build(_hud_layer)
 	RunDemoLayout.place(_hud_bar, RunDemoLayout.HUD_RECT)
-	_battle_exit.build(self, _hud_bar)
 	_toast = ItemEquipToast.make()
 	_canvas.add_child(_toast)
 
@@ -540,6 +559,25 @@ func _sync_lineup_hint() -> void:
 	## 结算补位提示可见时让位给提示条：同一槽位只露一条，槽高恒定。
 	if _lineup_hint_chip != null and _lineup_notice != null:
 		_lineup_hint_chip.visible = not _lineup_notice.visible
+
+
+func _queue_keep_hud_on_top() -> void:
+	## child_order_changed 可能在父节点正在整理子节点时发出（技能说明 move_to_front），
+	## 此时同步 move_child 会报「parent busy」，所以延迟到空闲再挪。
+	if _hud_raise_queued:
+		return
+	_hud_raise_queued = true
+	call_deferred("_keep_hud_on_top")
+
+
+func _keep_hud_on_top() -> void:
+	## 顶部常驻：技能说明等浮层会 move_to_front，HUD 层每次都重新回到画布最上层。
+	_hud_raise_queued = false
+	if _canvas == null or _hud_layer == null or _hud_layer.get_parent() != _canvas:
+		return
+	var last := _canvas.get_child_count() - 1
+	if _hud_layer.get_index() != last:
+		_canvas.move_child(_hud_layer, last)
 
 
 func _refresh_phase() -> void:

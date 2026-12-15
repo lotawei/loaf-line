@@ -26,7 +26,7 @@ const MAX_STAR := 3
 ##（「带队人与完整饰品系统…仍后置」）。上限用常量表达而不是散落的 `!= ""` 判断：
 ## 将来扩成多槽，只改这里 + RunMemory.item_slots_used()，自动穿戴的「跳过满槽」逻辑不用动。
 const MAX_ITEMS_PER_UNIT := 1
-const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。"
+const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。"
 
 ## 货架按回合爬升的稀有度权重（common / uncommon / rare）来自 data/stages/shop_weights.json。
 ## 保留一份同值兜底：读表失败时不至于让整局商店崩掉，但仍会 push_warning 提示修数据。

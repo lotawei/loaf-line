@@ -88,9 +88,10 @@ static func present_full_page(
 	if board_host != null:
 		board_host.visible = false
 	if hud != null:
-		hud.visible = false
+		## 顶部信息常驻：整趟结束页也不收起 HUD（卡片高度留出顶部一条，不和 HUD 叠）。
+		hud.visible = true
 	settle_card.visible = true
-	settle_card.custom_minimum_size = Vector2(640, 1400)
+	settle_card.custom_minimum_size = Vector2(640, 1340)
 	settle_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(28, 1.0))
 	return true
 

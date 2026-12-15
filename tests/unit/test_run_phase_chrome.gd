@@ -61,7 +61,8 @@ func test_board_side_labels_are_readable_chinese_without_middle_dot() -> void:
 	assert_eq(player.find("\n"), -1)
 
 
-func test_lineup_shows_readable_enemy_side_label_above_enemy_board() -> void:
+func test_lineup_hides_board_side_labels() -> void:
+	## 棋盘上下「敌方在上 后3 前2 / 我方在下 前2 后3」被评估为无关字样：节点保留但任何相位都不显示。
 	var demo: Node = preload("res://view/run_demo.tscn").instantiate()
 	add_child(demo)
 	if str(demo._run.shop_event().get("state", "")) == "pending":
@@ -71,15 +72,13 @@ func test_lineup_shows_readable_enemy_side_label_above_enemy_board() -> void:
 	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
-	assert_true(demo._enemy_side_label.visible, "上阵须显示敌方侧标签")
-	assert_eq(demo._enemy_side_label.text, BoardViewLayout.enemy_side_label())
-	assert_eq(demo._player_side_label.text, BoardViewLayout.player_side_label())
-	assert_true(demo._enemy_side_label.text.find("\u00b7") < 0)
-	assert_true(
-		(
-			demo._enemy_side_label.global_position.y
-			< demo._enemy_slots[Board.Slot.BACK_MIDDLE].global_position.y
-		),
-		"敌方侧标签须在敌方后排卡上方（开战按钮与敌阵之间）"
-	)
+	assert_false(demo._enemy_side_label.visible, "上阵不显示「敌方在上 后3 前2」")
+	assert_false(demo._player_side_label.visible, "上阵不显示「我方在下 前2 后3」")
+	assert_false(demo._enemy_side_label.is_visible_in_tree())
+	assert_false(demo._player_side_label.is_visible_in_tree())
+	assert_true(demo._run.begin_battle())
+	demo._refresh_phase()
+	await get_tree().process_frame
+	assert_false(demo._enemy_side_label.visible, "战斗相位也不显示敌方侧标签")
+	assert_false(demo._player_side_label.visible, "战斗相位也不显示我方侧标签")
 	demo.queue_free()

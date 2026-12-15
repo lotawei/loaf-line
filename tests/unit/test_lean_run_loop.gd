@@ -170,7 +170,11 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	assert_false(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"])
 	assert_eq(str(run.settle_info()["title"]), "本场落败")
-	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。", "本场落败官方句")
+	assert_eq(
+		str(run.settle_info()["consequence"]),
+		"阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。",
+		"本场落败官方句"
+	)
 	assert_true(bool(run.settle_info()["bandage_rules_applied"]), "落败且有阵亡时应应用创可贴规则")
 
 

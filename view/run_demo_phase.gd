@@ -46,8 +46,9 @@ func refresh() -> void:
 	_demo._bench_block.visible = phase == RunLoop.Phase.LINEUP
 	## 商店 / 布阵不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
 	var show_enemy := phase != RunLoop.Phase.SHOP
-	_demo._enemy_side_label.visible = show_enemy
-	_demo._player_side_label.visible = show_enemy
+	## 棋盘上下「敌方在上 后3 前2 / 我方在下 前2 后3」标签已评估为无关字样：节点保留，任何相位都不显示。
+	_demo._enemy_side_label.visible = false
+	_demo._player_side_label.visible = false
 	if _demo._enemy_wrap != null:
 		_demo._enemy_wrap.visible = show_enemy
 	## 棋盘吃满剩余空间（内容是居中的），商店紧贴底部按内容高度排
