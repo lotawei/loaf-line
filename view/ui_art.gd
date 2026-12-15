@@ -51,6 +51,7 @@ const FLAT_FILLS := {
 	"panel_modal": Color("FFF6E6"),
 	"panel_paper": Color("FFF6E6"),
 	"panel_flat": Color("F7E8CE"),
+	"panel_frost": Color("241811"),
 	"card_shop_normal": Color("FFF6E6"),
 	"card_shop_pressed": Color("F7E8CE"),
 	"card_shop_disabled": Color("EAD3AE"),
@@ -78,7 +79,7 @@ const FLAT_FILLS := {
 	"btn_primary_normal": Color("EE8640"),
 	"btn_primary_hover": Color("F7B065"),
 	"btn_primary_pressed": Color("B4561F"),
-	"btn_primary_disabled": Color("EAD3AE"),
+	"btn_primary_disabled": Color("3B2A28"),
 	"btn_paper_normal": Color("F7E8CE"),
 	"btn_paper_hover": Color("FFF6E6"),
 	"btn_paper_pressed": Color("EAD3AE"),
@@ -88,6 +89,7 @@ const FLAT_ALPHA := {
 	"panel_wood": 0.97,
 	"panel_paper": 0.97,
 	"panel_flat": 0.88,
+	"panel_frost": 0.92,
 	"card_shop_disabled": 0.86,
 	"wood_pad_empty": 0.62,
 	"wood_pad_occupied": 0.92,
@@ -97,7 +99,7 @@ const FLAT_ALPHA := {
 	"nameplate": 0.94,
 	"bar_bg": 0.32,
 	"chip_paper": 0.94,
-	"btn_primary_disabled": 0.85,
+	"btn_primary_disabled": 0.55,
 	"btn_paper_disabled": 0.80,
 }
 const FLAT_RADIUS := {
@@ -105,6 +107,7 @@ const FLAT_RADIUS := {
 	"panel_modal": "xl",
 	"panel_paper": "lg",
 	"panel_flat": "md",
+	"panel_frost": "xl",
 	"card_shop_normal": "md",
 	"card_shop_pressed": "md",
 	"card_shop_disabled": "md",
@@ -140,6 +143,7 @@ const FLAT_RADIUS := {
 }
 const FLAT_SHADOW := {
 	"panel_flat": "chip",
+	"btn_primary_disabled": "",
 	"card_shop_disabled": "chip",
 	"wood_pad_occupied": "chip",
 	"wood_pad_selected": "chip",
@@ -379,6 +383,12 @@ static func wood_frame_style(pad := 16, alpha := 1.0) -> StyleBox:
 	return _with_alpha("panel_wood", pad, alpha, "frame")
 
 
+static func frost_style(pad := 0, alpha := 0.92) -> StyleBox:
+	## 深色磨砂容器（商店整屏浮层 / 上阵备战席 + 动作塢 / 战斗底栏共用）：
+	## 暖墨底遮住背后木屋小路，浅纸字才有稳定对比；圆角 + 柔影、无描边。
+	return _with_alpha("panel_frost", pad, alpha, "frost")
+
+
 static func _pill(fill: Color, radius_token: String, pads: Array, key: String) -> StyleBox:
 	var cache_key := "%s|%s|%s" % [key, fill.to_html(true), _theme_sig()]
 	if _style_cache.has(cache_key):
@@ -409,10 +419,9 @@ static func chip_style(fill: Color) -> StyleBox:
 
 
 static func mini_chip_style(fill: Color) -> StyleBox:
-	## 小号圆角方签（「?」/ 角标）：小圆角，不是圆徽章。
+	## 小号圆角方签（「?」/ 角标）：小圆角，不是圆徽章；上下不留空，避免按钮行高把方签撑高。
 	var p := space("xs")
-	var v := maxi(p / 2, 1)
-	return _pill(fill, "sm", [p, v, p, v], "mini_chip")
+	return _pill(fill, "sm", [p, 0, p, 0], "mini_chip")
 
 
 static func grabber_style() -> StyleBox:
@@ -478,13 +487,17 @@ static func set_button_icon(btn: Button, icon_name: String) -> void:
 
 static func button_styles(kind := "primary") -> Dictionary:
 	if kind == "ghost" or kind == "text":
-		return _text_button_styles()
+		return _text_button_styles(false)
+	if kind == "ghost_light" or kind == "text_light":
+		## 深色磨砂容器上的文字按钮：透明底 + 浅纸字，只悬停垫一层淡纸光。
+		return _text_button_styles(true)
 	var primary := kind == "primary"
 	var fam := "btn_primary" if primary else "btn_paper"
 	var font: Color = COL_PAPER_HI if primary else COL_OUTLINE
 	var h := space("lg")
 	var v := space("sm")
 	var sink := maxi(space("xs") / 2, 1)
+	var disabled_font: Color = Color(COL_PAPER_HI, 0.55) if primary else Color(COL_WOOD_DK, 0.62)
 	return {
 		"normal": flat_style("%s_normal" % fam, h, v, h, v + sink),
 		"hover": flat_style("%s_hover" % fam, h, v, h, v + sink),
@@ -492,22 +505,26 @@ static func button_styles(kind := "primary") -> Dictionary:
 		"disabled": flat_style("%s_disabled" % fam, h, v, h, v + sink),
 		"focus": StyleBoxEmpty.new(),
 		"_font": font,
-		"_disabled_font": Color(COL_WOOD_DK, 0.78),
+		"_disabled_font": disabled_font,
 	}
 
 
-static func _text_button_styles() -> Dictionary:
-	## 第三档：文字按钮（只悬停/按下时垫一层极淡墨底，不抢主 CTA）。
+static func _text_button_styles(on_dark := false) -> Dictionary:
+	## 第三档：文字按钮（只悬停/按下时垫一层极淡底，不抢主 CTA）。
 	var h := space("lg")
 	var v := space("sm")
+	var font: Color = Color(COL_PAPER_HI, 0.94) if on_dark else COL_OUTLINE
+	var hover: Color = Color(COL_PAPER_HI, 0.14) if on_dark else Color(COL_INK, 0.08)
+	var pressed: Color = Color(COL_PAPER_HI, 0.24) if on_dark else Color(COL_INK, 0.14)
+	var disabled_font: Color = Color(COL_PAPER_HI, 0.55) if on_dark else Color(COL_INK, 0.45)
 	return {
 		"normal": _text_button_style(Color(0, 0, 0, 0), h, v, h, v),
-		"hover": _text_button_style(Color(COL_INK, 0.08), h, v, h, v),
-		"pressed": _text_button_style(Color(COL_INK, 0.14), h, v, h, v),
+		"hover": _text_button_style(hover, h, v, h, v),
+		"pressed": _text_button_style(pressed, h, v, h, v),
 		"disabled": _text_button_style(Color(0, 0, 0, 0), h, v, h, v),
 		"focus": StyleBoxEmpty.new(),
-		"_font": COL_OUTLINE,
-		"_disabled_font": Color(COL_INK, 0.45),
+		"_font": font,
+		"_disabled_font": disabled_font,
 	}
 
 

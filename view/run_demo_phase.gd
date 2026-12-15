@@ -14,6 +14,13 @@ func setup(demo: Node) -> void:
 func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
 	var phase := int(snap["phase"])
+	if phase != RunLoop.Phase.BATTLE:
+		## 离开战场先收仍在飞的特效 / 受击链 / 冲刺：它们手里攥着战斗相位的卡片基准，
+		## 若不先收掉，重排后收尾会把旧位置写回去（回商店棋子永久偏移）。
+		if _demo._fx != null:
+			_demo._fx.flush_transients()
+		_demo._vfx.clear_live()
+		_demo._lunge.cancel_all()
 	## 棋盘先按相位落到对应固定逻辑矩形（布阵/战斗/结算 stage；商店 stage_compact），再重画棋子
 	ArenaBoard.present(_demo._board_block, phase == RunLoop.Phase.SHOP)
 	_demo._hud_bar.refresh(snap)
@@ -27,6 +34,7 @@ func refresh() -> void:
 	_demo._skill_stage.visible = phase != RunLoop.Phase.SHOP
 	_demo._lineup_panel.visible = phase == RunLoop.Phase.LINEUP
 	_demo._lineup_actions.visible = phase == RunLoop.Phase.LINEUP
+	_demo._bench_dock.visible = phase == RunLoop.Phase.LINEUP
 	_demo._board_block.visible = (
 		phase == RunLoop.Phase.SHOP
 		or phase == RunLoop.Phase.LINEUP
@@ -43,14 +51,14 @@ func refresh() -> void:
 	## 棋盘吃满剩余空间（内容是居中的），商店紧贴底部按内容高度排
 	_demo._board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if phase != RunLoop.Phase.BATTLE and _demo._fx != null:
-		## 战斗收尾：收掉闪白/星花与冲刺位移，保住倒地姿势；回商店也不许卡在偏移位置
-		_demo._fx.flush_transients()
-		_demo._lunge.cancel_all()
+		## 战斗收尾：收掉闪白/星花与冲刺位移，保住倒地姿势（结算仍要看阵亡结果）；
+		## 回商店/布阵时下面还会把所有卡片连姿态一起清成中性待机。
 		_demo._refresh_battle_cards()
 	if phase != RunLoop.Phase.BATTLE:
 		_demo._paused = false
 		_demo._pause_card.visible = false
 	_demo._battle_bar.visible = phase == RunLoop.Phase.BATTLE and not _demo._paused
+	_demo._battle_dock.visible = _demo._battle_bar.visible
 	_demo._pause_card.visible = phase == RunLoop.Phase.BATTLE and _demo._paused
 	_demo._settle_card.visible = (
 		phase == RunLoop.Phase.SETTLE
@@ -79,9 +87,9 @@ func refresh() -> void:
 		_demo._log.text = ""
 	if phase == RunLoop.Phase.SHOP:
 		sanitize_selection()
-		## 从战斗回来时把动画状态机清掉：否则 slot_anims 里的 faint 帧/压暗色会跟着进商店，
-		## 表现成「明明上阵了却看不到精灵」。
-		_demo._fx.clear()
+		## 从战斗回来时把动画状态机与卡片姿态一起清掉：否则 slot_anims 里的 faint 帧、
+		## 受击链残留的位移/歪斜/压扁会跟着进商店，表现成「棋子放歪/看不到精灵」。
+		_clear_field_cards()
 		_demo._highlight.clear()
 		_demo._status_overlay.clear()
 		_demo._bubble_text.clear()
@@ -95,7 +103,7 @@ func refresh() -> void:
 	elif phase == RunLoop.Phase.LINEUP:
 		_demo._log_lines.clear()
 		_demo._log.clear()
-		_demo._fx.clear()
+		_clear_field_cards()
 		_demo._highlight.clear()
 		_demo._status_overlay.clear()
 		_demo._bubble_text.clear()
@@ -124,6 +132,17 @@ func refresh() -> void:
 		_demo._refresh_battle_cards()
 	elif _demo._settle_card.visible:
 		show_settle()
+
+
+func _clear_field_cards() -> void:
+	## 双方 10 张棋盘卡统一收尾：清字典 + 逐张 reset_card（两层姿态/位移/基准 meta 全归零）。
+	var panels: Array = []
+	for slot in Board.SLOT_COUNT:
+		if _demo._player_slots.has(slot):
+			panels.append(_demo._player_slots[slot])
+		if _demo._enemy_slots.has(slot):
+			panels.append(_demo._enemy_slots[slot])
+	_demo._fx.clear_all_cards(panels)
 
 
 func sanitize_selection() -> void:

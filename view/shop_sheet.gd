@@ -8,8 +8,8 @@ extends RefCounted
 class FenceCard:
 	extends PanelContainer
 
-	## 半透明暖木暗底：alpha 0.68，透出后面的森林/草地，浅色字仍够对比。
-	const FILL := Color(0.157, 0.118, 0.086, 0.68)
+	## 深色磨砂底：alpha 0.95，几乎遮住背后的木屋/小路，浅纸字对比稳定（不再灰蒙蒙透出杂物）。
+	const FILL := Color(0.141, 0.094, 0.067, 0.95)
 	const WOOD := Color("B5784E")
 	const WOOD_LT := Color("E8B889")
 	const RAIL_Y := 16.0
@@ -27,7 +27,7 @@ class FenceCard:
 	static var _bar_styles: Dictionary = {}
 
 	func apply_frame() -> void:
-		## 圆角浮层：大圆角 + 无描边 + 柔和投影（半径 / 投影参数跟 theme.json 走）
+		## 深色磨砂容器：大圆角 + 无描边 + 柔和投影（半径 / 投影参数跟 theme.json 走）
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = FILL
 		sb.set_corner_radius_all(UiThemeConfig.radius("xl"))
@@ -42,6 +42,7 @@ class FenceCard:
 		sb.content_margin_bottom = float(PAD_BOTTOM)
 		add_theme_stylebox_override("panel", sb)
 		set_meta("shop_fence", true)
+		set_meta("panel_frost", true)
 		queue_redraw()
 
 	static func _bar_style(color: Color, shadow: bool) -> StyleBoxFlat:
@@ -132,7 +133,7 @@ func build(parent: Control, hooks: Dictionary) -> void:
 	hint.name = "ShopHint"
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	hint.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.95))
+	hint.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
 	body.add_child(hint)
 
 
@@ -155,9 +156,9 @@ func _header(hooks: Dictionary) -> void:
 	phase.name = "ShopPhase"
 	phase.text = "第 1 回合"
 	phase.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	phase.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.86))
+	phase.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
 	stack.add_child(phase)
-	reroll = _ghost_button("刷新 1金", Vector2(128, 44), "refresh")
+	reroll = _text_button("刷新 1金", Vector2(120, 44), "refresh")
 	reroll.tooltip_text = "刷新商店（1 金）"
 	reroll.pressed.connect(hooks["on_reroll"])
 	row.add_child(reroll)
@@ -179,18 +180,18 @@ func _event_band(hooks: Dictionary) -> void:
 	event_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	event_label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
 	row.add_child(event_label)
-	accept = _ghost_button("接受 1金", Vector2(128, 42), "accept")
+	accept = _paper_button("接受 1金", Vector2(114, 42), "accept")
 	accept.pressed.connect(hooks["on_accept"])
 	row.add_child(accept)
-	skip = _ghost_button("跳过", Vector2(92, 42), "skip")
+	skip = _paper_button("跳过", Vector2(80, 42), "skip")
 	skip.pressed.connect(hooks["on_skip"])
 	row.add_child(skip)
 
 
 func _event_style() -> StyleBox:
-	## 事件条：半透明暗色圆角块（无描边、无硬投影），比面板暗一档托住文字。
+	## 事件条：深磨砂底上抬一档的暖棕圆角块（无描边、无硬投影），把事件小字托起来。
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiArt.COL_SHADOW, 0.30)
+	sb.bg_color = Color(UiArt.COL_WOOD_DK, 0.55)
 	sb.set_corner_radius_all(UiThemeConfig.radius("md"))
 	sb.set_border_width_all(0)
 	sb.anti_aliasing = true
@@ -207,7 +208,7 @@ func _shelf() -> void:
 	var label := Label.new()
 	label.text = "点一张买入 · 长按冻结"
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.88))
+	label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(label)
 	offers_row = HBoxContainer.new()
@@ -222,12 +223,12 @@ func _secondary_actions(hooks: Dictionary) -> void:
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	body.add_child(row)
 	actions_row = row
-	auto = _ghost_button("一键上阵", Vector2(144, 48), "deploy")
+	auto = _text_button("一键上阵", Vector2(136, 46), "deploy")
 	auto.name = "BtnAutoPlace"
 	auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
 	auto.pressed.connect(hooks["on_auto"])
 	row.add_child(auto)
-	sell = _ghost_button("出售", Vector2(108, 48), "sell")
+	sell = _text_button("出售", Vector2(100, 46), "sell")
 	sell.name = "SellButton"
 	sell.pressed.connect(hooks["on_sell"])
 	row.add_child(sell)
@@ -241,7 +242,7 @@ func _bench() -> void:
 	bench_title.name = "BenchTitle"
 	bench_title.text = "备战席 · %d" % RunEconomy.bench_slot_count()
 	bench_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.88))
+	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
 	body.add_child(bench_title)
 	var host: Dictionary = BenchRowView.make_scroll_row("ShopBenchRow")
 	bench_row = host["row"]
@@ -255,7 +256,7 @@ func _go_row(hooks: Dictionary) -> void:
 	go = Button.new()
 	go.name = "BtnGoLineup"
 	go.text = "去上阵"
-	go.custom_minimum_size = Vector2(220, 52)
+	go.custom_minimum_size = Vector2(240, 54)
 	go.tooltip_text = "去上阵：先接受或跳过事件"
 	UiArt.set_button_icon(go, "go")
 	UiArt.style_button(go, "primary")
@@ -263,7 +264,19 @@ func _go_row(hooks: Dictionary) -> void:
 	row.add_child(go)
 
 
-func _ghost_button(text: String, min_size: Vector2, icon := "") -> Button:
+func _text_button(text: String, min_size: Vector2, icon := "") -> Button:
+	## 次操作文字按钮（深色磨砂底上浅纸字，只悬停垫一层淡底），不与唯一主 CTA 抢眼。
+	var btn := Button.new()
+	btn.text = text
+	btn.custom_minimum_size = min_size
+	if icon != "":
+		UiArt.set_button_icon(btn, icon)
+	UiArt.style_button(btn, "ghost_light")
+	return btn
+
+
+func _paper_button(text: String, min_size: Vector2, icon := "") -> Button:
+	## 纸面淡底：只留给事件带的「接受 / 跳过」两个当前决策，弱于焦糖橙主 CTA。
 	var btn := Button.new()
 	btn.text = text
 	btn.custom_minimum_size = min_size

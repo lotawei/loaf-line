@@ -60,6 +60,16 @@ func play(
 	return effect
 
 
+## 相位切走：把所有还在飞的特效连同它们的受击链立刻收掉并释放目标卡属性。
+func clear_live() -> void:
+	for child in get_children().duplicate():
+		if child is VfxEffect:
+			var effect := child as VfxEffect
+			effect.cancel()
+			remove_child(effect)
+			effect.queue_free()
+
+
 ## 事件入口：技能从 data/skills 的 vfx 字段取 id；装死事件经棋子 skill_id 取同一字段。
 ## star 由调用方（战场回放）按出手者的棋子星级给：同一套配方按 1★/2★/3★ 演成三档强度。
 func play_event(

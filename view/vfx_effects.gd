@@ -250,6 +250,20 @@ func _release_impact_target() -> void:
 	impact_target.pivot_offset = Vector2.ZERO
 
 
+## 提前收场：相位切走时立刻停掉并复原受击卡（缩放/轴心/抖动/歪斜/位置基准），
+## 不等自然 life 结束——否则它会跨相位继续写卡片属性，收尾时把旧布局位置写回去。
+func cancel() -> void:
+	set_process(false)
+	visible = false
+	_release_impact_target()
+	if _hit_feedback != null and is_instance_valid(_hit_feedback):
+		_hit_feedback.release()
+		_hit_feedback.queue_free()
+		_hit_feedback = null
+	if _impact_fired:
+		VfxImpact.release()
+
+
 func _exit_tree() -> void:
 	_release_impact_target()
 	## 特效被提前回收 / 场景销毁时，别把顿帧的时间缩放留在场上

@@ -111,3 +111,25 @@ static func parts_doc() -> Dictionary:
 static func unit_meta(unit_id: String) -> Dictionary:
 	var units: Dictionary = parts_doc().get("units", {})
 	return units.get(unit_id, {})
+
+
+static func pivot_feet(unit_id: String) -> Vector2:
+	## 256 空间脚底枢轴（parts.json pivot_feet）：合成图画布不总是以主体为中心
+	## （柯基 / 水獭的尾巴把内容推右了 12 单位），棋子落位必须用这只自己的枢轴对草垫中轴。
+	if not has_art(unit_id):
+		return Vector2(UNIT_SPACE * 0.5, BASELINE_Y)
+	var p: Variant = unit_meta(unit_id).get("pivot_feet", null)
+	if p is Array and (p as Array).size() >= 2:
+		return Vector2(float(p[0]), float(p[1]))
+	return Vector2(UNIT_SPACE * 0.5, BASELINE_Y)
+
+
+static func ground_bottom(unit_id: String) -> float:
+	## 256 空间里实际有像素的最低点（parts.json bbox = [left, top, right, bottom]）：
+	## 脚底基线 y=248 是名义线，躺姿（负鼠）等实际像素只到 238，画出来会悬空；落位按真实底边补。
+	if not has_art(unit_id):
+		return BASELINE_Y
+	var b: Variant = unit_meta(unit_id).get("bbox", null)
+	if b is Array and (b as Array).size() >= 4:
+		return clampf(float(b[3]), 0.0, UNIT_SPACE)
+	return BASELINE_Y

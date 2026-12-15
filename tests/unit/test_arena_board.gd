@@ -141,17 +141,27 @@ func test_board_pieces_have_no_card_shell_and_no_station_labels() -> void:
 	## 去掉名字后立绘放大并压在草垫中心，不留一块大空白
 	var sprite_rect := sprite.get_global_rect()
 	var panel_rect := occupied.get_global_rect()
-	assert_almost_eq(sprite_rect.get_center().x, panel_rect.get_center().x, 2.0, "立绘水平居中于草垫")
 	assert_gte(sprite_rect.size.x, 100.0, "去掉名字后立绘放大（≥100px 宽）")
-	## 脚底锚点 = 草墩下沿（center.y + ry*0.55）：扁平矢量合成图底部有 8/256 的基线空边，
-	## 立绘框底往下补了这么多（FOOT_PAD_RATIO），所以「框底 = 锚点 + 空边」，画出来的脚底正压在锚点上
-	var foot_y: float = (
-		panel_rect.position.y + panel_rect.size.y * float(occupied.get_meta("foot_ratio", 0.5))
+	## 立绘脚底枢轴（parts.json pivot_feet）水平对草垫中轴：柯基/水獭的尾巴把画布内容推右了 12 单位，
+	## 直接以画布中心对齐会让它们整体偏右 ~5px（龙伟报的「精灵和格子错位」）
+	var unit_id := str(occupied.get_meta("arena_unit_id", ""))
+	var pivot := UnitArtFlat.pivot_feet(unit_id)
+	var pivot_x := sprite_rect.position.x + sprite_rect.size.x * pivot.x / UnitArtFlat.UNIT_SPACE
+	assert_almost_eq(pivot_x, panel_rect.get_center().x, 1.0, "立绘脚底枢轴水平居中于草垫")
+	## 脚底锚点 = 草墩下沿（center.y + ry*0.55）：立绘框是方形，图内实际有像素的最低点
+	## （parts.json bbox 底）落在脚底锚点上，所以「框底 = 锚点 + 图内基线空边」
+	var foot_local := UnitCard.arena_foot_local(occupied)
+	var ink_gap: float = (
+		(UnitArtFlat.UNIT_SPACE - UnitArtFlat.ground_bottom(unit_id)) / UnitArtFlat.UNIT_SPACE
 	)
-	var foot_pad: float = (
-		UnitCard.ARENA_SPRITE * UnitCard.arena_scale(occupied) * UnitArtFlat.FOOT_PAD_RATIO
+	var sprite_len: float = UnitCard.ARENA_SPRITE * UnitCard.arena_scale(occupied)
+	var sprite_layout := Rect2(sprite.position, sprite.size)
+	assert_almost_eq(
+		sprite_layout.end.y,
+		foot_local.y + sprite_len * ink_gap,
+		1.0,
+		"立绘底边 = 脚底锚点 + 图内基线空边（画出来的脚底正压锚点上）"
 	)
-	assert_almost_eq(sprite_rect.end.y, foot_y + foot_pad, 1.0, "立绘底边 = 脚底锚点 + 基线空边（脚底不浮空）")
 	## 空位：名字与星级都收起（站位由草垫表达）
 	var empty: PanelContainer = demo._player_slots[Board.Slot.BACK_MIDDLE]
 	var empty_name: Label = empty.get_node("VBoxContainer/Name")

@@ -41,6 +41,41 @@ func clear() -> void:
 	pose_tag.clear()
 
 
+func clear_all_cards(panels: Array) -> void:
+	## 相位切换统一收尾：清字典只是表面，必须把每张卡片上残留的姿态/位移/透明度/
+	## 抖动基准一起写回待机，否则受击链/压扁/冲刺的中途值会跟着卡片进商店或布阵。
+	clear()
+	for panel in panels:
+		if panel is PanelContainer:
+			reset_card(panel as PanelContainer)
+
+
+static func reset_card(panel: PanelContainer) -> void:
+	## 把一张棋盘卡收成完全中性的待机态：卡片级（容器抖动/压扁/缩放/旋转/基准 meta）
+	## 与立绘级（UnitMotion 状态、scale/rotation/modulate/pivot）两层都归零，再按当前
+	## 舞台尺寸重新锚位——战斗相位记下的旧位置绝不许被写回布局。
+	if panel == null or not is_instance_valid(panel):
+		return
+	if panel.has_meta(VfxHitFeedback.BASE_META):
+		panel.remove_meta(VfxHitFeedback.BASE_META)
+	panel.rotation = 0.0
+	panel.scale = Vector2.ONE
+	panel.pivot_offset = Vector2.ZERO
+	panel.modulate = Color(1, 1, 1, 1)
+	if UnitCard.is_arena(panel):
+		## 棋盘卡待机不裁切（立绘框头顶探出热区）；任何战斗路径留下的裁切都在这里收掉
+		panel.clip_contents = false
+	var sprite := panel.get_node_or_null("VBoxContainer/Sprite") as TextureRect
+	if sprite != null:
+		reset_sprite(sprite)
+	if UnitCard.is_arena(panel):
+		var side := str(panel.get_meta("arena_side", ""))
+		var slot := int(panel.get_meta("board_slot", 0))
+		var stage_size: Vector2 = panel.get_meta("stage_size", ArenaLayout.stage_rect(false).size)
+		if side != "":
+			ArenaBoard.place_hotspot(panel, side, slot, stage_size)
+
+
 func bind_battle(battle: Battle) -> void:
 	slot_anims.clear()
 	motions.clear()
@@ -255,9 +290,14 @@ static func pose_label(pose: String) -> String:
 
 static func reset_sprite(sprite: TextureRect) -> void:
 	## 代码动效一起收（姿态 / 缩放 / 透明度写回原值），否则摊平姿态会残留到回商店之后
+	if sprite == null or not is_instance_valid(sprite):
+		return
 	UnitMotion.release(sprite)
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
+	sprite.modulate = Color(1, 1, 1, 1)
+	sprite.self_modulate = Color(1, 1, 1, 1)
+	sprite.pivot_offset = Vector2.ZERO
 
 
 func _tick_squash(dt: float) -> bool:
@@ -297,6 +337,8 @@ func paint_battle_card(
 	sprite.texture = texture_for(key, idle_tex)
 	## 扁平矢量合成图平滑缩放（linear + mipmap）；像素兜底图仍是 NEAREST
 	UnitArtFlat.sync_filter(sprite)
+	## 该格现在是谁：立绘按这只的脚底枢轴（pivot_feet / bbox 底）落位，换卡要重新锚一次
+	panel.set_meta("arena_unit_id", unit.unit_id)
 	var motion := UnitMotion.of(sprite)
 	if motion != null:
 		motions[key] = motion
@@ -389,6 +431,7 @@ func paint_battle_card(
 		UnitCard.set_arena_ring(
 			panel, "hit" if state == "hit" else ("selected" if state == "selected" else "")
 		)
+		UnitCard.apply_arena_scale(panel)
 	else:
 		panel.add_theme_stylebox_override("panel", UiArt.wood_pad_state_style(state))
 	panel.self_modulate = Color(1, 1, 1, 1)
