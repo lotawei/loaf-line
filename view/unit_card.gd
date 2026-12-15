@@ -11,6 +11,11 @@ const NAME_HEIGHT := 26.0
 ## 竞技场棋盘面板（透明无壳）的 meta 标记：IdleCardPainter / BattleFx / EmptySlotMark 据此切换表现
 const ARENA_META := "arena_piece"
 const ARENA_SPRITE := 104.0
+## 星级★ 标签尺寸（逻辑像素，随 k 缩放）与「贴立绘右上角」的内缩。
+## ★ 与立绘同一坐标系：锚在 arena_sprite_rect 本体上（立绘框右上角内侧、与立绘叠住一点），
+## 不再按「草格左上角外」的血条行偏移落位；草墩锚点 / 棋盘缩放 / 安全区整体平移时随立绘一起走。
+const STAR_SIZE := Vector2(40.0, 21.0)
+const STAR_INSET := Vector2(4.0, 10.0)
 ## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
 const SHOP_CARD_WIDTH := 116.0
 const SHOP_CARD_HEIGHTS := [208.0, 232.0, 256.0]
@@ -354,7 +359,8 @@ static func build_arena(
 	name_l.visible = false
 	_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0, 0.0, 26.0)
 	box.add_child(name_l)
-	## 星级：极小号描边「★N」，居中压在头顶正上方（不挡血条/状态，也不占姓名位）
+	## 星级：极小号描边「★N」，与立绘同一坐标系（arena_star_rect）贴在立绘框右上角——
+	## 不挡脸/血条，也不飘出棋子本体；真实落位在 apply_arena_scale 里按 k 重锚（此处只是初值）
 	var star_l := Label.new()
 	star_l.name = "Star"
 	star_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -365,9 +371,7 @@ static func build_arena(
 	star_l.add_theme_constant_override("outline_size", 4)
 	star_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	star_l.visible = false
-	## 扁平矢量立绘把 104×104 框撑满了（头顶已顶到框顶），居中压在头顶正上方会盖住脸 ——
-	## 改到血条数字左侧同一行（约 -74..-34），不与血条/HP/状态叠字打架，也不挡立绘
-	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -74.0, -128.0, -34.0, -108.0)
+	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -20.0, -64.0, 20.0, -43.0)
 	box.add_child(star_l)
 	var pill := Label.new()
 	pill.name = "Status"
@@ -470,6 +474,15 @@ static func arena_sprite_rect(panel: Control, k: float) -> Rect2:
 	return Rect2(left, top, s, s)
 
 
+static func arena_star_rect(panel: Control, k: float) -> Rect2:
+	## 星级★ 的棋盘局部矩形（panel 局部坐标）：由立绘框 arena_sprite_rect 直接派生，
+	## 因此与立绘永远同源：换行（piece_scale）/ 紧凑舞台（stage_k）/ 脚底枢轴变化都同步。
+	var art := arena_sprite_rect(panel, k)
+	var w := STAR_SIZE.x * k
+	var h := STAR_SIZE.y * k
+	return Rect2(art.end.x - STAR_INSET.x * k - w, art.position.y + STAR_INSET.y * k, w, h)
+
+
 static func apply_arena_scale(panel: PanelContainer) -> void:
 	## 棋盘棋子全部件按「行 piece_scale × 舞台缩放」等比定位：
 	## 脚底锚点 = 该行草墩下沿（center.y + ry*0.55）；立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 /
@@ -552,17 +565,18 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 		_scale_arena_font_token(name_l, "small", k)
 	var star_l := box.get_node_or_null("Star") as Label
 	if star_l != null:
-		## 与血条数字同一行、贴在数字左侧：扁平矢量棋子头顶没有空位（见 build_arena 注释）
+		## 与立绘同一坐标系：锚在立绘框右上角（见 arena_star_rect），不再用血条行的外扩偏移。
+		var star_r := arena_star_rect(panel, k)
 		_anchor_rect(
 			star_l,
 			0.0,
 			0.0,
 			0.0,
 			0.0,
-			ax - 74.0 * k,
-			ay - 138.0 * k + info_dy,
-			ax - 34.0 * k,
-			ay - 118.0 * k + info_dy
+			star_r.position.x,
+			star_r.position.y,
+			star_r.end.x,
+			star_r.end.y
 		)
 		_scale_arena_font_token(star_l, "small", k)
 	var pill := box.get_node_or_null("Status") as Label
