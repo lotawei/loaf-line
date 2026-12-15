@@ -5,6 +5,7 @@ extends RefCounted
 ## 并把该相位要画的内容交给商店视图 / 文案 / 战场播放 / 结算卡。
 
 var _demo: Node
+var _last_phase: int = -1
 
 
 func setup(demo: Node) -> void:
@@ -14,6 +15,7 @@ func setup(demo: Node) -> void:
 func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
 	var phase := int(snap["phase"])
+	var entering_battle := phase == RunLoop.Phase.BATTLE and _last_phase != RunLoop.Phase.BATTLE
 	if phase != RunLoop.Phase.BATTLE:
 		## 离开战场先收仍在飞的特效 / 受击链 / 冲刺：它们手里攥着战斗相位的卡片基准，
 		## 若不先收掉，重排后收尾会把旧位置写回去（回商店棋子永久偏移）。
@@ -120,18 +122,32 @@ func refresh() -> void:
 			## 兜底：没走到自动补位时，棋盘上的淡影也要说清「棋子没丢，是带创可贴回备战席了」
 			_demo._lineup_hint.text = ghost_hint
 	elif phase == RunLoop.Phase.BATTLE:
-		_demo._event_cursor = 0
-		_demo._beat_timer = 0.0
-		_demo._playing = not _demo._paused
-		_demo._btn_pause.text = "暂停"
-		_demo._highlight.clear()
-		_demo._status_overlay.clear()
-		_demo._bubble_text.clear()
-		_demo._float_text.clear()
-		_demo._playback.drain_events()
-		_demo._refresh_battle_cards()
+		if entering_battle:
+			_enter_battle()
+		else:
+			## 普通刷新只重画 chrome + 卡片，不重置游标、不重放历史事件。
+			_demo._refresh_battle_cards()
 	elif _demo._settle_card.visible:
 		show_settle()
+	_last_phase = phase
+
+
+func _enter_battle() -> void:
+	## 真正进入 BATTLE：归零游标/拍计时、清表现状态、首次消费开场事件。
+	## 只有相位从非 BATTLE 切进来才调用（测试直调 refresh 也会走到），
+	## 之后任何重画都不会再重放历史，避免音效/特效/顿帧被重复触发。
+	_demo._event_cursor = 0
+	_demo._beat_timer = 0.0
+	_demo._playing = not _demo._paused
+	_demo._btn_pause.text = "暂停"
+	_demo._highlight.clear()
+	_demo._status_overlay.clear()
+	_demo._bubble_text.clear()
+	_demo._float_text.clear()
+	var cursor_before: int = _demo._event_cursor
+	_demo._playback.drain_events()
+	if _demo._event_cursor == cursor_before:
+		_demo._refresh_battle_cards()
 
 
 func _clear_field_cards() -> void:

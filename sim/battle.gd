@@ -221,6 +221,15 @@ func events() -> Array:
 	return _events.duplicate(true)
 
 
+## 增量取事件：只返回 from 之后的切片（浅引用，给表现层热路径用，避免每次全量 duplicate(true)）。
+func events_since(from: int) -> Array:
+	if from <= 0:
+		return _events.duplicate(false)
+	if from >= _events.size():
+		return []
+	return _events.slice(from)
+
+
 func is_finished() -> bool:
 	return _finished
 
