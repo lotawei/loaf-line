@@ -448,6 +448,10 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 		return
 	var ax := panel.size.x * 0.5
 	var ay := panel.size.y * float(panel.get_meta("foot_ratio", 0.5))
+	var side := str(panel.get_meta("arena_side", "player"))
+	var slot := int(panel.get_meta("board_slot", 0))
+	## 行信息带下移量：敌方后排贴围栏，整组血条/HP/状态按 JSON 行参数内移，避免压在栅栏上看不清。
+	var info_dy := ArenaLayout.info_offset_y_for(side, slot) * k
 	var ring := box.get_node_or_null("Ring") as Control
 	if ring != null:
 		_anchor_rect(
@@ -485,12 +489,28 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 	var bar := box.get_node_or_null("Bar") as Control
 	if bar != null:
 		_anchor_rect(
-			bar, 0.0, 0.0, 0.0, 0.0, ax - 36.0 * k, ay - 117.0 * k, ax + 36.0 * k, ay - 112.0 * k
+			bar,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			ax - 36.0 * k,
+			ay - 117.0 * k + info_dy,
+			ax + 36.0 * k,
+			ay - 112.0 * k + info_dy
 		)
 	var hp_l := box.get_node_or_null("Hp") as Label
 	if hp_l != null:
 		_anchor_rect(
-			hp_l, 0.0, 0.0, 0.0, 0.0, ax - 44.0 * k, ay - 138.0 * k, ax + 44.0 * k, ay - 118.0 * k
+			hp_l,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			ax - 44.0 * k,
+			ay - 138.0 * k + info_dy,
+			ax + 44.0 * k,
+			ay - 118.0 * k + info_dy
 		)
 		_scale_arena_font_token(hp_l, "caption", k)
 	var name_l := box.get_node_or_null("Name") as Label
@@ -508,7 +528,15 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 	var pill := box.get_node_or_null("Status") as Label
 	if pill != null:
 		_anchor_rect(
-			pill, 0.0, 0.0, 0.0, 0.0, ax - 66.0 * k, ay - 162.0 * k, ax + 66.0 * k, ay - 142.0 * k
+			pill,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			ax - 66.0 * k,
+			ay - 162.0 * k + info_dy,
+			ax + 66.0 * k,
+			ay - 142.0 * k + info_dy
 		)
 		_scale_arena_font_token(pill, "caption", k)
 

@@ -17,6 +17,7 @@ const DEFAULT_BG := "res://art/ui/arena_bg.png"
 const DEFAULT_SKILL_BAND := [0.42, 0.58]
 const DEFAULT_ANCHOR_RATIO := 0.55
 const DEFAULT_PIECE_SCALE := 1.0
+const DEFAULT_INFO_OFFSET_Y := 0.0
 const DEFAULT_ROWS := {
 	"enemy_back": {"center": [0.5, 0.19], "rx": 0.078, "ry": 0.055},
 	"enemy_front": {"center": [0.5, 0.36], "rx": 0.078, "ry": 0.055},
@@ -158,6 +159,11 @@ static func piece_scale_for(side: String, slot: int) -> float:
 
 static func anchor_ratio_for(side: String, slot: int) -> float:
 	return float(row_config_for_slot(side, slot).get("anchor_ratio", DEFAULT_ANCHOR_RATIO))
+
+
+static func info_offset_y_for(side: String, slot: int) -> float:
+	## 每行血条/HP/状态整体下移量（逻辑像素）：敌方后排贴栅栏时用它把信息压回草场可视区。
+	return float(row_config_for_slot(side, slot).get("info_offset_y", DEFAULT_INFO_OFFSET_Y))
 
 
 static func pad_anchor_uv(side: String, slot: int) -> Vector2:

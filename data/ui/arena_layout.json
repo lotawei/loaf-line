@@ -170,6 +170,7 @@
       "ry": 0.055,
       "piece_scale": 1.0,
       "anchor_ratio": 0.55,
+      "info_offset_y": 16,
       "anchor_y": 0.22025
     },
     "enemy_front": {
@@ -187,6 +188,7 @@
       "ry": 0.055,
       "piece_scale": 1.0,
       "anchor_ratio": 0.55,
+      "info_offset_y": 0,
       "anchor_y": 0.39025
     },
     "player_front": {
@@ -204,6 +206,7 @@
       "ry": 0.055,
       "piece_scale": 1.0,
       "anchor_ratio": 0.55,
+      "info_offset_y": 0,
       "anchor_y": 0.67025
     },
     "player_back": {
@@ -222,6 +225,7 @@
       "ry": 0.055,
       "piece_scale": 1.0,
       "anchor_ratio": 0.55,
+      "info_offset_y": 0,
       "anchor_y": 0.84025
     }
   }
