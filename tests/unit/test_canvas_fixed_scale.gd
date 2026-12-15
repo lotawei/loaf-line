@@ -319,8 +319,17 @@ func test_rows_params_anchor_on_pad_lower_edge_and_no_neighbor_pad_overlap() -> 
 			var ratio := ArenaLayout.anchor_ratio_for(side, slot)
 			var anchor_y := spec_center.y + spec_half.y * ratio
 			var pad_lower := spec_center.y + spec_half.y
-			## 底边 = 脚底锚点（不浮空），且 ≤ 该行草墩下沿 + 2px
-			assert_almost_eq(sr.end.y, anchor_y, 1.0, "%s:%d 立绘底边压在脚底锚点" % [side, slot])
+			## 底边 = 脚底锚点 + 合成图底部空边（256 空间里脚底基线 y=248，底边还剩 8 单位 → 8/256）：
+			## 扁平矢量合成图把这段空边补到框底下，画出来的脚底才正好踩在锚点上（不浮空、不压草墩）
+			var foot_pad := (
+				104.0 * ArenaLayout.piece_scale_for(side, slot) * UnitArtFlat.FOOT_PAD_RATIO
+			)
+			assert_almost_eq(
+				sr.end.y,
+				anchor_y + foot_pad,
+				1.0,
+				"%s:%d 立绘底边 = 脚底锚点 + 基线空边（脚底踩在锚点上）" % [side, slot]
+			)
 			assert_lte(sr.end.y, pad_lower + 2.0, "%s:%d 棋子包围盒底边 ≤ 该行草墩下沿 + 2px" % [side, slot])
 			## 包围盒按 piece_scale 缩放
 			var ps := ArenaLayout.piece_scale_for(side, slot)

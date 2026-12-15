@@ -128,10 +128,10 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	sprite.custom_minimum_size = Vector2(96, 96)
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var starter := str(def.get("starter_unit_id", ""))
 	var tex := UnitSprites.load_idle_texture(starter)
+	sprite.texture_filter = UnitArtFlat.filter_for(tex)
+	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if tex != null:
 		sprite.texture = tex
 	row.add_child(sprite)

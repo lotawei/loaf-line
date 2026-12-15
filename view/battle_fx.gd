@@ -4,6 +4,8 @@ extends RefCounted
 ## 战场表现辅助：槽位动画、挤压、贴花、姿势。不改 sim。
 
 const FRAME_SEC := 0.125
+## 命中压扁的宽高：旧像素逐帧的挤压值，扁平矢量攻击/受击走 UnitMotion 时读 flat_motion.json 里同一组数
+const SQUASH_SCALE := Vector2(1.12, 0.82)
 
 var slot_anims: Dictionary = {}
 var squash_left: Dictionary = {}
@@ -44,6 +46,9 @@ func bind_battle(battle: Battle) -> void:
 		for slot in range(Board.SLOT_COUNT):
 			var unit: Combatant = battle.get_combatant(side, slot)
 			if unit == null:
+				continue
+			if UnitArtFlat.has_art(unit.unit_id):
+				## 扁平矢量：不建 64×64 逐帧播放器，贴图由 texture_for 回退到 512 合成图
 				continue
 			var player := UnitAnimPlayer.load_for(unit.unit_id)
 			if player != null:
@@ -190,7 +195,7 @@ func texture_for(key: String, fallback: Texture2D) -> Texture2D:
 
 func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
 	if squash_left.has(key) and float(squash_left[key]) > 0.0:
-		sprite.scale = Vector2(1.12, 0.82)
+		sprite.scale = SQUASH_SCALE
 	else:
 		sprite.scale = Vector2.ONE
 	var pose := str(pose_tag.get(key, ""))
@@ -271,6 +276,8 @@ func paint_battle_card(
 	var bubble: Label = panel.find_child("Bubble", true, false)
 	var flo: Label = panel.find_child("Float", true, false)
 	sprite.texture = texture_for(key, idle_tex)
+	## 扁平矢量合成图平滑缩放（linear + mipmap）；像素兜底图仍是 NEAREST
+	UnitArtFlat.sync_filter(sprite)
 	apply_sprite_fx(sprite, key)
 	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)

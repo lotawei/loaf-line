@@ -272,11 +272,12 @@ static func build_arena(
 	_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0, -18.0, 56.0, 18.0)
 	box.add_child(ring)
 	## 立绘：去掉名字标签后把立绘放大到 104px，底部落在草垫中心略下，避免下方留空。
+	## 扁平矢量棋子：线性 + mipmap 平滑缩放（像素风 NEAREST 会把矢量切出锯齿），并挂五态代码动效驱动。
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = UnitArtFlat.FILTER_FLAT
 	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_anchor_rect(
 		sprite,
@@ -287,7 +288,7 @@ static func build_arena(
 		-ARENA_SPRITE * 0.5,
 		10.0 - ARENA_SPRITE,
 		ARENA_SPRITE * 0.5,
-		10.0
+		10.0 + ARENA_SPRITE * UnitArtFlat.FOOT_PAD_RATIO
 	)
 	box.add_child(sprite)
 	var pedestal := TextureRect.new()
@@ -363,9 +364,9 @@ static func build_arena(
 	star_l.add_theme_constant_override("outline_size", 4)
 	star_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	star_l.visible = false
-	## 立绘素材实际人物只在 104×104 框的中下部（头顶约在框顶下 32px、人物中心偏右 6px），
-	## 所以星级居中压在头顶正上方（约 -86..-65），不与血条/HP/状态叠字打架。
-	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -14.0, -86.0, 26.0, -65.0)
+	## 扁平矢量立绘把 104×104 框撑满了（头顶已顶到框顶），居中压在头顶正上方会盖住脸 ——
+	## 改到血条数字左侧同一行（约 -74..-34），不与血条/HP/状态叠字打架，也不挡立绘
+	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -74.0, -128.0, -34.0, -108.0)
 	box.add_child(star_l)
 	var pill := Label.new()
 	pill.name = "Status"
@@ -464,6 +465,8 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 		)
 	var sprite := box.get_node_or_null("Sprite") as Control
 	if sprite != null:
+		## 框底往下补 FOOT_PAD_RATIO：合成图底边到脚底基线还有 8/256 的空边，补完脚底正好踩在草墩锚点 ay
+		var foot_pad := ARENA_SPRITE * k * UnitArtFlat.FOOT_PAD_RATIO
 		_anchor_rect(
 			sprite,
 			0.0,
@@ -473,7 +476,7 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 			ax - ARENA_SPRITE * 0.5 * k,
 			ay - ARENA_SPRITE * k,
 			ax + ARENA_SPRITE * 0.5 * k,
-			ay
+			ay + foot_pad
 		)
 		var pedestal := sprite.get_node_or_null("Pedestal") as Control
 		if pedestal != null:
@@ -526,8 +529,17 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 		_scale_arena_font_token(name_l, "small", k)
 	var star_l := box.get_node_or_null("Star") as Label
 	if star_l != null:
+		## 与血条数字同一行、贴在数字左侧：扁平矢量棋子头顶没有空位（见 build_arena 注释）
 		_anchor_rect(
-			star_l, 0.0, 0.0, 0.0, 0.0, ax - 14.0 * k, ay - 96.0 * k, ax + 26.0 * k, ay - 75.0 * k
+			star_l,
+			0.0,
+			0.0,
+			0.0,
+			0.0,
+			ax - 74.0 * k,
+			ay - 138.0 * k + info_dy,
+			ax - 34.0 * k,
+			ay - 118.0 * k + info_dy
 		)
 		_scale_arena_font_token(star_l, "small", k)
 	var pill := box.get_node_or_null("Status") as Label
@@ -674,7 +686,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	sprite.custom_minimum_size = Vector2(64, 64)
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite.texture_filter = UnitArtFlat.filter_for(tex)
 	sprite.texture = tex
 	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(sprite)
@@ -780,6 +792,7 @@ static func bench_slot_button(
 	btn.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
 	if tex != null:
 		btn.icon = tex
+		btn.texture_filter = UnitArtFlat.filter_for(tex)
 		btn.add_theme_constant_override("icon_max_width", 48)
 	btn.text = text
 	## 宽度由调用方按格数算（720 宽下 8 格约 78，6 格可给 100）

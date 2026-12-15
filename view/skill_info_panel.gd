@@ -160,7 +160,7 @@ func _build() -> void:
 	_portrait.custom_minimum_size = Vector2(72, 72)
 	_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_portrait.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait.texture_filter = UnitArtFlat.filter_for(null)
 	head.add_child(_portrait)
 
 	var head_col := VBoxContainer.new()
@@ -214,6 +214,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	for c in _body.get_children():
 		c.queue_free()
 	_portrait.texture = portrait
+	_portrait.texture_filter = UnitArtFlat.filter_for(portrait)
 	var star := int(model.get("star", 0))
 	var name := str(model.get("name", ""))
 	_title.text = name if star <= 0 else "%s ★%d" % [name, star]

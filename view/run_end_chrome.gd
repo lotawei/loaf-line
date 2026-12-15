@@ -108,7 +108,7 @@ static func _mascot_row() -> Control:
 		sprite.custom_minimum_size = Vector2(80, 80)
 		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sprite.texture_filter = UnitArtFlat.filter_for(tex)
 		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if tex != null:
 			sprite.texture = tex

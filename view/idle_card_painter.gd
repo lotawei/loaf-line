@@ -48,6 +48,8 @@ static func paint(
 	EmptySlotMark.sync(panel, true, false)
 	panel.modulate = Color(1, 1, 1, 1)
 	sprite.texture = idle_textures.get(unit_id, null)
+	## 扁平矢量合成图（≥128 宽）线性 mipmap 平滑缩放；像素兜底图仍是 NEAREST
+	UnitArtFlat.sync_filter(sprite)
 	## 星级光环挂在这条既有刷新路径上：升星 / 降星 / 换卡都只改参数，不重建卡片
 	StarAura.sync(panel, star, unit_id)
 	_write_label(panel, name_l, star_l, catalog, unit_id, star, 0.88)
@@ -84,6 +86,7 @@ static func paint_ghost(
 	BattleFx.reset_sprite(sprite)
 	sprite.visible = true
 	sprite.texture = idle_textures.get(unit_id, null)
+	UnitArtFlat.sync_filter(sprite)
 	sprite.self_modulate = Color(1, 1, 1, GHOST_ALPHA)
 	## 幽灵格是淡影，不再叠星级光：否则「半透明 + 发光」会被读成正常棋子
 	StarAura.clear(panel)

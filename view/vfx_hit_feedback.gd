@@ -202,8 +202,9 @@ func _tick_flash() -> void:
 	_ensure_flash()
 	if _flash == null or not is_instance_valid(_flash):
 		return
-	## 立绘每帧都在换帧：贴图跟着立绘走，白闪才不会偏出一格
+	## 立绘每帧都在换帧：贴图跟着立绘走，白闪才不会偏出一格；过滤方式跟立绘一致（矢量→线性，像素→NEAREST）
 	_flash.texture = _sprite.texture
+	_flash.texture_filter = _sprite.texture_filter
 	_flash.flip_h = _sprite.flip_h
 	_flash.flip_v = _sprite.flip_v
 	_flash.visible = true
