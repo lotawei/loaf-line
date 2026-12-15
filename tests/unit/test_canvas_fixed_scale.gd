@@ -234,7 +234,7 @@ func test_pads_are_code_drawn_from_arena_layout_json() -> void:
 		var colors: Dictionary = (art["colors"] as Dictionary).get(side, {})
 		for layer in ["shadow", "wall", "wall_dark", "rim", "top", "top_hi", "top_dark", "blade"]:
 			assert_true(colors.has(layer), "%s 侧草墩颜色层 %s 入 JSON" % [side, layer])
-	## 草墩由 ArenaPadsDraw 纯代码画：NEAREST 像素风；数量 = 我方 5 个，敌我复用同一生成器
+	## 草墩由 ArenaPadsDraw 纯代码画：扁平矢量贴图线性采样；数量 = 我方 5 个，敌我复用同一生成器
 	var pads := demo.find_child("ArenaPadsDraw", true, false) as ArenaPadsDraw
 	var stage := demo.find_child("ArenaStage", true, false) as Control
 	assert_not_null(pads, "棋盘必须有代码草墩绘制节点")
@@ -242,7 +242,7 @@ func test_pads_are_code_drawn_from_arena_layout_json() -> void:
 	assert_string_contains(
 		pads.get_script().resource_path, "arena_pads_draw.gd", "草墩由 arena_pads_draw.gd 画"
 	)
-	assert_eq(pads.texture_filter, CanvasItem.TEXTURE_FILTER_NEAREST, "NEAREST 像素风")
+	assert_eq(pads.texture_filter, CanvasItem.TEXTURE_FILTER_LINEAR, "线性采样（平滑矢量，不是 NEAREST）")
 	assert_eq(pads.pad_count("player"), 5, "我方草墩数量 = 5")
 	assert_eq(pads.pad_count("enemy"), 5, "敌方复用同一生成器 = 5")
 	assert_eq(pads.pad_count(), 10, "双方共 10 个草墩")
