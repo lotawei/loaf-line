@@ -15,6 +15,18 @@ const SHOP_RECT := Rect2(8.0, 749.0, 704.0, 803.0)
 const LOG_RECT := Rect2(8.0, 1414.0, 704.0, 78.0)
 const BATTLE_BAR_RECT := Rect2(8.0, 1504.0, 704.0, 48.0)
 const BATTLE_DOCK_RECT := Rect2(8.0, 1496.0, 704.0, 62.0)
+## 顶部环形功能菜单的圆形主按钮：逻辑正方形（直径），固定落在 HUD 最右端的预留槽里。
+const MENU_BUTTON_SIZE := 80.0
+
+
+static func menu_button_rect() -> Rect2:
+	## 与 HudBar 的 HudMenuSlot 同一槽位：HUD 右端、垂直居中（HBox 把末位子节点右对齐到 HUD 右缘）。
+	return Rect2(
+		HUD_RECT.position.x + HUD_RECT.size.x - MENU_BUTTON_SIZE,
+		HUD_RECT.position.y + (HUD_RECT.size.y - MENU_BUTTON_SIZE) * 0.5,
+		MENU_BUTTON_SIZE,
+		MENU_BUTTON_SIZE
+	)
 
 
 static func place(control: Control, rect: Rect2) -> void:

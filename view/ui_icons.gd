@@ -32,6 +32,10 @@ static func names() -> Array:
 		"home",
 		"coin",
 		"interest",
+		"menu",
+		"settings",
+		"plus",
+		"power",
 	]
 
 
@@ -161,6 +165,14 @@ static func _shape(name: String, p: Vector2) -> float:
 			return _skip(p)
 		"home":
 			return _home(p)
+		"menu":
+			return _menu(p)
+		"settings":
+			return _settings(p)
+		"plus":
+			return _plus(p)
+		"power":
+			return _power(p)
 	return 1.0e9
 
 
@@ -289,6 +301,42 @@ static func _skip(p: Vector2) -> float:
 	var tri := _poly(p, [Vector2(-0.44, -0.52), Vector2(-0.44, 0.52), Vector2(0.14, 0.0)]) - 0.06
 	var bar := _seg(p, Vector2(0.44, -0.48), Vector2(0.44, 0.48), STROKE)
 	return _union(tri, bar)
+
+
+static func _menu(p: Vector2) -> float:
+	## 三个圆点「⋯」（顶部环形功能菜单主按钮）。
+	var d := _circle(p, Vector2(-0.52, 0.0), 0.18)
+	d = _union(d, _circle(p, Vector2(0.0, 0.0), 0.18))
+	d = _union(d, _circle(p, Vector2(0.52, 0.0), 0.18))
+	return d
+
+
+static func _settings(p: Vector2) -> float:
+	## 齿轮：圆环 + 八枚圆角齿（把点旋转到最近齿向后再画一个齿，八份共用同一形状）。
+	var body := _circle(p, Vector2.ZERO, 0.46)
+	var hole := _circle(p, Vector2.ZERO, 0.21)
+	var d := _sub(body, hole)
+	var sector := TAU / 8.0
+	var a := roundf(atan2(p.y, p.x) / sector) * sector
+	var ca := cos(a)
+	var sa := sin(a)
+	var local := Vector2(ca * p.x + sa * p.y, -sa * p.x + ca * p.y)
+	var tooth := _box(local, Vector2(0.56, 0.0), Vector2(0.14, 0.15), 0.08)
+	return _union(d, tooth)
+
+
+static func _power(p: Vector2) -> float:
+	## 电源：顶部开口的圆环 + 顶部竖线（退出游戏）。
+	var ring := _arc(p, Vector2.ZERO, 0.56, deg_to_rad(-55.0), deg_to_rad(235.0), STROKE)
+	var bar := _seg(p, Vector2(0.0, -0.74), Vector2(0.0, 0.02), STROKE)
+	return _union(ring, bar)
+
+
+static func _plus(p: Vector2) -> float:
+	## 圆头加号（预留 / 添加）。
+	var h := _seg(p, Vector2(-0.52, 0.0), Vector2(0.52, 0.0), STROKE * 1.1)
+	var v := _seg(p, Vector2(0.0, -0.52), Vector2(0.0, 0.52), STROKE * 1.1)
+	return _union(h, v)
 
 
 static func _home(p: Vector2) -> float:

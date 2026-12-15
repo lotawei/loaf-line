@@ -53,7 +53,9 @@ func test_settle_loss_keeps_official_bandage_and_return_shop_only() -> void:
 	run.debug("finish_battle", {"won": false})
 	assert_eq(run.settle_actions(), ["回商店"])
 	assert_eq(str(run.settle_info()["title"]), "本场落败")
-	assert_eq(str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下场开局少一点血，但技能更容易触发。")
+	assert_eq(
+		str(run.settle_info()["consequence"]), "阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。"
+	)
 	assert_true(bool(run.settle_info()["bandage_rules_applied"]))
 
 

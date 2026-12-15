@@ -1,13 +1,19 @@
 class_name BattleExit
 extends RefCounted
 
-## 战斗相位「退出战斗」入口：HUD 右上角小按钮 + 确认弹层（继续战斗 / 退出回首页）。
-## 不直接丢进度：点按钮先暂停播放并弹确认；退出复用既有 exit_to_title 出口回首页。
+## 顶部环形菜单的离开确认：回主页 / 退出游戏都先弹确认（继续冒险 / 确认），不直接丢进度。
+## 确认期间战斗播放暂停；继续冒险恢复原播放状态；回主页复用既有 exit_to_title 出口。
+## 入口按钮已并进 view/top_menu.gd 的圆形环形菜单，这里只留确认弹层。
 
 var _demo: Node
-var _btn: Button
 var _overlay: Control
+var _title: Label
+var _note: Label
+var _resume_btn: Button
+var _confirm_btn: Button
 var _open: bool = false
+var _kind: String = ""
+var _open_phase: int = -1
 var _was_playing: bool = false
 
 
@@ -15,21 +21,8 @@ func setup(demo: Node) -> void:
 	_demo = demo
 
 
-func build(host: Control, hud: HBoxContainer) -> void:
-	_btn = Button.new()
-	_btn.name = "BtnBattleExit"
-	_btn.text = ""
-	_btn.tooltip_text = "退出战斗"
-	_btn.custom_minimum_size = Vector2(48, 44)
-	_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	UiArt.set_button_icon(_btn, "exit")
-	UiArt.style_button(_btn, "paper")
-	## 只留图标：图标放大到 20px，按钮不带「退出」文字
-	_btn.add_theme_constant_override("icon_max_width", 20)
-	_btn.pressed.connect(open)
-	_btn.visible = false
-	hud.add_child(_btn)
-
+func build(host: Control) -> void:
+	## 确认层放进 HUD 层最底下：遮罩盖住棋盘/商店，但 HUD 与顶部菜单按钮仍压在它上面。
 	_overlay = Control.new()
 	_overlay.name = "BattleExitConfirm"
 	_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -59,45 +52,45 @@ func build(host: Control, hud: HBoxContainer) -> void:
 	panel.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	card.add_child(panel)
 
-	var title := Label.new()
-	title.text = "退出战斗？"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	panel.add_child(title)
+	_title = Label.new()
+	_title.name = "ExitConfirmTitle"
+	_title.text = "回主页？"
+	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
+	_title.add_theme_color_override("font_color", UiArt.COL_INK)
+	panel.add_child(_title)
 
-	var note := Label.new()
-	note.text = "退出会回到首页，本趟冒险进度不保留。"
-	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.66))
-	panel.add_child(note)
+	_note = Label.new()
+	_note.name = "ExitConfirmNote"
+	_note.text = "回主页会离开本趟冒险，进度不保留。"
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	_note.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.66))
+	panel.add_child(_note)
 
-	var resume := Button.new()
-	resume.name = "BtnExitConfirmResume"
-	resume.text = "继续战斗"
-	resume.custom_minimum_size = Vector2(0, 50)
-	resume.pressed.connect(close)
-	UiArt.set_button_icon(resume, "go")
-	UiArt.style_button(resume, "primary")
-	panel.add_child(resume)
+	_resume_btn = Button.new()
+	_resume_btn.name = "BtnExitConfirmResume"
+	_resume_btn.text = "继续冒险"
+	_resume_btn.custom_minimum_size = Vector2(0, 50)
+	_resume_btn.pressed.connect(close)
+	UiArt.set_button_icon(_resume_btn, "go")
+	UiArt.style_button(_resume_btn, "primary")
+	panel.add_child(_resume_btn)
 
-	var home := Button.new()
-	home.name = "BtnExitConfirmHome"
-	home.text = "回首页"
-	home.custom_minimum_size = Vector2(0, 48)
-	home.pressed.connect(_exit_home)
-	UiArt.set_button_icon(home, "home")
-	UiArt.style_button(home, "paper")
-	panel.add_child(home)
+	_confirm_btn = Button.new()
+	_confirm_btn.name = "BtnExitConfirmHome"
+	_confirm_btn.text = "回主页"
+	_confirm_btn.custom_minimum_size = Vector2(0, 48)
+	_confirm_btn.pressed.connect(_confirm)
+	UiArt.set_button_icon(_confirm_btn, "home")
+	UiArt.style_button(_confirm_btn, "paper")
+	panel.add_child(_confirm_btn)
 
 
 func refresh(phase: int) -> void:
-	var in_battle := phase == RunLoop.Phase.BATTLE
-	if _btn != null:
-		_btn.visible = in_battle
-	if not in_battle and _open:
+	## 相位一旦换了（脚本直调 finish_battle / return_to_shop 等），旧确认层自动收起。
+	if _open and phase != _open_phase:
 		close()
 
 
@@ -105,22 +98,54 @@ func is_confirm_open() -> bool:
 	return _open
 
 
-func entry_button() -> Button:
-	return _btn
+func confirm_kind() -> String:
+	return _kind
 
 
 func confirm_layer() -> Control:
 	return _overlay
 
 
-func open() -> void:
-	if _btn == null or _demo == null or _open:
+func resume_button() -> Button:
+	return _resume_btn
+
+
+func confirm_button() -> Button:
+	return _confirm_btn
+
+
+func title_text() -> String:
+	return _title.text if _title != null else ""
+
+
+func open_home() -> void:
+	_open_confirm("home")
+
+
+func open_quit() -> void:
+	_open_confirm("quit")
+
+
+func _open_confirm(kind: String) -> void:
+	if _demo == null or _overlay == null:
 		return
-	if int(_demo._run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
-		return
+	if not _open:
+		_was_playing = bool(_demo._playing)
+		_open_phase = int(_demo._run.snapshot()["phase"])
 	_open = true
-	_was_playing = bool(_demo._playing)
+	_kind = kind
 	_demo._playing = false
+	if kind == "quit":
+		_title.text = "退出游戏？"
+		_note.text = "退出会关闭游戏，本趟冒险进度不保留。"
+		_confirm_btn.text = "退出游戏"
+		UiArt.set_button_icon(_confirm_btn, "exit")
+	else:
+		_title.text = "回主页？"
+		_note.text = "回主页会离开本趟冒险，进度不保留。"
+		_confirm_btn.text = "回主页"
+		UiArt.set_button_icon(_confirm_btn, "home")
+	UiArt.style_button(_confirm_btn, "paper")
 	_overlay.visible = true
 
 
@@ -128,12 +153,27 @@ func close() -> void:
 	if not _open:
 		return
 	_open = false
-	_overlay.visible = false
-	if int(_demo._run.snapshot()["phase"]) == RunLoop.Phase.BATTLE:
+	if _overlay != null:
+		_overlay.visible = false
+	if _demo != null and int(_demo._run.snapshot()["phase"]) == RunLoop.Phase.BATTLE:
 		_demo._playing = _was_playing
 
 
-func _exit_home() -> void:
-	close()
+func _confirm() -> void:
+	if not _open:
+		return
+	var kind := _kind
+	_open = false
+	if _overlay != null:
+		_overlay.visible = false
+	if kind == "quit":
+		_quit_game()
+		return
 	## 复用整趟结束的「回标题」出口：发 exit_to_title，由 app_shell 清角色回首页。
 	RunEndChrome.handle_back_to_title(_demo)
+
+
+func _quit_game() -> void:
+	var tree := _demo.get_tree() if _demo != null else null
+	if tree != null:
+		tree.quit()

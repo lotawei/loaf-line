@@ -96,6 +96,8 @@ func _free_final_settle_frame(demo: Control) -> void:
 	card.modulate = Color(1, 1, 1, 1)
 	var title: Control = demo._settle_title
 	title.scale = Vector2.ONE
+	## 掉心衰减动画也定格到最终显示（暂停树里 _process 不走，别拍到半拍的闪白抖动）。
+	demo._hud_bar.finish_heart_decay()
 
 
 func _capture_run(screen: String) -> void:
