@@ -68,6 +68,7 @@ static func paint(
 	bubble.visible = false
 	flo.text = ""
 	flo.visible = false
+	BattleFx.reset_hp_card(panel)
 	_sync_arena_anchor(panel)
 
 
@@ -118,6 +119,7 @@ static func paint_ghost(
 	hp_l.text = ""
 	hp_l.visible = false
 	bar.visible = false
+	BattleFx.reset_hp_card(panel)
 	st.text = GHOST_PILL
 	st.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
 	st.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.86)))
@@ -149,6 +151,7 @@ static func _write_label(
 		if star_l != null:
 			star_l.text = "★%d" % clampi(star, 1, 3)
 			star_l.visible = true
+			StarBadge.sync(star_l, star)
 		return
 	name_l.text = "%s★%d" % [RunNames.unit(catalog, unit_id), star]
 	name_l.add_theme_color_override("font_color", UnitCard.name_color(panel, alpha))

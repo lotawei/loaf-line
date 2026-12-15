@@ -1,0 +1,16 @@
+{
+  "id": "hp_feedback",
+  "note": "战斗棋子血条伤害反馈（纯表现，不改 sim）：受击后前景条瞬间落到新血量，背后留一条浅色残影（trail）停留 damage_lag_sec（0.25~0.45s），再用 catchup_sec 平滑追到新血量；同时前景条叠一层 bar_flash_color/bar_flash_alpha 的白闪（bar_flash_ms），Hp 文本在 hp_pop_ms 内放大到 hp_pop_scale 倍并闪成 hp_pop_damage_color（治疗用 hp_pop_heal_color），结束后精确回到 1.0 与原色。掉血残影/闪白/数字跳动对敌我双方一视同仁，只画在表现层；Hp 文本字号仍只由 FloatNumberStyle 的跳字体量规则决定，这里只做缩放与闪色，不碰字号。",
+  "damage_lag_sec": 0.28,
+  "catchup_sec": 0.22,
+  "trail_color": "#FFD98A",
+  "trail_alpha": 0.96,
+  "bar_flash_color": "#FFFFFF",
+  "bar_flash_alpha": 0.52,
+  "bar_flash_ms": 140,
+  "hp_pop_scale": 1.18,
+  "hp_pop_ms": 150,
+  "hp_pop_damage_color": "#FF8C9E",
+  "hp_pop_heal_color": "#9EE88B",
+  "corner_radius": 2.0
+}

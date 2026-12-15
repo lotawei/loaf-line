@@ -337,6 +337,13 @@ static func build_arena(
 	_anchor_rect(bar, 0.5, 0.5, 0.5, 0.5, -36.0, -107.0, 36.0, -102.0)
 	bar.visible = false
 	box.add_child(bar)
+	## 血条伤害反馈覆盖层（延迟掉血残影 + 受击闪白）：画在既有 Bar 之上，同矩形同缩放
+	var bar_fx := HpBarFx.new()
+	bar_fx.name = HpBarFx.NODE_NAME
+	bar_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_anchor_rect(bar_fx, 0.5, 0.5, 0.5, 0.5, -36.0, -107.0, 36.0, -102.0)
+	bar_fx.visible = false
+	box.add_child(bar_fx)
 	var hp_l := Label.new()
 	hp_l.name = "Hp"
 	hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -374,6 +381,10 @@ static func build_arena(
 	star_l.visible = false
 	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -20.0, -64.0, 20.0, -43.0)
 	box.add_child(star_l)
+	## 星级徽章接管画面（1★ 黄底单星 / 2★ 银底双星 / 3★ 金底三星）：文本仍写「★N」供旧判定读取，字形设透明
+	StarBadge.attach(star_l)
+	star_l.add_theme_color_override("font_color", Color(0, 0, 0, 0))
+	star_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
 	var pill := Label.new()
 	pill.name = "Status"
 	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -544,6 +555,19 @@ static func apply_arena_scale(panel: PanelContainer) -> void:
 			ax + 36.0 * k,
 			ay - 112.0 * k + info_dy
 		)
+		var bar_fx := box.get_node_or_null(HpBarFx.NODE_NAME) as Control
+		if bar_fx != null:
+			_anchor_rect(
+				bar_fx,
+				0.0,
+				0.0,
+				0.0,
+				0.0,
+				ax - 36.0 * k,
+				ay - 117.0 * k + info_dy,
+				ax + 36.0 * k,
+				ay - 112.0 * k + info_dy
+			)
 	var hp_l := box.get_node_or_null("Hp") as Label
 	if hp_l != null:
 		_anchor_rect(

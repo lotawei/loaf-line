@@ -1,0 +1,46 @@
+{
+  "id": "star_badge",
+  "note": "棋子星级徽章（纯表现，扁平矢量无描边）：1★ 柠檬黄底单星、2★ 银底双星、3★ 琥珀金底三星 + 顶部高光与小星芒。星数、底色、星色、星尺寸、高光全部在本文件；徽章画在既有 VBoxContainer/Star 标签里（标签文本仍保留 ★N 兼容旧判定，字形透明由徽章接管）。缺文件/坏字段逐项回退默认，不崩。",
+  "radius": 6.0,
+  "badge_height_ratio": 0.9,
+  "star_inner_ratio": 0.46,
+  "star_gap": 1.0,
+  "tiers": {
+    "1": {
+      "bg": "#F5D15A",
+      "bg_hi": "#FFE88F",
+      "star_color": "#FFFDF2",
+      "star_count": 1,
+      "star_size": 12.0,
+      "highlight": false,
+      "highlight_color": "#FFF8CC",
+      "highlight_alpha": 0.0,
+      "sparkle": false,
+      "sparkle_color": "#FFFFFF"
+    },
+    "2": {
+      "bg": "#BCC6D2",
+      "bg_hi": "#E6EBF2",
+      "star_color": "#FFFFFF",
+      "star_count": 2,
+      "star_size": 10.6,
+      "highlight": false,
+      "highlight_color": "#FFFFFF",
+      "highlight_alpha": 0.0,
+      "sparkle": false,
+      "sparkle_color": "#FFFFFF"
+    },
+    "3": {
+      "bg": "#F0A52F",
+      "bg_hi": "#FFD766",
+      "star_color": "#FFFCEB",
+      "star_count": 3,
+      "star_size": 9.8,
+      "highlight": true,
+      "highlight_color": "#FFF5BD",
+      "highlight_alpha": 0.55,
+      "sparkle": true,
+      "sparkle_color": "#FFFFFF"
+    }
+  }
+}
