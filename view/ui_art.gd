@@ -434,6 +434,26 @@ static func nameplate_style() -> StyleBox:
 	return flat_style("nameplate", 4, 1, 4, 2)
 
 
+static func bench_tag_style() -> StyleBox:
+	## 备战席棋子名标签：半透明深色小药丸（alpha 0.55、圆角 radius.sm=8、无描边）。
+	## 亮奶白字压在药丸上，对最浅草窝 #FFF6E6 的合成底对比度仍 ≥ 4.5:1。
+	var cache_key := "bench_tag|%s" % _theme_sig()
+	if _style_cache.has(cache_key):
+		return _style_cache[cache_key]
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.0, 0.0, 0.0, 0.55)
+	sb.set_corner_radius_all(UiThemeConfig.radius("sm"))
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 0.0
+	sb.content_margin_top = 1.0
+	sb.content_margin_right = 0.0
+	sb.content_margin_bottom = 1.0
+	sb.set_meta("flat", "bench_tag")
+	_style_cache[cache_key] = sb
+	return sb
+
+
 static func wood_pad_style(fill_alpha := 0.22, _radius := 8) -> StyleBox:
 	## 保留旧签名：亮毡（alpha ≥ 0.30）当占用格，其余当空槽。
 	return wood_pad_state_style("occupied" if fill_alpha >= 0.30 else "empty")
