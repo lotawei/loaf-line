@@ -138,6 +138,14 @@ static func present(root: Control, compact: bool) -> void:
 	if stage == null:
 		return
 	var rect := ArenaLayout.stage_rect(compact)
+	## 幂等早退：同一个 compact 且舞台已落到同一逻辑矩形，重排结果完全一样，不再逐格重算。
+	if (
+		root.has_meta("compact")
+		and bool(root.get_meta("compact")) == compact
+		and stage.position == rect.position
+		and stage.size == rect.size
+	):
+		return
 	stage.position = rect.position
 	stage.size = rect.size
 	var bg := stage.get_node_or_null("ArenaBg") as Control

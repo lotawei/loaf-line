@@ -2,9 +2,14 @@ class_name RunNames
 extends RefCounted
 
 ## 战场文案用到的名字表：棋子名 / 技能名 / 组合名，一处组装，避免散在 run_demo 里。
+## 组装一次后按 catalog 缓存（每场战斗/每个事件都重建会白吃 0.5~1ms）。
+static var _battle_cache: Dictionary = {}
+static var _battle_cache_catalog: UnitCatalog = null
 
 
 static func for_battle(catalog: UnitCatalog) -> Dictionary:
+	if catalog != null and _battle_cache_catalog == catalog and not _battle_cache.is_empty():
+		return _battle_cache
 	var out := {}
 	for unit_id in RunLoop.lean_unit_ids():
 		var def := catalog.get_unit(unit_id)
@@ -17,7 +22,14 @@ static func for_battle(catalog: UnitCatalog) -> Dictionary:
 	combos.load_all()
 	for cid in combos.combo_ids():
 		out[cid] = str(combos.get_combo(cid).get("name", cid))
+	_battle_cache = out
+	_battle_cache_catalog = catalog
 	return out
+
+
+static func clear_cache() -> void:
+	_battle_cache = {}
+	_battle_cache_catalog = null
 
 
 static func unit(catalog: UnitCatalog, unit_id: String) -> String:

@@ -40,6 +40,9 @@ const MOTES_MAX := 16
 ## 半环的张开角度：小于 20° 看不出是护盾，360° 就是整圈
 const SPAN_MIN_DEG := 20.0
 const SPAN_MAX_DEG := 360.0
+## 加载缓存：空结果也记哨兵，缺配方不反复摸盘；改盘后测试可调 clear_cache()。
+const MISSING_RECIPE := "__missing__"
+static var _recipe_cache: Dictionary = {}
 
 
 ## 路径只管自己这一层：id 里出现目录分隔符就当作没有配方，别让数据去别处读文件。
@@ -57,19 +60,32 @@ static func has_recipe(vfx_id: String) -> bool:
 
 ## 缺文件 / 坏 JSON / 结构不合法 → 空字典，调用方据此回退到老的硬编码画法。
 static func load_recipe(vfx_id: String) -> Dictionary:
+	if _recipe_cache.has(vfx_id):
+		var cached: Variant = _recipe_cache[vfx_id]
+		return {} if typeof(cached) == TYPE_STRING else cached
 	var path := path_for(vfx_id)
 	if path == "" or not FileAccess.file_exists(path):
+		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
 	var text := FileAccess.get_file_as_string(path)
 	if text.strip_edges() == "":
+		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
 	var parsed: Variant = JSON.parse_string(text)
 	if typeof(parsed) != TYPE_DICTIONARY:
+		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
 	var raw: Dictionary = parsed
 	if not is_valid_recipe(raw):
+		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
-	return normalize(raw)
+	var recipe := normalize(raw)
+	_recipe_cache[vfx_id] = recipe
+	return recipe
+
+
+static func clear_cache() -> void:
+	_recipe_cache.clear()
 
 
 ## 结构校验：层数、层的种类、时长区间、错拍非负、混合模式与颜色认得出。

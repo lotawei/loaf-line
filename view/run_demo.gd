@@ -839,8 +839,6 @@ func _on_fight() -> void:
 	_fx.bind_battle(_run.battle())
 	_refresh_phase()
 	_append_log("[color=#2F7E7A]开战[/color]")
-	_playback.drain_events()
-	_refresh_battle_cards()
 
 
 func _present_event(ev: Dictionary) -> void:
@@ -862,10 +860,13 @@ func _on_settle_pressed() -> void:
 
 
 func _toggle_log() -> void:
+	## 只切显隐与按钮文案：不触发相位刷新（否则会重置事件游标并全量重放战斗历史）。
 	_log_enabled = not _log_enabled
 	if _btn_log != null:
 		_btn_log.text = "日志 开" if _log_enabled else "日志 关"
-	_refresh_phase()
+	var phase := int(_run.snapshot()["phase"])
+	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
+	_log.text = "\n".join(_log_lines)
 	_append_log("[color=#7A4E3E]战斗日志已%s[/color]" % ("打开" if _log_enabled else "关闭"))
 
 
@@ -918,6 +919,8 @@ func _set_speed(v: float) -> void:
 
 
 func _append_log(line: String) -> void:
+	if not _log_enabled:
+		return
 	_log_lines.append(line)
 	while _log_lines.size() > 3:
 		_log_lines.pop_front()

@@ -19,27 +19,28 @@ func step_once() -> void:
 	var battle: Battle = _demo._run.battle()
 	if battle == null:
 		return
+	var cursor_before: int = _demo._event_cursor
 	var cont: bool = _demo._run.step_battle()
 	drain_events()
-	refresh_cards()
+	if _demo._event_cursor == cursor_before:
+		refresh_cards()
 	if not cont or int(_demo._run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
 		_demo._playing = false
 		_demo._refresh_phase()
 
 
-func drain_events() -> void:
+func drain_events(silent: bool = false) -> void:
 	var battle: Battle = _demo._run.battle()
 	if battle == null:
 		return
-	var evs: Array = battle.events()
+	var evs: Array = battle.events_since(_demo._event_cursor)
+	if evs.is_empty():
+		return
 	var batch: Array = []
-	while _demo._event_cursor < evs.size():
-		var ev: Dictionary = evs[_demo._event_cursor]
+	for ev in evs:
 		_demo._event_cursor += 1
 		batch.append(ev)
-		present_event(ev)
-	if batch.is_empty():
-		return
+		present_event(ev, silent)
 	var cmds: Array = (
 		_demo
 		. _feedback
@@ -52,15 +53,24 @@ func drain_events() -> void:
 			},
 		)
 	)
+	if silent:
+		## 静默回放只重建卡片状态：不震屏、不弹触觉。
+		var kept: Array = []
+		for cmd in cmds:
+			if str(cmd.get("kind", "")) in ["haptic", "pad_shake"]:
+				continue
+			kept.append(cmd)
+		cmds = kept
 	var applied: Dictionary = RunDemoBattleFeed.apply_feedback_cmds(
 		cmds, _demo._highlight, _demo._status_overlay, _demo._float_text, _demo._fx, _demo._shell
 	)
 	RunDemoBattleFeed.merge_bubbles(
 		_demo._bubble_text, _demo._bubble_ttl, applied.get("bubble_text", {}), _demo.SKILL_HOLD_SEC
 	)
-	_demo._vfx.request_shake(
-		float(int(applied.get("pad_shake", 0))) * _demo.SHAKE_PX_PER_FRAME, 0.22
-	)
+	if not silent:
+		_demo._vfx.request_shake(
+			float(int(applied.get("pad_shake", 0))) * _demo.SHAKE_PX_PER_FRAME, 0.22
+		)
 	for key in applied.get("float_keys", []):
 		_demo._float_ttl[key] = _demo.FLOAT_HOLD_SEC
 	refresh_cards()
@@ -116,9 +126,10 @@ func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
 	_demo._fx.push_flash("%d:%d" % [side, slot], _demo.SKILL_HOLD_SEC)
 
 
-func present_event(ev: Dictionary) -> void:
+func present_event(ev: Dictionary, silent: bool = false) -> void:
+	## silent=true：静默回放，只重建卡片状态；跳过音效 / 特效 / 冲刺 / 触觉 / 顿帧 / 日志。
 	var etype := str(ev.get("type", ""))
-	if etype == "battle_start":
+	if etype == "battle_start" and not silent:
 		_cost_seen.clear()
 	var side := int(ev.get("side", 0))
 	var slot := int(ev.get("slot", 0))
@@ -127,14 +138,16 @@ func present_event(ev: Dictionary) -> void:
 			_demo._hooks.bind_tick(slot, int(ev.get("beat", 0)))
 		"basic_attack":
 			_demo._fx.play(side, slot, &"attack")
-			lunge_attack(
-				side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
-			)
-			_demo._sfx.play("attack")
+			if not silent:
+				lunge_attack(
+					side, slot, int(ev.get("target_side", side)), int(ev.get("target_slot", slot))
+				)
+				_demo._sfx.play("attack")
 		"skill":
 			_demo._fx.play_skill(side, slot)
-			show_skill_banner(side, slot, str(ev.get("skill_id", "")))
-			_demo._sfx.play("skill")
+			if not silent:
+				show_skill_banner(side, slot, str(ev.get("skill_id", "")))
+				_demo._sfx.play("skill")
 		"hit":
 			_demo._hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_demo._fx.play(side, slot, &"hit")
@@ -142,26 +155,31 @@ func present_event(ev: Dictionary) -> void:
 			_demo._fx.push_flash(hit_key, 0.32, "hit")
 			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
 			_demo._fx.push_hit_flash(hit_key, 0.12)
-			_demo._vfx.request_shake(2.0 * _demo.SHAKE_PX_PER_FRAME, 0.18)
-			_demo._sfx.play("hit")
+			if not silent:
+				_demo._vfx.request_shake(2.0 * _demo.SHAKE_PX_PER_FRAME, 0.18)
+				_demo._sfx.play("hit")
 		"faint":
 			_demo._fx.play(side, slot, &"faint")
-			_demo._lunge.cancel(card_key(side, slot))
-			_demo._sfx.play("faint")
+			if not silent:
+				_demo._lunge.cancel(card_key(side, slot))
+				_demo._sfx.play("faint")
 		"cancel":
 			_demo._hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
 			_demo._fx.cancel(side, slot)
-			_demo._lunge.cancel(card_key(side, slot))
+			if not silent:
+				_demo._lunge.cancel(card_key(side, slot))
 		_:
 			pass
 	## 特效层统一入口：含装死独立事件；未知类型在库内回退。
 	## 星级由出手者的棋子给（sim 不往事件里塞星级），同一套配方按 1★/2★/3★ 演成三档强度。
-	if etype in ["basic_attack", "skill", "hit", "play_dead"]:
+	if not silent and etype in ["basic_attack", "skill", "hit", "play_dead"]:
 		_demo._vfx.play_event(etype, ev, _demo._catalog, star_of(side, slot))
-	var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_demo._catalog))
-	if line != "":
-		_demo._append_log(line)
-	_maybe_show_item_cost(ev)
+	if not silent:
+		if _demo._log_enabled:
+			var line := RunDemoBattleFeed.format_event(ev, RunNames.for_battle(_demo._catalog))
+			if line != "":
+				_demo._append_log(line)
+		_maybe_show_item_cost(ev)
 
 
 func _maybe_show_item_cost(ev: Dictionary) -> void:
