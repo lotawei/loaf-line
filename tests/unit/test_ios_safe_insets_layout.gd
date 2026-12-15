@@ -3,9 +3,11 @@ extends GutTest
 ## 真机 iOS 安全区回归（1170×2532 视口 + iPhone 15 刘海/横条安全区 → top 108.1 / bottom 62.3 设计像素）：
 ## 1) 逻辑画布整体缩进安全区，画布内 720×1560 固定逻辑坐标不变（_root 不再被 offset 推走）；
 ## 2) 三相位（商店 / 布阵 / 战斗）：★ 与立绘同一坐标系、紧贴棋子本体，锚点偏差 ≤ 2px；
-## 3) 布阵三个按钮（回商店 / 一键上阵 / 开战）与商店卡 / 战斗条完整落在安全区内、不被裁、可点。
+## 3) 布阵三个按钮（回商店 / 一键上阵 / 开战）与商店卡 / 战斗条完整落在安全区内、不被裁、可点；
+## 4) 带队人屏也挂同一套逻辑画布安全区：标题/三张卡的文字与返回/出发按钮都在安全区内。
 
 const RUN_DEMO := preload("res://view/run_demo.tscn")
+const APP_SHELL := preload("res://view/app_shell.tscn")
 const UNITS := ["otter_towel", "corgi_wiggle", "hamster_cheek", "snore_cotton", "sparrow_chorus"]
 const VIEWPORT := Vector2i(1170, 2532)
 const IOS_WINDOW := Vector2i(1179, 2556)
@@ -358,3 +360,82 @@ func test_battle_bar_and_shop_card_inside_safe_area() -> void:
 		if child is Button and (child as Button).is_visible_in_tree():
 			_assert_in_safe(child as Control, safe, "战斗条按钮「%s」" % (child as Button).text)
 	demo.queue_free()
+
+
+func _leader_controls(node: Node) -> Array:
+	var out: Array = []
+	for child in node.get_children():
+		if child is Control:
+			out.append(child)
+		out.append_array(_leader_controls(child))
+	return out
+
+
+func test_leader_screen_texts_and_buttons_inside_safe_area_with_ios_insets() -> void:
+	var insets := _ios_insets()
+	var safe := _safe_px(insets)
+	var sv := SubViewport.new()
+	sv.size = VIEWPORT
+	sv.handle_input_locally = true
+	add_child_autofree(sv)
+	var shell: Control = APP_SHELL.instantiate()
+	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sv.add_child(shell)
+	await get_tree().process_frame
+	shell._show_leader()
+	shell._leader_screen.apply_safe_insets(insets)
+	await _settle()
+	var canvas := shell.find_child("LogicalCanvas", true, false) as LogicalCanvas
+	assert_not_null(canvas, "带队人屏须走 LogicalCanvas 安全区画布")
+	if canvas != null:
+		assert_true(
+			safe.grow(EDGE_TOL).encloses(canvas.get_global_rect()),
+			"带队人画布整体缩进安全区内：canvas=%s safe=%s" % [str(canvas.get_global_rect()), str(safe)]
+		)
+		assert_almost_eq(canvas.size.x, 720.0, 0.001, "带队人画布逻辑宽仍是 720")
+		assert_almost_eq(canvas.size.y, 1560.0, 0.001, "带队人画布逻辑高仍是 1560")
+	var leader := shell.get_node("LeaderScreen") as Control
+	assert_not_null(leader)
+	var seen: Array = []
+	for node in _leader_controls(leader):
+		if not (node is Label or node is Button):
+			continue
+		var c := node as Control
+		if not c.is_visible_in_tree():
+			continue
+		var text := ""
+		if c is Label:
+			text = (c as Label).text
+		else:
+			text = (c as Button).text
+		seen.append(text)
+		_assert_in_safe(c, safe, "带队人屏 %s「%s」" % [c.name, text])
+		var gr := c.get_global_rect()
+		assert_true(
+			gr.position.y >= safe.position.y - EDGE_TOL,
+			"「%s」顶部不得伸进刘海安全区：rect=%s safe=%s" % [text, str(gr), str(safe)]
+		)
+		assert_true(
+			gr.end.y <= safe.end.y + EDGE_TOL,
+			"「%s」底部不得伸进 Home Indicator 安全区：rect=%s safe=%s" % [text, str(gr), str(safe)]
+		)
+	for must in ["带队人", "暖垫店长", "公园巡查员", "浴场救生员", "返回", "出发"]:
+		assert_true(seen.has(must), "带队人屏须检查到「%s」" % must)
+	assert_gte(seen.size(), 10, "标题 + 三张卡 9 条文本 + 两个按钮都应落在安全区内：%d" % seen.size())
+	var title := shell.find_child("LeaderTitle", true, false) as Control
+	assert_not_null(title)
+	if title != null:
+		assert_true(_leader_controls(leader).has(title), "LeaderTitle 在带队人屏内")
+		assert_gte(
+			title.get_global_rect().position.y,
+			safe.position.y - EDGE_TOL,
+			"带队人标题在刘海下沿之下：rect=%s safe=%s" % [str(title.get_global_rect()), str(safe)]
+		)
+	for btn_name in ["BtnLeaderBack", "BtnLeaderGo"]:
+		var btn := shell.find_child(btn_name, true, false) as Control
+		assert_not_null(btn, "%s 存在" % btn_name)
+		if btn != null:
+			assert_lte(
+				btn.get_global_rect().end.y, safe.end.y + EDGE_TOL, "%s 底部在横条安全区之上" % btn_name
+			)
+	shell.queue_free()

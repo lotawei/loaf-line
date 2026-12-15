@@ -785,7 +785,12 @@ static func mark_sold(btn: Button) -> void:
 
 
 static func bench_slot_button(
-	text: String, tex: Texture2D, selected: bool, width := 78.0, slot_index := 0
+	text: String,
+	tex: Texture2D,
+	selected: bool,
+	width := 78.0,
+	slot_index := 0,
+	show_name_tag := true
 ) -> Button:
 	var btn := Button.new()
 	var empty := tex == null
@@ -822,6 +827,8 @@ static func bench_slot_button(
 			"font_disabled_color",
 		]:
 			btn.add_theme_color_override(color_key, Color(UiArt.COL_INK, 0.0))
+	elif show_name_tag:
+		_attach_bench_name_tag(btn, text)
 	else:
 		btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 		btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.52))
@@ -835,6 +842,39 @@ static func bench_slot_button(
 	## 宽度由调用方按格数算（720 宽下 8 格约 78，6 格可给 100）
 	btn.custom_minimum_size = Vector2(width, 108)
 	return btn
+
+
+static func _attach_bench_name_tag(btn: Button, text: String) -> void:
+	## 备战席棋子名：统一亮奶白字（COL_PAPER_HI），不自绘深墨字；底下垫半透明深色小药丸。
+	## 名字★N 单行居中，超长用省略号，不把格位撑宽。
+	for color_key in [
+		"font_color",
+		"font_hover_color",
+		"font_pressed_color",
+		"font_focus_color",
+		"font_disabled_color",
+	]:
+		btn.add_theme_color_override(color_key, Color(0, 0, 0, 0))
+	btn.clip_text = true
+	var tag := Label.new()
+	tag.name = "NameTag"
+	## 格位只有 76 宽：名字★N 刚好完整显示（4 字 + ★ + 数字 = 73px）；
+	## 饰品后缀放不下会挤掉星级，所以标签只画名字★N，完整文案仍在 btn.text 与详情里。
+	tag.text = text.get_slice("·", 0)
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.clip_text = true
+	tag.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	tag.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	tag.add_theme_stylebox_override("normal", UiArt.bench_tag_style())
+	tag.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	tag.offset_left = 0
+	tag.offset_right = 0
+	tag.offset_top = -27
+	tag.offset_bottom = -2
+	btn.add_child(tag)
 
 
 static func _shop_style(alpha: float) -> StyleBox:

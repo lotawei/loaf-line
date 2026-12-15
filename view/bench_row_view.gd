@@ -47,7 +47,12 @@ static func fill(
 			if unit_id == "":
 				var item_id := str(piece.get("item_id", ""))
 				btn = UnitCard.bench_slot_button(
-					item_label(item_id), ItemArt.texture_for(item_id), selected_here, slot_w, i
+					item_label(item_id),
+					ItemArt.texture_for(item_id),
+					selected_here,
+					slot_w,
+					i,
+					false
 				)
 				_mark_loose_item(btn, selected_here, item_id)
 				_attach_waiting_badge(btn)

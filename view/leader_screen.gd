@@ -4,6 +4,8 @@ extends RefCounted
 ## 带队人选择页：三张木框卡 + 返回/出发。卡上用起始宠物待机精灵，不要剪影/预留文案。
 
 var _root: Control
+var _canvas: LogicalCanvas
+var _content: Control
 var _selected: String = ""
 var _cards: Dictionary = {}
 var _btn_go: Button
@@ -21,13 +23,28 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	_root.add_child(UiArt.make_background())
 
+	## 与 run_demo 同一套安全区：逻辑画布 720×1560 整体缩进刘海 / 底部横条安全区内。
+	_canvas = LogicalCanvas.new()
+	_canvas.name = "LogicalCanvas"
+	_root.add_child(_canvas)
+	_canvas.set_safe_insets(DisplayLayout.current_insets())
+	var vp := _root.get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_apply_safe_insets):
+		vp.size_changed.connect(_apply_safe_insets)
+
+	_content = Control.new()
+	_content.name = "LeaderContent"
+	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_canvas.add_child(_content)
+
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", UiThemeConfig.spacing("xl"))
 	margin.add_theme_constant_override("margin_right", UiThemeConfig.spacing("xl"))
 	margin.add_theme_constant_override("margin_top", UiThemeConfig.spacing("xl"))
 	margin.add_theme_constant_override("margin_bottom", UiThemeConfig.spacing("xl"))
-	_root.add_child(margin)
+	_content.add_child(margin)
 
 	var col := VBoxContainer.new()
 	col.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
@@ -101,6 +118,17 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	bottom.add_child(_btn_go)
 
 	return _root
+
+
+func apply_safe_insets(insets: Dictionary) -> void:
+	## 测试 / 旋转分屏变化时重喂安全区：只动画布整体 transform，画布内逻辑坐标不变。
+	if _canvas == null:
+		return
+	_canvas.set_safe_insets(insets)
+
+
+func _apply_safe_insets() -> void:
+	apply_safe_insets(DisplayLayout.current_insets())
 
 
 func selected_leader_id() -> String:
