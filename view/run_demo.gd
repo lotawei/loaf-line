@@ -211,8 +211,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_append_log("音效已%s" % ("关闭" if Sfx.toggle_mute() else "打开"))
 
 
-func _apply_safe_insets() -> void:
-	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
+func _apply_safe_insets(insets_override: Dictionary = {}) -> void:
+	## 安全区只交给逻辑画布整体缩放/平移：画布内固定逻辑坐标（720×1560）一律不变。
+	## 绝不 offset _root —— 那会把整屏内容推下刘海高度、底部操作栏被推出视口（真机整块消失）。
+	if _canvas == null:
+		return
+	_canvas.set_safe_insets(
+		insets_override if not insets_override.is_empty() else DisplayLayout.current_insets()
+	)
 
 
 func _build_ui() -> void:
@@ -232,7 +238,7 @@ func _build_ui() -> void:
 	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.add_child(_root)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	DisplayLayout.apply_insets(_root, DisplayLayout.current_insets())
+	_canvas.set_safe_insets(DisplayLayout.current_insets())
 
 	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
 	_modal_dim = ColorRect.new()
