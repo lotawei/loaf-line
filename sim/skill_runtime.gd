@@ -3,6 +3,14 @@ extends RefCounted
 
 ## 通用技能效果解释器。按 trigger / type 执行，不为单只角色打补丁。
 
+## 能在自己出手时作为主动技能结算的 trigger（创可贴「首动优先放技能」只认这些）。
+## 被动反应类 on_lethal / on_hit_taken / on_front_ally_hit 只由战斗流程触发；
+## 把它们当行动结算时，技能效果在 _apply_effect 里没有主动分支（play_dead / redirect_hit /
+## slipper_flop 都是空转），硬走只会白丢这一拍普攻。
+const FIRST_ACTION_TRIGGERS := [
+	"after_basic_attack", "on_battle_start", "on_battle_start_or_ally_hurt"
+]
+
 var _battle: Battle
 
 
@@ -35,6 +43,13 @@ func perform_as_action(actor: Combatant) -> void:
 		actor._set_charged(false)
 	_emit_skill(actor)
 	_run_effect_list(actor, actor.skill.get("effects", []), null, true)
+
+
+func can_cast_priority_skill(actor: Combatant) -> bool:
+	## 创可贴首动优先技能是否成立：技能本身得是主动型 trigger。
+	if actor == null:
+		return false
+	return FIRST_ACTION_TRIGGERS.has(str(actor.skill.get("trigger", "")))
 
 
 func perform_priority_skill(actor: Combatant) -> void:

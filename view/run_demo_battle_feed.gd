@@ -178,6 +178,9 @@ static func apply_feedback_cmds(
 			"highlight":
 				highlight.clear()
 				highlight[key] = "出手"
+			"unhighlight":
+				## 跳过行动的单位不该挂着「出手」标：tick 刚落的标撤掉，只留气泡。
+				highlight.erase(key)
 			"bubble":
 				new_bubbles[key] = str(cmd.get("text", ""))
 			"float_number":

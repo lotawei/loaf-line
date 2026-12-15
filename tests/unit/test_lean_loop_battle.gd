@@ -140,6 +140,41 @@ func test_lean_loop_scripted_match_player_wins() -> void:
 	assert_true(_has_event(battle.events(), "hit") or _has_event(battle.events(), "miss"))
 
 
+func test_bandage_first_skill_keeps_basic_attack_for_passive_trigger_skills() -> void:
+	## 创可贴「首动优先放技能」只对主动型 trigger 成立。负鼠翻车（on_lethal）与
+	## 柯基摇摇（on_front_ally_hit）的技能当行动结算没有任何效果（play_dead / redirect_hit），
+	## 曾把这一拍普攻白丢：只发 skill 事件、零伤害零状态。首动应照常普攻。
+	for pair in [["possum_flop", Board.Slot.FRONT_LEFT], ["corgi_wiggle", Board.Slot.BACK_LEFT]]:
+		var uid := str(pair[0])
+		var slot := int(pair[1])
+		var battle := Battle.new(_catalog())
+		battle.place(Battle.Side.PLAYER, slot, uid)
+		battle.place(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "otter_towel")
+		battle.start()
+		battle.get_combatant(Battle.Side.PLAYER, slot).enable_bandage_first_skill()
+		var own_types: Array = []
+		for _i in 8:
+			var before := battle.events().size()
+			if not battle.step():
+				break
+			var step_evs: Array = battle.events().slice(before)
+			var mine := false
+			for ev in step_evs:
+				if (
+					str(ev.get("type", "")) == "tick"
+					and int(ev.get("side", -1)) == Battle.Side.PLAYER
+					and int(ev.get("slot", -1)) == slot
+				):
+					mine = true
+					break
+			if mine:
+				for ev in step_evs:
+					own_types.append(str(ev.get("type", "")))
+				break
+		assert_true(own_types.has("basic_attack"), "%s 带创可贴首动不该跳过普攻" % uid)
+		assert_true(own_types.has("hit"), "%s 带创可贴首动应真正打出伤害" % uid)
+
+
 func _has_event(events: Array, type_name: String) -> bool:
 	for ev in events:
 		if str(ev.get("type", "")) == type_name:
