@@ -291,6 +291,7 @@ static func build_arena(
 		10.0 + ARENA_SPRITE * UnitArtFlat.FOOT_PAD_RATIO
 	)
 	box.add_child(sprite)
+	UnitMotion.attach(sprite)
 	var pedestal := TextureRect.new()
 	pedestal.name = "Pedestal"
 	pedestal.texture = UiArt.soft_shadow()

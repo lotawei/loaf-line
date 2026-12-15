@@ -1,0 +1,10 @@
+{
+  "id": "flat_motion",
+  "note": "扁平矢量棋子的五态代码动效参数（view/unit_motion.gd 读；替代 64×64 逐帧表）。待机=呼吸缩放（绕脚底枢轴，±2%/2.4s）；攻击=挤压（与 BattleFx.SQUASH_SCALE 同一组数）+ 前倾，位移仍由 AttackLunge 负责；受击=压扁回弹，白闪层+卡片抖动归 VfxHitFeedback 链，不在这里重复抖；死亡=旋转摊平+淡出（终值保持）；技能=上抬+前倾。全部幅度是比例/度，时长是秒。",
+  "idle": { "breath_scale": 0.02, "period_sec": 2.4 },
+  "attack": { "squash": [1.12, 0.82], "sec": 0.32, "lean_deg": 5.0 },
+  "hit": { "squash": [1.12, 0.82], "sec": 0.25, "lean_deg": 0.0 },
+  "skill": { "lift_scale": [0.95, 1.08], "lean_deg": -7.0, "sec": 0.34 },
+  "faint": { "rotate_deg": 90.0, "flatten_scale": [1.0, 0.84], "fade_alpha": 0.55, "sec": 0.34 },
+  "pose": { "belly_up_deg": 0.0, "note": "旧 64×64 像素负鼠是站姿，装死时要把立绘转 90° 摊平；扁平矢量负鼠本来就是仰面朝天的横构图，再转 90° 会竖起来 —— 所以这里给 0°（只靠特效与状态标签演装死）。" }
+}

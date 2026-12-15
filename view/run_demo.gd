@@ -887,6 +887,8 @@ func _on_speed_pressed() -> void:
 
 func _set_speed(v: float) -> void:
 	_speed = v
+	## 五态代码动效跟战斗倍速同拍（×1/×2/×3 时呼吸/挤压/摊平一起加快）
+	UnitMotion.speed_scale = v
 	_btn_speed.text = "×%.0f" % _speed
 
 

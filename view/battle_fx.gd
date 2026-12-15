@@ -8,6 +8,8 @@ const FRAME_SEC := 0.125
 const SQUASH_SCALE := Vector2(1.12, 0.82)
 
 var slot_anims: Dictionary = {}
+## 扁平矢量棋子的五态代码动效：key → UnitMotion（逐帧表缺席时由它接手）
+var motions: Dictionary = {}
 var squash_left: Dictionary = {}
 var flash_left: Dictionary = {}
 var flash_kind: Dictionary = {}
@@ -29,6 +31,7 @@ func flush_transients() -> void:
 
 func clear() -> void:
 	slot_anims.clear()
+	motions.clear()
 	squash_left.clear()
 	flash_left.clear()
 	flash_kind.clear()
@@ -40,6 +43,7 @@ func clear() -> void:
 
 func bind_battle(battle: Battle) -> void:
 	slot_anims.clear()
+	motions.clear()
 	if battle == null:
 		return
 	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
@@ -48,7 +52,7 @@ func bind_battle(battle: Battle) -> void:
 			if unit == null:
 				continue
 			if UnitArtFlat.has_art(unit.unit_id):
-				## 扁平矢量：不建 64×64 逐帧播放器，贴图由 texture_for 回退到 512 合成图
+				## 扁平矢量：五态改代码动效（UnitMotion），不建逐帧播放器；贴图由 texture_for 回退到 512 合成图
 				continue
 			var player := UnitAnimPlayer.load_for(unit.unit_id)
 			if player != null:
@@ -74,18 +78,22 @@ func advance(delta: float, speed: float) -> bool:
 
 func play(side: int, slot: int, anim_state: StringName) -> void:
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	var player: UnitAnimPlayer = slot_anims[key]
-	player.play(anim_state)
+	if slot_anims.has(key):
+		var player: UnitAnimPlayer = slot_anims[key]
+		player.play(anim_state)
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(anim_state)
 
 
 func play_skill(side: int, slot: int) -> void:
 	## 技能是「此刻发生」的事件：无条件起播，不被上一拍的攻击动作吞掉
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+	if slot_anims.has(key):
+		(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(UnitMotion.STATE_SKILL, true)
 
 
 ## 命中通道的单一负责人：配方特效（impact_burst 等）声明了白闪/抖动后，
@@ -152,10 +160,12 @@ func _tick_flash(dt: float) -> bool:
 
 func cancel(side: int, slot: int) -> void:
 	var key := "%d:%d" % [side, slot]
-	if not slot_anims.has(key):
-		return
-	var player: UnitAnimPlayer = slot_anims[key]
-	player.cancel_to_idle()
+	if slot_anims.has(key):
+		var player: UnitAnimPlayer = slot_anims[key]
+		player.cancel_to_idle()
+	var motion: UnitMotion = motions.get(key, null)
+	if motion != null:
+		motion.play(UnitMotion.STATE_IDLE, true)
 
 
 func push_squash(key: String, frames: int) -> void:
@@ -194,6 +204,13 @@ func texture_for(key: String, fallback: Texture2D) -> Texture2D:
 
 
 func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		## 扁平矢量：挤压/姿态交给代码动效（每帧都会重画，直接写 scale/rotation 会把动效拍回原形）
+		if squash_left.has(key) and float(squash_left[key]) > 0.0:
+			motion.play(UnitMotion.STATE_HIT)
+		motion.set_pose(str(pose_tag.get(key, "")))
+		return
 	if squash_left.has(key) and float(squash_left[key]) > 0.0:
 		sprite.scale = SQUASH_SCALE
 	else:
@@ -237,6 +254,8 @@ static func pose_label(pose: String) -> String:
 
 
 static func reset_sprite(sprite: TextureRect) -> void:
+	## 代码动效一起收（姿态 / 缩放 / 透明度写回原值），否则摊平姿态会残留到回商店之后
+	UnitMotion.release(sprite)
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
 
@@ -278,6 +297,9 @@ func paint_battle_card(
 	sprite.texture = texture_for(key, idle_tex)
 	## 扁平矢量合成图平滑缩放（linear + mipmap）；像素兜底图仍是 NEAREST
 	UnitArtFlat.sync_filter(sprite)
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		motions[key] = motion
 	apply_sprite_fx(sprite, key)
 	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
