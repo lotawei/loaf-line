@@ -68,3 +68,11 @@ jobs:
           GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
           "$GODOT" --headless --path "$GITHUB_WORKSPACE" \
             -s addons/gut/gut_cmdln.gd -gexit
+
+      - name: Validate stage data
+        run: |
+          GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          "$GODOT" --headless --path "$GITHUB_WORKSPACE" -s scripts/validate_stage_data.gd
+
+      - name: Stage tool tests
+        run: python3 -m unittest discover -s tests/tools

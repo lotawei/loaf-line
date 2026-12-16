@@ -4,7 +4,7 @@
 （`sim/run_economy.gd`、`sim/run_loop.gd`），改一次要动代码；现在改 json 就行，
 代码只负责读表和算公式。
 
-- `data/balance/economy.json`：发多少金、利息、刷新价、卖价下限、几条命、几胜通关、几格货架/备战席、稀有度价格。
+- `data/balance/economy.json`：发多少金、利息、刷新价、卖价下限、几条命、几格货架/备战席、稀有度价格（关长度 = `data/stages/runs/<id>.json` 的 `rounds.length`，不在 economy.json）。
 - `data/balance/tuning.json`：星级倍率、稀有度倍率、全局缩放。
 - 代码入口：`sim/balance.gd`。**唯一的公式入口是 `Balance.final_stat()`**，别处不许再算一套倍率。
 
@@ -22,9 +22,10 @@
 | `interest_cap` | 5 | 利息封顶 5 金（存 25 金以上不再多拿） |
 | `reroll_cost` | 1 | 刷新货架一次的钱 |
 | `sell_refund_floor` | 1 | 卖东西最少回多少钱（卖价公式的下限，防止卖掉等于白扔） |
-| `starting_hearts` | 6 | 开局几条命，输一场掉 1 |
-| `wins_to_clear` | 8 | 赢几场通关 |
+| `starting_hearts` | 6 | 开局几条命，输一场掉 1（关卡可用 `economy.overrides.starting_hearts` 覆盖） |
 | `shop_slot_count` | 5 | 货架几格 |
+
+> 关长度 / 通关所需胜场 = 关卡 `rounds.length`（`stage_1` 为 8 回合），不再有全局 `wins_to_clear`。
 | `bench_slot_count` | 8 | 备战席几格。攒 3★ 要同时放 2 个 2★ + 第三只，6 格必爆，所以别往下调 |
 | `rarity_price.common` | 1 | 常见棋子的价格 |
 | `rarity_price.uncommon` | 2 | 少见棋子的价格 |
@@ -33,11 +34,11 @@
 卖价规则（不在表里，是公式）：1★ 回收 1 份本体价、2★ 回 2 份、3★ 回 4 份，
 且不低于 `sell_refund_floor`。卖价必须低于「重新攒一张」的成本，否则就是零成本试错。
 
-### 货架抽卡权重（在 `data/stages/shop_weights.json`，不是 economy.json）
+### 货架抽卡权重（在关卡 `data/stages/runs/<id>.json` 的 `rounds[].shop_weights`，不是 economy.json）
 
-商店池 12 只（旧 6 + 处世哲学首批 6）的稀有度定价走上面的 `rarity_price`（1/2/3 金）；
-**抽到哪个稀有度**的权重表是 `data/stages/shop_weights.json` 的 `weights`：每档 `[common, uncommon, rare]`，
-第 1 回合用第 1 档、超出取最后一档（`Sim/run_loop.gd::_shop_weight_band`）。当前：
+商店池 12 只（旧 6 + 处世哲学首批 6，`data/roster/pool_12.json`）的稀有度定价走上面的 `rarity_price`（1/2/3 金）；
+**抽到哪个稀有度**的权重逐回合写在关卡 `rounds[].shop_weights`：每回合 `[common, uncommon, rare]`，
+不再有「超出取最后一档」的 clamp（R7/R8 也显式写值）。`stage_1` 当前：
 
 | 回合 | common | uncommon | rare |
 | --- | --- | --- | --- |
@@ -46,7 +47,9 @@
 | 3 | 78 | 17 | 5 |
 | 4 | 70 | 22 | 8 |
 | 5 | 62 | 26 | 12 |
-| 6+ | 54 | 31 | 15 |
+| 6 | 54 | 31 | 15 |
+| 7 | 54 | 31 | 15 |
+| 8 | 54 | 31 | 15 |
 
 早期常见为主（便宜、好凑 2★），后期少见/稀有逐档爬升。池内同名封顶 2 张
 （`SHOP_MAX_COPIES`），所以 5 格全压一档时会溢出到别档。**改权重会改变抽卡序列（RNG 消耗变了），
@@ -79,6 +82,10 @@
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . -s scripts/balance_probe.gd
 ```
 
+`--stage=<id>` 选关卡（默认 `stage_1`）、`--leader=<id>` 选带队人（默认无）。基线 CSV 入库
+`tests/fixtures/balance/stage_1_seed1_40.csv` 与 `_summary.csv`，`tests/unit/test_balance_baseline.gd`
+逐字节比对；改关卡任意数字会让测试红。
+
 只跑前 5 局、结果另存：
 
 ```
@@ -100,7 +107,7 @@
 > 2026-12 更新：商店池 6 → 12 只（旧 6 + 处世哲学首批 6）后的基线，验收带未动。
 > 旧 6 只池的基线是 1.000 / 1.000 / 0.675 / 0.750 / 0.350 / 0.275 / 0.350 / 0.450。
 > 新 6 只里有 5 只是「出手即放技能、不普攻」的辅助/控制，探针的贪心买法会买到它们，
-> 队伍平均输出变低 → 敌阵 R2~R8 的数量/星级按 12 池同步下调（见 `enemy_plans.json`）。
+> 队伍平均输出变低 → 敌阵 R2~R8 的数量/星级按 12 池同步下调（见 `data/stages/runs/stage_1.json`）。
 
 | 回合 | 胜率 | 战力比 | 验收带（胜率） |
 | --- | --- | --- | --- |

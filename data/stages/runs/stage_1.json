@@ -1,0 +1,282 @@
+{
+  "schema_version": 1,
+  "id": "stage_1",
+  "name": "午睡公园·第一站",
+  "order": 1,
+  "unit_pool": "pool_12",
+  "economy": {
+    "overrides": {
+      "starting_hearts": 6
+    }
+  },
+  "events": {
+    "enabled": [
+      "box_delivery",
+      "nap_bell"
+    ],
+    "per_round": 1
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "possum_flop",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "hamster_cheek",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        88,
+        10,
+        2
+      ]
+    },
+    {
+      "round": 2,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "snore_cotton",
+          "star": 1
+        },
+        {
+          "slot": 1,
+          "unit_id": "possum_flop",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "hamster_cheek",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        84,
+        13,
+        3
+      ]
+    },
+    {
+      "round": 3,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 1
+        },
+        {
+          "slot": 1,
+          "unit_id": "snore_cotton",
+          "star": 1
+        },
+        {
+          "slot": 2,
+          "unit_id": "corgi_wiggle",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "sparrow_chorus",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "possum_flop",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        78,
+        17,
+        5
+      ]
+    },
+    {
+      "round": 4,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 1
+        },
+        {
+          "slot": 1,
+          "unit_id": "snore_cotton",
+          "star": 1
+        },
+        {
+          "slot": 2,
+          "unit_id": "corgi_wiggle",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "capybara_drift",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "hamster_cheek",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        70,
+        22,
+        8
+      ]
+    },
+    {
+      "round": 5,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "snore_cotton",
+          "star": 1
+        },
+        {
+          "slot": 2,
+          "unit_id": "possum_flop",
+          "star": 2
+        },
+        {
+          "slot": 3,
+          "unit_id": "corgi_wiggle",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "shiba_sigh",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        62,
+        26,
+        12
+      ]
+    },
+    {
+      "round": 6,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "possum_flop",
+          "star": 2
+        },
+        {
+          "slot": 2,
+          "unit_id": "snore_cotton",
+          "star": 2
+        },
+        {
+          "slot": 3,
+          "unit_id": "corgi_wiggle",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "fox_envy",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        54,
+        31,
+        15
+      ]
+    },
+    {
+      "round": 7,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "snore_cotton",
+          "star": 2
+        },
+        {
+          "slot": 2,
+          "unit_id": "possum_flop",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "corgi_wiggle",
+          "star": 2
+        },
+        {
+          "slot": 4,
+          "unit_id": "whale_float",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        54,
+        31,
+        15
+      ]
+    },
+    {
+      "round": 8,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "snore_cotton",
+          "star": 1
+        },
+        {
+          "slot": 1,
+          "unit_id": "possum_flop",
+          "star": 1
+        },
+        {
+          "slot": 2,
+          "unit_id": "corgi_wiggle",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "snakehead_guard",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "owl_tilt",
+          "star": 2
+        }
+      ],
+      "shop_weights": [
+        54,
+        31,
+        15
+      ]
+    }
+  ],
+  "clear": {
+    "type": "win_all_rounds"
+  },
+  "rewards": {
+    "gold_on_clear": 0
+  }
+}

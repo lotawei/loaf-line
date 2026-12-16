@@ -1,10 +1,9 @@
 extends GutTest
 
-## 敌阵与货架权重属于内容：应放在 data/stages 由系统读表，而不是写死在 sim/run_loop.gd。
-## 这组测试证明「改表能改到结果」。
+## 关卡数据（data/stages/runs/stage_1.json）：敌阵逐回合、货架权重逐回合、关长度 = rounds.length。
+## 这组测试证明「改表能改到结果」，且旧 apply_stage_tables 注入入口仍可用。
 
-const ENEMY_PLANS_PATH := "res://data/stages/enemy_plans.json"
-const SHOP_WEIGHTS_PATH := "res://data/stages/shop_weights.json"
+const STAGE_ID := "stage_1"
 
 
 func _catalog() -> UnitCatalog:
@@ -24,22 +23,19 @@ func _skip_shop_event_if_needed(run: RunLoop) -> void:
 		assert_true(run.skip_shop_event())
 
 
-func _read_json(path: String) -> Dictionary:
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return {}
-	return parsed
+func _stage() -> Dictionary:
+	return StageCatalog.new().load_run_stage(STAGE_ID)
 
 
 func _table_rounds() -> Dictionary:
-	var data := _read_json(ENEMY_PLANS_PATH)
-	var raw_rounds: Variant = data.get("rounds", {})
-	if typeof(raw_rounds) != TYPE_DICTIONARY:
-		return {}
 	var rounds: Dictionary = {}
-	for key in (raw_rounds as Dictionary).keys():
+	var raw_rounds: Variant = _stage().get("rounds", [])
+	if typeof(raw_rounds) != TYPE_ARRAY:
+		return {}
+	for raw_round in raw_rounds as Array:
+		var d: Dictionary = raw_round
 		var entries: Array = []
-		for raw_entry in (raw_rounds as Dictionary)[key] as Array:
+		for raw_entry in d.get("enemy", []) as Array:
 			var entry: Dictionary = raw_entry
 			(
 				entries
@@ -51,22 +47,21 @@ func _table_rounds() -> Dictionary:
 					}
 				)
 			)
-		rounds[int(str(key))] = entries
+		rounds[int(d.get("round", -1))] = entries
 	return rounds
 
 
-func _table_weights() -> Array:
-	var data := _read_json(SHOP_WEIGHTS_PATH)
-	var raw_bands: Variant = data.get("weights", [])
-	if typeof(raw_bands) != TYPE_ARRAY:
-		return []
-	var weights: Array = []
-	for raw_band in raw_bands as Array:
-		var band: Array = []
-		for raw_weight in raw_band as Array:
-			band.append(int(raw_weight))
-		weights.append(band)
-	return weights
+func _table_band(round_no: int) -> Array:
+	var raw_rounds: Variant = _stage().get("rounds", [])
+	if typeof(raw_rounds) == TYPE_ARRAY:
+		for raw_round in raw_rounds as Array:
+			var d: Dictionary = raw_round
+			if int(d.get("round", -1)) == round_no:
+				var band: Array = []
+				for weight in d.get("shop_weights", []) as Array:
+					band.append(int(weight))
+				return band
+	return []
 
 
 func _apply_tables(run: RunLoop, plans: Dictionary, weights: Array) -> void:
@@ -77,30 +72,37 @@ func _band(run: RunLoop) -> Array:
 	return run._shop_weight_band()
 
 
-func test_enemy_plans_come_from_data_table() -> void:
+func test_stage_enemy_plans_come_from_data_table() -> void:
 	var rounds := _table_rounds()
-	assert_false(rounds.is_empty(), "data/stages/enemy_plans.json 应有 rounds 表")
+	assert_eq(rounds.size(), 8, "stage_1 应有 8 回合敌阵")
 	var run := _loop()
 	for round_index in [1, 4, 8]:
 		run._round_index = round_index
 		assert_eq(
 			run._enemy_plan_for_round(),
 			rounds.get(round_index, []),
-			"R%d 敌阵条目须逐字来自 JSON" % round_index
+			"R%d 敌阵条目须逐字来自 stage_1.json" % round_index
 		)
 	run._round_index = 8
 	assert_eq(run._enemy_plan_for_round().size(), 5, "R8 应有 5 只敌人")
 
 
-func test_shop_weights_come_from_data_table() -> void:
-	var weights := _table_weights()
-	assert_eq(weights.size(), 6, "货架权重六档来自 JSON")
-	assert_eq(weights[0], [88, 10, 2], "R1 档权重与数据一致（常见为主，便宜好凑 2★）")
+func test_stage_shop_weights_are_explicit_per_round() -> void:
+	assert_eq(_table_band(1), [88, 10, 2], "R1 档权重与数据一致（常见为主，便宜好凑 2★）")
+	assert_eq(_table_band(6), [54, 31, 15], "R6 档权重")
+	assert_eq(_table_band(7), [54, 31, 15], "R7 权重逐回合显式写出，不再 clamp")
+	assert_eq(_table_band(8), [54, 31, 15], "R8 权重逐回合显式写出，不再 clamp")
 	var run := _loop()
-	run._round_index = 1
-	assert_eq(_band(run), [88, 10, 2], "R1 取到的档位来自 JSON")
-	run._round_index = 6
-	assert_eq(_band(run), [54, 31, 15], "R6 取到的档位来自 JSON")
+	for round_index in range(1, 9):
+		run._round_index = round_index
+		assert_eq(_band(run), _table_band(round_index), "R%d 权重来自 stage_1.json" % round_index)
+
+
+func test_round_cap_comes_from_stage_rounds_length() -> void:
+	var run := _loop()
+	assert_eq(run._round_cap(), 8, "关长度 = stage_1 rounds.length")
+	assert_eq(int(run.snapshot()["wins_to_clear"]), 8, "snapshot 带 wins_to_clear")
+	assert_eq(StageCatalog.new().load_stage_index(), ["stage_1"], "runs/index.json 顺序索引")
 
 
 func test_enemy_plan_edit_reaches_battle_lineup() -> void:
@@ -136,24 +138,12 @@ func test_shop_weight_edit_limits_rarity_roll() -> void:
 		assert_eq(run._roll_rarity(_band(run)), "uncommon", "0/100/0 只出 uncommon")
 
 
-func test_shop_weight_band_clamps_by_round() -> void:
+func test_injected_weight_bands_index_from_one() -> void:
 	var run := _loop()
 	_apply_tables(run, {}, [[1, 0, 0], [2, 0, 0], [3, 0, 0]])
 	run._round_index = 1
-	assert_eq(_band(run), [1, 0, 0], "第 1 回合用第 1 档：权重表从 round 1 起逐档爬升")
+	assert_eq(_band(run), [1, 0, 0], "第 1 回合用第 1 档")
 	run._round_index = 2
 	assert_eq(_band(run), [2, 0, 0], "第 2 回合用第 2 档")
-	run._round_index = 9
-	assert_eq(_band(run), [3, 0, 0], "超出档位取最后一档")
-
-
-func test_missing_enemy_table_still_playable() -> void:
-	var run := _loop()
-	_apply_tables(run, {}, [[100, 0, 0]])
-	run._round_index = 5
-	var plan := run._enemy_plan_for_round()
-	assert_gt(plan.size(), 0, "读不到敌阵表也要有可打的兜底敌阵")
-	for entry in plan:
-		var slot := int(entry.get("slot", -1))
-		assert_true(slot >= 0 and slot < Board.SLOT_COUNT, "兜底敌阵站位合法")
-		assert_true(str(entry.get("unit_id", "")) in _catalog().unit_ids(), "兜底敌阵只用已有棋子")
+	run._round_index = 3
+	assert_eq(_band(run), [3, 0, 0], "第 3 回合用第 3 档")

@@ -174,15 +174,16 @@ func test_pool_is_twelve_and_prices_follow_rarity() -> void:
 func test_enemy_plans_showcase_all_six_new_units() -> void:
 	var catalog := _catalog()
 	var parsed: Variant = JSON.parse_string(
-		FileAccess.get_file_as_string("res://data/stages/enemy_plans.json")
+		FileAccess.get_file_as_string("res://data/stages/runs/stage_1.json")
 	)
-	assert_true(typeof(parsed) == TYPE_DICTIONARY, "enemy_plans.json 应是对象")
-	var rounds: Dictionary = (parsed as Dictionary).get("rounds", {})
-	assert_eq(rounds.keys().size(), 8, "R1~R8 八档敌阵")
+	assert_true(typeof(parsed) == TYPE_DICTIONARY, "stage_1.json 应是对象")
+	var rounds: Array = (parsed as Dictionary).get("rounds", [])
+	assert_eq(rounds.size(), 8, "R1~R8 八档敌阵")
 	var new_seen := {}
-	for key in rounds.keys():
-		var round_index := int(str(key))
-		var entries: Array = rounds[key]
+	for raw_round in rounds:
+		var round_data: Dictionary = raw_round
+		var round_index := int(round_data.get("round", 0))
+		var entries: Array = round_data.get("enemy", [])
 		assert_gt(entries.size(), 0, "R%d 不能没有敌人" % round_index)
 		assert_lte(entries.size(), Board.SLOT_COUNT, "R%d 敌人不能超过 5 格" % round_index)
 		for entry in entries:

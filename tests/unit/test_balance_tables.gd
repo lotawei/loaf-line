@@ -12,7 +12,6 @@ const ECONOMY_KEYS := [
 	"reroll_cost",
 	"sell_refund_floor",
 	"starting_hearts",
-	"wins_to_clear",
 	"shop_slot_count",
 	"bench_slot_count",
 ]
@@ -55,7 +54,6 @@ func test_economy_values_are_in_sane_range() -> void:
 	assert_between(Balance.economy_int("reroll_cost", -1), 1, 5)
 	assert_between(Balance.economy_int("sell_refund_floor", -1), 1, 5)
 	assert_between(Balance.economy_int("starting_hearts", -1), 1, 20)
-	assert_between(Balance.economy_int("wins_to_clear", -1), 1, 30)
 	assert_between(Balance.economy_int("shop_slot_count", -1), 1, 10)
 	assert_between(Balance.economy_int("bench_slot_count", -1), 1, 12)
 
@@ -80,7 +78,6 @@ func test_economy_table_matches_fallback_constants() -> void:
 	assert_eq(Balance.economy_int("reroll_cost", -1), RunEconomy.REROLL_COST)
 	assert_eq(Balance.economy_int("sell_refund_floor", -1), RunEconomy.SELL_REFUND)
 	assert_eq(Balance.economy_int("starting_hearts", -1), RunEconomy.STARTING_HEARTS)
-	assert_eq(Balance.economy_int("wins_to_clear", -1), RunEconomy.WINS_TO_CLEAR)
 	assert_eq(Balance.economy_int("shop_slot_count", -1), RunEconomy.SHOP_SLOT_COUNT)
 	assert_eq(Balance.economy_int("bench_slot_count", -1), RunEconomy.BENCH_SLOT_COUNT)
 

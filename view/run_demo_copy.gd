@@ -97,22 +97,19 @@ static func item_needs_unit_line() -> String:
 	return "散件要戴到棋子上：先点一只没有饰品的棋"
 
 
-static func settle_stats(hearts: int, wins: int) -> String:
-	return (
-		"❤ %d/%d　·　胜 %d/%d"
-		% [hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear()]
-	)
+static func settle_stats(hearts: int, wins: int, wins_to_clear: int) -> String:
+	return "❤ %d/%d　·　胜 %d/%d" % [hearts, RunEconomy.starting_hearts(), wins, wins_to_clear]
 
 
-static func settle_note(note: String, hearts: int, wins: int) -> String:
-	var stats := settle_stats(hearts, wins)
+static func settle_note(note: String, hearts: int, wins: int, wins_to_clear: int) -> String:
+	var stats := settle_stats(hearts, wins, wins_to_clear)
 	if note == "":
 		return stats
 	return "%s\n%s" % [note, stats]
 
 
-static func settle_log_line(title: String, hearts: int, wins: int) -> String:
+static func settle_log_line(title: String, hearts: int, wins: int, wins_to_clear: int) -> String:
 	return (
 		"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
-		% [title, hearts, RunEconomy.starting_hearts(), wins, RunEconomy.wins_to_clear()]
+		% [title, hearts, RunEconomy.starting_hearts(), wins, wins_to_clear]
 	)
