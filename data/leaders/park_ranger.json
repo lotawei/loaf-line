@@ -1,8 +1,57 @@
 {
+  "schema_version": 1,
   "id": "park_ranger",
   "name": "公园巡查员",
+  "blurb": "后排首拍先手",
   "starter_unit_id": "corgi_wiggle",
   "starter_name": "柯基摇摇",
   "passive": "后排辅助技能（摇尾巴、望风、合唱）第一拍就准备好，不用热身。",
-  "passive_id": "back_support_ready"
+  "passive_id": "back_support_ready",
+  "affinity": {
+    "habits": ["lively"],
+    "note": "图鉴推荐搭配爱凑热闹；仅展示提示，不影响抽卡概率"
+  },
+  "exclusive_item_id": "",
+  "unlock": { "type": "default" },
+  "stages": [
+    {
+      "index": 1,
+      "at_round": 1,
+      "name": "省去热身",
+      "text": "后排辅助技能（摇尾巴、望风、合唱）第一拍就准备好，不用热身。",
+      "effects": [
+        {
+          "type": "back_support_ready",
+          "params": {
+            "scope": "back_support",
+            "skills": ["tail_guard", "lookout", "chorus_distract"]
+          }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "at_round": 3,
+      "name": "后排先手",
+      "text": "我方后排所有技能第一拍就准备好，不用热身。",
+      "effects": [
+        {
+          "type": "back_support_ready",
+          "params": { "scope": "back_all", "skills": "all" }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "at_round": 6,
+      "name": "全队先手",
+      "text": "开场我方全场五格技能第一拍就准备好，不用热身。",
+      "effects": [
+        {
+          "type": "back_support_ready",
+          "params": { "scope": "all", "skills": "all" }
+        }
+      ]
+    }
+  ]
 }

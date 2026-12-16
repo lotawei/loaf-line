@@ -41,6 +41,7 @@ static func capture(run: RunLoop) -> Dictionary:
 		"event_resolved_this_visit": run._event_resolved_this_visit,
 		"leader_id": run._leader_id,
 		"leader_passive_id": run._leader_passive_id,
+		"leader_stage_index": run._leader_stage_index,
 		"rng_seed": str(run._rng.seed),
 		"rng_state": str(run._rng.state),
 	}
@@ -116,9 +117,17 @@ static func restore(run: RunLoop, state: Variant) -> bool:
 	run._event_resolved_this_visit = _safe_bool(d.get("event_resolved_this_visit", false))
 	run._leader_id = str(d.get("leader_id", ""))
 	run._leader_passive_id = str(d.get("leader_passive_id", ""))
+	var leader_def: Dictionary = run._leader_catalog.get_leader(run._leader_id)
 	if run._leader_passive_id == "" and run._leader_id != "":
-		var def: Dictionary = run._leader_catalog.get_leader(run._leader_id)
-		run._leader_passive_id = str(def.get("passive_id", ""))
+		run._leader_passive_id = str(leader_def.get("passive_id", ""))
+	## 断点续玩不回退阶段；旧存档无此字段 / 数值越界回退默认 0（战斗效果仍按回合取已激活阶段）。
+	run._leader_stage_index = _safe_int(d.get("leader_stage_index", 0), 0)
+	if (
+		run._leader_stage_index < 0
+		or run._leader_stage_index > LeaderRuntime.max_stage_index(leader_def)
+	):
+		run._leader_stage_index = 0
+	run._leader_stage_notice = {}
 	run._battle = null
 	run._last_item_equip = {}
 	run._rng.seed = _safe_int(d.get("rng_seed", "1"), 1)

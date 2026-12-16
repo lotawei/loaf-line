@@ -71,6 +71,8 @@ var _last_item_equip: Dictionary = {}
 var _leader_catalog: LeaderCatalog
 var _leader_id: String = ""
 var _leader_passive_id: String = ""
+var _leader_stage_index: int = 0
+var _leader_stage_notice: Dictionary = {}
 
 
 static func lean_unit_ids() -> Array:
@@ -148,6 +150,8 @@ func start_run(seed_value: int = 1) -> void:
 	last_battle_report = {}
 	_leader_id = ""
 	_leader_passive_id = ""
+	_leader_stage_index = 0
+	_leader_stage_notice = {}
 	_roll_shop()
 
 
@@ -161,10 +165,21 @@ func apply_leader(leader_id: String) -> bool:
 	var starter := str(def.get("starter_unit_id", ""))
 	if starter != "":
 		_debug_add_bench(starter, 1, true)
-	## 暖垫店长：立刻保证本回合货架有零食/饰品
-	if _leader_passive_id == "shop_guaranteed_item":
-		_ensure_shop_has_item_offer()
+	## 阶段 1 选人即生效（商店类效果落到当前货架；其余在开战时生效）
+	_leader_stage_index = LeaderRuntime.stage_index_for_round(def, _round_index, 0)
+	LeaderRuntime.apply_shop_effects(self, def, _round_index)
 	return true
+
+
+func _advance_leader_stage() -> void:
+	## 回合边界推进带队人阶段；新激活时记录通知供表现层出横幅。
+	if _leader_id == "":
+		return
+	var def: Dictionary = _leader_catalog.get_leader(_leader_id)
+	var next := LeaderRuntime.stage_index_for_round(def, _round_index, _leader_stage_index)
+	if next > _leader_stage_index:
+		_leader_stage_index = next
+		_leader_stage_notice = LeaderRuntime.stage_notice(def, next)
 
 
 func snapshot() -> Dictionary:
@@ -661,6 +676,7 @@ func return_to_shop() -> bool:
 		return false
 	_apply_round_payout()
 	_round_index += 1
+	_advance_leader_stage()
 	_phase = Phase.SHOP
 	_battle = null
 	_settle_note = ""
@@ -904,32 +920,15 @@ func _roll_shop() -> void:
 					continue
 				_shop[i] = _memory.make_item_offer(pick)
 				break
-	## 暖垫店长：每回合至少一件零食或小饰品
-	if _leader_passive_id == "shop_guaranteed_item":
-		_ensure_shop_has_item_offer()
+	## 带队人阶段商店效果（暖垫店长按阶段保底零食/小饰品）
+	if _leader_id != "":
+		LeaderRuntime.apply_shop_effects(self, _leader_catalog.get_leader(_leader_id), _round_index)
 	_memory.ensure_shop_frozen_flags()
 
 
-func _ensure_shop_has_item_offer() -> void:
-	## 货架上已有任意 item_id 则跳过；否则插入/替换一件可刷饰品。
-	for o in _shop:
-		if str(o.get("item_id", "")) != "":
-			return
-	var pool: Array[String] = _item_catalog.shopable_ids()
-	if pool.is_empty():
-		pool = ["dried_fish"] as Array[String]
-	var pick := str(pool[_rng.randi_range(0, pool.size() - 1)])
-	if _shop.size() < RunEconomy.shop_slot_count():
-		_shop.append(_memory.make_item_offer(pick))
-		return
-	for i in _shop.size():
-		var slot_offer: Dictionary = _shop[i]
-		if bool(slot_offer.get("frozen", false)):
-			continue
-		if bool(slot_offer.get("sold", false)):
-			continue
-		_shop[i] = _memory.make_item_offer(pick)
-		return
+func _ensure_shop_has_item_offer(count: int = 1, kinds: Variant = "any") -> void:
+	## 货架保底统一由 LeaderRuntime 实现（阶段参数：件数 / 种类）。
+	LeaderRuntime.ensure_item_offers(self, count, kinds)
 
 
 func _shop_weight_band() -> Array:

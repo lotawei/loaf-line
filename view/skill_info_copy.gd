@@ -394,3 +394,37 @@ static func _effect_phrase(eff: Dictionary, atk: int) -> String:
 			return "不吃控制（犯困/犹豫/诱导/易空），普攻目标随缘挑"
 		_:
 			return t
+
+
+static func leader_stage_line(leader_def: Dictionary) -> String:
+	## 带队人卡片阶段摘要：阶段名 + at_round（只读 leader json 的 stages[]）。
+	var raw: Variant = leader_def.get("stages", [])
+	if typeof(raw) != TYPE_ARRAY or (raw as Array).is_empty():
+		return ""
+	var parts: Array = []
+	for entry in raw:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = entry
+		parts.append("第%d回合 %s" % [int(st.get("at_round", 0)), str(st.get("name", ""))])
+	if parts.is_empty():
+		return ""
+	return "阶段：" + " · ".join(parts)
+
+
+static func leader_stage_tooltip(leader_def: Dictionary) -> String:
+	var raw: Variant = leader_def.get("stages", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return ""
+	var lines: Array = []
+	for entry in raw:
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var st: Dictionary = entry
+		lines.append(
+			(
+				"第%d回合 %s：%s"
+				% [int(st.get("at_round", 0)), str(st.get("name", "")), str(st.get("text", ""))]
+			)
+		)
+	return "\n".join(lines)

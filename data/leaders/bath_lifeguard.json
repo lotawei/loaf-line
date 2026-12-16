@@ -1,8 +1,58 @@
 {
+  "schema_version": 1,
   "id": "bath_lifeguard",
   "name": "浴场救生员",
+  "blurb": "湿漉漉开局即转",
   "starter_unit_id": "otter_towel",
   "starter_name": "水獭毛巾",
   "passive": "战场开场我方后中就有一滩水，湿漉漉线路开局即转。",
-  "passive_id": "opening_puddle_back_middle"
+  "passive_id": "opening_puddle_back_middle",
+  "affinity": {
+    "habits": ["soggy"],
+    "note": "图鉴推荐搭配湿漉漉；仅展示提示，不影响抽卡概率"
+  },
+  "exclusive_item_id": "",
+  "unlock": { "type": "default" },
+  "stages": [
+    {
+      "index": 1,
+      "at_round": 1,
+      "name": "开张大吉",
+      "text": "战场开场我方后中就有一滩水，湿漉漉线路开局即转。",
+      "effects": [
+        {
+          "type": "opening_puddle_back_middle",
+          "params": { "slots": ["back_middle"] }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "at_round": 3,
+      "name": "正好开张",
+      "text": "开场我方后中、后左各有一滩水。",
+      "effects": [
+        {
+          "type": "opening_puddle_back_middle",
+          "params": { "slots": ["back_middle", "back_left"] }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "at_round": 6,
+      "name": "满池热汤",
+      "text": "我方后排三格各有一滩水，开场我方每只 +1 护盾。",
+      "effects": [
+        {
+          "type": "opening_puddle_back_middle",
+          "params": { "slots": ["back_left", "back_middle", "back_right"] }
+        },
+        {
+          "type": "battle_start_shield",
+          "params": { "side": "player", "amount": 1 }
+        }
+      ]
+    }
+  ]
 }

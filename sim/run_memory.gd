@@ -663,24 +663,11 @@ func activate_warm_pad(owner: Combatant) -> void:
 
 
 func apply_leader_battle_passives() -> void:
-	if r._battle == null:
+	if r._battle == null or r._leader_id == "":
 		return
-	var passive := str(r._leader_passive_id)
-	if passive == "opening_puddle_back_middle":
-		## 浴场救生员：我方后中水洼（棋盘无前排中格，总调度拍板）。
-		r._battle._habits.register_puddle(Battle.Side.PLAYER, Board.Slot.BACK_MIDDLE)
-	elif passive == "back_support_ready":
-		## 公园巡查员：我方后排摇尾巴/望风/合唱第一拍准备好。
-		## 热身 = act_interval 的 _charged；只预充能，绝不挂 bandage_first_skill
-		##（后者会清 item_id，并让 after_basic_attack / on_front_ally_hit 跳过普攻）。
-		const SUPPORT := ["tail_guard", "lookout", "chorus_distract"]
-		for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
-			var unit: Combatant = r._battle.get_combatant(Battle.Side.PLAYER, slot)
-			if unit == null or not unit.is_alive():
-				continue
-			if not SUPPORT.has(unit.skill_id):
-				continue
-			unit._set_charged(true)
+	var def: Dictionary = r._leader_catalog.get_leader(r._leader_id)
+	## 已激活阶段（按回合）决定战斗开场效果：水洼 / 首拍预充能 / 开场护盾。
+	LeaderRuntime.apply_battle_effects(r._battle, def, r._round_index)
 
 
 func debug_mark_mood_yawned(slot: int) -> bool:

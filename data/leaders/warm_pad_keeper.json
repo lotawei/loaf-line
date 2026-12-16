@@ -1,8 +1,54 @@
 {
+  "schema_version": 1,
   "id": "warm_pad_keeper",
   "name": "暖垫店长",
+  "blurb": "货架保底零食小饰品",
   "starter_unit_id": "snore_cotton",
   "starter_name": "呼噜棉棉",
   "passive": "每回合商店至少出现一件零食或小饰品。",
-  "passive_id": "shop_guaranteed_item"
+  "passive_id": "shop_guaranteed_item",
+  "affinity": {
+    "habits": ["nap"],
+    "note": "图鉴推荐搭配午睡；仅展示提示，不影响抽卡概率"
+  },
+  "exclusive_item_id": "",
+  "unlock": { "type": "default" },
+  "stages": [
+    {
+      "index": 1,
+      "at_round": 1,
+      "name": "货架保底",
+      "text": "每回合商店至少出现一件零食或小饰品。",
+      "effects": [
+        {
+          "type": "shop_guaranteed_item",
+          "params": { "count": 1, "kinds": "any" }
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "at_round": 3,
+      "name": "双份保底",
+      "text": "每回合商店至少出现两件不同的零食或小饰品。",
+      "effects": [
+        {
+          "type": "shop_guaranteed_item",
+          "params": { "count": 2, "kinds": "any" }
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "at_round": 6,
+      "name": "零食配饰品",
+      "text": "每回合商店至少有一件零食和一件饰品。",
+      "effects": [
+        {
+          "type": "shop_guaranteed_item",
+          "params": { "count": 2, "kinds": ["snack", "trinket"] }
+        }
+      ]
+    }
+  ]
 }
