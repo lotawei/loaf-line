@@ -1,10 +1,13 @@
 {
   "id": "tangpingxue",
   "name": "躺平学",
+  "blurb": "能躺着绝不站着，跳过行动也是一种修行。",
   "habit": "tangpingxue",
   "tiers": [
     {
       "count": 2,
+      "name": "躺平护盾",
+      "desc": "跳过行动时给自己 +1 护盾（每只每场最多 3 次）",
       "effects": [
         {
           "type": "lay_flat_shield",
@@ -15,6 +18,8 @@
     },
     {
       "count": 3,
+      "name": "躺平反击",
+      "desc": "跳过行动时额外对敌方前排两只各造成 1 点真伤（每只每场最多 2 次）",
       "effects": [
         {
           "type": "lay_flat_front_damage",

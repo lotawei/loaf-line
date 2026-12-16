@@ -1,10 +1,13 @@
 {
   "id": "nap",
   "name": "午睡俱乐部",
+  "blurb": "哈欠会传染，午睡也要整整齐齐。",
   "habit": "nap",
   "tiers": [
     {
       "count": 2,
+      "name": "哈欠传染",
+      "desc": "行动后打哈欠，让对面相邻一只犯困 1 拍",
       "effects": [
         {
           "type": "yawn_after_action",
@@ -16,6 +19,8 @@
     },
     {
       "count": 4,
+      "name": "集体午睡",
+      "desc": "开场全队 +1 护盾、下次攻击 +1；哈欠多困 1 拍",
       "effects": [
         {
           "type": "team_nap_blanket",

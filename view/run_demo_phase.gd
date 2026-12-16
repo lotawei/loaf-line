@@ -26,6 +26,8 @@ func refresh() -> void:
 	## 棋盘先按相位落到对应固定逻辑矩形（布阵/战斗/结算 stage；商店 stage_compact），再重画棋子
 	ArenaBoard.present(_demo._board_block, phase == RunLoop.Phase.SHOP)
 	_demo._hud_bar.refresh(snap)
+	if _demo._synergy_bar != null:
+		_demo._synergy_bar.refresh(_demo._run, phase)
 	_demo._battle_exit.refresh(phase)
 	_demo._shop_card.visible = phase == RunLoop.Phase.SHOP
 	if _demo._shop_card.visible:

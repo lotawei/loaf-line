@@ -144,6 +144,8 @@ var _battle_exit: RefCounted
 var _toast: ItemEquipToast
 ## 新手引导（第一局）：遮罩挖洞 + 光圈 + 气泡；逻辑在 view/tutorial_overlay.gd
 var _tutorial: TutorialOverlay
+## 顶部「我方羁绊」条：已激活 / 差 1 / 详情 / 首次凑成横幅；逻辑在 view/synergy_bar.gd
+var _synergy_bar: SynergyBar
 
 
 func _ready() -> void:
@@ -173,6 +175,8 @@ func _ready() -> void:
 	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
+	_synergy_bar = SynergyBar.new()
+	_synergy_bar.setup(_root, _catalog)
 	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
 	get_viewport().size_changed.connect(_apply_safe_insets)
 	_skill_info = RunDemoSkillInfo.new()

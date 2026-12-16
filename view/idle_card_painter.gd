@@ -31,6 +31,7 @@ static func paint(
 	var flo: Label = panel.find_child("Float", true, false)
 	var pedestal: TextureRect = panel.get_node_or_null("VBoxContainer/Sprite/Pedestal")
 	BattleFx.reset_sprite(sprite)
+	HabitBadge.attach_to_sprite(sprite, unit_id, catalog, 15.0)
 	## 战斗会把精灵压暗(self_modulate=0.55 倒地色)，回商店必须清干净，否则「看不到精灵」
 	sprite.self_modulate = Color(1, 1, 1, 1)
 	sprite.visible = true
@@ -95,6 +96,7 @@ static func paint_ghost(
 	var bar: ProgressBar = panel.get_node("VBoxContainer/Bar")
 	var st: Label = panel.get_node("VBoxContainer/Status")
 	BattleFx.reset_sprite(sprite)
+	HabitBadge.attach_to_sprite(sprite, "", catalog, 15.0)
 	sprite.visible = true
 	sprite.texture = idle_textures.get(unit_id, null)
 	UnitArtFlat.sync_filter(sprite)

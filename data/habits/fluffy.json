@@ -1,10 +1,13 @@
 {
   "id": "fluffy",
   "name": "毛茸茸",
+  "blurb": "一抖一身毛，攒着攒着就成了墙。",
   "habit": "fluffy",
   "tiers": [
     {
       "count": 2,
+      "name": "掉毛挡伤",
+      "desc": "被打中时掉一团毛，替相邻队友挡 1 点伤害",
       "effects": [
         {
           "type": "drop_fur_on_hit",
@@ -14,6 +17,8 @@
     },
     {
       "count": 4,
+      "name": "毛墙分摊",
+      "desc": "受伤时把一半伤害分摊给相邻毛茸茸；打中毛茸茸的敌人易空 1 拍",
       "effects": [
         {
           "type": "wool_wall_share",

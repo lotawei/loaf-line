@@ -100,6 +100,17 @@ static func _chrome_strings() -> PackedStringArray:
 			"德不配位",
 			"躺平悟道 · 歇一拍",
 			"习性（同习性凑够件数才生效）",
+			"我方羁绊",
+			"上阵棋子凑同羁绊 2 只生效",
+			"差1",
+			"已激活",
+			"未激活",
+			"已生效",
+			"当前队伍：1/2 · 差1",
+			"当前队伍：2/2 · 已激活",
+			"当前队伍 2 只 · 已激活 2 档 · 下一档 4 只（还差 2 只）",
+			"携带棋子：呼噜棉棉★1、猫头鹰歪头★1",
+			"午睡俱乐部 2 生效 · 行动后打哈欠，让对面相邻一只犯困 1 拍",
 			"点遮罩或「关闭」返回 · 长按货架卡仍是冻结",
 			"只读说明 · 点遮罩或「关闭」返回 · 底层点击已锁定",
 			"功能菜单",
@@ -144,8 +155,24 @@ static func _habit_names() -> PackedStringArray:
 			var raw := FileAccess.get_file_as_string("res://data/habits/%s" % file_name)
 			var parsed: Variant = JSON.parse_string(raw)
 			if typeof(parsed) == TYPE_DICTIONARY:
-				_append_unique(out, str(parsed.get("name", "")))
+				var hd: Dictionary = parsed
+				_append_unique(out, str(hd.get("name", "")))
+				_append_unique(out, str(hd.get("blurb", "")))
+				for tier in hd.get("tiers", []):
+					if typeof(tier) == TYPE_DICTIONARY:
+						_append_unique(out, str((tier as Dictionary).get("name", "")))
+						_append_unique(out, str((tier as Dictionary).get("desc", "")))
 		file_name = dir.get_next()
+	var badges_path := "res://data/ui/habit_badges.json"
+	if FileAccess.file_exists(badges_path):
+		var parsed_badges: Variant = JSON.parse_string(FileAccess.get_file_as_string(badges_path))
+		if typeof(parsed_badges) == TYPE_DICTIONARY:
+			var specs: Variant = (parsed_badges as Dictionary).get("habits", {})
+			if typeof(specs) == TYPE_DICTIONARY:
+				for key in (specs as Dictionary).keys():
+					var spec: Variant = (specs as Dictionary)[key]
+					if typeof(spec) == TYPE_DICTIONARY:
+						_append_unique(out, str((spec as Dictionary).get("glyph", "")))
 	return out
 
 

@@ -1,10 +1,13 @@
 {
   "id": "soggy",
   "name": "湿漉漉",
+  "blurb": "走到哪儿湿到哪儿，连空气都潮乎乎的。",
   "habit": "soggy",
   "tiers": [
     {
       "count": 2,
+      "name": "留水洼",
+      "desc": "行动或受击后留水洼；站上去或打过去会滑倒（犯困 1 拍 + 湿 2 拍）",
       "effects": [
         {
           "type": "leave_puddle_on_act_or_hit"
@@ -20,6 +23,8 @@
     },
     {
       "count": 3,
+      "name": "开场抖水",
+      "desc": "开场对面前排两只喷湿 2 拍并犯困 1 拍；湿的毛茸茸单位受伤 −1",
       "effects": [
         {
           "type": "shake_dry_spray",

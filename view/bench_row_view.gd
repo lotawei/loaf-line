@@ -64,6 +64,7 @@ static func fill(
 					label, textures.get(unit_id, null), selected_here, slot_w, i
 				)
 			btn.set_meta("bench_index", i)
+			_attach_habit_badges(btn, catalog.get_unit(unit_id).get("habits", []))
 		else:
 			btn = UnitCard.bench_slot_button("+", null, false, slot_w, i)
 			btn.disabled = not empty_enabled
@@ -71,6 +72,16 @@ static func fill(
 		row.add_child(btn)
 		buttons.append(btn)
 	return buttons
+
+
+static func _attach_habit_badges(btn: Button, habits: Array) -> void:
+	## 备战席格右上角 1~2 枚小圆标（无描边、鼠标穿透，不抢「?」/名字的点击与可读性）。
+	if habits.is_empty():
+		return
+	var diameter := 16.0
+	var row := HabitBadge.make_row(habits, diameter)
+	btn.add_child(row)
+	HabitBadge.pin_top_right(row, HabitBadge.row_width(habits.size(), diameter), diameter, 4.0, 4.0)
 
 
 static func item_label(item_id: String) -> String:

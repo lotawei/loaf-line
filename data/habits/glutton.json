@@ -1,10 +1,13 @@
 {
   "id": "glutton",
   "name": "贪吃鬼",
+  "blurb": "嘴里总得叼点什么，分给同伴也乐意。",
   "habit": "glutton",
   "tiers": [
     {
       "count": 2,
+      "name": "分享小鱼干",
+      "desc": "有人阵亡时，贪吃鬼给己方生命最低的队友回 1 血",
       "effects": [
         {
           "type": "share_treat_on_faint",
@@ -14,6 +17,8 @@
     },
     {
       "count": 3,
+      "name": "开战偷吃",
+      "desc": "开战时，一只贪吃鬼先偷吃回 1 血",
       "effects": [
         {
           "type": "steal_snack_at_start",

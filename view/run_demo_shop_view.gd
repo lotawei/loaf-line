@@ -51,6 +51,7 @@ func rebuild_shop() -> void:
 		var hint := ""
 		if unit_id != "":
 			hint = RunDemoGestures.preferred_row_hint(_demo._catalog, unit_id)
+			offer["habits"] = _demo._catalog.get_unit(unit_id).get("habits", [])
 		elif item_id != "":
 			hint = "零食" if item_id == "dried_fish" else "饰品"
 			offer["cost"] = SkillInfoCopy.item_cost_text(item_id)

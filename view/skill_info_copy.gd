@@ -82,18 +82,6 @@ const LEAN_SKILL := {
 	},
 }
 
-const HABIT_TIER2 := {
-	"nap": "2 件：行动后打哈欠，对面相邻一只犯困 1 拍",
-	"fluffy": "2 件：被打中掉一团毛，替相邻队友挡 1 次",
-	"glutton": "2 件：有人阵亡时，分小鱼干给队友回 1",
-	"soggy": "2 件：行动或受击后留水洼，踩到会滑倒",
-	"lively": "2 件：相邻凑热闹队友会跟着补打一下",
-	"playdead": "2 件：首次归零翻肚皮，复活时 1 血",
-	"laoyoutiao": "2 件：每只前 2 次受伤各 −1 伤害",
-	"tianmingren": "2 件：每只首次致命伤害不死，留 1 血",
-	"tangpingxue": "2 件：跳过行动时给自己 +1 护盾，每场 3 次",
-}
-
 ## 饰品数据 summary 里的代码词换成玩家能看懂的中文；数据文件本身不改。
 const ITEM_SUMMARY_COPY := {
 	"bow": "摇尾巴多吸一次（同一击再按一半吸一轮）。柯基摇摇。",
@@ -174,19 +162,21 @@ static func build(
 	else:
 		body = body.replace("{atk}", str(atk))
 	var habits_out: Array = []
+	var raw_progress: Variant = opts.get("habit_progress", {})
 	for hid in def.get("habits", []):
 		var habit_id := str(hid)
 		var hdef := catalog.get_habit(habit_id)
-		(
-			habits_out
-			. append(
-				{
-					"id": habit_id,
-					"name": str(hdef.get("name", habit_id)),
-					"tier2": str(HABIT_TIER2.get(habit_id, _generic_habit_tier2(hdef))),
-				}
-			)
-		)
+		var row := {
+			"id": habit_id,
+			"name": str(hdef.get("name", habit_id)),
+			"blurb": str(hdef.get("blurb", "")),
+			"tier2": habit_tier2_text(hdef),
+		}
+		if typeof(raw_progress) == TYPE_DICTIONARY:
+			var prog: Variant = (raw_progress as Dictionary).get(habit_id, {})
+			if typeof(prog) == TYPE_DICTIONARY and not (prog as Dictionary).is_empty():
+				row["progress"] = prog
+		habits_out.append(row)
 	var out := {
 		"unit_id": unit_id,
 		"name": str(def.get("name", unit_id)),
@@ -308,6 +298,23 @@ static func _generic_star3(skill: Dictionary) -> String:
 		if typeof(eff) == TYPE_DICTIONARY:
 			parts.append(_effect_phrase(eff as Dictionary, 0))
 	return "、".join(parts) + "。" if not parts.is_empty() else ""
+
+
+static func habit_tier2_text(hdef: Dictionary) -> String:
+	## 习性 2 档文案：统一从 data/habits/*.json 的最低档 desc 拼（view 不再硬编码）。
+	## 输出字段名仍是 tier2，既有说明面板与测试接口不变。
+	var best: Dictionary = {}
+	for tier in hdef.get("tiers", []):
+		if typeof(tier) != TYPE_DICTIONARY:
+			continue
+		var d: Dictionary = tier
+		if best.is_empty() or int(d.get("count", 0)) < int(best.get("count", 999)):
+			best = d
+	if not best.is_empty():
+		var desc := str(best.get("desc", "")).strip_edges()
+		if desc != "":
+			return "%d 件：%s" % [int(best.get("count", 2)), desc]
+	return _generic_habit_tier2(hdef)
 
 
 static func _generic_habit_tier2(hdef: Dictionary) -> String:
