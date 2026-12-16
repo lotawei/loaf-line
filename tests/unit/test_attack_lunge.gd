@@ -41,3 +41,15 @@ func test_lunge_dir_is_zero_when_points_coincide() -> void:
 	var dir := AttackLunge.lunge_dir(Vector2(50, 50), Vector2(50, 50))
 	assert_eq(dir, Vector2.ZERO, "两点重合返回零向量")
 	assert_false(is_nan(dir.x) or is_nan(dir.y), "零距离不得除出 NaN")
+
+
+func test_skill_distance_is_shorter_than_attack() -> void:
+	var gap := 100.0
+	assert_lt(AttackLunge.skill_distance(gap), AttackLunge.lunge_distance(gap))
+	assert_almost_eq(AttackLunge.skill_distance(gap), 18.0, 0.01)
+
+
+func test_recoil_distance_is_shortest() -> void:
+	var gap := 100.0
+	assert_lt(AttackLunge.recoil_distance(gap), AttackLunge.skill_distance(gap))
+	assert_almost_eq(AttackLunge.recoil_distance(gap), 12.0, 0.01)

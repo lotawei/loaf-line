@@ -130,15 +130,65 @@ func side_slot_panel(side: int, slot: int) -> PanelContainer:
 
 func lunge_attack(side: int, slot: int, target_side: int, target_slot: int) -> void:
 	## 用目标卡的 Sprite 位置做目标点：冲过去 30% 再弹回，玩家才看得出这一拍谁打谁。
-	var src_panel := side_slot_panel(side, slot)
-	var dst_panel := side_slot_panel(target_side, target_slot)
-	if src_panel == null or dst_panel == null:
-		return
-	var src: TextureRect = src_panel.get_node_or_null("VBoxContainer/Sprite")
-	var dst: TextureRect = dst_panel.get_node_or_null("VBoxContainer/Sprite")
+	var src := _sprite_of(side, slot)
+	var dst := _sprite_of(target_side, target_slot)
 	if src == null or dst == null:
 		return
 	_demo._lunge.play(src, dst.global_position, _demo._speed, card_key(side, slot))
+
+
+## 技能前探：用与特效相同的落点解析；自施法/无目标则不动。
+func lunge_skill(side: int, slot: int, skill_id: String, ev: Dictionary) -> void:
+	var src := _sprite_of(side, slot)
+	if src == null:
+		return
+	var skill_def: Dictionary = _demo._catalog.get_skill(skill_id)
+	var pts: Array[Vector2] = VfxPlayer.endpoints(
+		ev, Callable(self, "_pos_of_slot"), skill_def, Callable(self, "_slot_occupied")
+	)
+	if pts.size() < 2:
+		return
+	var to_global: Vector2 = pts[1]
+	if src.global_position.distance_to(to_global) < AttackLunge.MIN_GAP_PX:
+		return
+	_demo._lunge.play_skill(src, to_global, _demo._speed, card_key(side, slot))
+
+
+## 受击后仰：沿上一次攻击者方向退一小段。
+func recoil_hit(side: int, slot: int) -> void:
+	var victim := _sprite_of(side, slot)
+	if victim == null:
+		return
+	var battle: Battle = _demo._run.battle()
+	if battle == null:
+		return
+	var unit: Combatant = battle.get_combatant(side, slot)
+	if unit == null:
+		return
+	var cell: Vector2i = unit.last_attacker_cell()
+	if cell.x < 0 or cell.y < 0:
+		return
+	var attacker := _sprite_of(cell.x, cell.y)
+	if attacker == null:
+		return
+	_demo._lunge.play_recoil(
+		victim, attacker.global_position, _demo._speed, "recoil:%s" % card_key(side, slot)
+	)
+
+
+func _sprite_of(side: int, slot: int) -> TextureRect:
+	var panel := side_slot_panel(side, slot)
+	if panel == null:
+		return null
+	return panel.get_node_or_null("VBoxContainer/Sprite") as TextureRect
+
+
+func _pos_of_slot(side: int, slot: int) -> Vector2:
+	return VfxPlayer.center_of(side_slot_panel(side, slot))
+
+
+func _slot_occupied(side: int, slot: int) -> bool:
+	return VfxTargeting.panel_occupied(side_slot_panel(side, slot))
 
 
 func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
@@ -175,7 +225,9 @@ func present_event(ev: Dictionary, silent: bool = false) -> void:
 		"skill":
 			_demo._fx.play_skill(side, slot)
 			if not silent:
-				show_skill_banner(side, slot, str(ev.get("skill_id", "")))
+				var skill_id := str(ev.get("skill_id", ""))
+				show_skill_banner(side, slot, skill_id)
+				lunge_skill(side, slot, skill_id, ev)
 				_demo._sfx.play("skill")
 		"hit":
 			_demo._hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
@@ -185,18 +237,21 @@ func present_event(ev: Dictionary, silent: bool = false) -> void:
 			## 星芒已由独立特效层的 impact_burst 接管；两套并存会「双爆」，这里不再画
 			_demo._fx.push_hit_flash(hit_key, 0.12)
 			if not silent:
+				recoil_hit(side, slot)
 				_demo._vfx.request_shake(2.0 * _demo.SHAKE_PX_PER_FRAME, 0.18)
 				_demo._sfx.play("hit")
 		"faint":
 			_demo._fx.play(side, slot, &"faint")
 			if not silent:
 				_demo._lunge.cancel(card_key(side, slot))
+				_demo._lunge.cancel("recoil:%s" % card_key(side, slot))
 				_demo._sfx.play("faint")
 		"cancel":
 			_demo._hooks.bind_cancel(slot, StringName(str(ev.get("reason", ""))))
 			_demo._fx.cancel(side, slot)
 			if not silent:
 				_demo._lunge.cancel(card_key(side, slot))
+				_demo._lunge.cancel("recoil:%s" % card_key(side, slot))
 		_:
 			pass
 	## 特效层统一入口：含装死独立事件；未知类型在库内回退。

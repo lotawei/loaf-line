@@ -111,6 +111,34 @@ func test_family_recipes_load_for_new_layer_kinds() -> void:
 		effect.free()
 
 
+func test_combat_families_use_semantic_shapes_not_generic_rays() -> void:
+	## 各大类主导图元必须可辨：治疗=十字、合唱=音符、哈欠=云、湿斩=水滴、诅咒=折线、重击=厚楔。
+	VfxRecipe.clear_cache()
+	var expect := {
+		"heal_rise": "plus",
+		"chorus_notes": "note",
+		"yawn_puff": "cloud",
+		"wet_slash": "droplet",
+		"curse_mark": "bolt",
+		"impact_burst": "wedge",
+		"shield_ping": "dome",
+		"link_beam": "link",
+	}
+	for vfx_id in expect.keys():
+		var recipe := VfxRecipe.load_recipe(str(vfx_id))
+		assert_false(recipe.is_empty(), "%s 应能加载" % vfx_id)
+		var kinds: Array = []
+		for layer in recipe.get("layers", []):
+			kinds.append(str(layer.get("kind", "")))
+		assert_true(
+			kinds.has(str(expect[vfx_id])), "%s 应含语义层 %s，实际 %s" % [vfx_id, expect[vfx_id], kinds]
+		)
+		assert_false(
+			str(expect[vfx_id]) != "wedge" and kinds.has("burst"),
+			"%s 不该再用细星芒 burst 主导：%s" % [vfx_id, kinds]
+		)
+
+
 func test_decal_art_has_curse_and_sand() -> void:
 	assert_true(DecalArt.has_art("curse_mark"))
 	assert_true(DecalArt.has_art("sand"))
