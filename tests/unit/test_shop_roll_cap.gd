@@ -11,12 +11,23 @@ const LEAN_IDS := [
 	"corgi_wiggle",
 	"otter_towel",
 	"sparrow_chorus",
+	"shiba_sigh",
+	"snakehead_guard",
+	"capybara_drift",
+	"fox_envy",
+	"owl_tilt",
+	"whale_float",
 ]
 
 
-func _run() -> RunLoop:
+func _catalog() -> UnitCatalog:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
+	return catalog
+
+
+func _run() -> RunLoop:
+	var catalog := _catalog()
 	var run := RunLoop.new(catalog)
 	run.start_run(1)
 	return run
@@ -65,12 +76,13 @@ func test_reroll_never_stacks_more_than_two_copies() -> void:
 		for unit_id in ids:
 			if unit_id == "":
 				continue  # 零食/饰品格（如小鱼干）unit_id 为空
-			assert_true(unit_id in LEAN_IDS, "货架只出精益六只：%s" % unit_id)
+			assert_true(unit_id in LEAN_IDS, "货架只出池内 12 只：%s" % unit_id)
 	assert_true(saw_pair, "50 次刷新里应出现过同名 2 张（封顶不是禁重复）")
 
 
 func test_shelf_offers_keep_price_by_rarity() -> void:
 	var run := _run()
+	var catalog := _catalog()
 	run.debug("set_gold", {"amount": 300})
 	for _i in 20:
 		run.reroll_shop()
@@ -78,5 +90,12 @@ func test_shelf_offers_keep_price_by_rarity() -> void:
 			if str(offer.get("item_id", "")) != "":
 				assert_gte(int(offer.get("price", -1)), 1, "饰品/零食应有售价")
 				continue
-			assert_eq(int(offer.get("price", -1)), 1, "精益六只全是 common，售价 1")
+			var unit_id := str(offer.get("unit_id", ""))
+			var def := catalog.get_unit(unit_id)
+			var rarity := str(def.get("rarity", "common"))
+			assert_eq(
+				int(offer.get("price", -1)),
+				RunEconomy.price_for_rarity(rarity),
+				"售价按稀有度：%s（%s）" % [unit_id, rarity]
+			)
 			assert_eq(int(offer.get("star", 0)), 1)

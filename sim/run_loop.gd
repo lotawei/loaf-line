@@ -1,8 +1,7 @@
 class_name RunLoop
 extends RefCounted
 
-## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
-## 经济 / 爱心数值对齐玩法策划；表现层只消费本状态，不改规则。
+## 精益冒险环（12 只商店池）：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店；表现层只消费本状态。
 
 enum Phase { SHOP, LINEUP, BATTLE, SETTLE, RUN_CLEAR, RUN_OVER }
 
@@ -21,24 +20,22 @@ const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
 const SHOP_MAX_COPIES := 2
 const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
-## 每只棋子的饰品上限。当前棋子数据只有单个 `item_id` 槽：`_make_piece()` / `_place_starred()` /
-## `Combatant.item_id()` 全按单件走，完整多饰品系统在 docs/ARCHITECTURE.md 里明确后置
-##（「带队人与完整饰品系统…仍后置」）。上限用常量表达而不是散落的 `!= ""` 判断：
-## 将来扩成多槽，只改这里 + RunMemory.item_slots_used()，自动穿戴的「跳过满槽」逻辑不用动。
+## 每只棋子的饰品上限：当前只有单个 `item_id` 槽（`_make_piece` / `Combatant.item_id()` 全按单件走，
+## 完整多饰品系统后置）。将来扩多槽只改这里 + RunMemory.item_slots_used()，自动穿戴不用动。
 const MAX_ITEMS_PER_UNIT := 1
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。"
 
-## 货架按回合爬升的稀有度权重（common / uncommon / rare）来自 data/stages/shop_weights.json。
-## 保留一份同值兜底：读表失败时不至于让整局商店崩掉，但仍会 push_warning 提示修数据。
+## 货架稀有度权重（common/uncommon/rare）来自 data/stages/shop_weights.json；下面留一份同值兜底，读表失败会 push_warning。
 const _FALLBACK_SHOP_WEIGHTS := [
-	[70, 25, 5],
-	[70, 25, 5],
-	[60, 30, 10],
-	[55, 32, 13],
-	[50, 34, 16],
-	[45, 36, 19],
+	[88, 10, 2],
+	[84, 13, 3],
+	[78, 17, 5],
+	[70, 22, 8],
+	[62, 26, 12],
+	[54, 31, 15],
 ]
 
+## 商店池白名单（也是 debug("add_bench") 的例外表）：旧 6 只 + 处世哲学首批 6 只 = 12 只；其余 18 只不进池。
 const _LEAN_UNIT_IDS := [
 	"snore_cotton",
 	"possum_flop",
@@ -46,10 +43,15 @@ const _LEAN_UNIT_IDS := [
 	"corgi_wiggle",
 	"otter_towel",
 	"sparrow_chorus",
+	"shiba_sigh",
+	"snakehead_guard",
+	"capybara_drift",
+	"fox_envy",
+	"owl_tilt",
+	"whale_float",
 ]
 
-## round → [{slot, unit_id, star}, ...] 的敌阵表在 data/stages/enemy_plans.json；
-## 代码里不再保留具体敌阵清单，读不到时用 _fallback_enemy_plan() 兜底。
+## round → [{slot, unit_id, star}, ...] 的敌阵表在 data/stages/enemy_plans.json，读不到时用 _fallback_enemy_plan() 兜底。
 
 ## 最近一次买饰品的自动穿戴结果（空字典 = 这次没买饰品）。只读，表现层拿它出提示条。
 var last_item_equip: Dictionary:
@@ -953,9 +955,9 @@ func _ensure_shop_has_item_offer() -> void:
 
 
 func _shop_weight_band() -> Array:
-	## 按回合取档（沿用旧索引：round 1 落在第 2 档，超出档位取最后一档）。
+	## 按回合取档：第 1 回合用第 1 档（权重表从 round 1 起逐档爬升），超出档位取最后一档。
 	var bands: Array = _shop_weights if not _shop_weights.is_empty() else _FALLBACK_SHOP_WEIGHTS
-	var band: Variant = bands[clampi(_round_index, 0, bands.size() - 1)]
+	var band: Variant = bands[clampi(_round_index - 1, 0, bands.size() - 1)]
 	if typeof(band) != TYPE_ARRAY:
 		return _FALLBACK_SHOP_WEIGHTS[0]
 	return band
@@ -1113,10 +1115,8 @@ func _merge_once() -> bool:
 
 
 func _star_multiplier(star: int) -> float:
-	## 数值在 data/balance/tuning.json（兜底常量在 Balance.FALLBACK_STAR_MULT），
-	## 本函数只留一个入口，别再在这里写第二份倍率。
-	## 3★ = 4.2×：9 张本体换 1 格 4.2×，对比「3 个 2★ 占 3 格 = 5.7×」，
-	## 合成后腾出的 2 格再放 2 只 1.9× ⇒ 8.0× 总战力，攒大件才划算。
+	## 数值只有一份：data/balance/tuning.json（兜底 Balance.FALLBACK_STAR_MULT）；3★ = 4.2×：
+	## 9 张换 4.2× + 腾出 2 格再放 2 只 1.9× ⇒ 8.0×，攒大件才划算。
 	return Balance.star_multiplier(star)
 
 

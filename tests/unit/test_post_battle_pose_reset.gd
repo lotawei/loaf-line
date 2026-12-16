@@ -47,11 +47,21 @@ func _present_hit(demo: Node, side: int, slot: int) -> void:
 
 
 func _wait_until_hit_chain(panel: PanelContainer) -> bool:
-	for _i in 16:
+	for _i in 24:
 		await get_tree().process_frame
 		if panel.has_meta(VfxHitFeedback.BASE_META):
 			return true
 	return false
+
+
+func _drive_hit_chain_to_mid(demo: Node, panel: PanelContainer) -> void:
+	## 把正在飞的受击链按固定 30ms 推进再断言：不靠真实帧率，免得全套一起跑时帧间隔抖动。
+	for node in demo.find_children("HitChain", "", true, false):
+		var fb := node as VfxHitFeedback
+		if fb != null and fb._target == panel:
+			fb._age_ms = 0.0
+			fb.advance(30.0)
+			return
 
 
 func _assert_all_cards_clean(demo: Node, where: String) -> void:
@@ -139,6 +149,7 @@ func test_post_battle_settle_shop_lineup_reset_dead_and_hit_cards() -> void:
 	assert_true(await _wait_until_hit_chain(hit_player_panel), "前提：我方受击链已起跑")
 	_present_hit(demo, Battle.Side.ENEMY, 0)
 	assert_true(await _wait_until_hit_chain(hit_enemy_panel), "前提：敌方受击链已起跑")
+	_drive_hit_chain_to_mid(demo, hit_enemy_panel)
 	assert_true(
 		absf(hit_enemy_panel.rotation) > 0.0001 or hit_enemy_panel.scale != Vector2.ONE,
 		"前提：受击卡此刻确实带歪斜/压扁"

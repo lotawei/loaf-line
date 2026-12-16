@@ -63,6 +63,19 @@ static func format_event(ev: Dictionary, skill_names: Dictionary) -> String:
 			line = "[color=#8A6A00]组合技[/color] %s" % str(skill_names.get(cid, cid))
 		"counter":
 			line = "[color=#B3465C]反击[/color] %s" % who
+		"status_immune":
+			line = (
+				"[color=#2F7E7A]免疫[/color] %s · %s" % [who, _status_name(str(ev.get("status", "")))]
+			)
+		"blend":
+			line = (
+				"[color=#2F7E7A]和光同尘[/color] %s 攻 %d→%d"
+				% [who, int(ev.get("atk_before", 0)), int(ev.get("atk_after", 0))]
+			)
+		"shield_gain":
+			line = "[color=#2F7E7A]护盾[/color] %s +%d" % [who, int(ev.get("amount", 0))]
+		"hp_shift":
+			line = "[color=#7A4E3E]血条变动[/color] %s %d" % [who, int(ev.get("amount", 0))]
 		"battle_start", "battle_end":
 			line = ""
 		_:
@@ -109,6 +122,18 @@ static func _status_name(status: String) -> String:
 			return "被引开"
 		"slipper":
 			return "拖鞋"
+		"hesitate":
+			return "犹豫"
+		"blend":
+			return "和光同尘"
+		"wuwei_lay":
+			return "无为而治"
+		"envy_curse":
+			return "德不配位"
+		"bath":
+			return "泡澡"
+		"towel_cover":
+			return "浴巾"
 		_:
 			return status
 
@@ -125,6 +150,10 @@ static func _reason_name(reason: String) -> String:
 			return "泡澡"
 		"slipper":
 			return "拖鞋"
+		"hesitate":
+			return "犹豫"
+		"lay_flat":
+			return "无为而治"
 		_:
 			return reason
 
@@ -155,6 +184,27 @@ static func _habit_name(effect: String) -> String:
 			return "伸懒腰"
 		"improv_party":
 			return "围殴"
+		## 处世哲学首批 6 只的羁绊/光环：日志不显示原始 effect id
+		"thick_skin_first_hits":
+			return "老油条·脸皮厚"
+		"pass_buck_on_hit":
+			return "老油条·甩锅"
+		"death_cheat_once":
+			return "天命人·命硬"
+		"blessing_after_cheat":
+			return "大难不死"
+		"lay_flat_shield":
+			return "躺平学·护盾"
+		"lay_flat_front_damage":
+			return "躺平学·躺赢"
+		"learned_helplessness":
+			return "习得性无助"
+		"attacker_sneeze":
+			return "被喷嚏惊到"
+		"shake_dry_spray":
+			return "抖水"
+		"wool_wall_share_apply":
+			return "毛墙分摊"
 		_:
 			return effect
 

@@ -1,5 +1,6 @@
 {
-  "name": "精益环敌阵（R1~R8）",
+  "name": "精益环敌阵（R1~R8：R4 水豚 / R5 柴犬 / R6 狐狸 / R7 鲸鱼 / R8 乌鳢 + 猫头鹰）",
+  "note": "R1~R3 只用旧 6 只（R3 起满 5 格）；R4 起混入处世哲学首批 6 只，每只新棋至少出现一次。R2/R3 的数量与星级按 12 池探针重调（玩家随机阵容平均变弱）。",
   "rounds": {
     "1": [
       {
@@ -22,11 +23,6 @@
       {
         "slot": 1,
         "unit_id": "possum_flop",
-        "star": 1
-      },
-      {
-        "slot": 3,
-        "unit_id": "sparrow_chorus",
         "star": 1
       },
       {
@@ -58,7 +54,7 @@
       },
       {
         "slot": 4,
-        "unit_id": "hamster_cheek",
+        "unit_id": "possum_flop",
         "star": 1
       }
     ],
@@ -80,13 +76,13 @@
       },
       {
         "slot": 3,
-        "unit_id": "sparrow_chorus",
+        "unit_id": "capybara_drift",
         "star": 1
       },
       {
         "slot": 4,
         "unit_id": "hamster_cheek",
-        "star": 2
+        "star": 1
       }
     ],
     "5": [
@@ -98,7 +94,7 @@
       {
         "slot": 1,
         "unit_id": "snore_cotton",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 2,
@@ -108,11 +104,11 @@
       {
         "slot": 3,
         "unit_id": "corgi_wiggle",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 4,
-        "unit_id": "sparrow_chorus",
+        "unit_id": "shiba_sigh",
         "star": 1
       }
     ],
@@ -135,12 +131,12 @@
       {
         "slot": 3,
         "unit_id": "corgi_wiggle",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 4,
-        "unit_id": "sparrow_chorus",
-        "star": 2
+        "unit_id": "fox_envy",
+        "star": 1
       }
     ],
     "7": [
@@ -157,7 +153,7 @@
       {
         "slot": 2,
         "unit_id": "possum_flop",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 3,
@@ -166,7 +162,7 @@
       },
       {
         "slot": 4,
-        "unit_id": "sparrow_chorus",
+        "unit_id": "whale_float",
         "star": 1
       }
     ],
@@ -174,26 +170,26 @@
       {
         "slot": 0,
         "unit_id": "snore_cotton",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 1,
         "unit_id": "possum_flop",
-        "star": 2
+        "star": 1
       },
       {
         "slot": 2,
-        "unit_id": "otter_towel",
-        "star": 2
+        "unit_id": "corgi_wiggle",
+        "star": 1
       },
       {
         "slot": 3,
-        "unit_id": "corgi_wiggle",
-        "star": 2
+        "unit_id": "snakehead_guard",
+        "star": 1
       },
       {
         "slot": 4,
-        "unit_id": "sparrow_chorus",
+        "unit_id": "owl_tilt",
         "star": 2
       }
     ]

@@ -42,6 +42,44 @@ const LEAN_SKILL := {
 		"body": "普攻之后唱歌，让刚打中的那只易空 1 拍：它下一次出手必定打空。",
 		"star3": "变成三重唱，让对面前排整排易空 1 拍。",
 	},
+	## 处世哲学首批 6 只（docs/design/philosophy-skills.md 第 4 节）：规则正文一律拍子制。
+	## 3★ 升星改模文案按设计稿先落地，数值改模在 M2 后半统一补。
+	"capybara_drift":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "攻击改成全场存活平均值（向下取整，至少 1），进入 2 拍「和光同尘」：不可被单体选中，横排与全体仍能命中；只剩自己时 +1 护盾。",
+		"star3": "「和光同尘」延长到 3 拍，平均后再给自己 +1 护盾。",
+	},
+	"whale_float":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "往软垫上一躺，进入 2 拍「无为而治」：每次轮到自己跳过行动，本拍受伤 −1，并给相邻存活友军各 +1 护盾。",
+		"star3": "躺平时相邻友军每拍 +2 护盾，自己额外 +1 护盾。",
+	},
+	"shiba_sigh":
+	{
+		"trigger": "被动（对面连续打不赢时）",
+		"body": "对面连续 3 次出手没打倒任何一只，就让发起第 3 次出手的那只犹豫 1 拍：下一拍跳过行动。",
+		"star3": "对面连续 2 次没打倒人就叹气，让出手的那只犹豫 1 拍。",
+	},
+	"owl_tilt":
+	{
+		"trigger": "被动",
+		"body": "看着什么都懂，打起来全凭缘分：不吃犯困、犹豫、被诱导、易空；普攻目标按固定散列在敌方存活里挑，不连着两拍打同一只。",
+		"star3": "「随缘一打」扩到全场，被控仍免疫，并顺手获得 1 点护盾。",
+	},
+	"fox_envy":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "盯上对面带饰品的敌人（没有就挑攻击最高），挂 3 拍「德不配位」：每次行动先掉最大生命 6%（无饰品 4%）的血，第 2 次行动跳过 1 拍。",
+		"star3": "「德不配位」延长到 4 个目标行动，第 2、4 次各跳过 1 拍。",
+	},
+	"snakehead_guard":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "抽最近友军当前生命的 30%（向下取整，至少 1 点，且友军至少留 1 血），换成等量护盾再 +1；没有友军或友军残血时改为自己 +1 护盾。",
+		"star3": "抽血上调到 35%，护盾额外 +2。",
+	},
 }
 
 const HABIT_TIER2 := {
@@ -51,6 +89,9 @@ const HABIT_TIER2 := {
 	"soggy": "2 件：行动或受击后留水洼，踩到会滑倒",
 	"lively": "2 件：相邻凑热闹队友会跟着补打一下",
 	"playdead": "2 件：首次归零翻肚皮，复活时 1 血",
+	"laoyoutiao": "2 件：每只前 2 次受伤各 −1 伤害",
+	"tianmingren": "2 件：每只首次致命伤害不死，留 1 血",
+	"tangpingxue": "2 件：跳过行动时给自己 +1 护盾，每场 3 次",
 }
 
 ## 饰品数据 summary 里的代码词换成玩家能看懂的中文；数据文件本身不改。
@@ -68,6 +109,8 @@ const TRIGGER_LABEL := {
 	"before_basic_attack": "普攻之前",
 	"on_ally_faint": "队友阵亡时",
 	"on_hit": "被打中时",
+	"passive": "被动",
+	"on_hit_taken": "被打中时",
 }
 
 
@@ -310,5 +353,37 @@ static func _effect_phrase(eff: Dictionary, atk: int) -> String:
 			return "自己获得 %d 点护盾" % int(eff.get("amount", 1))
 		"grant_self_damage_reduce":
 			return "自己减伤 %d，持续 %d 拍" % [int(eff.get("amount", 1)), int(eff.get("beats", 1))]
+		"blend_in":
+			return "攻击改成全场存活平均值，并进入 %d 拍「和光同尘」（不可被单体选中）" % int(eff.get("beats", 2))
+		"lay_flat":
+			return (
+				"躺平 %d 拍：跳过行动、受伤 −%d，并给相邻友军各 +%d 护盾"
+				% [
+					int(eff.get("beats", 2)),
+					int(eff.get("damage_reduce", 1)),
+					int(eff.get("ally_shield", 1))
+				]
+			)
+		"curse_envy":
+			return (
+				"给对面带饰品的敌人挂 %d 拍「德不配位」（每行动掉血，第 %d 次行动犹豫 %d 拍）"
+				% [
+					int(eff.get("beats", 3)),
+					int(eff.get("hesitate_on_tick", 2)),
+					int(eff.get("hesitate_beats", 1))
+				]
+			)
+		"sacrifice_shield":
+			return (
+				"抽最近友军当前生命的 %d%%，换成等量护盾再 +%d"
+				% [int(round(float(eff.get("pct", 0.3)) * 100.0)), int(eff.get("bonus_shield", 1))]
+			)
+		"learned_helplessness":
+			return (
+				"对面连续 %d 次出手未击倒，让出手的那只犹豫 %d 拍"
+				% [int(eff.get("streak_needed", 3)), int(eff.get("hesitate_beats", 1))]
+			)
+		"fool_immunity":
+			return "不吃控制（犯困/犹豫/诱导/易空），普攻目标随缘挑"
 		_:
 			return t

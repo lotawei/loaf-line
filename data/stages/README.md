@@ -8,6 +8,6 @@
 
 这两个文件没有 `id`，`StageCatalog.load_all()` 不会把它们当测试关，只由 `RunLoop` 读：
 
-- `enemy_plans.json`：`rounds` 为 `回合号 → [{slot, unit_id, star}, ...]`，即每回合预定敌阵。`slot` 是棋盘 0~4。
-- `shop_weights.json`：`weights` 为按回合爬升的 `[common, uncommon, rare]` 权重档位；`RunLoop` 沿用旧索引（回合 1 落在第 2 档，超出取最后一档）。
+- `enemy_plans.json`：`rounds` 为 `回合号 → [{slot, unit_id, star}, ...]`，即每回合预定敌阵。`slot` 是棋盘 0~4。R1~R3 只用旧 6 只；R4 起混入处世哲学首批 6 只（每只新棋至少出现一次）。
+- `shop_weights.json`：`weights` 为按回合爬升的 `[common, uncommon, rare]` 权重档位（第 1 回合用第 1 档，超出取最后一档）；当前 R1 88/10/2 → R6+ 54/31/15。改它必须重跑 `scripts/balance_probe.gd`（会改变抽卡序列）。
 

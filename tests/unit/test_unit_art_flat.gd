@@ -1,7 +1,7 @@
 extends GutTest
 
 ## 扁平矢量棋子（art/units_flat）接入契约：
-##   1) 6 只合成图在、512×512、带 mipmap、走 ResourceLoader（导出包只剩 .ctex）；
+##   1) 12 只合成图在、512×512、带 mipmap、走 ResourceLoader（导出包只剩 .ctex）；
 ##   2) UnitSprites 薄适配：待机立绘优先返回 512 合成图，接口不变；
 ##   3) 矢量 ≥128 宽 → LINEAR_WITH_MIPMAPS 平滑缩放，像素小板 → NEAREST；
 ##   4) parts.json 的 z 序 / rect / 部件文件齐全（拆件拼合的底账，缺一张就算坏）。
@@ -14,10 +14,16 @@ const IDS := [
 	"corgi_wiggle",
 	"otter_towel",
 	"sparrow_chorus",
+	"shiba_sigh",
+	"snakehead_guard",
+	"capybara_drift",
+	"fox_envy",
+	"owl_tilt",
+	"whale_float",
 ]
 
 
-func test_all_six_composites_exist_and_are_512() -> void:
+func test_all_twelve_composites_exist_and_are_512() -> void:
 	for unit_id in IDS:
 		assert_true(UnitArtFlat.has_art(unit_id), "%s 应有扁平矢量合成图" % unit_id)
 		var tex := UnitArtFlat.load_composite(unit_id)
@@ -71,7 +77,7 @@ func test_foot_pad_matches_baseline_248_of_256() -> void:
 
 func test_parts_meta_lists_every_part_file() -> void:
 	var units: Dictionary = UnitArtFlat.parts_doc().get("units", {})
-	assert_eq(units.size(), IDS.size(), "parts.json 应列全 6 只")
+	assert_eq(units.size(), IDS.size(), "parts.json 应列全 12 只（旧 6 + 新 6）")
 	var total := 0
 	for unit_id in IDS:
 		var meta := UnitArtFlat.unit_meta(unit_id)
@@ -85,7 +91,7 @@ func test_parts_meta_lists_every_part_file() -> void:
 			total += 1
 			assert_true(UnitArtFlat.has_part(unit_id, pname), "%s/%s.png 应存在" % [unit_id, pname])
 			assert_gt(int(part.get("w", 0)), 0, "%s/%s 有 rect 宽" % [unit_id, pname])
-	assert_eq(total, 57, "57 张 @2x 拆件全部登记")
+	assert_eq(total, 116, "116 张 @2x 拆件全部登记（旧 6 只 57 + 新 6 只 59）")
 
 
 func test_texture_checks_do_not_use_file_access() -> void:

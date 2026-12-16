@@ -13,6 +13,11 @@ const STATUS_LABELS := {
 	"damage_reduce": "减伤 1 拍",
 	"nap_blanket": "盖巾",
 	"raincoat": "雨衣",
+	## 处世哲学首批 6 只的状态：状态签不显示原始 id
+	"hesitate": "犹豫",
+	"blend": "和光同尘",
+	"wuwei_lay": "无为而治",
+	"envy_curse": "德不配位",
 }
 
 const BUBBLE_FRAMES := 3
@@ -153,6 +158,20 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 						}
 					)
 				)
+			"status_immune":
+				## 大智若愚：被控时卡片上直接写「免疫」
+				(
+					cmds
+					. append(
+						{
+							"kind": "bubble",
+							"side": int(ev.get("side", 0)),
+							"slot": int(ev.get("slot", 0)),
+							"text": "免疫",
+							"frames": BUBBLE_FRAMES,
+						}
+					)
+				)
 			"miss":
 				(
 					cmds
@@ -277,19 +296,16 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 
 func _skip_bubble_text(reason: String) -> String:
 	## 跳过行动的气泡文案：把「为什么没出手」直接写在卡片上。
-	match reason:
-		"drowsy":
-			return "犯困 · 歇一拍"
-		"play_dead":
-			return "装死中 · 歇一拍"
-		"hide":
-			return "藏着 · 歇一拍"
-		"bath":
-			return "泡澡 · 歇一拍"
-		"slipper":
-			return "拖鞋 · 歇一拍"
-		_:
-			return "歇一拍"
+	var labels := {
+		"drowsy": "犯困 · 歇一拍",
+		"play_dead": "装死中 · 歇一拍",
+		"hide": "藏着 · 歇一拍",
+		"bath": "泡澡 · 歇一拍",
+		"slipper": "拖鞋 · 歇一拍",
+		"hesitate": "犹豫 · 歇一拍",
+		"lay_flat": "躺平悟道 · 歇一拍",
+	}
+	return str(labels.get(reason, "歇一拍"))
 
 
 func _append_gold_wet_towel(

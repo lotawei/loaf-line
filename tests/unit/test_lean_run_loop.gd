@@ -10,6 +10,12 @@ const LEAN_IDS := [
 	"corgi_wiggle",
 	"otter_towel",
 	"sparrow_chorus",
+	"shiba_sigh",
+	"snakehead_guard",
+	"capybara_drift",
+	"fox_envy",
+	"owl_tilt",
+	"whale_float",
 ]
 
 
@@ -39,6 +45,12 @@ func test_lean_roster_uses_official_six_names() -> void:
 		"corgi_wiggle": "柯基摇摇",
 		"otter_towel": "水獭毛巾",
 		"sparrow_chorus": "麻雀合唱",
+		"shiba_sigh": "柴犬叹气",
+		"snakehead_guard": "乌鳢护崽",
+		"capybara_drift": "水豚随波",
+		"fox_envy": "狐狸眼红",
+		"owl_tilt": "猫头鹰歪头",
+		"whale_float": "鲸鱼浮浮",
 	}
 	for unit_id in expected.keys():
 		var def := catalog.get_unit(unit_id)
@@ -47,7 +59,8 @@ func test_lean_roster_uses_official_six_names() -> void:
 	lean.sort()
 	var want := LEAN_IDS.duplicate()
 	want.sort()
-	assert_eq(lean, want, "精益环只用这六只")
+	assert_eq(lean, want, "商店池 = 旧 6 只 + 处世哲学首批 6 只 = 12 只（其余 18 只没图没技能，不进池）")
+	assert_eq(lean.size(), 12, "池子 12 只")
 
 
 func test_economy_constants_match_design() -> void:
@@ -87,9 +100,21 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 	assert_eq(int(snap["wins"]), 0)
 	assert_eq(int(snap["round_index"]), 1)
 	assert_eq(run.shop_offers().size(), 5)
+	var catalog := _catalog()
 	for offer in run.shop_offers():
-		assert_true(str(offer.get("unit_id", "")) in LEAN_IDS, "货架只出精益六只")
-		assert_eq(int(offer.get("price", -1)), 1, "常见售价 1")
+		var unit_id := str(offer.get("unit_id", ""))
+		if unit_id == "":
+			assert_ne(str(offer.get("item_id", "")), "", "只有饰品/零食格可以是空 unit_id")
+			assert_gte(int(offer.get("price", -1)), 1, "饰品/零食也有售价")
+			continue
+		assert_true(unit_id in LEAN_IDS, "货架只出池内 12 只：%s" % unit_id)
+		var def := catalog.get_unit(unit_id)
+		var rarity := str(def.get("rarity", "common"))
+		assert_eq(
+			int(offer.get("price", -1)),
+			RunEconomy.price_for_rarity(rarity),
+			"售价按稀有度（common 1 / uncommon 2 / rare 3）：%s" % unit_id
+		)
 		assert_eq(int(offer.get("star", 0)), 1)
 
 
@@ -105,7 +130,7 @@ func test_buy_place_and_sell_update_gold_and_roster() -> void:
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), unit_id)
 	assert_eq(run.bench_count(), 0)
 	assert_true(run.sell_field(Board.Slot.FRONT_LEFT), "可卖出场上棋子")
-	assert_eq(int(run.snapshot()["gold"]), 10 - price + 1, "卖出统一回 1 金")
+	assert_eq(int(run.snapshot()["gold"]), 10 - price + price, "1★ 卖出回原价（按稀有度定价）")
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "")
 
 
