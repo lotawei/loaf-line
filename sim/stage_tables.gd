@@ -5,7 +5,7 @@ extends RefCounted
 ## 正式数据来自 data/stages/runs/<id>.json；测试 / 工具可通过 set_tables() 注入临时表。
 
 const DEFAULT_STAGE_ID := "stage_1"
-const DEFAULT_POOL_ID := "pool_12"
+const DEFAULT_POOL_ID := "pool_24"
 
 var _stage: Dictionary = {}
 var _enemy_plans: Dictionary = {}

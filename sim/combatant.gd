@@ -19,6 +19,9 @@ var fortune_parity: int = 0  ## 福祸相依：重击交替计数（偶数次=�
 var dodge_counter: int = 0  ## 难得糊涂：单体受击周期计数
 var whiff_counter: int = 0  ## 难得糊涂：普攻周期计数
 var enlighten_used: bool = false  ## 上善若水：本场是否已悟道（每场一次）
+var hoard_actions: int = 0  ## 厚积薄发：已完成的行动次数（每 actions 次攒 1 层）
+var still_skips: int = 0  ## 以静制动：已跳过的拍数（攻击后清零）
+var _attack_bonus: int = 0  ## 下一次攻击的额外伤害（塞翁失马 / 掩耳盗铃 等，攻击后清零）
 
 var _statuses: Dictionary = {}
 var _play_dead_used: bool = false
@@ -129,6 +132,9 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	dodge_counter = 0
 	whiff_counter = 0
 	enlighten_used = false
+	hoard_actions = 0
+	still_skips = 0
+	_attack_bonus = 0
 	_immune_statuses = []
 	for effect in skill.get("effects", []):
 		if str(effect.get("type", "")) == "fool_immunity":
@@ -180,6 +186,7 @@ func is_untargetable() -> bool:
 		or _slipper
 		or has_status("blend")
 		or has_status("enlighten")
+		or has_status("bury_head")
 	)
 
 
@@ -344,6 +351,22 @@ func consume_stretch_bonus() -> int:
 		return 0
 	_stretch_ready = false
 	return 1
+
+
+func _add_attack_bonus(amount: int) -> void:
+	## 第三次哲学批次的「下次攻击 +N」通用池：塞翁失马 / 掩耳盗铃 等共用，攻击后清零。
+	if amount > 0:
+		_attack_bonus += amount
+
+
+func _attack_bonus_value() -> int:
+	return _attack_bonus
+
+
+func consume_attack_bonus() -> int:
+	var n := _attack_bonus
+	_attack_bonus = 0
+	return n
 
 
 func _mark_acted() -> void:

@@ -210,7 +210,7 @@ static func ensure_item_offers(run: RunLoop, count: int = 1, kinds: Variant = "a
 				continue
 			if _place_item_offer(run, pick):
 				existing.append(pick)
-		return
+	## 指定 kind 保底之后，再用随机货补到 count 件（如 warm_pad_keeper 阶段 2：1 件零食 + 1 件随机）。
 	var target := maxi(count, 1)
 	var guard := 0
 	while existing.size() < target and guard < 16:
@@ -253,6 +253,10 @@ static func _apply_opening_puddles(battle: Battle, params: Dictionary) -> void:
 static func _apply_back_support_ready(battle: Battle, params: Dictionary) -> void:
 	var scope := str(params.get("scope", "back_support"))
 	var skills: Variant = params.get("skills", BACK_SUPPORT_SKILLS)
+	var extra_slots: Array = []
+	var raw_extra: Variant = params.get("extra_slots", [])
+	if typeof(raw_extra) == TYPE_ARRAY:
+		extra_slots = raw_extra
 	var slots: Array = []
 	match scope:
 		"all":
@@ -271,7 +275,17 @@ static func _apply_back_support_ready(battle: Battle, params: Dictionary) -> voi
 		var unit: Combatant = battle.get_combatant(Battle.Side.PLAYER, int(slot))
 		if unit == null or not unit.is_alive():
 			continue
-		if typeof(skills) == TYPE_ARRAY and not (skills as Array).has(unit.skill_id):
+		var slot_name := ""
+		for key in SLOT_NAMES.keys():
+			if int(SLOT_NAMES[key]) == int(slot):
+				slot_name = str(key)
+				break
+		var in_extra := slot_name != "" and extra_slots.has(slot_name)
+		if (
+			typeof(skills) == TYPE_ARRAY
+			and not (skills as Array).has(unit.skill_id)
+			and not in_extra
+		):
 			continue
 		## 热身 = _set_charged；绝不挂 bandage_first_skill（会清 item_id 并跳过普攻）。
 		unit._set_charged(true)

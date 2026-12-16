@@ -2,7 +2,7 @@
 
 萌系扁平矢量小动物 · 竖屏单机 Roguelike-lite 自走棋。引擎：**Godot 4.7+**（当前 4.7.2），平台：**iOS 优先、竖屏 720×1560 逻辑画布**。项目标识符：`loaf-line`。
 
-> **状态（2026-12-16）**：M1 完整体验闭环已完成；M2 内容扩充进行中（商店池 6 → **12 只**，目标 24 只）。
+> **状态（2026-12-16）**：M1 完整体验闭环已完成；M2 内容扩充进行中（商店池 **24 只** 已落地）。
 > 商业化路线见 [`docs/design/commercial-plan.md`](docs/design/commercial-plan.md)；24 只池子 / 关卡数据化 / 带队人阶段规划见 `docs/design/m2-roster-stages-leaders.md`；处世哲学技能线见 [`docs/design/philosophy-skills.md`](docs/design/philosophy-skills.md)。
 
 ## 怎么跑
@@ -22,7 +22,7 @@ godot --path .                       # 主场景 view/app_shell.tscn（标题 �
 
 - 资源：开局 10 金，每回合 +6 金，利息每 5 金 +1（上限 +5），每胜 +2 金；血量 6 心，**8 胜通关**，心归零结束。数值在 `data/balance/economy.json`。
 - 升星：3 合 1，最高 3★；1★/2★/3★ 有不同徽章与光环表现。
-- 商店池 12 只（旧 6 + 处世哲学首批 6，`data/roster/pool_12.json`）：稀有度 common/uncommon/rare → 1/2/3 金（`rarity_price`）；关卡 `data/stages/runs/stage_1.json` 逐回合写敌阵与货架权重（R1 88/10/2 爬升到 R6~R8 54/31/15）。
+- 商店池 24 只（旧 6 + 处世哲学三批 18 只，`data/roster/pool_24.json`，稀有度 12/8/4）：稀有度 common/uncommon/rare → 1/2/3 金（`rarity_price`）；关卡 `data/stages/runs/stage_1.json` 逐回合写敌阵与货架权重（R1 88/10/2 爬升到 R6~R8 54/31/15）。
 - 羁绊（**9 条 `data/habits/*.json`**）：旧 6 条（fluffy / glutton / lively / nap / playdead / soggy）+ 哲学 3 条（老油条 / 天命人 / 躺平学）。**按不重复 `unit_id` 计数**，2 只起效、部分 4 只（或 3 只）升级；每只棋子带 1 旧习性，新 6 只再加 1 哲学羁绊。顶条「我方羁绊」实时显示已激活 / 差 1 只，点开看两档效果与来源棋子；商店卡 / 备战席 / 棋盘棋子带羁绊小标。
 - 饰品：每只棋子最多 1 件（`MAX_ITEMS_PER_UNIT = 1`），「一件就够 —— 每件小东西都有代价」，买入自动穿，benefit/cost 在 `data/items/*.json`。
 - 一局记忆：创可贴（阵亡带创可贴回备战席，下次上场少 1 血但首动直接放技能）；小情绪 / 并肩绒球在 `sim/run_loop.gd`。
@@ -34,7 +34,7 @@ godot --path .                       # 主场景 view/app_shell.tscn（标题 �
 
 ## 美术
 
-- 棋子：**扁平矢量**（无描边、纯平色、暖色系），512 合成图 + 部件拆件 + `parts.json`；12 只 116 张部件，路径 `art/units_flat/`，说明 [`art/units_flat/README.md`](art/units_flat/README.md)。
+- 棋子：**扁平矢量**（无描边、纯平色、暖色系），512 合成图 + 部件拆件 + `parts.json`；24 只 232 张部件，路径 `art/units_flat/`，说明 [`art/units_flat/README.md`](art/units_flat/README.md)。
 - UI：扁平矢量代码皮肤 `view/ui_art.gd` + `view/ui_icons.gd`，规范 [`docs/design/flat-ui-spec.md`](docs/design/flat-ui-spec.md)，参数 `data/ui/theme.json`。
 - 旧像素 64×64 精灵留在 `art/units/`，只作无扁平图时的兜底，不再上棋盘。
 - 字体：Noto Sans SC + Noto Sans Symbols 2（`fonts/`，挂 `view/ui_theme.tres`）。

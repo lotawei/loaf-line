@@ -1,14 +1,14 @@
 extends GutTest
 
-## 36 只棋子数据字段定齐，从 data/ 加载：24 只 MVP + 处世哲学首批 6 只（进 lean 商店池）+ 第二批 6 只（数据+技能，未进池）。
-## 名称与 1 星草案对齐策划表。
+## 42 只棋子数据字段定齐，从 data/ 加载：24 只 MVP + 处世哲学首批 6 只 + 第二批 6 只 + 第三批 6 只。
+## 前 24 只为当前商店池，其余 18 只旧 MVP 数据不进池（见表末与 data/roster/reserve.json）。
 
 
 func test_roster_has_thirty_named_units_with_stats_and_skills() -> void:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
 	var expected := _expected_roster()
-	assert_eq(catalog.unit_ids().size(), 36, "应有 36 只棋子（24 MVP + 处世哲学首批 6 + 第二批 6）")
+	assert_eq(catalog.unit_ids().size(), 42, "应有 42 只棋子（24 MVP + 处世哲学三批各 6）")
 	assert_eq(catalog.unit_ids(), _sorted_ids(expected), "棋子 id 应与策划名单一致")
 	for row in expected:
 		var unit_id: String = row["id"]
@@ -38,10 +38,10 @@ func test_rarity_counts_and_mid_row_are_preferences_only() -> void:
 		assert_true(row in ["front", "mid", "back"], "%s 站位偏好非法" % unit_id)
 		if row == "mid":
 			mid_count += 1
-	assert_eq(int(counts["common"]), 12, "常见：MVP 8 + 处世哲学首批 2 + 第二批 2")
-	assert_eq(int(counts["uncommon"]), 12, "少见：MVP 8 + 处世哲学首批 2 + 第二批 2")
+	assert_eq(int(counts["common"]), 14, "常见：MVP 8 + 处世哲学首批 2 + 第二批 2 + 第三批 2")
+	assert_eq(int(counts["uncommon"]), 16, "少见：MVP 8 + 处世哲学首批 2 + 第二批 2 + 第三批 4")
 	assert_eq(int(counts["rare"]), 12, "稀有：MVP 8 + 处世哲学首批 2 + 第二批 2")
-	assert_eq(mid_count, 9, "策划表中位：MVP 7 + 第二批黄鼠狼/海豚，不是第三排")
+	assert_eq(mid_count, 11, "策划表中位：MVP 7 + 黄鼠狼/海豚 + 松鼠/小马，不是第三排")
 
 
 func test_lean_loop_stats_match_design_draft() -> void:
@@ -159,6 +159,49 @@ func _expected_roster() -> Array:
 		_u("pig_fortune", "福气猪", "common", ["glutton", "tianmingren"], "front", 2, 6, "fortune"),
 		_u("dolphin_grace", "海豚渡水", "rare", ["soggy", "tangpingxue"], "mid", 3, 8, "enlighten"),
 		_u("mole_blur", "鼹鼠迷糊", "common", ["nap", "tangpingxue"], "back", 2, 4, "blur_counter"),
+		## 处世哲学第三批 6 只（docs/design/m2-roster-stages-leaders.md §A.3 #19-24）：进 24 池
+		_u(
+			"squirrel_hoard",
+			"松鼠攒攒",
+			"uncommon",
+			["fluffy", "laoyoutiao"],
+			"mid",
+			3,
+			5,
+			"hoard_charge"
+		),
+		_u(
+			"pony_misstep",
+			"小马失蹄",
+			"uncommon",
+			["lively", "tianmingren"],
+			"mid",
+			3,
+			6,
+			"misstep_swing"
+		),
+		_u(
+			"ostrich_cover",
+			"鸵鸟埋头",
+			"uncommon",
+			["playdead", "tangpingxue"],
+			"back",
+			3,
+			5,
+			"head_in_sand"
+		),
+		_u("badger_grit", "獾獾硬撑", "uncommon", ["fluffy", "tianmingren"], "front", 3, 7, "last_man"),
+		_u("snake_extra", "画蛇添足", "common", ["lively", "laoyoutiao"], "front", 2, 5, "extra_step"),
+		_u(
+			"snail_wait",
+			"蜗牛慢慢",
+			"common",
+			["playdead", "tangpingxue"],
+			"back",
+			2,
+			6,
+			"still_counter"
+		),
 	]
 
 

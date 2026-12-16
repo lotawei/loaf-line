@@ -1,0 +1,12 @@
+{
+  "id": "hoard_charge",
+  "name": "厚积薄发",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "hoard_charge",
+      "actions": 3,
+      "bonus": 2
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 extends GutTest
 
-## 平衡基线：stage_1 seeds 1..40 × 8 回合固定策略，逐字节对齐入库 CSV。
+## 平衡基线：stage_1（24 只商店池）seeds 1..40 × 8 回合固定策略，逐字节对齐入库 CSV。
 ## 改 stage_1 任何数字（敌阵 / 权重）都会让本测试红。
 
 const Runner := preload("res://scripts/balance_probe_runner.gd")

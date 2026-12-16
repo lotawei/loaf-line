@@ -33,11 +33,15 @@
       "index": 2,
       "at_round": 3,
       "name": "后排先手",
-      "text": "我方后排所有技能第一拍就准备好，不用热身。",
+      "text": "我方后排辅助技能第一拍就准备好，后中格不管什么技能也一起热身。",
       "effects": [
         {
           "type": "back_support_ready",
-          "params": { "scope": "back_all", "skills": "all" }
+          "params": {
+            "scope": "back_all",
+            "skills": ["tail_guard", "lookout", "chorus_distract"],
+            "extra_slots": ["back_middle"]
+          }
         }
       ]
     },

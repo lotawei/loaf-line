@@ -1,0 +1,35 @@
+{
+  "id": "pool_24",
+  "note": "商店池 24 只（旧 6 + 处世哲学三批各 6 只）；mix 为目标稀有度分布 [common, uncommon, rare] = [12, 8, 4]。",
+  "mix": [
+    12,
+    8,
+    4
+  ],
+  "units": [
+    "snore_cotton",
+    "possum_flop",
+    "hamster_cheek",
+    "corgi_wiggle",
+    "otter_towel",
+    "sparrow_chorus",
+    "shiba_sigh",
+    "snakehead_guard",
+    "capybara_drift",
+    "fox_envy",
+    "owl_tilt",
+    "whale_float",
+    "beaver_grind",
+    "raccoon_balance",
+    "weasel_karma",
+    "pig_fortune",
+    "dolphin_grace",
+    "mole_blur",
+    "squirrel_hoard",
+    "pony_misstep",
+    "ostrich_cover",
+    "badger_grit",
+    "snake_extra",
+    "snail_wait"
+  ]
+}

@@ -1,23 +1,11 @@
 extends GutTest
 
 ## 货架同名上限：一屏 5 张里同一个单位最多 2 张。
-## 有放回抽卡在 6 只的小池子里很容易「5 张一模一样的负鼠翻车」，读起来像 bug；
-## 但严格不重复又会把攒 3★ 的唯一路径掐死，所以只封顶、不禁止重复。
+## 有放回抽卡在 24 只的池子里也可能撞出同名；但严格不重复又会把攒 3★ 的唯一路径掐死，所以只封顶、不禁止重复。
 
-const LEAN_IDS := [
-	"snore_cotton",
-	"possum_flop",
-	"hamster_cheek",
-	"corgi_wiggle",
-	"otter_towel",
-	"sparrow_chorus",
-	"shiba_sigh",
-	"snakehead_guard",
-	"capybara_drift",
-	"fox_envy",
-	"owl_tilt",
-	"whale_float",
-]
+
+func _lean_ids() -> Array:
+	return RunLoop.lean_unit_ids()
 
 
 func _catalog() -> UnitCatalog:
@@ -73,10 +61,11 @@ func test_reroll_never_stacks_more_than_two_copies() -> void:
 		for count in _counts(ids).values():
 			if int(count) == 2:
 				saw_pair = true
+		var lean_ids := _lean_ids()
 		for unit_id in ids:
 			if unit_id == "":
 				continue  # 零食/饰品格（如小鱼干）unit_id 为空
-			assert_true(unit_id in LEAN_IDS, "货架只出池内 12 只：%s" % unit_id)
+			assert_true(unit_id in lean_ids, "货架只出池内 24 只：%s" % unit_id)
 	assert_true(saw_pair, "50 次刷新里应出现过同名 2 张（封顶不是禁重复）")
 
 

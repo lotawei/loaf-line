@@ -1,0 +1,13 @@
+{
+  "id": "head_in_sand",
+  "name": "掩耳盗铃",
+  "vfx": "shield_ping",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "head_in_sand",
+      "beats": 1,
+      "bonus_damage": 2
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "snake_extra",
+  "name": "画蛇添足",
+  "rarity": "common",
+  "habits": [
+    "lively",
+    "laoyoutiao"
+  ],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "extra_step"
+}

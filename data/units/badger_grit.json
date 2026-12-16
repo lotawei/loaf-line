@@ -1,0 +1,13 @@
+{
+  "id": "badger_grit",
+  "name": "獾獾硬撑",
+  "rarity": "uncommon",
+  "habits": [
+    "fluffy",
+    "tianmingren"
+  ],
+  "preferred_row": "front",
+  "atk": 3,
+  "hp": 7,
+  "skill_id": "last_man"
+}

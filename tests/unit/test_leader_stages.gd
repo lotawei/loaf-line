@@ -193,7 +193,7 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("bath_lifeguard", 6, [puddle3, shield])
 	_assert_effects("bath_lifeguard", 8, [puddle3, shield])
 
-	## 公园巡查员：1 后排辅助三技能；3 后排全部；6 全场五格。
+	## 公园巡查员：1 后排辅助三技能；3 后排辅助 + 后中一格；6 全场五格。
 	var ready1 := {
 		"type": "back_support_ready",
 		"params":
@@ -204,7 +204,12 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	}
 	var ready2 := {
 		"type": "back_support_ready",
-		"params": {"scope": "back_all", "skills": "all"},
+		"params":
+		{
+			"scope": "back_all",
+			"skills": ["tail_guard", "lookout", "chorus_distract"],
+			"extra_slots": ["back_middle"],
+		},
 	}
 	var ready3 := {"type": "back_support_ready", "params": {"scope": "all", "skills": "all"}}
 	_assert_effects("park_ranger", 1, [ready1])
@@ -214,9 +219,9 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("park_ranger", 6, [ready3])
 	_assert_effects("park_ranger", 8, [ready3])
 
-	## 暖垫店长：1 一件任意；3 两件不同 id；6 一件零食 + 一件饰品。
+	## 暖垫店长：1 一件任意；3 一件零食保底 + 一件随机；6 一件零食 + 一件饰品。
 	var shop1 := {"type": "shop_guaranteed_item", "params": {"count": 1.0, "kinds": "any"}}
-	var shop2 := {"type": "shop_guaranteed_item", "params": {"count": 2.0, "kinds": "any"}}
+	var shop2 := {"type": "shop_guaranteed_item", "params": {"count": 2.0, "kinds": ["snack"]}}
 	var shop3 := {
 		"type": "shop_guaranteed_item",
 		"params": {"count": 2.0, "kinds": ["snack", "trinket"]},
@@ -282,12 +287,12 @@ func test_park_ranger_battle_stage_effects_exact() -> void:
 	_assert_charged(b1, Board.Slot.FRONT_RIGHT, false, "前排不预充能")
 	_assert_no_bandage_first_skill(b1)
 
-	## 阶段 2：后排三格全部预充能，前排不充能。
+	## 阶段 2：后排辅助技能 + 后中一格预充能；后排攻击位、前排不充能。
 	var b2 := _battle_with_team()
 	LeaderRuntime.apply_battle_effects(b2, def, 3)
-	_assert_charged(b2, Board.Slot.BACK_LEFT, true, "后左")
-	_assert_charged(b2, Board.Slot.BACK_MIDDLE, true, "后中")
-	_assert_charged(b2, Board.Slot.BACK_RIGHT, true, "后右")
+	_assert_charged(b2, Board.Slot.BACK_LEFT, true, "后左（摇尾巴辅助）")
+	_assert_charged(b2, Board.Slot.BACK_MIDDLE, true, "后中（合唱辅助 + 额外格）")
+	_assert_charged(b2, Board.Slot.BACK_RIGHT, false, "阶段 2 后排非辅助技能不预充能")
 	_assert_charged(b2, Board.Slot.FRONT_LEFT, false, "阶段 2 前排不充能")
 	_assert_charged(b2, Board.Slot.FRONT_RIGHT, false, "阶段 2 前排不充能")
 	_assert_no_bandage_first_skill(b2)
@@ -341,12 +346,17 @@ func test_warm_pad_keeper_shop_effects_exact() -> void:
 	assert_eq(ids1.size(), 1, "阶段 1 保底 1 件")
 	assert_true(run._item_catalog.shopable_ids().has(str(ids1[0])), "保底必须是可刷零食/饰品")
 
-	## 阶段 2：空货架补 2 件且不同 id。
+	## 阶段 2：空货架补 2 件且不同 id，其中至少 1 件是零食。
 	run._shop.clear()
 	LeaderRuntime.apply_shop_effects(run, def, 3)
 	var ids2 := _offer_item_ids(run)
 	assert_eq(ids2.size(), 2, "阶段 2 保底 2 件")
 	assert_eq(_distinct_count(ids2), 2, "阶段 2 两件不同 id")
+	var snacks2 := 0
+	for item_id2 in ids2:
+		if run._item_catalog.is_snack(str(item_id2)):
+			snacks2 += 1
+	assert_gte(snacks2, 1, "阶段 2 至少 1 件零食保底")
 
 	## 阶段 2：已有 1 件只补到 2 件，不重复。
 	run._shop.clear()
@@ -399,7 +409,7 @@ func test_round_boundary_order_warm_pad_keeper_r2_to_r3_and_r6() -> void:
 	var notice := LeaderRuntime.take_stage_notice(run)
 	assert_eq(int(notice.get("index", 0)), 2, "R3 发出阶段 2 通知")
 	assert_eq(str(notice.get("name", "")), "双份保底")
-	assert_eq(str(notice.get("text", "")), "每回合商店至少出现两件不同的零食或小饰品。")
+	assert_eq(str(notice.get("text", "")), "每回合商店至少出现一件零食，再加一件随机货（两件不同，零食或小饰品）。")
 	assert_true(LeaderRuntime.take_stage_notice(run).is_empty(), "通知消费后清空")
 
 	## R3 → R4 → R5：阶段 2 稳定两件；R5 → R6 切阶段 3（1 零食 + 1 饰品）。
