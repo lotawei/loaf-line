@@ -1,7 +1,7 @@
 extends GutTest
 
 ## 回归：去表单感两处：
-## A) 商店 5 张卡按价格档（1/2/3 金）有高度阶梯 + 顶部色带 + 价格色，整排不越界不错位；
+## A) 商店货架：透明热区 + 精灵软垫横排；价格档只留软垫色/字色，不铺厚纸卡；
 ## B) 备战席 8 个「+」方块换成代码绘制的草窝（BenchNestArt），空格/占位/选中三态、各格形状 seed 不同、无描边。
 
 const RUN_DEMO := preload("res://view/run_demo.tscn")
@@ -40,18 +40,31 @@ func test_shop_cards_differ_by_price_tier_without_breaking_row() -> void:
 		heights.append(btn.custom_minimum_size.y)
 		assert_eq(btn.size_flags_vertical, Control.SIZE_SHRINK_CENTER, "卡片垂直居中不拉伸")
 		var band := btn.get_node_or_null("TierBand") as ColorRect
-		assert_not_null(band, "%d 金卡有价格档色带" % price)
+		assert_not_null(band, "%d 金卡保留价格档元数据" % price)
 		if band != null:
-			bands.append(band.color)
 			assert_eq(int(band.get_meta("price_tier", 0)), price, "色带记录价格档")
 			var want_tex := "card_shop_normal" if price == 1 else "card_shop_t%d_normal" % price
-			assert_eq(str(band.get_meta("card_texture", "")), want_tex, "卡面底色按价格档换样式")
-			var sb := btn.get_theme_stylebox("normal") as StyleBoxFlat
-			assert_not_null(sb, "%d 金卡 normal 是扁平圆角卡面" % price)
-			if sb != null:
-				assert_eq(str(sb.get_meta("flat", "")), want_tex)
-				assert_eq(sb.border_width_left + sb.border_width_top, 0, "卡面无描边")
-				assert_gt(sb.corner_radius_top_left, 0, "卡面圆角")
+			assert_eq(str(band.get_meta("card_texture", "")), want_tex, "价格档样式名仍按档记录")
+			assert_almost_eq(band.color.a, 0.0, 0.01, "顶栏实色条已去掉（透明占位）")
+		var plate := btn.find_child("SpritePlate", true, false) as Panel
+		assert_not_null(plate, "%d 金槽有精灵软垫" % price)
+		if plate != null:
+			var psb := plate.get_theme_stylebox("panel") as StyleBoxFlat
+			assert_not_null(psb, "软垫是半透明圆角底")
+			if psb != null:
+				bands.append(Color(psb.bg_color.r, psb.bg_color.g, psb.bg_color.b, 1.0))
+				assert_lt(psb.bg_color.a, 0.45, "软垫半透明，不遮栅栏底")
+				assert_gt(psb.bg_color.a, 0.1, "软垫仍可见")
+				assert_eq(psb.border_width_left + psb.border_width_top, 0, "软垫无描边")
+		var normal_sb := btn.get_theme_stylebox("normal")
+		assert_true(
+			(
+				normal_sb == null
+				or normal_sb is StyleBoxEmpty
+				or (normal_sb is StyleBoxFlat and (normal_sb as StyleBoxFlat).bg_color.a <= 0.02)
+			),
+			"%d 金槽本体不铺厚纸卡" % price
+		)
 		var price_l := btn.find_child("Price", true, false) as Label
 		assert_not_null(price_l)
 		if price_l != null:
@@ -60,8 +73,8 @@ func test_shop_cards_differ_by_price_tier_without_breaking_row() -> void:
 	assert_eq(heights[0], 232.0, "1 金卡统一高度")
 	assert_eq(heights[1], heights[0], "2 金卡与 1 金卡同高（价格档不换尺寸）")
 	assert_eq(heights[2], heights[0], "3 金卡与 1 金卡同高（价格档不换尺寸）")
-	assert_ne(bands[0], bands[1], "1/2 金卡色带不同")
-	assert_ne(bands[1], bands[2], "2/3 金卡色带不同")
+	assert_ne(bands[0], bands[1], "1/2 金软垫色不同")
+	assert_ne(bands[1], bands[2], "2/3 金软垫色不同")
 	assert_ne(prices[0], prices[1], "1/2 金价格颜色不同")
 	assert_ne(prices[1], prices[2], "2/3 金价格颜色不同")
 
