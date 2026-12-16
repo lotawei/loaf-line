@@ -1,0 +1,13 @@
+{
+  "id": "blend_in",
+  "name": "和光同尘",
+  "vfx": "heal_rise",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "blend_in",
+      "beats": 2,
+      "solo_shield": 1
+    }
+  ]
+}

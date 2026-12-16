@@ -1,0 +1,10 @@
+{
+  "id": "shiba_sigh",
+  "name": "柴犬叹气",
+  "rarity": "common",
+  "habits": ["glutton", "tangpingxue"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "learned_helplessness"
+}

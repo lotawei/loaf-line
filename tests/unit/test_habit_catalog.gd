@@ -1,13 +1,23 @@
 extends GutTest
 
-## 六种习性系伤数据字段定齐，从 data/habits 加载。
+## 九种习性系伤数据字段定齐，从 data/habits 加载（六条旧习性 + 三条处世哲学羁绊）。
 
 
-func test_six_habits_loaded_with_tiers_and_effects() -> void:
+func test_nine_habits_loaded_with_tiers_and_effects() -> void:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
-	var expected := ["nap", "glutton", "fluffy", "soggy", "lively", "playdead"]
-	assert_eq(catalog.habit_ids().size(), 6, "应有六种习性系伤")
+	var expected := [
+		"nap",
+		"glutton",
+		"fluffy",
+		"soggy",
+		"lively",
+		"playdead",
+		"laoyoutiao",
+		"tianmingren",
+		"tangpingxue",
+	]
+	assert_eq(catalog.habit_ids().size(), 9, "应有九种习性系伤（含三条哲学羁绊）")
 	for habit_id in expected:
 		assert_true(catalog.has_habit(habit_id), "缺少系伤 %s" % habit_id)
 		var habit: Dictionary = catalog.get_habit(habit_id)
@@ -31,6 +41,9 @@ func test_habit_thresholds_match_design() -> void:
 	assert_eq(_tier_counts(catalog, "soggy"), [2, 3])
 	assert_eq(_tier_counts(catalog, "lively"), [2, 4])
 	assert_eq(_tier_counts(catalog, "playdead"), [2, 3])
+	assert_eq(_tier_counts(catalog, "laoyoutiao"), [2, 4])
+	assert_eq(_tier_counts(catalog, "tianmingren"), [2, 4])
+	assert_eq(_tier_counts(catalog, "tangpingxue"), [2, 3])
 
 
 func _tier_counts(catalog: UnitCatalog, habit_id: String) -> Array:

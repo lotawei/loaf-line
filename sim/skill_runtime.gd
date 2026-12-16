@@ -11,11 +11,15 @@ const FIRST_ACTION_TRIGGERS := [
 	"after_basic_attack", "on_battle_start", "on_battle_start_or_ally_hurt"
 ]
 
+const PhilosophyRuntimeScript := preload("res://sim/philosophy_runtime.gd")
+
 var _battle: Battle
+var _philosophy: RefCounted = PhilosophyRuntimeScript.new()  ## 处世哲学技能 helper（sim/philosophy_runtime.gd）
 
 
 func setup(battle: Battle) -> void:
 	_battle = battle
+	_philosophy.setup(battle)
 
 
 func on_battle_start() -> void:
@@ -120,6 +124,16 @@ func after_basic_attack(actor: Combatant, target: Combatant) -> void:
 		return
 	_emit_skill(actor)
 	_run_effect_list(actor, actor.skill.get("effects", []), target, false)
+
+
+func note_attack_resolved(attacker: Combatant, beat: int, killed: bool) -> void:
+	## 习得性无助等「攻击未击杀」光环：交给 PhilosophyRuntime 结算（streak / 冷却 / hesitate）。
+	_philosophy.note_attack_resolved(attacker, beat, killed)
+
+
+func on_wuwei_lay_turn(actor: Combatant) -> void:
+	## 无为而治躺平拍：相邻友军 +1 护盾并消耗 1 拍状态。
+	_philosophy.on_wuwei_lay_turn(actor)
 
 
 func reduce_incoming(target: Combatant, attacker: Combatant, amount: int) -> int:
@@ -462,6 +476,12 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 		"redirect_hit":
 			## 被动：由 battle 吸伤逻辑读 skill effects
 			result = actor
+		"fool_immunity", "learned_helplessness":
+			## 被动标记：由 Combatant._immune_statuses / PhilosophyRuntime 解释
+			result = actor
+		"blend_in", "lay_flat", "curse_envy", "sacrifice_shield":
+			## 处世哲学主动技能效果：统一由 PhilosophyRuntime 解释（照 docs/design/philosophy-skills.md）
+			result = _philosophy.apply_effect(actor, effect, context_target)
 		_:
 			result = context_target
 	return result
@@ -856,7 +876,7 @@ func _lowest_ally(actor: Combatant, include_self: bool = true) -> Combatant:
 func _nearest_ally(actor: Combatant) -> Combatant:
 	for slot in _battle._habits.adjacent_slots(actor.slot):
 		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally != null and ally.is_alive() and not ally.is_play_dead():
+		if ally != null and ally.is_alive() and not ally.is_play_dead() and not ally._is_hidden():
 			return ally
 	return null
 

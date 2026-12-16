@@ -1,13 +1,14 @@
 extends GutTest
 
-## 24 只棋子数据字段定齐，从 data/ 加载，名称与 1 星草案对齐策划表。
+## 30 只棋子数据字段定齐，从 data/ 加载：24 只 MVP 名单 + 处世哲学首批 6 只（不进商店池）。
+## 名称与 1 星草案对齐策划表。
 
 
-func test_roster_has_twenty_four_named_units_with_stats_and_skills() -> void:
+func test_roster_has_thirty_named_units_with_stats_and_skills() -> void:
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
 	var expected := _expected_roster()
-	assert_eq(catalog.unit_ids().size(), 24, "应有 24 只棋子")
+	assert_eq(catalog.unit_ids().size(), 30, "应有 30 只棋子（24 MVP + 处世哲学首批 6）")
 	assert_eq(catalog.unit_ids(), _sorted_ids(expected), "棋子 id 应与策划名单一致")
 	for row in expected:
 		var unit_id: String = row["id"]
@@ -37,9 +38,9 @@ func test_rarity_counts_and_mid_row_are_preferences_only() -> void:
 		assert_true(row in ["front", "mid", "back"], "%s 站位偏好非法" % unit_id)
 		if row == "mid":
 			mid_count += 1
-	assert_eq(int(counts["common"]), 8)
-	assert_eq(int(counts["uncommon"]), 8)
-	assert_eq(int(counts["rare"]), 8)
+	assert_eq(int(counts["common"]), 10, "常见：MVP 8 + 处世哲学 2")
+	assert_eq(int(counts["uncommon"]), 10, "少见：MVP 8 + 处世哲学 2")
+	assert_eq(int(counts["rare"]), 10, "稀有：MVP 8 + 处世哲学 2")
 	assert_eq(mid_count, 7, "策划表七只「中」位，不是第三排")
 
 
@@ -114,6 +115,31 @@ func _expected_roster() -> Array:
 			3,
 			5,
 			"deliver_mail"
+		),
+		## 处世哲学首批 6 只（docs/design/philosophy-skills.md 第 4 节）：不进 lean 商店池
+		_u("capybara_drift", "水豚随波", "uncommon", ["nap", "tianmingren"], "back", 2, 6, "blend_in"),
+		_u("whale_float", "鲸鱼浮浮", "rare", ["soggy", "tangpingxue"], "front", 2, 9, "lay_flat"),
+		_u(
+			"shiba_sigh",
+			"柴犬叹气",
+			"common",
+			["glutton", "tangpingxue"],
+			"back",
+			2,
+			5,
+			"learned_helplessness"
+		),
+		_u("owl_tilt", "猫头鹰歪头", "rare", ["nap", "laoyoutiao"], "back", 3, 5, "fool_immunity"),
+		_u("fox_envy", "狐狸眼红", "uncommon", ["lively", "laoyoutiao"], "back", 3, 4, "curse_envy"),
+		_u(
+			"snakehead_guard",
+			"乌鳢护崽",
+			"common",
+			["soggy", "tianmingren"],
+			"front",
+			2,
+			5,
+			"sacrifice_shield"
 		),
 	]
 

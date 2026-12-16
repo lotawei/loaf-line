@@ -1,0 +1,10 @@
+{
+  "id": "snakehead_guard",
+  "name": "乌鳢护崽",
+  "rarity": "common",
+  "habits": ["soggy", "tianmingren"],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 5,
+  "skill_id": "sacrifice_shield"
+}

@@ -36,3 +36,18 @@ MVP 24 只（常见 8、少见 8、稀有 8），名称与数值对齐玩法策�
 | cat_box | 猫猫纸箱 | 稀有 | 装死、午睡 | 后 | 4 / 5 | box_hide |
 | panda_dumpling | 熊猫团子 | 稀有 | 贪吃、毛茸茸 | 前 | 4 / 8 | roll_dumpling |
 | sugar_glider_mail | 蜜袋鼯邮差 | 稀有 | 爱凑热闹、装死 | 后 | 3 / 5 | deliver_mail |
+
+## 处世哲学首批 6 只（`docs/design/philosophy-skills.md` 第 4 节）
+
+**暂不进 lean 商店池**（`RunLoop._LEAN_UNIT_IDS` 保持 6 只 / `data/stages/enemy_plans.json` 不动，
+M2 步骤 5 再接商店与敌阵）；`UnitCatalog` 照常加载，可在战斗 / 测试里直接摆上场。
+每只 = 1 个新技能 + 1 条哲学羁绊 + 1 条旧习性（`habits` 里旧习性在前，哲学羁绊在后）。
+
+| id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
+| --- | --- | --- | --- | --- | --- | --- |
+| capybara_drift | 水豚随波 | 少见 | 午睡、天命人 | 后 | 2 / 6 | blend_in |
+| whale_float | 鲸鱼浮浮 | 稀有 | 湿漉漉、躺平学 | 前 | 2 / 9 | lay_flat |
+| shiba_sigh | 柴犬叹气 | 常见 | 贪吃、躺平学 | 后 | 2 / 5 | learned_helplessness |
+| owl_tilt | 猫头鹰歪头 | 稀有 | 午睡、老油条 | 后 | 3 / 5 | fool_immunity |
+| fox_envy | 狐狸眼红 | 少见 | 爱凑热闹、老油条 | 后 | 3 / 4 | curse_envy |
+| snakehead_guard | 乌鳢护崽 | 常见 | 湿漉漉、天命人 | 前 | 2 / 5 | sacrifice_shield |

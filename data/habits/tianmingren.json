@@ -1,0 +1,27 @@
+{
+  "id": "tianmingren",
+  "name": "天命人",
+  "habit": "tianmingren",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "death_cheat_once",
+          "survive_hp": 1
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "effects": [
+        {
+          "type": "blessing_after_cheat",
+          "shield": 1,
+          "stretch": true,
+          "once_per_battle": true
+        }
+      ]
+    }
+  ]
+}

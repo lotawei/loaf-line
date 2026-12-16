@@ -1,0 +1,27 @@
+{
+  "id": "laoyoutiao",
+  "name": "老油条",
+  "habit": "laoyoutiao",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "thick_skin_first_hits",
+          "charges": 2,
+          "damage_reduce": 1
+        }
+      ]
+    },
+    {
+      "count": 4,
+      "effects": [
+        {
+          "type": "pass_buck_on_hit",
+          "hesitate_beats": 1,
+          "cooldown_beats": 2
+        }
+      ]
+    }
+  ]
+}

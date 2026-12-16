@@ -1,0 +1,10 @@
+{
+  "id": "fox_envy",
+  "name": "狐狸眼红",
+  "rarity": "uncommon",
+  "habits": ["lively", "laoyoutiao"],
+  "preferred_row": "back",
+  "atk": 3,
+  "hp": 4,
+  "skill_id": "curse_envy"
+}

@@ -41,6 +41,23 @@ var _bandage_first_skill: bool = false
 var _piece_uid: int = 0
 var _item_id: String = ""
 var _temp_damage_reduce: int = 0
+## 处世哲学技能 / 羁绊的每场计数与临时字段（随 Combatant 一场生成、一场销毁）。
+var _emit_cb: Callable = Callable()  ## 状态被免疫时回调 Battle._emit 发 status_immune
+var _immune_statuses: Array = []  ## 大智若愚：apply_status 直接挡掉的状态名
+var _thick_skin_used: int = 0  ## 老油条 2 档：已减伤次数
+var _pass_buck_last_beat: int = -999  ## 老油条 4 档：上一次甩锅的全局 beat
+var _cheat_death_used: bool = false  ## 天命人 2 档：本场是否已免死
+var _lay_flat_shield_used: int = 0  ## 躺平学 2 档：已领盾次数
+var _lay_flat_front_used: int = 0  ## 躺平学 3 档：已打前排真伤次数
+var _blend_orig_atk: int = 0  ## 和光同尘：平均前的原 atk
+var _blend_skip_tick: bool = false  ## 施放拍本身不 tick blend 拍数
+var _envy_beats: int = 0  ## 德不配位：剩余目标行动次数
+var _envy_pct: float = 0.0  ## 德不配位：每目标行动掉血百分比
+var _envy_hesitate_on_tick: int = 2  ## 德不配位：第几次目标行动施加犹豫
+var _envy_hesitate_beats: int = 1  ## 德不配位：犹豫拍数
+var _fool_cursor: int = 0  ## 大智若愚：散列选目标游标
+var _fool_last_target_slot: int = -1  ## 大智若愚：上一次打的目标槽位
+var _lay_damage_reduce: int = 0  ## 无为而治：躺平期间减伤点数
 
 
 func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> void:
@@ -83,6 +100,29 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_piece_uid = 0
 	_item_id = ""
 	_temp_damage_reduce = 0
+	_thick_skin_used = 0
+	_pass_buck_last_beat = -999
+	_cheat_death_used = false
+	_lay_flat_shield_used = 0
+	_lay_flat_front_used = 0
+	_blend_orig_atk = 0
+	_blend_skip_tick = false
+	_envy_beats = 0
+	_envy_pct = 0.0
+	_envy_hesitate_on_tick = 2
+	_envy_hesitate_beats = 1
+	_fool_cursor = 0
+	_fool_last_target_slot = -1
+	_lay_damage_reduce = 0
+	_immune_statuses = []
+	for effect in skill.get("effects", []):
+		if str(effect.get("type", "")) == "fool_immunity":
+			var immune: Variant = effect.get(
+				"immune", ["drowsy", "hesitate", "lured", "miss_prone"]
+			)
+			if typeof(immune) == TYPE_ARRAY:
+				for status_name in immune:
+					_immune_statuses.append(str(status_name))
 
 
 func has_habit(habit_id: String) -> bool:
@@ -118,7 +158,12 @@ func _is_hanging() -> bool:
 
 
 func is_untargetable() -> bool:
-	return _play_dead or _fainted or _hidden or _slipper
+	return _play_dead or _fainted or _hidden or _slipper or has_status("blend")
+
+
+func has_fool_immunity() -> bool:
+	## 大智若愚：带 fool_immunity 效果（immune 名单非空）的单位免疫控制类状态、免集火诱导。
+	return not _immune_statuses.is_empty()
 
 
 func can_act() -> bool:
@@ -142,6 +187,22 @@ func _status_beats(status: String) -> int:
 
 func apply_status(status: String, beats: int) -> void:
 	if beats <= 0:
+		return
+	if _immune_statuses.has(status):
+		## 大智若愚：不写入状态表、不发 status_applied，改发 status_immune。
+		if _emit_cb.is_valid():
+			(
+				_emit_cb
+				. call(
+					{
+						"type": "status_immune",
+						"status": status,
+						"side": side,
+						"slot": slot,
+						"unit_id": unit_id,
+					}
+				)
+			)
 		return
 	_statuses[status] = max(int(_statuses.get(status, 0)), beats)
 
@@ -206,6 +267,9 @@ func enter_play_dead(beats: int = 1, p_revive_hp: int = 1) -> void:
 	hp = 0
 	_play_dead_beats = maxi(1, beats)
 	_revive_hp = maxi(1, p_revive_hp)
+	## 装死优先于躺平：进装死清掉无为而治的躺平状态（避免复活后再白躺）。
+	clear_status("wuwei_lay")
+	_lay_damage_reduce = 0
 
 
 func _force_wake(p_hp: int = -1) -> void:
@@ -328,6 +392,8 @@ func _damage_reduce() -> int:
 		n += _bath_damage_reduce
 	if has_status("towel_cover"):
 		n += _temp_damage_reduce
+	if has_status("wuwei_lay"):
+		n += _lay_damage_reduce
 	return n
 
 
@@ -406,3 +472,9 @@ func mark_fainted() -> void:
 	hp = 0
 	_statuses.clear()
 	_shield = 0
+	_envy_beats = 0
+	_envy_pct = 0.0
+	_envy_hesitate_on_tick = 2
+	_envy_hesitate_beats = 1
+	_lay_damage_reduce = 0
+	_blend_skip_tick = false

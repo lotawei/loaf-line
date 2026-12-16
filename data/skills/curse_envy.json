@@ -1,0 +1,16 @@
+{
+  "id": "curse_envy",
+  "name": "德不配位",
+  "vfx": "impact_burst",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "curse_envy",
+      "beats": 3,
+      "dot_pct_item": 0.06,
+      "dot_pct_plain": 0.04,
+      "hesitate_on_tick": 2,
+      "hesitate_beats": 1
+    }
+  ]
+}
