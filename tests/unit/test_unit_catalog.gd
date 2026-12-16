@@ -1,6 +1,6 @@
 extends GutTest
 
-## 30 只棋子数据字段定齐，从 data/ 加载：24 只 MVP 名单 + 处世哲学首批 6 只（不进商店池）。
+## 30 只棋子数据字段定齐，从 data/ 加载：24 只 MVP 名单 + 处世哲学首批 6 只（进 lean 商店池）。
 ## 名称与 1 星草案对齐策划表。
 
 
@@ -116,7 +116,7 @@ func _expected_roster() -> Array:
 			5,
 			"deliver_mail"
 		),
-		## 处世哲学首批 6 只（docs/design/philosophy-skills.md 第 4 节）：不进 lean 商店池
+		## 处世哲学首批 6 只（docs/design/philosophy-skills.md 第 4 节）：进 lean 商店池（12 池）
 		_u("capybara_drift", "水豚随波", "uncommon", ["nap", "tianmingren"], "back", 2, 6, "blend_in"),
 		_u("whale_float", "鲸鱼浮浮", "rare", ["soggy", "tangpingxue"], "front", 2, 9, "lay_flat"),
 		_u(

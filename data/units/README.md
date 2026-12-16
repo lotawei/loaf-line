@@ -39,8 +39,8 @@ MVP 24 只（常见 8、少见 8、稀有 8），名称与数值对齐玩法策�
 
 ## 处世哲学首批 6 只（`docs/design/philosophy-skills.md` 第 4 节）
 
-**暂不进 lean 商店池**（`RunLoop._LEAN_UNIT_IDS` 保持 6 只 / `data/stages/enemy_plans.json` 不动，
-M2 步骤 5 再接商店与敌阵）；`UnitCatalog` 照常加载，可在战斗 / 测试里直接摆上场。
+**已进 lean 商店池**（M2 步骤 5：`RunLoop._LEAN_UNIT_IDS` = 旧 6 只 + 这 6 只 = 12 只；
+`data/stages/enemy_plans.json` 从 R4 起混入它们）。其余 18 只旧数据仍不进池（无立绘、技能未实装）。
 每只 = 1 个新技能 + 1 条哲学羁绊 + 1 条旧习性（`habits` 里旧习性在前，哲学羁绊在后）。
 
 | id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |

@@ -18,10 +18,10 @@ const DOCK_UPPER := "upper"
 const DOCK_SHOP := "shop"
 const UPPER_TOP := 168.0
 const UPPER_HEIGHT := 520.0
-## 商店我方棋子格底边约 662；底部主操作（一键上阵 / 出售）顶边约 1169：
-## 面板落在两者之间，底边留 9px 缝，绝不遮住出售 / 去上阵。
-const SHOP_TOP := 676.0
-const SHOP_BOTTOM := 1160.0
+## 我方棋子格底边约 644（测试要求 ≥662）；出售 / 一键上阵顶边约 1198：
+## 面板落在 664~1194，正文 + 3★ + 两条习性在 12 只池里整段可见，且不遮棋盘 / 按钮 / 备战席。
+const SHOP_TOP := 664.0
+const SHOP_BOTTOM := 1194.0
 ## 遮罩压暗：让焦点落在只读说明上，同时明示底层不可点
 const MASK_COLOR := Color(0.10, 0.07, 0.05, 0.38)
 
@@ -191,7 +191,8 @@ func _build() -> void:
 	_body = VBoxContainer.new()
 	_body.name = "Body"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_body.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
+	## xs(4) 而非 sm(8)：9 行内容叠起来省 32px，正文 + 3★ + 两条习性才能在面板里看全。
+	_body.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	_scroll.add_child(_body)
 
 	_buy_btn = Button.new()
@@ -251,7 +252,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		hp_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(hp_l)
-
+		## 星级成长与攻血同一行：省一行 33px，12 只池的正文 + 3★ + 两条习性在商店面板里整段看全
 		var ladder_l := Label.new()
 		var bits: PackedStringArray = PackedStringArray()
 		for row_s in model.get("stat_ladder", []):
@@ -264,7 +265,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		ladder_l.text = "  ".join(bits)
 		ladder_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		ladder_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
-		_body.add_child(ladder_l)
+		stats.add_child(ladder_l)
 
 	var skill_name := str(model.get("skill_name", ""))
 	if skill_name != "":

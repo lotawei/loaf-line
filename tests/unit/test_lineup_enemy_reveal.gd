@@ -48,11 +48,11 @@ func test_enemy_plan_advances_with_round_and_is_read_only() -> void:
 	assert_eq(int(run.snapshot()["round_index"]), 2)
 	assert_eq(str(run.enemy_field_piece(Board.Slot.FRONT_LEFT).get("unit_id", "")), "snore_cotton")
 	assert_eq(str(run.enemy_field_piece(Board.Slot.FRONT_RIGHT).get("unit_id", "")), "possum_flop")
-	assert_eq(
-		str(run.enemy_field_piece(Board.Slot.BACK_MIDDLE).get("unit_id", "")), "sparrow_chorus"
-	)
-	assert_eq(int(run.enemy_field_piece(Board.Slot.BACK_MIDDLE).get("star", 0)), 1)
+	## 12 只池探针微调后的 R2：后中空，仓鼠腮帮挪到后右
 	assert_true(run.enemy_field_piece(Board.Slot.BACK_LEFT).is_empty())
+	assert_true(run.enemy_field_piece(Board.Slot.BACK_MIDDLE).is_empty())
+	assert_eq(str(run.enemy_field_piece(Board.Slot.BACK_RIGHT).get("unit_id", "")), "hamster_cheek")
+	assert_eq(int(run.enemy_field_piece(Board.Slot.BACK_RIGHT).get("star", 0)), 1)
 
 
 func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:

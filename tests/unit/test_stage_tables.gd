@@ -95,12 +95,12 @@ func test_enemy_plans_come_from_data_table() -> void:
 func test_shop_weights_come_from_data_table() -> void:
 	var weights := _table_weights()
 	assert_eq(weights.size(), 6, "货架权重六档来自 JSON")
-	assert_eq(weights[0], [70, 25, 5], "R1 档权重与数据一致")
+	assert_eq(weights[0], [88, 10, 2], "R1 档权重与数据一致（常见为主，便宜好凑 2★）")
 	var run := _loop()
 	run._round_index = 1
-	assert_eq(_band(run), [70, 25, 5], "R1 取到的档位来自 JSON")
+	assert_eq(_band(run), [88, 10, 2], "R1 取到的档位来自 JSON")
 	run._round_index = 6
-	assert_eq(_band(run), [45, 36, 19], "R6 取到的档位来自 JSON")
+	assert_eq(_band(run), [54, 31, 15], "R6 取到的档位来自 JSON")
 
 
 func test_enemy_plan_edit_reaches_battle_lineup() -> void:
@@ -140,7 +140,9 @@ func test_shop_weight_band_clamps_by_round() -> void:
 	var run := _loop()
 	_apply_tables(run, {}, [[1, 0, 0], [2, 0, 0], [3, 0, 0]])
 	run._round_index = 1
-	assert_eq(_band(run), [2, 0, 0], "沿用旧索引：按回合号取档")
+	assert_eq(_band(run), [1, 0, 0], "第 1 回合用第 1 档：权重表从 round 1 起逐档爬升")
+	run._round_index = 2
+	assert_eq(_band(run), [2, 0, 0], "第 2 回合用第 2 档")
 	run._round_index = 9
 	assert_eq(_band(run), [3, 0, 0], "超出档位取最后一档")
 

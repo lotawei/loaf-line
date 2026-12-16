@@ -14,6 +14,8 @@ const LEAN_IDS := [
 	"otter_towel",
 	"sparrow_chorus",
 ]
+## 旧 6 只保留 64×64 五态逐帧表（all_lean_formal 仍只查这 6 只）；新 6 只走扁平矢量合成图。
+## LEAN_NAMES 是正式名表：商店池 12 只都在这里（与 data/units 的 name 一字不差）。
 const LEAN_NAMES := {
 	"snore_cotton": "呼噜棉棉",
 	"possum_flop": "负鼠翻车",
@@ -21,6 +23,12 @@ const LEAN_NAMES := {
 	"corgi_wiggle": "柯基摇摇",
 	"otter_towel": "水獭毛巾",
 	"sparrow_chorus": "麻雀合唱",
+	"shiba_sigh": "柴犬叹气",
+	"snakehead_guard": "乌鳢护崽",
+	"capybara_drift": "水豚随波",
+	"fox_envy": "狐狸眼红",
+	"owl_tilt": "猫头鹰歪头",
+	"whale_float": "鲸鱼浮浮",
 }
 const STATE_FILES := ["idle", "attack", "skill", "hit", "faint"]
 

@@ -58,13 +58,33 @@ func test_six_lean_units_have_full_fields() -> void:
 	var catalog := _catalog()
 	for unit_id in RunLoop.lean_unit_ids():
 		var info := SkillInfoCopy.build(catalog, unit_id, 1, {})
+		var def := catalog.get_unit(unit_id)
 		assert_false(str(info.get("name", "")).is_empty(), unit_id)
 		assert_false(str(info.get("skill_name", "")).is_empty(), unit_id)
 		assert_false(str(info.get("skill_trigger", "")).is_empty(), unit_id)
 		assert_false(str(info.get("skill_body", "")).is_empty(), unit_id)
 		assert_false(str(info.get("star3", "")).is_empty(), unit_id)
 		assert_gt((info.get("habits", []) as Array).size(), 0, unit_id)
-		assert_eq(str(info.get("rarity_label", "")), "常见", unit_id)
+		assert_eq(
+			str(info.get("rarity_label", "")),
+			SkillInfoCopy.rarity_label(str(def.get("rarity", "common"))),
+			"稀有度标签按数据来：%s" % unit_id
+		)
+		## 习性 tier2 文案也得是中文（HABIT_TIER2 漏了会回退成原始 effect type）
+		for h in info.get("habits", []):
+			assert_false(
+				_has_code_word(str((h as Dictionary).get("tier2", ""))),
+				"%s 的习性说明出现代码词：%s" % [unit_id, str(h)]
+			)
+		## 商店/图鉴不出现的原始 effect type：_effect_phrase 不能漏到正文里
+		for key in ["skill_trigger", "skill_body", "star3"]:
+			assert_false(
+				_has_code_word(str(info.get(key, ""))),
+				"%s 的 %s 出现代码词：%s" % [unit_id, key, str(info.get(key, ""))]
+			)
+			assert_false(
+				str(info.get(key, "")).find("秒") >= 0, "%s 的 %s 出现非拍子制说法「秒」" % [unit_id, key]
+			)
 
 
 func test_non_shop_unit_still_builds_from_data() -> void:

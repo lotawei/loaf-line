@@ -32,13 +32,13 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
-	## 第 2 回合敌阵：前左呼噜棉棉、前右负鼠翻车、后中麻雀合唱、后右仓鼠腮帮；仅后左空。
+	## 第 2 回合敌阵（12 只池的探针微调后）：前左呼噜棉棉、前右负鼠翻车、后右仓鼠腮帮；后左/后中空。
 	## 棋盘不显示名字（Name 一律隐藏/清空），只保留星级 Star。
 	var expected_star := {
 		Board.Slot.FRONT_LEFT: "★1",
 		Board.Slot.FRONT_RIGHT: "★1",
 		Board.Slot.BACK_LEFT: "",
-		Board.Slot.BACK_MIDDLE: "★1",
+		Board.Slot.BACK_MIDDLE: "",
 		Board.Slot.BACK_RIGHT: "★1",
 	}
 	for slot in Board.SLOT_COUNT:

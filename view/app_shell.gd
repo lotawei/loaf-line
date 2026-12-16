@@ -103,7 +103,7 @@ func _prewarm_run_assets() -> void:
 	steps.append(Sfx.prewarm)
 	steps.append(ArenaBoard.arena_texture)
 	steps.append(ArenaBoard.feather_material)
-	for unit_id in UnitSprites.LEAN_IDS:
+	for unit_id in RunLoop.lean_unit_ids():
 		steps.append(UnitSprites.load_idle_texture.bind(str(unit_id)))
 	## 首屏（商店）真正要用的先排：紧凑舞台 10 张草墩 → 空窝 / 有棋子的草窝。
 	var compact_stage := ArenaLayout.stage_rect(true).size

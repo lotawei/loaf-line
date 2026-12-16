@@ -23,6 +23,12 @@ const UNIT_COLORS := {
 	"corgi_wiggle": Color("B5784E"),
 	"otter_towel": Color("7EC8C4"),
 	"sparrow_chorus": Color("7DAF5A"),
+	"shiba_sigh": Color("E8A54B"),
+	"snakehead_guard": Color("4E7A5A"),
+	"capybara_drift": Color("C98E5A"),
+	"fox_envy": Color("E0703C"),
+	"owl_tilt": Color("D9C8A8"),
+	"whale_float": Color("6E8FB0"),
 }
 
 const COL_PAPER := Color("FFF3DC")
