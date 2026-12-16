@@ -4,7 +4,7 @@ extends RefCounted
 ## 应用层存档视图：设置 / 元进度（新手引导、战绩计数）/ 进行中的一趟。
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
-##   settings → {sfx_muted, haptics}
+##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100)}
 ##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round}
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
@@ -13,7 +13,14 @@ const SLOT_META := "meta"
 const SLOT_RUN := "run"
 const RUN_SCHEMA := 1
 
-const DEFAULT_SETTINGS := {"sfx_muted": false, "haptics": true}
+## bgm_volume 默认 60：比音效（0 dB / 100%）轻，旧存档缺字段时也落这个值。
+const DEFAULT_BGM_VOLUME := 60
+const DEFAULT_SETTINGS := {
+	"sfx_muted": false,
+	"haptics": true,
+	"bgm_enabled": true,
+	"bgm_volume": DEFAULT_BGM_VOLUME,
+}
 const DEFAULT_META := {
 	"tutorial_done": false,
 	"runs_started": 0,
@@ -40,6 +47,8 @@ func load_settings() -> Dictionary:
 	var d: Dictionary = raw
 	out["sfx_muted"] = _as_bool(d.get("sfx_muted", false), false)
 	out["haptics"] = _as_bool(d.get("haptics", true), true)
+	out["bgm_enabled"] = _as_bool(d.get("bgm_enabled", true), true)
+	out["bgm_volume"] = _as_volume(d.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME)
 	return out
 
 
@@ -47,6 +56,9 @@ func save_settings(settings: Dictionary) -> Error:
 	var clean := {
 		"sfx_muted": _as_bool(settings.get("sfx_muted", false), false),
 		"haptics": _as_bool(settings.get("haptics", true), true),
+		"bgm_enabled": _as_bool(settings.get("bgm_enabled", true), true),
+		"bgm_volume":
+		_as_volume(settings.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME),
 	}
 	return store.save(SLOT_SETTINGS, clean)
 
@@ -68,6 +80,26 @@ func haptics_enabled() -> bool:
 func set_haptics(enabled: bool) -> void:
 	var settings := load_settings()
 	settings["haptics"] = enabled
+	save_settings(settings)
+
+
+func bgm_enabled() -> bool:
+	return bool(load_settings().get("bgm_enabled", true))
+
+
+func set_bgm_enabled(enabled: bool) -> void:
+	var settings := load_settings()
+	settings["bgm_enabled"] = enabled
+	save_settings(settings)
+
+
+func bgm_volume() -> int:
+	return int(load_settings().get("bgm_volume", DEFAULT_BGM_VOLUME))
+
+
+func set_bgm_volume(percent: int) -> void:
+	var settings := load_settings()
+	settings["bgm_volume"] = clampi(percent, 0, 100)
 	save_settings(settings)
 
 
@@ -158,6 +190,11 @@ static func _as_bool(value: Variant, fallback: bool) -> bool:
 	if typeof(value) == TYPE_BOOL:
 		return bool(value)
 	return fallback
+
+
+static func _as_volume(value: Variant, fallback: int) -> int:
+	## 音量百分比统一夹到 0~100；缺失/垃圾值回落到 fallback。
+	return clampi(_as_int(value, fallback), 0, 100)
 
 
 static func _as_int(value: Variant, fallback: int) -> int:
