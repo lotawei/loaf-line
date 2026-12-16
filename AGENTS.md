@@ -2,19 +2,20 @@
 
 引入或修改功能前先读本文件。先想清落在哪一层、文件放哪，不要只在局部打补丁。
 
-分层与目录细则见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。项目概览与环境见 [README.md](README.md)。权威玩法以策划页为准，不要发明规则。
+分层与目录细则见 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)。项目概览见 [README.md](README.md)。设计方案见 `docs/design/`。权威玩法以数据与设计文档为准，不要发明规则。
 
 ## 新功能检查清单
 
 加功能或修 bug 之前必须先回答；答不上就不要动手。
 
 1. **这是规则、表现还是平台？** 规则只进 `sim/`，表现只进 `view/`，存档与 iOS 壳只进 `platform/`。禁止 `view` 写规则，禁止 `sim` 依赖 Godot 节点树，禁止把渲染、音频、平台 UI 塞进模拟层。
-2. **数据能否进 `data/`，而不是写进代码？** 棋子、技能、系伤、组合、事件、关卡放数据文件，系统按表解释。
+2. **数据能否进 `data/`，而不是写进代码？** 棋子、技能、习性、饰品、事件、关卡、文案、平衡系数放数据文件，系统按表解释。
 3. **改哪个目录、哪个公开接口？** 沿用现有目录与接口，不要另开一套入口，不要私下改接口语义。
-4. **会不会把逻辑塞进已经很大的脚本？** 尤其不要继续往 `view/run_demo.gd` 里堆。新 UI 拆到独立脚本或场景。
+4. **会不会把逻辑塞进已经很大的脚本？** 不要继续往 `view/run_demo.gd`（自限 1000 行）里堆；`sim/run_loop.gd` 已到 gdlint 1200 行上限，改动前先拆。新 UI / 新规则拆独立脚本。
 5. **要不要先写失败测试？** 涉及规则或可测行为：先写失败测试，再最小实现。纯表现微调也要跑现有测试与 lint。
 6. **有没有碰到已锁定契约？** 碰到就按契约做，不要自行改范围或换引擎。
-7. **不准为单只棋子在规则层打补丁。** 技能与系伤用通用 `trigger` / `effects` 解释，不为单个角色在 `sim/` 加分支。
+7. **不准为单只棋子在规则层打补丁。** 技能与习性用通用 `trigger` / `effects` 解释，不为单个角色在 `sim/` 加分支。
+8. **探针跑完删掉**；不提交 `*.import` / `*.uid` 噪声与本地构建产物。
 
 ## 分层
 
@@ -22,30 +23,33 @@
 | --- | --- | --- | --- |
 | 模拟 | `sim/` | 确定性规则，可单测 | 渲染、音频、平台 UI、依赖节点树 |
 | 表现 | `view/` | 播放模拟状态；动画只用 `tick` / `hit` / `cancel` 钩子 | 决定胜负、伤害、商店规则 |
-| 平台 | `platform/` | 存档接口、iOS 壳（签名与出包后置） | 把玩法写进壳里 |
-| 数据 | `data/` | 棋子 / 技能 / 系伤 / 组合 / 事件 / 关卡 / 系数（`data/balance`） | 把内容写死在系统代码里 |
+| 平台 | `platform/` | 存档（SaveStore / GameSave / MemorySaveStore）、iOS 壳与触觉 | 把玩法写进壳里 |
+| 数据 | `data/` | 棋子 / 技能 / 习性 / 饰品 / 事件 / 关卡 / 平衡 / UI / VFX / 文案 | 把内容写死在系统代码里 |
 
 ## 官方入口
 
-- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 开始冒险 → `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法仍以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
-- `view/main.gd` / `view/main.tscn` 是旧的最小战斗演示，属遗留。新功能不要往那里加，不要维护两套界面。
+- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 继续上一局 / 开始冒险 → 带队人 → `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
+- 旧 `view/main.gd` / `view/main.tscn` 已删除，不要再造第二个入口或副本。
 
 ## 已锁定，不要自行改
 
-- 引擎：**Godot 4**（项目为 4.7+）。换引擎需用户拍板。
-- 棋盘：前 2 后 3，敌上玩下。`preferred_row` 的 `mid` 是职能，不是第三排。
-- 流程：商店事件须先接受或跳过才能「去上阵」；开战至少 1 只；回商店保留阵型；上阵手势「先点再点」。
-- 美术契约暖垫 16：64×64、8fps、1 像素描边 `#3B2A28`、锚点 (32, 60)、五态 `idle` / `attack` / `skill` / `hit` / `faint`。细节见 [README.md](README.md) 与 [art/README.md](art/README.md)。
-- 瘦循环正式名：呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱。
+- 引擎：**Godot 4**（4.7+，当前 4.7.2）。换引擎需用户拍板。
+- 棋盘：五格前 2 后 3，敌上玩下；`preferred_row` 的 `mid` 是职能，不是第三排；出手顺序前左 → 前右 → 后左 → 后中 → 后右。
+- 流程：商店事件须先接受或跳过才能「去上阵」；开战至少 1 只；回商店保留阵型；上阵手势「先点再点」；一局 6 心、8 胜通关（`data/balance/economy.json`）。
+- **美术**：扁平矢量、**无描边**、纯平色；棋子 512 合成 + 部件拆件（`art/units_flat/`，说明 `art/units_flat/README.md`）；UI 皮肤 `docs/design/flat-ui-spec.md` + `data/ui/theme.json`。棋子精灵不透明（不许染色/压暗），**卡片/格位/光环/图标不许描边**。旧像素 64×64（`art/units/`）只作兜底，不属于当前美术契约。
+- **商店池 12 只**（`RunLoop.lean_unit_ids()` 白名单单一出处）：旧 6（呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱）+ 处世哲学首批 6（柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮）；价格按 `rarity_price` 1/2/3 金，权重 `data/stages/shop_weights.json`（54/31/15）。其余 18 只旧数据无立绘、技能未实装，不进池。
+- **羁绊/习性 9 条**（`data/habits/`）：按**不重复 `unit_id`** 计数；每只 1 旧习性，新 6 只再加 1 哲学羁绊；显示文案读 data，不写死在 view。
+- **饰品**每只最多 1 件（`MAX_ITEMS_PER_UNIT = 1`）。事件 5 条数据仅启用 2 条（box_delivery / nap_bell）。
 - **合入 `main` 须用户本人明确同意。** 禁止直推 `main`。
 
 ## 开发流程
 
-- 从默认分支开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支，开 PR，禁止直推 `main`。
+- 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- 测试：`./scripts/run_tests.sh`（GUT headless）。
-- Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 612 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
+- Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
+- 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。
 
 ## 文案与字体
 

@@ -2,7 +2,7 @@ extends SceneTree
 
 ## 技能说明验收截图：商店「?」仓鼠、上阵选中水獭、战斗只读水獭。
 
-const OUT := "/workspace/loaf-line/docs/review"
+const OUT := "/Users/work/loaf-line-artifacts/skill-info"
 
 
 func _init() -> void:

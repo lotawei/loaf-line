@@ -8,7 +8,9 @@
 - `preferred_row` 的 `mid` 对应策划表「中」：中排偏衔接与控场。棋盘仍是前 2 后 3，没有第三排；`mid` 只是布阵偏好，测试关把中位棋子放在后排中或相邻衔接格。
 - 攻血是策划 1 星起点草案。三星改模不在本批数据范围。
 
-MVP 24 只（常见 8、少见 8、稀有 8），名称与数值对齐玩法策划「MVP 棋子表」：
+> **当前商店池只开 12 只**（旧 6 + 处世哲学首批 6，`RunLoop.lean_unit_ids()` 为唯一白名单）：`snore_cotton` `possum_flop` `hamster_cheek` `corgi_wiggle` `otter_towel` `sparrow_chorus` + `capybara_drift` `whale_float` `shiba_sigh` `owl_tilt` `fox_envy` `snakehead_guard`。下表其余 18 只旧数据没有立绘、技能未实装，不进池。
+
+历史 MVP 24 只数据（常见 8、少见 8、稀有 8），名称与数值对齐玩法策划「MVP 棋子表」：
 
 | id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
 | --- | --- | --- | --- | --- | --- | --- |

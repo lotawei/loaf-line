@@ -26,9 +26,10 @@
 
 | 场景 | 地位 | 用法 |
 | --- | --- | --- |
-| `view/app_shell.tscn` | **官方启动入口**（`project.godot` 的 `main_scene`） | 标题 / 设置 / 进入一趟。带队人选角预留在外壳，这一刀不展示。 |
+| `view/app_shell.tscn` | **官方启动入口**（`project.godot` 的 `main_scene`） | 标题 / 设置 / 继续上一局 / 带队人 / 进入一趟（`run_demo`）。 |
 | `view/run_demo.tscn` | **一趟四屏**（由外壳挂入） | 界面契约四屏：商店 → 上阵 → 战场 → 结算。一趟内新界面优先拆独立脚本。 |
-| `view/main.tscn` + `view/main.gd` | **遗留**：旧的最小战斗演示（约 700 行） | 不要往这里加新功能，不要同步维护两套界面。 |
+
+旧的最小战斗演示 `view/main.gd` / `view/main.tscn` 已删除（git 历史可找回），不要再造第二个入口或副本。
 
 表现层目录说明见 [view/README.md](../view/README.md)，平台层见 [platform/README.md](../platform/README.md)。
 
@@ -61,12 +62,19 @@
 - **开战**：场上至少 1 只。
 - **回商店保留阵型**：从上阵回商店，已摆阵容保留。
 - **手势**：上阵统一「先点再点」（备战→空位上阵、场上移动/换位/撤回、顶替）。
-- **美术**：暖垫 16；单位 64×64；8fps；描边 1 像素 `#3B2A28`；脚下锚点 (32, 60)；五态 `idle` / `attack` / `skill` / `hit` / `faint`。模拟层只提供钩子，表现层按动画表绑定。
-- **正式名**（瘦循环六只，勿改）：呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱。
+- **美术**：扁平矢量、**无描边**、纯平色；棋子 512 合成 + 部件拆件（`art/units_flat/`，`parts.json`），UI 规范 `docs/design/flat-ui-spec.md` + `data/ui/theme.json`；棋子精灵不透明、卡片/格位/图标不描边。旧像素 64×64（`art/units/`）只作无扁平图时的兜底，不是当前契约。
+- **正式名**（旧 6 只，勿改）：呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱；哲学首批 6 只：柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮。
 - **商店池**（`RunLoop.lean_unit_ids()`，白名单单一出处）：旧 6 只 + 处世哲学首批 6 只（柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮）= 12 只；其余 18 只旧数据没立绘、技能未实装，不进池。价格按 `data/balance/economy.json` 的 `rarity_price`（1/2/3 金），稀有度权重在 `data/stages/shop_weights.json`。
 - **合入 `main`**：须用户本人明确同意。禁止直推 `main`。
 
-带队人与完整饰品系统、24 只商店池仍后置。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结 / 五条商店事件 / 六只 3 星改模）与两件零食接口已落 sim；不要再把创可贴当成只有文案。
+已落地：存档与设置（`platform/save_store.gd` / `game_save.gd`）、新手引导、BGM、饰品 1 槽、事件收敛（启用 2 条，3 条 `enabled:false`）、羁绊可见性（顶条/小标/详情/首次提示）。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结）已落 sim，不要再把创可贴当成只有文案。24 只商店池与带队人「阶段」仍在规划中：见 `docs/design/m2-roster-stages-leaders.md`。
+
+## 设计文档
+
+- `docs/design/commercial-plan.md`：商业模式与 M1~M4
+- `docs/design/philosophy-skills.md`：处世哲学技能线（3 羁绊 / 12 技能 / 三批 24 只）
+- `docs/design/flat-ui-spec.md`：扁平矢量 UI 规范
+- `docs/design/m2-roster-stages-leaders.md`：24 只稀有度比例、关卡数据化与批量复制、带队人阶段规划
 
 ## 开发流程
 
