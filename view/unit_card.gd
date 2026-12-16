@@ -18,8 +18,10 @@ const STAR_SIZE := Vector2(40.0, 21.0)
 const STAR_INSET := Vector2(4.0, 10.0)
 ## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
 const SHOP_CARD_WIDTH := 116.0
-## 货架五张卡统一高度（价格档只换底色/色带/价格颜色，不再换尺寸——饰品卡与棋子卡一样大）
-const SHOP_CARD_HEIGHTS := [232.0, 232.0, 232.0]
+## 货架五张卡统一高度（价格档只换底色/色带/价格颜色，不再换尺寸——饰品卡与棋子卡一样大）。
+## 148：再压一截货架卡，整块商店区更矮，棋盘可见区更大；立绘 48 + 名字/价格仍可读。
+const SHOP_CARD_HEIGHTS := [148.0, 148.0, 148.0]
+const SHOP_SPRITE_SIZE := Vector2(48.0, 48.0)
 const SHOP_TIER_BAND := ["C4A06A", "7EC8C4", "F29AA8"]
 const SHOP_TIER_PRICE := ["EE8640", "3A7A8C", "9C3446"]
 
@@ -745,7 +747,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	btn.add_child(box)
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
-	sprite.custom_minimum_size = Vector2(64, 64)
+	sprite.custom_minimum_size = SHOP_SPRITE_SIZE
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.texture_filter = UnitArtFlat.filter_for(tex)
@@ -756,7 +758,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	name_l.name = "Name"
 	name_l.text = str(offer.get("name", "?"))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.92))
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(name_l)
@@ -767,7 +769,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		cost_l.text = cost_text
 		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+		cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
 		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(cost_l)
@@ -778,7 +780,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	var price_l := Label.new()
 	price_l.name = "Price"
 	price_l.text = "%d 金" % int(offer.get("price", 1))
-	price_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	price_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	price_l.add_theme_color_override("font_color", shop_tier_price_color(price))
 	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	price_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -787,16 +789,16 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		var pref_l := Label.new()
 		pref_l.name = "Pref"
 		pref_l.text = preferred
-		pref_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+		pref_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 		pref_l.add_theme_color_override("font_color", UiArt.COL_TEAL)
 		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(pref_l)
 	## 卡角羁绊小标（旧习性 + 哲学习性）：读 data/ui/habit_badges.json；鼠标穿透不影响买卡/长按。
 	var habits: Array = offer.get("habits", [])
 	if not habits.is_empty():
-		var badges := HabitBadge.make_row(habits, 20.0)
+		var badges := HabitBadge.make_row(habits, 16.0)
 		btn.add_child(badges)
-		HabitBadge.pin_top_right(badges, HabitBadge.row_width(habits.size(), 20.0), 20.0, 6.0, 9.0)
+		HabitBadge.pin_top_right(badges, HabitBadge.row_width(habits.size(), 16.0), 16.0, 4.0, 6.0)
 	return btn
 
 

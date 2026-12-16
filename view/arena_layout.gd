@@ -10,7 +10,8 @@ const SIDES := ["enemy", "player"]
 const HOT_PAD := 0.06
 const DEFAULT_CANVAS := {"width": 720, "height": 1560}
 const DEFAULT_STAGE := {"x": 9, "y": 351, "width": 702, "height": 806}
-const DEFAULT_COMPACT := {"x": 90, "y": 106, "width": 540, "height": 620}
+## 商店紧凑舞台：货架再压矮后可更高更宽，棋盘在商店相位仍是主角
+const DEFAULT_COMPACT := {"x": 48, "y": 120, "width": 624, "height": 776}
 const DEFAULT_BAND := [0, 559, 1080, 1240]
 const DEFAULT_IMAGE := [1080, 2340]
 const DEFAULT_BG := "res://art/ui/arena_bg.png"
