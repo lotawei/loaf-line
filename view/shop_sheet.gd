@@ -8,8 +8,8 @@ extends RefCounted
 class FenceCard:
 	extends PanelContainer
 
-	## 深色磨砂底：alpha 0.95，几乎遮住背后的木屋/小路，浅纸字对比稳定（不再灰蒙蒙透出杂物）。
-	const FILL := Color(0.141, 0.094, 0.067, 0.95)
+	## 深色磨砂底：契约 alpha 0.88~0.96；略低于旧 0.95，透一点林屋且不抢货架精灵。
+	const FILL := Color(0.141, 0.094, 0.067, 0.90)
 	const WOOD := Color("B5784E")
 	const WOOD_LT := Color("E8B889")
 	const RAIL_Y := 16.0

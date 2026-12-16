@@ -1,22 +1,43 @@
 class_name AttackLunge
 extends RefCounted
 
-## 攻击冲刺：棋子真的「冲过去再弹回来」，玩家才看得出谁打谁。
-## 只做位移表现，不碰任何战斗数值：冲 30%（clamp 14~46px），永远盖不到对面棋子上。
+## 攻击冲刺 / 技能前探 / 受击后仰：棋子真的「动一下」，玩家才看得出谁打谁。
+## 只做位移表现，不碰任何战斗数值；永远盖不到对面棋子上。
 
-## 冲出去的距离 = 双方间距的 30%，上下限夹住：贴脸别看不出来，隔排也别越界。
+## 风格：普攻冲刺 / 技能前探（更短） / 受击后仰（更短、无蓄力）
+const STYLE_ATTACK := "attack"
+const STYLE_SKILL := "skill"
+const STYLE_RECOIL := "recoil"
+
+## 冲出去的距离 = 双方间距 × 比例，上下限夹住：贴脸别看不出来，隔排也别越界。
 const DIST_RATIO := 0.30
+const DIST_RATIO_SKILL := 0.18
+const DIST_RATIO_RECOIL := 0.12
 const DIST_MIN := 14.0
 const DIST_MAX := 46.0
+const DIST_MIN_SKILL := 10.0
+const DIST_MAX_SKILL := 32.0
+const DIST_MIN_RECOIL := 8.0
+const DIST_MAX_RECOIL := 22.0
 ## 时序（秒，实际时长再除以速度倍率）
 const WIND_SEC := 0.10
 const DASH_SEC := 0.10
 const HOLD_SEC := 0.06
 const BACK_SEC := 0.16
-## 蓄力时反方向缩回的比例（相对冲出距离）
+const SKILL_WIND_SEC := 0.07
+const SKILL_DASH_SEC := 0.09
+const SKILL_HOLD_SEC := 0.05
+const SKILL_BACK_SEC := 0.14
+const RECOIL_OUT_SEC := 0.07
+const RECOIL_HOLD_SEC := 0.04
+const RECOIL_BACK_SEC := 0.12
+## 蓄力时反方向缩回的比例（相对冲出距离）；后仰无蓄力
 const WIND_BACK := 0.25
+const WIND_BACK_SKILL := 0.18
 ## 位移量为这个值时视为「无方向」（两点重合），不做归一化，避免除零出 NaN
 const EPSILON := 0.0001
+## 起止点过近则不做位移（自施法 / 同格）
+const MIN_GAP_PX := 8.0
 
 var _tweens: Dictionary = {}
 var _bases: Dictionary = {}
@@ -32,6 +53,14 @@ static func lunge_distance(gap: float) -> float:
 	return clampf(gap * DIST_RATIO, DIST_MIN, DIST_MAX)
 
 
+static func skill_distance(gap: float) -> float:
+	return clampf(gap * DIST_RATIO_SKILL, DIST_MIN_SKILL, DIST_MAX_SKILL)
+
+
+static func recoil_distance(gap: float) -> float:
+	return clampf(gap * DIST_RATIO_RECOIL, DIST_MIN_RECOIL, DIST_MAX_RECOIL)
+
+
 ## 纯函数：给起止点，返回单位方向向量；两点重合时返回 ZERO（不产生 NaN）。
 static func lunge_dir(from_pos: Vector2, to_pos: Vector2) -> Vector2:
 	var delta := to_pos - from_pos
@@ -41,6 +70,25 @@ static func lunge_dir(from_pos: Vector2, to_pos: Vector2) -> Vector2:
 
 
 func play(sprite: TextureRect, target_global: Vector2, speed: float, key := "") -> void:
+	_play_style(sprite, target_global, speed, key, STYLE_ATTACK)
+
+
+## 技能前探：比普攻短，仍朝目标；自施法（落点过近）直接跳过。
+func play_skill(sprite: TextureRect, target_global: Vector2, speed: float, key := "") -> void:
+	_play_style(sprite, target_global, speed, key, STYLE_SKILL)
+
+
+## 受击后仰：沿「攻击者→自己」方向再退一小段，无蓄力。
+func play_recoil(sprite: TextureRect, attacker_global: Vector2, speed: float, key := "") -> void:
+	if sprite == null or not is_instance_valid(sprite):
+		return
+	var away := sprite.global_position + lunge_dir(attacker_global, sprite.global_position) * 40.0
+	_play_style(sprite, away, speed, key, STYLE_RECOIL)
+
+
+func _play_style(
+	sprite: TextureRect, target_global: Vector2, speed: float, key: String, style: String
+) -> void:
 	if sprite == null or not is_instance_valid(sprite):
 		return
 	var id := key if key != "" else str(sprite.get_instance_id())
@@ -48,8 +96,35 @@ func play(sprite: TextureRect, target_global: Vector2, speed: float, key := "") 
 	cancel(id)
 	var base := sprite.position
 	var from := sprite.global_position
+	var gap := from.distance_to(target_global)
+	if gap < MIN_GAP_PX:
+		return
 	var dir := lunge_dir(from, target_global)
-	var dist := lunge_distance(from.distance_to(target_global))
+	if dir == Vector2.ZERO:
+		return
+	var dist := lunge_distance(gap)
+	var wind_back := WIND_BACK
+	var wind_sec := WIND_SEC
+	var dash_sec := DASH_SEC
+	var hold_sec := HOLD_SEC
+	var back_sec := BACK_SEC
+	match style:
+		STYLE_SKILL:
+			dist = skill_distance(gap)
+			wind_back = WIND_BACK_SKILL
+			wind_sec = SKILL_WIND_SEC
+			dash_sec = SKILL_DASH_SEC
+			hold_sec = SKILL_HOLD_SEC
+			back_sec = SKILL_BACK_SEC
+		STYLE_RECOIL:
+			dist = recoil_distance(gap)
+			wind_back = 0.0
+			wind_sec = 0.0
+			dash_sec = RECOIL_OUT_SEC
+			hold_sec = RECOIL_HOLD_SEC
+			back_sec = RECOIL_BACK_SEC
+		_:
+			pass
 	var rate := 1.0 / maxf(speed, 0.05)
 	_bases[id] = base
 	_sprites[id] = sprite
@@ -64,11 +139,13 @@ func play(sprite: TextureRect, target_global: Vector2, speed: float, key := "") 
 	var step := func(v: float) -> void:
 		if is_instance_valid(sprite):
 			sprite.position = base + dir * dist * v
-	## 蓄力（反向缩 25%）→ 冲到位 → 停住（hit 闪光正好落在这一段）→ 回弹归位
-	tween.tween_method(step, 0.0, -WIND_BACK, WIND_SEC * rate)
-	tween.tween_method(step, -WIND_BACK, 1.0, DASH_SEC * rate)
-	tween.tween_interval(HOLD_SEC * rate)
-	tween.tween_method(step, 1.0, 0.0, BACK_SEC * rate)
+	if wind_sec > 0.0 and wind_back > 0.0:
+		tween.tween_method(step, 0.0, -wind_back, wind_sec * rate)
+		tween.tween_method(step, -wind_back, 1.0, dash_sec * rate)
+	else:
+		tween.tween_method(step, 0.0, 1.0, dash_sec * rate)
+	tween.tween_interval(hold_sec * rate)
+	tween.tween_method(step, 1.0, 0.0, back_sec * rate)
 	tween.tween_callback(_settle.bind(id))
 
 

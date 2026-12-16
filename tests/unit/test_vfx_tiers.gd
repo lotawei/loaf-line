@@ -29,9 +29,11 @@ func _scaled(star: int) -> Dictionary:
 	return VfxTier.scaled_recipe_in(_recipe(), star, _raw_table())
 
 
-func _burst_layer(recipe: Dictionary) -> Dictionary:
+func _count_layer(recipe: Dictionary) -> Dictionary:
+	## 强度档乘在 wedge/burst 的 rays 上；重击配方已改用厚楔。
 	for layer in recipe.get("layers", []):
-		if str(layer.get("kind", "")) == "burst":
+		var kind := str(layer.get("kind", ""))
+		if kind == "wedge" or kind == "burst":
 			return layer
 	return {}
 
@@ -79,7 +81,7 @@ func test_missing_table_falls_back_to_tier2() -> void:
 		assert_eq(int(spec["extra_layers"]), 0)
 		var scaled := VfxTier.scaled_recipe_in(base, star, {})
 		assert_eq(scaled.get("layers", []).size(), base.get("layers", []).size(), "回退不许改层数")
-		assert_eq(int(_burst_layer(scaled).get("rays", 0)), 12, "回退就是配方原样 12 道射线")
+		assert_eq(int(_count_layer(scaled).get("rays", 0)), 6, "回退就是配方原样 6 瓣厚楔")
 		assert_almost_eq(
 			float(VfxRecipe.total_ms(scaled)), float(VfxRecipe.total_ms(base)), 0.001, "回退不改时长"
 		)
@@ -90,16 +92,16 @@ func test_strength_grows_monotonically_with_star() -> void:
 	var two := _scaled(2)
 	var three := _scaled(3)
 	var rays := [
-		int(_burst_layer(one).get("rays", 0)),
-		int(_burst_layer(two).get("rays", 0)),
-		int(_burst_layer(three).get("rays", 0)),
+		int(_count_layer(one).get("rays", 0)),
+		int(_count_layer(two).get("rays", 0)),
+		int(_count_layer(three).get("rays", 0)),
 	]
-	assert_lt(int(rays[0]), int(rays[1]), "2★ 射线必须比 1★ 多（%s）" % [rays])
-	assert_lt(int(rays[1]), int(rays[2]), "3★ 射线必须比 2★ 多（%s）" % [rays])
+	assert_lt(int(rays[0]), int(rays[1]), "2★ 瓣数必须比 1★ 多（%s）" % [rays])
+	assert_lt(int(rays[1]), int(rays[2]), "3★ 瓣数必须比 2★ 多（%s）" % [rays])
 	var sizes := [
-		float(_burst_layer(one).get("radius_to", 0.0)),
-		float(_burst_layer(two).get("radius_to", 0.0)),
-		float(_burst_layer(three).get("radius_to", 0.0)),
+		float(_count_layer(one).get("radius_to", 0.0)),
+		float(_count_layer(two).get("radius_to", 0.0)),
+		float(_count_layer(three).get("radius_to", 0.0)),
 	]
 	assert_lt(float(sizes[0]), float(sizes[1]), "环径必须逐档变大（%s）" % [sizes])
 	assert_lt(float(sizes[1]), float(sizes[2]))
@@ -113,10 +115,10 @@ func test_strength_grows_monotonically_with_star() -> void:
 
 
 func test_tier1_is_six_rays_and_tier3_is_eighteen() -> void:
-	## 配方里的 12 道射线 × 0.5 / 1.0 / 1.5 = 6 / 12 / 18。
-	assert_eq(int(_burst_layer(_scaled(1)).get("rays", 0)), 6, "1★ 六道射线")
-	assert_eq(int(_burst_layer(_scaled(2)).get("rays", 0)), 12, "2★ 十二道射线")
-	assert_eq(int(_burst_layer(_scaled(3)).get("rays", 0)), 18, "3★ 十八道射线")
+	## 厚楔配方 6 瓣 × 0.5 / 1.0 / 1.5 = 3 / 6 / 9。
+	assert_eq(int(_count_layer(_scaled(1)).get("rays", 0)), 3, "1★ 三瓣厚楔")
+	assert_eq(int(_count_layer(_scaled(2)).get("rays", 0)), 6, "2★ 六瓣厚楔")
+	assert_eq(int(_count_layer(_scaled(3)).get("rays", 0)), 9, "3★ 九瓣厚楔")
 
 
 func test_tier3_adds_one_extra_impact_layer() -> void:
@@ -144,8 +146,9 @@ func test_effects_built_with_star_follow_the_tier() -> void:
 	assert_gt(three.layers().size(), two.layers().size(), "3★ 多一层")
 	var one_rays := 0
 	for layer in one.layers():
-		one_rays = maxi(one_rays, layer._rays)
-	assert_eq(one_rays, 6, "1★ 效果真的按 6 道射线演")
+		if layer.kind == VfxLayer.KIND_WEDGE or layer.kind == VfxLayer.KIND_BURST:
+			one_rays = maxi(one_rays, layer._rays)
+	assert_eq(one_rays, 3, "1★ 厚楔真的按 3 瓣演")
 	for effect in [one, two, three]:
 		effect.free()
 

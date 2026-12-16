@@ -20,6 +20,21 @@ const KIND_POOL := "pool"
 const KIND_LINK := "link"
 ## 标记：目标点上一颗小菱形/六角，诅咒/轮回类用
 const KIND_MARK := "mark"
+## —— 语义图元（战斗大类一眼可辨，禁止再全员共用射线/光点）——
+## 音符：合唱/干扰
+const KIND_NOTE := "note"
+## 云团：哈欠/迷雾/叹气/埋沙
+const KIND_CLOUD := "cloud"
+## 水滴：湿毛巾溅射
+const KIND_DROPLET := "droplet"
+## 十字：治疗/增益上浮
+const KIND_PLUS := "plus"
+## 折线：诅咒/讨债
+const KIND_BOLT := "bolt"
+## 穹顶：护盾泡（填充半椭圆，区别于细半环）
+const KIND_DOME := "dome"
+## 厚楔：受击重击（粗扇形，区别于细星芒射线）
+const KIND_WEDGE := "wedge"
 
 var kind: String = KIND_BLADE
 var color := Color.WHITE
@@ -150,6 +165,20 @@ func _draw() -> void:
 			_draw_link()
 		KIND_MARK:
 			_draw_mark()
+		KIND_NOTE:
+			_draw_note()
+		KIND_CLOUD:
+			_draw_cloud()
+		KIND_DROPLET:
+			_draw_droplet()
+		KIND_PLUS:
+			_draw_plus()
+		KIND_BOLT:
+			_draw_bolt()
+		KIND_DOME:
+			_draw_dome()
+		KIND_WEDGE:
+			_draw_wedge()
 		KIND_RESIDUE:
 			_draw_sweep(true)
 		_:
@@ -346,6 +375,228 @@ func _draw_mark() -> void:
 		]
 	)
 	draw_colored_polygon(inner, Color(core_color, alpha * _core_alpha))
+
+
+## 音符：茎 + 符头椭圆 + 小旗，错拍上浮——合唱类专用，绝不用星芒射线冒充。
+func _draw_note() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var size := lerpf(_radius_from, _radius_to, t)
+	for i in _motes:
+		var lag := _stagger * float(i) / float(_motes)
+		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
+		if own <= 0.0:
+			continue
+		var sway := sin(float(i) * 2.399963 + _phase) * _spread_px
+		var pos := _origin + Vector2(sway, -_rise_px * _eased(own))
+		var a := alpha * (1.0 - own * 0.4)
+		var head_r := size * (0.7 + 0.3 * sin(own * PI))
+		var stem_h := size * 2.4
+		var stem_w := maxf(size * 0.22, 1.0)
+		draw_circle(pos, head_r * 1.15, Color(color, a * _glow_alpha))
+		draw_circle(pos, head_r, Color(color, a))
+		draw_circle(
+			pos + Vector2(-head_r * 0.15, 0.0), head_r * 0.55, Color(core_color, a * _core_alpha)
+		)
+		var stem_top := pos + Vector2(head_r * 0.55, -stem_h)
+		draw_line(
+			pos + Vector2(head_r * 0.55, -head_r * 0.2), stem_top, Color(color, a), stem_w, true
+		)
+		var flag := PackedVector2Array(
+			[
+				stem_top,
+				stem_top + Vector2(size * 1.1, size * 0.35),
+				stem_top + Vector2(size * 0.15, size * 0.95),
+			]
+		)
+		draw_colored_polygon(flag, Color(core_color, a * _core_alpha))
+
+
+## 云团：3~5 个错位软椭圆叠成一团——哈欠/迷雾/埋沙，读成「气」而不是光点。
+func _draw_cloud() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var radius := lerpf(_radius_from, _radius_to, _eased(t))
+	if radius <= 0.5:
+		return
+	var lift := Vector2(0.0, -8.0 - 10.0 * _eased(t))
+	var blobs := [
+		Vector2(0.0, 0.0),
+		Vector2(-radius * 0.55, radius * 0.08),
+		Vector2(radius * 0.5, radius * 0.1),
+		Vector2(-radius * 0.15, -radius * 0.35),
+		Vector2(radius * 0.2, -radius * 0.28),
+	]
+	var scales := [1.0, 0.72, 0.68, 0.55, 0.5]
+	var n := mini(_motes, blobs.size())
+	n = maxi(n, 3)
+	for i in n:
+		var pos: Vector2 = _origin + lift + blobs[i] * (0.85 + 0.15 * sin(_phase + float(i)))
+		var r: float = radius * float(scales[i])
+		var a := alpha * (0.55 - 0.06 * float(i))
+		draw_circle(pos, r, Color(color, a * _glow_alpha))
+		draw_circle(pos, r * 0.72, Color(color, a * 0.85))
+		draw_circle(pos, r * 0.35, Color(core_color, a * _core_alpha * 0.6))
+
+
+## 水滴：尖头朝下的泪滴，溅开时略外甩——湿毛巾/水花。
+func _draw_droplet() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var size := lerpf(_radius_from, _radius_to, t)
+	for i in _motes:
+		var lag := _stagger * float(i) / float(_motes)
+		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
+		if own <= 0.0:
+			continue
+		var ang := -0.55 + 1.1 * float(i) / float(maxi(_motes - 1, 1))
+		var dist := _spread_px * (0.35 + 0.65 * _eased(own))
+		var pos := _origin + Vector2(sin(ang), cos(ang) * 0.35).normalized() * dist
+		pos.y += _rise_px * 0.15 * own
+		var a := alpha * (1.0 - own * 0.5)
+		var s := size * (0.7 + 0.3 * (1.0 - own))
+		var tip := pos + Vector2(0.0, s * 1.15)
+		var left := pos + Vector2(-s * 0.7, -s * 0.15)
+		var right := pos + Vector2(s * 0.7, -s * 0.15)
+		var top := pos + Vector2(0.0, -s * 0.55)
+		var pts := PackedVector2Array([tip, right, top, left])
+		draw_colored_polygon(pts, Color(color, a * _glow_alpha))
+		draw_colored_polygon(
+			PackedVector2Array(
+				[
+					pos + Vector2(0.0, s * 0.55),
+					pos + Vector2(s * 0.35, 0.0),
+					pos + Vector2(0.0, -s * 0.25),
+					pos + Vector2(-s * 0.35, 0.0),
+				]
+			),
+			Color(core_color, a * _core_alpha)
+		)
+
+
+## 十字：治疗上浮的 + 号，竖横两笔——绝不用圆光点冒充回血。
+func _draw_plus() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var size := lerpf(_radius_from, _radius_to, t)
+	var thick := maxf(size * 0.35, 1.4)
+	for i in _motes:
+		var lag := _stagger * float(i) / float(_motes)
+		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
+		if own <= 0.0:
+			continue
+		var sway := sin(float(i) * 2.399963 + _phase) * _spread_px
+		var pos := _origin + Vector2(sway, -_rise_px * _eased(own))
+		var a := alpha * (1.0 - own * 0.4)
+		var arm := size * (0.85 + 0.15 * sin(own * PI))
+		draw_line(
+			pos + Vector2(0.0, -arm),
+			pos + Vector2(0.0, arm),
+			Color(color, a * _glow_alpha),
+			thick * 1.8,
+			true
+		)
+		draw_line(
+			pos + Vector2(-arm, 0.0),
+			pos + Vector2(arm, 0.0),
+			Color(color, a * _glow_alpha),
+			thick * 1.8,
+			true
+		)
+		draw_line(pos + Vector2(0.0, -arm), pos + Vector2(0.0, arm), Color(color, a), thick, true)
+		draw_line(pos + Vector2(-arm, 0.0), pos + Vector2(arm, 0.0), Color(color, a), thick, true)
+		draw_circle(pos, thick * 0.55, Color(core_color, a * _core_alpha))
+
+
+## 折线闪电：诅咒/讨债——短锯齿折线，不是星芒射线。
+func _draw_bolt() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var reach := lerpf(_radius_from, _radius_to, _eased(t))
+	var width := lerpf(_width_from, _width_to, t)
+	if reach <= 1.0 or width <= 0.05:
+		return
+	for i in maxi(_rays, 1):
+		var base_ang := TAU * float(i) / float(maxi(_rays, 1)) + _phase
+		var dir := Vector2.RIGHT.rotated(base_ang)
+		var perp := Vector2(-dir.y, dir.x)
+		var pts := PackedVector2Array()
+		var steps := 5
+		for s in steps:
+			var u := float(s) / float(steps - 1)
+			var zig := 1.0 if s % 2 == 0 else -1.0
+			pts.append(_origin + dir * reach * u + perp * zig * reach * 0.18 * (1.0 - u * 0.3))
+		if pts.size() < 2:
+			continue
+		draw_polyline(pts, Color(color, alpha * _glow_alpha), width * 2.2, true)
+		draw_polyline(pts, Color(core_color, alpha * _core_alpha), width, true)
+
+
+## 穹顶护盾：填充半椭圆泡，读成「罩住」而不是细线半环。
+func _draw_dome() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var rx := lerpf(_radius_from, _radius_to, _eased(t))
+	var ry := rx * 0.72
+	if rx <= 0.5:
+		return
+	var pts := PackedVector2Array()
+	var samples := 18
+	for i in samples + 1:
+		var ang := PI + PI * float(i) / float(samples)
+		pts.append(_origin + Vector2(cos(ang) * rx, sin(ang) * ry))
+	pts.append(_origin + Vector2(0.0, ry * 0.15))
+	draw_colored_polygon(pts, Color(color, alpha * _glow_alpha * 0.85))
+	var rim := PackedVector2Array()
+	for i in samples + 1:
+		var ang2 := PI + PI * float(i) / float(samples)
+		rim.append(_origin + Vector2(cos(ang2) * rx, sin(ang2) * ry))
+	draw_polyline(rim, Color(core_color, alpha * _core_alpha), maxf(_width_from * 0.5, 1.5), true)
+
+
+## 厚楔重击：粗扇形块从中心炸开——受击「砸一下」，区别于细星芒射线。
+func _draw_wedge() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var reach := lerpf(_radius_from, _radius_to, _eased(t))
+	if reach <= 0.5:
+		return
+	var count := maxi(_rays, 4)
+	var half := TAU / float(count) * 0.32
+	for i in count:
+		var mid := TAU * float(i) / float(count) + _phase
+		var pts := PackedVector2Array(
+			[
+				_origin,
+				_origin + Vector2.RIGHT.rotated(mid - half) * reach,
+				_origin + Vector2.RIGHT.rotated(mid + half) * reach,
+			]
+		)
+		draw_colored_polygon(pts, Color(color, alpha * _glow_alpha))
+		draw_colored_polygon(
+			PackedVector2Array(
+				[
+					_origin,
+					_origin + Vector2.RIGHT.rotated(mid - half * 0.45) * reach * 0.55,
+					_origin + Vector2.RIGHT.rotated(mid + half * 0.45) * reach * 0.55,
+				]
+			),
+			Color(core_color, alpha * _core_alpha)
+		)
 
 
 ## 弧上 [from, to] 这一段；to 越界时夹到最后一个点，避免 slice 空掉。

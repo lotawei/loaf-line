@@ -711,55 +711,66 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	var btn := Button.new()
 	btn.custom_minimum_size = Vector2(SHOP_CARD_WIDTH, shop_card_height(price))
 	btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	## 卡面底色也按价格档换：1 金暖纸 / 2 金桃纸 / 3 金金纸（同一套无描边像素块）
+	## 货架不再铺厚纸卡：透明热区 + 精灵横排；价格档只留软垫色与字色。
 	var normal_key := "card_shop_normal" if tier == 1 else "card_shop_t%d_normal" % tier
-	var hover_key := "card_shop_hover" if tier == 1 else "card_shop_t%d_hover" % tier
-	btn.add_theme_stylebox_override("normal", UiArt.flat_style(normal_key, 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("hover", UiArt.flat_style(hover_key, 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("pressed", UiArt.flat_style("card_shop_pressed", 6, 8, 6, 4))
-	btn.add_theme_stylebox_override("disabled", UiArt.flat_style("card_shop_disabled", 6, 6, 6, 6))
-	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 18, 0))
-	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.9))
-	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_INK, 0.35))
-	## 价格档色带：1 金暖木 / 2 金青 / 3 金金，贴在卡面顶端内高光下方，不挡内容
-	var band := ColorRect.new()
-	band.name = "TierBand"
-	band.color = shop_tier_band_color(price)
-	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	band.offset_left = 10
-	band.offset_top = 3
-	band.offset_right = -10
-	band.offset_bottom = 8
-	band.set_meta("price_tier", shop_card_tier(price))
-	band.set_meta("card_texture", normal_key)
-	btn.add_child(band)
+	for style_state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		btn.add_theme_stylebox_override(
+			style_state, UiArt.soft_panel_style(Color(0, 0, 0, 0), 16, 0)
+		)
+	btn.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
+	btn.add_theme_color_override("font_disabled_color", Color(UiArt.COL_PAPER_HI, 0.42))
+	btn.set_meta("card_texture", normal_key)
+	btn.set_meta("price_tier", tier)
 	var box := VBoxContainer.new()
 	box.name = "CardBox"
 	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	box.offset_left = 8
-	box.offset_right = -8
-	box.offset_top = 10
-	box.offset_bottom = -8
+	box.offset_left = 4
+	box.offset_right = -4
+	box.offset_top = 8
+	box.offset_bottom = -6
 	box.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(box)
+	## 精灵脚下一点半透明软垫：透出栅栏底，不再整卡填色；尺寸跟压矮货架走。
+	var plate := Panel.new()
+	plate.name = "SpritePlate"
+	plate.custom_minimum_size = SHOP_SPRITE_SIZE + Vector2(12, 12)
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var plate_fill := shop_tier_band_color(price)
+	plate_fill.a = 0.28
+	plate.add_theme_stylebox_override(
+		"panel", UiArt.soft_panel_style(plate_fill, UiThemeConfig.radius("lg"), 0)
+	)
+	box.add_child(plate)
 	var sprite := TextureRect.new()
 	sprite.name = "Sprite"
-	sprite.custom_minimum_size = SHOP_SPRITE_SIZE
+	sprite.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	sprite.offset_left = 6
+	sprite.offset_right = -6
+	sprite.offset_top = 6
+	sprite.offset_bottom = -6
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.texture_filter = UnitArtFlat.filter_for(tex)
 	sprite.texture = tex
 	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.add_child(sprite)
+	plate.add_child(sprite)
+	## 兼容旧测试：价格档色带改成软垫元数据（不再画顶栏实色条）
+	var band := ColorRect.new()
+	band.name = "TierBand"
+	band.color = Color(shop_tier_band_color(price), 0.0)
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	band.custom_minimum_size = Vector2(0, 0)
+	band.set_meta("price_tier", tier)
+	band.set_meta("card_texture", normal_key)
+	btn.add_child(band)
 	var name_l := Label.new()
 	name_l.name = "Name"
 	name_l.text = str(offer.get("name", "?"))
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.92))
+	name_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94))
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(name_l)
 	var cost_text := SkillInfoCopy.cost_line(str(offer.get("cost", "")))
@@ -790,7 +801,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		pref_l.name = "Pref"
 		pref_l.text = preferred
 		pref_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
-		pref_l.add_theme_color_override("font_color", UiArt.COL_TEAL)
+		pref_l.add_theme_color_override("font_color", Color(UiArt.COL_TEAL).lightened(0.25))
 		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(pref_l)
 	## 卡角羁绊小标（旧习性 + 哲学习性）：读 data/ui/habit_badges.json；鼠标穿透不影响买卡/长按。
@@ -804,17 +815,30 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 
 static func mark_sold(btn: Button) -> void:
 	btn.disabled = true
+	btn.modulate = Color(1.0, 1.0, 1.0, 0.55)
+	var plate := btn.find_child("SpritePlate", true, false) as Panel
+	if plate != null:
+		plate.add_theme_stylebox_override(
+			"panel",
+			UiArt.soft_panel_style(Color(UiArt.COL_INK, 0.22), UiThemeConfig.radius("lg"), 0)
+		)
+	var sprite := btn.find_child("Sprite", true, false) as TextureRect
+	if sprite != null:
+		sprite.modulate = Color(1.0, 1.0, 1.0, 0.35)
 	var tag := Label.new()
 	tag.name = "SoldTag"
 	tag.text = "已售"
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	tag.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.55))
-	tag.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_SURFACE, 0.92)))
-	tag.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tag.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.78))
 	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	btn.add_child(tag)
+	if plate != null:
+		tag.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		plate.add_child(tag)
+	else:
+		tag.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		btn.add_child(tag)
 
 
 static func bench_slot_button(

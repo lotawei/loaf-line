@@ -390,6 +390,11 @@ func _set_last_attacker(p_side: int, p_slot: int) -> void:
 	_last_attacker_slot = p_slot
 
 
+## 表现层读「上一次打到我的人」做后仰方向；(-1,-1) 表示未知。
+func last_attacker_cell() -> Vector2i:
+	return Vector2i(_last_attacker_side, _last_attacker_slot)
+
+
 func _enter_hide(beats: int) -> void:
 	_hidden = true
 	_hidden_beats = maxi(1, beats)

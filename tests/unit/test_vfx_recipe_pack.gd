@@ -98,15 +98,16 @@ func test_built_layers_draw_on_the_victim_not_the_attacker() -> void:
 
 func test_each_pack_carries_its_own_semantics() -> void:
 	var burst := _kinds("impact_burst")
-	assert_true(burst.has("burst"), "星爆要有射线层")
-	assert_true(burst.has("flash"), "星爆要有白闪/扩散环")
+	assert_true(burst.has("wedge"), "重击要用厚楔，不是细星芒射线")
+	assert_true(burst.has("flash"), "重击要有芯闪")
 	var heal := _kinds("heal_rise")
-	assert_true(heal.has("mote"), "治疗要有上浮颗粒层")
+	assert_true(heal.has("plus"), "治疗要用十字上浮，不是圆光点")
 	assert_true(heal.has("flash"), "治疗要有柔光层")
 	var shield := _kinds("shield_ping")
-	assert_true(shield.has("ring"), "护盾要有半环层")
-	assert_eq(int(_layers("impact_burst")[1].get("rays", 0)), 12, "星爆固定 12 道射线")
-	assert_eq(int(_layers("heal_rise")[1].get("motes", 0)), 8, "治疗固定 8 颗颗粒")
+	assert_true(shield.has("dome"), "护盾要有穹顶泡")
+	assert_true(shield.has("ring"), "护盾仍保留朝向半环")
+	assert_eq(int(_layers("impact_burst")[1].get("rays", 0)), 6, "厚楔扇形固定 6 瓣")
+	assert_eq(int(_layers("heal_rise")[1].get("motes", 0)), 6, "治疗固定 6 个十字")
 
 
 func test_ring_faces_the_attacker() -> void:
