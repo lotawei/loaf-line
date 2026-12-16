@@ -27,3 +27,17 @@
 新增事件（表现层可逐步接，未知事件当前回退忽略）：`blend` / `blend_end` / `shield_gain` /
 `hp_shift` / `status_immune` / `learned_helplessness`（外加既有 `status_applied` / `status_cleared` / `habit`）。
 效果解释在 `sim/skill_runtime.gd`（分发）与 `sim/philosophy_runtime.gd`（处世哲学通用 helper）。
+
+## 处世哲学第二批 6 个技能（`docs/design/philosophy-skills.md` §5.1；三个新系统先落最小可行替代）
+
+| skill id | 中文 | trigger | effect | 拍子制要点 |
+| --- | --- | --- | --- | --- |
+| over_work | 过犹不及 | passive | `over_work` | 全场 `Battle._ledger[side][slot]={dealt,taken}`；存活 ≥2、第 2 拍起唯一最高：输出 ×0.7 / 承伤 ×1.3；并列不罚，死亡清账，DoT/真伤可标 `no_ledger` |
+| link_water | 端水大师 | on_battle_start | `link_water` | 开场链接己方 hp 最高/最低两只不同单位；伤害与 `heal()` 统一入口 50/50 平摊（主 ceil、伙伴 floor，`link_split`/`no_relink` 防递归）；任一方阵亡/装死/隐藏永久断链 |
+| karma_debt | 天道好轮回 | passive | `karma_debt` | 前 3 拍每次承伤按原始 incoming 记债；第 4 拍对敌方 atk 最高者造成 `floor(debt×1.2)` 真伤（下限 1，上限目标 max_hp 50%） |
+| fortune | 福祸相依 | passive | `fortune` | 重击 = 原始 incoming ≥ `ceil(max_hp×0.4)` 且 ≥2；奇数次福：受击前 +2×伤害护盾；偶数次祸：本次 +50% ceil；DoT 不算重击 |
+| enlighten | 上善若水 | passive | `enlighten` | 己方存活 ≤ `floor(上阵/2)`（上阵 ≥2）触发一次：回满血、`enlighten` 2 拍不可被单体选中；结束对敌方前排两格各 1 真伤并自回 1 血 |
+| blur_counter | 难得糊涂 | passive | `blur_counter` | 每 5 次可被选中单体受击第 2、4 次闪避（`avoided`，不扣盾不触发受击）；每 5 次普攻第 2、4 次打偏（`miss`，消耗行动）；真伤/群攻/主动技能不判 |
+
+新增事件：`link` / `link_broken` / `avoided` / `fortune` / `enlighten` / `karma_debt`（habit）；状态 `enlighten` 复用既有
+`status_applied` / `status_cleared`。第二批 6 只尚未进 lean 池。

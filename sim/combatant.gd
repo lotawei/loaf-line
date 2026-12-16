@@ -12,6 +12,13 @@ var hp: int = 0
 var skill_id: String = ""
 var skill: Dictionary = {}
 var habits: Array = []
+## 处世哲学第二批（docs/design/philosophy-skills.md §3）：每场计数与状态标记。
+var karma_debt: int = 0  ## 天道好轮回：前 3 拍累计的承伤债
+var karma_fired: bool = false  ## 天道好轮回：本场是否已结算（每场仅一次）
+var fortune_parity: int = 0  ## 福祸相依：重击交替计数（偶数次=福，奇数次=祸）
+var dodge_counter: int = 0  ## 难得糊涂：单体受击周期计数
+var whiff_counter: int = 0  ## 难得糊涂：普攻周期计数
+var enlighten_used: bool = false  ## 上善若水：本场是否已悟道（每场一次）
 
 var _statuses: Dictionary = {}
 var _play_dead_used: bool = false
@@ -116,6 +123,12 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_fool_cursor = 0
 	_fool_last_target_slot = -1
 	_lay_damage_reduce = 0
+	karma_debt = 0
+	karma_fired = false
+	fortune_parity = 0
+	dodge_counter = 0
+	whiff_counter = 0
+	enlighten_used = false
 	_immune_statuses = []
 	for effect in skill.get("effects", []):
 		if str(effect.get("type", "")) == "fool_immunity":
@@ -160,7 +173,14 @@ func _is_hanging() -> bool:
 
 
 func is_untargetable() -> bool:
-	return _play_dead or _fainted or _hidden or _slipper or has_status("blend")
+	return (
+		_play_dead
+		or _fainted
+		or _hidden
+		or _slipper
+		or has_status("blend")
+		or has_status("enlighten")
+	)
 
 
 func has_fool_immunity() -> bool:

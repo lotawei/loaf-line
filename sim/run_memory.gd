@@ -186,14 +186,8 @@ func apply_opening_fluff_and_items() -> void:
 			continue
 		var left: Combatant = units[0]
 		var right: Combatant = units[1]
-		left.heal(1)
-		right.heal(1)
-		r._battle._emit(
-			{"type": "heal", "side": left.side, "slot": left.slot, "amount": 1, "source": "fluff"}
-		)
-		r._battle._emit(
-			{"type": "heal", "side": right.side, "slot": right.slot, "amount": 1, "source": "fluff"}
-		)
+		r._battle._heal_unit(left, 1, {"source": "fluff"})
+		r._battle._heal_unit(right, 1, {"source": "fluff"})
 		r._battle._skills.friendly_interact(left, right)
 		r._battle._skills.friendly_interact(right, left)
 		r._pending_battle_flags["fluff_triggered"] = true
@@ -248,22 +242,12 @@ func activate_dried_fish(owner: Combatant) -> void:
 	if target.is_play_dead():
 		r._battle._skills.friendly_interact(owner, target)
 	else:
-		var healed := target.heal(1)
-		(
-			r
-			. _battle
-			. _emit(
-				{
-					"type": "heal",
-					"side": target.side,
-					"slot": target.slot,
-					"amount": healed,
-					"source_side": owner.side,
-					"source_slot": owner.slot,
-					"skill_id": "dried_fish",
-				}
-			)
-		)
+		var meta := {
+			"source_side": owner.side,
+			"source_slot": owner.slot,
+			"skill_id": "dried_fish",
+		}
+		r._battle._heal_unit(target, 1, meta)
 	if target.has_habit("glutton"):
 		## 记到 piece mood：开战时 piece 仍在 r._field
 		var piece: Variant = r._field[target.slot]

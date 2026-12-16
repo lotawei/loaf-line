@@ -1,0 +1,10 @@
+{
+  "id": "raccoon_balance",
+  "name": "浣熊端水",
+  "rarity": "rare",
+  "habits": ["glutton", "laoyoutiao"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 6,
+  "skill_id": "link_water"
+}

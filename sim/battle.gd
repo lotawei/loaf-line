@@ -33,6 +33,14 @@ var _faint_serial: int = 0  ## 本场 faint 次数，用于判断一次行动是
 ## - misses：打偏次数；actions：非跳过地执行一次行动（含打偏/无目标）；skills_cast：skill 事件次数。
 ## - kills：造成阵亡次数；died_beat：首次阵亡拍（没死 = -1；装死不算阵亡）。
 var _stats: Dictionary = {}
+## 处世哲学第二批：过犹不及全场账本（_ledger[side][slot] = {dealt, taken}）、
+## 端水大师链接表（_links["side:slot"] -> 伙伴 slot；双向）、上阵数。
+var _ledger: Array = [[{}, {}, {}, {}, {}], [{}, {}, {}, {}, {}]]
+var _links: Dictionary = {}
+var _link_side: int = -1
+var _link_a: int = -1
+var _link_b: int = -1
+var _deployed_counts: Array = [0, 0]
 
 
 func _init(catalog: UnitCatalog) -> void:
@@ -42,7 +50,13 @@ func _init(catalog: UnitCatalog) -> void:
 	_habits = HabitRuntime.new()
 	_skills = SkillRuntime.new()
 	_combos = ComboRuntime.new()
-	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
+	_habits.setup(
+		_catalog,
+		_lines,
+		Callable(self, "_emit"),
+		Callable(self, "_deal_direct"),
+		Callable(self, "_heal_unit")
+	)
 	_skills.setup(self)
 	_combos.setup(self)
 	_rebuild_queue()
@@ -96,7 +110,13 @@ func start() -> void:
 	_reset_stats()
 	_rebuild_queue()
 	_focus = [{}, {}]
-	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
+	_habits.setup(
+		_catalog,
+		_lines,
+		Callable(self, "_emit"),
+		Callable(self, "_deal_direct"),
+		Callable(self, "_heal_unit")
+	)
 	_skills.setup(self)
 	_combos.setup(self)
 	_habits.recompute()
@@ -129,6 +149,10 @@ func step() -> bool:
 			continue
 		_beat += 1
 		_habits.set_beat(_beat)
+		_skills.on_beat_tick(_beat)
+		if not actor.is_alive():
+			_check_finished()
+			return not _finished
 		_emit(
 			{
 				"type": "tick",
@@ -236,7 +260,7 @@ func _tick_envy_curse(actor: Combatant) -> void:
 	## 不触发受击类羁绊）；第 2 次行动额外 hesitate 1 拍；第 3 次掉血后清除诅咒。
 	var dmg := maxi(1, int(floor(float(actor.max_hp) * actor._envy_pct)))
 	actor._envy_beats -= 1
-	_deal_direct(null, actor, dmg, true, true)
+	_deal_direct(null, actor, dmg, true, true, true, true)
 	if not actor.is_alive():
 		actor._envy_beats = 0
 		actor.clear_status("envy_curse")
@@ -269,27 +293,45 @@ func _tick_envy_curse(actor: Combatant) -> void:
 
 func _tick_turn_end_statuses(actor: Combatant) -> void:
 	## 和光同尘：blend 按自己的行动拍 tick，2 拍结束后恢复原 atk（施放拍本身不 tick）。
-	if actor == null or not actor.has_status("blend"):
+	## 上善若水：enlighten 同样按自己的行动拍 tick，2 拍结束时结算普度众生 + 自回 1 血。
+	if actor == null:
 		return
-	if actor._blend_skip_tick:
-		actor._blend_skip_tick = false
-		return
-	var left := actor._status_beats("blend") - 1
-	if left <= 0:
-		actor.clear_status("blend")
-		if actor.is_alive():
-			actor.atk = maxi(1, actor._blend_orig_atk)
-		_emit(
-			{
-				"type": "blend_end",
-				"side": actor.side,
-				"slot": actor.slot,
-				"unit_id": actor.unit_id,
-				"atk": actor.atk,
-			}
-		)
-	else:
-		actor._statuses["blend"] = left
+	if actor.has_status("blend"):
+		if actor._blend_skip_tick:
+			actor._blend_skip_tick = false
+		else:
+			var left := actor._status_beats("blend") - 1
+			if left <= 0:
+				actor.clear_status("blend")
+				if actor.is_alive():
+					actor.atk = maxi(1, actor._blend_orig_atk)
+				_emit(
+					{
+						"type": "blend_end",
+						"side": actor.side,
+						"slot": actor.slot,
+						"unit_id": actor.unit_id,
+						"atk": actor.atk,
+					}
+				)
+			else:
+				actor._statuses["blend"] = left
+	if actor.has_status("enlighten"):
+		var left_en := actor._status_beats("enlighten") - 1
+		if left_en <= 0:
+			actor.clear_status("enlighten")
+			_emit(
+				{
+					"type": "status_cleared",
+					"status": "enlighten",
+					"side": actor.side,
+					"slot": actor.slot,
+					"source": "enlighten",
+				}
+			)
+			_skills.on_enlighten_end(actor)
+		else:
+			actor._statuses["enlighten"] = left_en
 
 
 func run_until_end(max_beats: int = 100) -> StringName:
@@ -413,6 +455,19 @@ func _perform_basic_attack(actor: Combatant) -> void:
 		)
 		return
 	_turn_attack = true
+	## 难得糊涂：每 5 次普攻中的第 2、第 4 次必打偏（本拍无伤害，消耗行动）。
+	if _skills.blur_whiff(actor):
+		_emit(
+			{
+				"type": "miss",
+				"side": actor.side,
+				"slot": actor.slot,
+				"unit_id": actor.unit_id,
+				"reason": "blur",
+			}
+		)
+		_skills.on_attacker_missed(actor)
+		return
 	var damage := actor.atk + actor.consume_stretch_bonus()
 	_emit(
 		{
@@ -425,7 +480,8 @@ func _perform_basic_attack(actor: Combatant) -> void:
 			"unit_id": actor.unit_id,
 		}
 	)
-	_apply_damage(actor, target, damage)
+	if not _apply_damage(actor, target, damage):
+		return
 	_habits.note_target_hit(actor, target, _beat)
 	_trigger_lively_join(actor, target)
 	_trigger_after_basic_attack(actor, target)
@@ -463,8 +519,8 @@ func _trigger_lively_join(actor: Combatant, target: Combatant) -> void:
 				"slot": mate.slot,
 			}
 		)
-		_apply_damage(mate, target, mate.atk)
-		_habits.note_target_hit(mate, target, _beat)
+		if _apply_damage(mate, target, mate.atk):
+			_habits.note_target_hit(mate, target, _beat)
 
 
 func _trigger_after_basic_attack(actor: Combatant, target: Combatant) -> void:
@@ -503,13 +559,10 @@ func _do_heal_lowest_ally(healer: Combatant) -> void:
 			lowest = ally
 	if lowest == null:
 		return
-	var healed := lowest.heal(amount)
-	_emit(
+	_heal_unit(
+		lowest,
+		amount,
 		{
-			"type": "heal",
-			"side": lowest.side,
-			"slot": lowest.slot,
-			"amount": healed,
 			"source_side": healer.side,
 			"source_slot": healer.slot,
 			"skill_id": healer.skill_id,
@@ -517,9 +570,35 @@ func _do_heal_lowest_ally(healer: Combatant) -> void:
 	)
 
 
-func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
+func _apply_damage(
+	attacker: Combatant, target: Combatant, amount: int, link_split: bool = false
+) -> bool:
 	if target == null or not target.is_alive() or target.is_untargetable():
-		return
+		return true
+	## 难得糊涂：单体受击周期 5 取 2 闪避（在护盾/减伤之前；闪了不掉盾、不触发受击）。
+	if not link_split and _skills.roll_dodge(attacker, target):
+		_emit(
+			{
+				"type": "avoided",
+				"side": target.side,
+				"slot": target.slot,
+				"unit_id": target.unit_id,
+				"attacker_side": -1 if attacker == null else attacker.side,
+				"attacker_slot": -1 if attacker == null else attacker.slot,
+			}
+		)
+		return false
+	## 端水大师：伤害 50/50 平摊（主目标 ceil、伙伴 floor），两半各自过完整管线；link_split 防递归。
+	if not link_split:
+		var partner := _skills.link_partner(target)
+		if partner != null:
+			var main_amount := (amount + 1) / 2
+			var other_amount := amount / 2
+			var settled := _apply_damage(attacker, target, main_amount, true)
+			if other_amount > 0:
+				_apply_damage(attacker, partner, other_amount, true)
+			return settled
+	amount = _prepare_incoming(attacker, target, amount, false, false)
 	var remaining := amount
 	remaining = _skills.reduce_incoming(target, attacker, remaining)
 	var shield_before := target._shield_value()
@@ -531,7 +610,7 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 		_habits.on_hit_resolved(attacker, target, 0, false)
 		_combos.on_fur_block(target, attacker)
 		_notify_wets()
-		return
+		return true
 	if _is_front(target.slot):
 		var guard := _find_tail_guard(target.side)
 		if guard != null and guard != target:
@@ -565,19 +644,30 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 				}
 			)
 			if front_part > 0:
-				_deal_direct(attacker, target, front_part)
+				_deal_direct(attacker, target, front_part, false, false, false, false, true)
 			if absorbed > 0:
 				var guard_dmg := absorbed
 				if guard_dmg > 0:
-					_deal_direct(attacker, guard, guard_dmg)
+					_deal_direct(attacker, guard, guard_dmg, false, false, false, false, true)
 				else:
 					_habits.on_hit_resolved(attacker, guard, 0)
 				if reflect_ratio > 0.0 and attacker != null and attacker.is_alive():
 					var reflected := maxi(1, int(round(float(absorbed) * reflect_ratio)))
 					_deal_direct(guard, attacker, reflected)
 			_combos.on_tail_guard(guard, target)
-			return
-	_deal_direct(attacker, target, remaining)
+			return true
+	_deal_direct(attacker, target, remaining, false, false, false, false, true)
+	return true
+
+
+func _prepare_incoming(
+	attacker: Combatant, target: Combatant, amount: int, is_dot: bool, no_ledger: bool
+) -> int:
+	## 一次伤害结算的前置：福祸相依/过犹不及改数（用出手前状态），并按原始 incoming 入账。
+	var raw := amount
+	var modified := _skills.modify_incoming(attacker, target, raw, is_dot)
+	_skills.account_damage(attacker, target, raw, no_ledger)
+	return modified
 
 
 func _deal_direct(
@@ -585,17 +675,25 @@ func _deal_direct(
 	target: Combatant,
 	amount: int,
 	no_habit_triggers: bool = false,
-	row_hit: bool = false
+	row_hit: bool = false,
+	no_ledger: bool = false,
+	is_dot: bool = false,
+	from_pipeline: bool = false
 ) -> void:
 	## no_habit_triggers=true：真伤/DoT，不触发受击类羁绊（老油条 4 档甩锅等）。
-	## row_hit=true：横排/全体效果可命中 blend（不可被选 ≠ 无敌），仍跳过装死/隐藏/阵亡。
+	## row_hit=true：横排/全体效果可命中 blend / enlighten（不可被选 ≠ 无敌），仍跳过装死/隐藏/阵亡。
+	## no_ledger=true：DoT / 自残 / 轮回真伤不记入过犹不及账本。
+	## is_dot=true：DoT 不触发福祸相依重击判定。
+	## from_pipeline=true：伤害已由 _apply_damage 入口完成修正与入账，这里只结算扣血。
 	if target == null or amount <= 0:
 		return
 	if target.is_fainted():
 		return
 	if target.is_untargetable():
-		if not (row_hit and target.has_status("blend")):
+		if not (row_hit and (target.has_status("blend") or target.has_status("enlighten"))):
 			return
+	if not from_pipeline:
+		amount = _prepare_incoming(attacker, target, amount, is_dot, no_ledger)
 	if attacker != null:
 		target._set_last_attacker(attacker.side, attacker.slot)
 	if target._is_bathing() and target._does_bath_spill():
@@ -633,6 +731,7 @@ func _deal_direct(
 		if not no_habit_triggers:
 			_habits.on_hit_resolved(attacker, target, before)
 		_combos.on_play_dead(target)
+		_skills.validate_link()
 		_on_ally_hurt(target.side, target)
 		_notify_wets()
 		return
@@ -662,7 +761,10 @@ func _deal_direct(
 		if not no_habit_triggers:
 			_habits.on_hit_resolved(attacker, target, amount)
 		_habits.on_faint(target)
+		_skills.on_unit_dead(target)
+		_skills.validate_link()
 		_on_ally_hurt(target.side, target)
+		_skills.on_ally_faint_after(target)
 		return
 	target.hp = new_hp
 	_record_hp_damage(attacker, target, amount)
@@ -680,6 +782,7 @@ func _deal_direct(
 		_habits.on_hit_resolved(attacker, target, amount)
 	if target._is_hanging():
 		_skills.maybe_hang_play_dead(target)
+		_skills.validate_link()
 	_on_ally_hurt(target.side, target)
 	_notify_wets()
 
@@ -942,13 +1045,14 @@ func _record_kill(attacker: Combatant, target: Combatant) -> void:
 		st["died_beat"] = _beat
 
 
-func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> void:
+func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> bool:
 	if actor != null and actor == _current_actor:
 		# 伤害型 as_action 技能也算一次攻击行动（习得性无助按攻击计数）。
 		_turn_attack = true
-	_apply_damage(actor, target, amount)
-	if target != null:
+	var settled := _apply_damage(actor, target, amount)
+	if target != null and settled:
 		_habits.note_target_hit(actor, target, _beat)
+	return settled
 
 
 func _join_one(mate: Combatant, target: Combatant, source_slot: int) -> void:
@@ -965,8 +1069,8 @@ func _join_one(mate: Combatant, target: Combatant, source_slot: int) -> void:
 			"source_slot": source_slot,
 		}
 	)
-	_apply_damage(mate, target, mate.atk)
-	_habits.note_target_hit(mate, target, _beat)
+	if _apply_damage(mate, target, mate.atk):
+		_habits.note_target_hit(mate, target, _beat)
 
 
 func _select_enemy_back(attacker_side: int) -> Combatant:
@@ -1029,3 +1133,10 @@ func _notify_wets() -> void:
 			var unit: Combatant = _lines[side][slot]
 			if unit != null and unit.has_status("wet"):
 				_combos.on_unit_wet(unit)
+
+
+func _heal_unit(
+	target: Combatant, amount: int, meta: Dictionary = {}, no_relink: bool = false
+) -> int:
+	## 治疗统一入口（实现见 PhilosophyRuntime.heal_unit；端水大师链接平摊 + no_relink 防递归）。
+	return _skills.heal_unit(target, amount, meta, no_relink)

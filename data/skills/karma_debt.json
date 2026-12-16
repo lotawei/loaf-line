@@ -1,0 +1,14 @@
+{
+  "id": "karma_debt",
+  "name": "天道好轮回",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "karma_debt",
+      "window_beats": 3,
+      "settle_beat": 4,
+      "multiplier": 1.2,
+      "cap_pct": 0.5
+    }
+  ]
+}

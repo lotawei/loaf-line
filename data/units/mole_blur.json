@@ -1,0 +1,10 @@
+{
+  "id": "mole_blur",
+  "name": "鼹鼠迷糊",
+  "rarity": "common",
+  "habits": ["nap", "tangpingxue"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 4,
+  "skill_id": "blur_counter"
+}

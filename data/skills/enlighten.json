@@ -1,0 +1,14 @@
+{
+  "id": "enlighten",
+  "name": "上善若水",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "enlighten",
+      "beats": 2,
+      "front_damage": 1,
+      "self_heal": 1,
+      "max_triggers": 1
+    }
+  ]
+}
