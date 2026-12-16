@@ -23,6 +23,16 @@ var _started: bool = false
 var _current_actor: Combatant = null  ## 当前正在结算行动的单位（结算被动钩子时用）
 var _turn_attack: bool = false  ## 本拍是否发起了一次攻击行动（普攻 / 伤害技能）
 var _faint_serial: int = 0  ## 本场 faint 次数，用于判断一次行动是否造成阵亡
+## 本场统计（双方都记，按 side:slot 分开，不按 unit_id 聚合）：
+## - damage_dealt：打出的有效伤害 = 实际扣血 + 打掉的护盾；溢出不计。
+## - damage_taken：实际扣血 + 护盾吸收。
+## - shield_absorbed：护盾实际吸收的伤害；shielded：护盾获得总量（_add_shield 记账，含未消耗）。
+## - healed：提供/接受的实际治疗量（heal 事件 amount 已是净回血；有 source_side/slot 且非自身记给出力者，
+##   自愈或无来源记给被治疗者）。
+## - skips：跳过行动次数（与 skip 事件一致：drowsy/装死/隐藏/拖鞋/洗澡/犹豫等）。
+## - misses：打偏次数；actions：非跳过地执行一次行动（含打偏/无目标）；skills_cast：skill 事件次数。
+## - kills：造成阵亡次数；died_beat：首次阵亡拍（没死 = -1；装死不算阵亡）。
+var _stats: Dictionary = {}
 
 
 func _init(catalog: UnitCatalog) -> void:
@@ -83,6 +93,7 @@ func start() -> void:
 	_current_actor = null
 	_turn_attack = false
 	_faint_serial = 0
+	_reset_stats()
 	_rebuild_queue()
 	_focus = [{}, {}]
 	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
@@ -356,6 +367,7 @@ func _rebuild_queue() -> void:
 
 
 func _perform_action(actor: Combatant) -> void:
+	_bump(actor.side, actor.slot, "actions")
 	if actor.has_status("miss_prone"):
 		actor.clear_status("miss_prone")
 		## 打空也算一次「攻击未击杀」的行动（习得性无助按攻击行动计数）。
@@ -510,7 +522,11 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 		return
 	var remaining := amount
 	remaining = _skills.reduce_incoming(target, attacker, remaining)
+	var shield_before := target._shield_value()
 	remaining = _habits.before_damage(target, remaining, attacker)
+	var shield_absorbed := shield_before - target._shield_value()
+	if shield_absorbed > 0:
+		_record_shield_absorb(attacker, target, shield_absorbed)
 	if remaining <= 0:
 		_habits.on_hit_resolved(attacker, target, 0, false)
 		_combos.on_fur_block(target, attacker)
@@ -613,6 +629,7 @@ func _deal_direct(
 			}
 		)
 		_emit({"type": "cancel", "side": target.side, "slot": target.slot, "reason": &"play_dead"})
+		_record_hp_damage(attacker, target, before)
 		if not no_habit_triggers:
 			_habits.on_hit_resolved(attacker, target, before)
 		_combos.on_play_dead(target)
@@ -622,6 +639,8 @@ func _deal_direct(
 	if new_hp <= 0:
 		_faint_serial += 1
 		target.mark_fainted()
+		_record_hp_damage(attacker, target, before)
+		_record_kill(attacker, target)
 		_emit(
 			{
 				"type": "hit",
@@ -646,6 +665,7 @@ func _deal_direct(
 		_on_ally_hurt(target.side, target)
 		return
 	target.hp = new_hp
+	_record_hp_damage(attacker, target, amount)
 	_emit(
 		{
 			"type": "hit",
@@ -804,7 +824,122 @@ func _finish(who: StringName) -> void:
 
 
 func _emit(event: Dictionary) -> void:
+	_record_stat_event(event)
 	_events.append(event)
+
+
+func _blank_stats() -> Dictionary:
+	return {
+		"damage_dealt": 0,
+		"damage_taken": 0,
+		"shield_absorbed": 0,
+		"healed": 0,
+		"shielded": 0,
+		"skips": 0,
+		"misses": 0,
+		"actions": 0,
+		"skills_cast": 0,
+		"kills": 0,
+		"died_beat": -1,
+	}
+
+
+func _stat_key(side: int, slot: int) -> String:
+	return "%d:%d" % [side, slot]
+
+
+func _reset_stats() -> void:
+	_stats.clear()
+	for side in [Side.PLAYER, Side.ENEMY]:
+		for slot in range(Board.SLOT_COUNT):
+			if _lines[side][slot] != null:
+				_stats[_stat_key(side, slot)] = _blank_stats()
+
+
+func _ensure_stat(side: int, slot: int) -> Dictionary:
+	if side != Side.PLAYER and side != Side.ENEMY:
+		return {}
+	if slot < 0 or slot >= Board.SLOT_COUNT:
+		return {}
+	var key := _stat_key(side, slot)
+	if not _stats.has(key):
+		_stats[key] = _blank_stats()
+	return _stats[key]
+
+
+func _bump(side: int, slot: int, field: String, amount: int = 1) -> void:
+	if amount == 0:
+		return
+	var st := _ensure_stat(side, slot)
+	if not st.is_empty():
+		st[field] = int(st.get(field, 0)) + amount
+
+
+func combatant_stats(side: int, slot: int) -> Dictionary:
+	## 单个参战者本场统计（shielded 取自 Combatant 的 _add_shield 记账，含未消耗护盾）。
+	var out: Dictionary = _blank_stats()
+	if _stats.has(_stat_key(side, slot)):
+		var st: Dictionary = _stats[_stat_key(side, slot)]
+		for key in out.keys():
+			if st.has(key):
+				out[key] = st[key]
+	var unit: Combatant = get_combatant(side, slot)
+	if unit != null:
+		out["shielded"] = unit.shield_gained()
+	return out
+
+
+func _record_stat_event(event: Dictionary) -> void:
+	var kind := str(event.get("type", ""))
+	if kind == "skip":
+		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "skips")
+	elif kind == "miss":
+		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "misses")
+	elif kind == "skill":
+		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "skills_cast")
+	elif kind == "heal":
+		_record_heal_event(event)
+
+
+func _record_heal_event(event: Dictionary) -> void:
+	var amount := maxi(int(event.get("amount", 0)), 0)
+	if amount <= 0:
+		return
+	var target_side := int(event.get("side", -1))
+	var target_slot := int(event.get("slot", -1))
+	var src_side := int(event.get("source_side", -2))
+	var src_slot := int(event.get("source_slot", -1))
+	if src_side >= 0 and src_slot >= 0 and (src_side != target_side or src_slot != target_slot):
+		_bump(src_side, src_slot, "healed", amount)
+	else:
+		_bump(target_side, target_slot, "healed", amount)
+
+
+func _record_shield_absorb(attacker: Combatant, target: Combatant, absorbed: int) -> void:
+	## 护盾吸收：受击方记 damage_taken + shield_absorbed，攻击方也记打出的伤害。
+	if target == null or absorbed <= 0:
+		return
+	_bump(target.side, target.slot, "shield_absorbed", absorbed)
+	_bump(target.side, target.slot, "damage_taken", absorbed)
+	if attacker != null and attacker != target:
+		_bump(attacker.side, attacker.slot, "damage_dealt", absorbed)
+
+
+func _record_hp_damage(attacker: Combatant, target: Combatant, lost: int) -> void:
+	## 实际扣血（overkill 与护盾吸收都不算在这里，护盾单独在 _record_shield_absorb 记）。
+	if target == null or lost <= 0:
+		return
+	_bump(target.side, target.slot, "damage_taken", lost)
+	if attacker != null and attacker != target:
+		_bump(attacker.side, attacker.slot, "damage_dealt", lost)
+
+
+func _record_kill(attacker: Combatant, target: Combatant) -> void:
+	if attacker != null and attacker != target:
+		_bump(attacker.side, attacker.slot, "kills")
+	var st := _ensure_stat(target.side, target.slot)
+	if not st.is_empty() and int(st.get("died_beat", -1)) < 0:
+		st["died_beat"] = _beat
 
 
 func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> void:

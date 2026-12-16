@@ -193,6 +193,7 @@ func show_settle() -> void:
 	var wins := int(snap["wins"])
 	_demo._settle_note.visible = true
 	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, wins)
+	RunBattleAwards.refresh(_demo._settle_panel, _demo._run.last_battle_report)
 	var actions: Array = _demo._run.settle_actions()
 	_demo._settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
 	var settle_icon := "refresh" if _demo._settle_btn.text.find("再") >= 0 else "back"

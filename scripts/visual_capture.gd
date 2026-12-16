@@ -129,11 +129,23 @@ func _capture_run(screen: String) -> void:
 			demo._refresh_phase()
 		"settle":
 			_skip_shop_event(run)
-			run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
-			run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+			var lineup := [
+				["otter_towel", Board.Slot.FRONT_LEFT],
+				["snore_cotton", Board.Slot.FRONT_RIGHT],
+				["hamster_cheek", Board.Slot.BACK_MIDDLE],
+				["sparrow_chorus", Board.Slot.BACK_RIGHT],
+			]
+			for entry in lineup:
+				run.debug("add_bench", {"unit_id": str(entry[0]), "star": 1})
+			for i in lineup.size():
+				run.place_from_bench(0, int(lineup[i][1]))
 			run.go_to_lineup()
 			run.begin_battle()
-			run.debug("finish_battle", {"won": false})
+			## 真打完这一场（固定对局，无随机），结算屏同时覆盖「本场之最」称号条。
+			var guard := 0
+			while int(run.snapshot()["phase"]) == RunLoop.Phase.BATTLE and guard < 300:
+				run.step_battle()
+				guard += 1
 			demo._refresh_phase()
 			_free_final_settle_frame(demo)
 	await _shot(demo, screen)

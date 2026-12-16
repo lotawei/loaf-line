@@ -519,6 +519,7 @@ func _build_ui() -> void:
 	_settle_note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(_settle_note)
+	RunBattleAwards.build(_settle_panel)
 	_settle_btn = Button.new()
 	_settle_btn.name = "SettlePrimaryBtn"
 	_settle_btn.custom_minimum_size = Vector2(220, 54)

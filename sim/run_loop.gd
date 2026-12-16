@@ -55,7 +55,8 @@ const _LEAN_UNIT_IDS := [
 var last_item_equip: Dictionary:
 	get:
 		return _last_item_equip.duplicate(true)
-
+## 上一场战斗结束时的参战者统计快照（只读；结构见 BattleReport.build）。
+var last_battle_report: Dictionary = {}
 var _catalog: UnitCatalog
 var _rng: RandomNumberGenerator
 var _enemy_plans: Dictionary = {}
@@ -92,7 +93,6 @@ var _force_snack_next_shop: bool = false
 var _snack_price_bonus: int = 0  ## 负值表示减价
 var _event_resolved_this_visit: bool = false
 var _memory: RunMemory
-## 最近一次买饰品的结果（RunMemory.auto_equip_item 的返回），表现层拿它出提示条。
 var _last_item_equip: Dictionary = {}
 var _leader_catalog: LeaderCatalog
 var _leader_id: String = ""
@@ -166,6 +166,7 @@ func start_run(seed_value: int = 1) -> void:
 	_event_resolved_this_visit = false
 	_next_piece_uid = 1
 	_last_item_equip = {}
+	last_battle_report = {}
 	_leader_id = ""
 	_leader_passive_id = ""
 	_roll_shop()
@@ -667,6 +668,7 @@ func forfeit_battle() -> bool:
 		return false
 	_last_battle_won = false
 	_had_fainted_allies = _any_player_fainted_or_missing() or _has_any_field_unit()
+	last_battle_report = BattleReport.build(self, false)
 	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 	return true
@@ -757,6 +759,7 @@ func _debug_finish_battle(player_won: bool) -> void:
 		return
 	_last_battle_won = player_won
 	_had_fainted_allies = _any_player_fainted_or_missing()
+	last_battle_report = BattleReport.build(self, player_won)
 	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 
@@ -781,6 +784,7 @@ func _settle_from_battle() -> void:
 		return
 	_last_battle_won = _battle.winner() == &"player"
 	_had_fainted_allies = _any_player_fainted_or_missing()
+	last_battle_report = BattleReport.build(self, _last_battle_won)
 	_memory.apply_bandage_and_memory_from_battle()
 	_apply_settle_outcome()
 
