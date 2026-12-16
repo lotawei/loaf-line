@@ -1,0 +1,30 @@
+{
+  "id": "reserve",
+  "note": "备用池：数据保留、不进商店、不进敌阵；任何一只进池必须 1 换 1 同稀有度，并同步图鉴与敌阵。前 6 只为第三批未进池/待做名单，后 18 只为旧 18 只无图数据。",
+  "units": [
+    "mouse_steal",
+    "goat_content",
+    "hippo_sink",
+    "peacock_show",
+    "octopus_slack",
+    "crane_stand",
+    "alpaca_scarf",
+    "bunny_slipper",
+    "cat_box",
+    "duck_boots",
+    "frog_raincoat",
+    "hedgehog_yarn",
+    "koala_pillow",
+    "lizard_sun",
+    "meerkat_sentry",
+    "panda_dumpling",
+    "penguin_slide",
+    "pigeon_bread",
+    "redpanda_bamboo",
+    "seal_bathtub",
+    "sheep_cloud",
+    "sloth_mochi",
+    "sugar_glider_mail",
+    "tanuki_teahouse"
+  ]
+}

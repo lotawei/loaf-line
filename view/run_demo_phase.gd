@@ -193,8 +193,9 @@ func show_settle() -> void:
 	var note := str(info.get("consequence", ""))
 	var hearts := int(snap["hearts"])
 	var wins := int(snap["wins"])
+	var wins_to_clear := int(snap["wins_to_clear"])
 	_demo._settle_note.visible = true
-	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, wins)
+	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, wins, wins_to_clear)
 	RunBattleAwards.refresh(_demo._settle_panel, _demo._run.last_battle_report)
 	var actions: Array = _demo._run.settle_actions()
 	_demo._settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
@@ -208,7 +209,9 @@ func show_settle() -> void:
 	if settle_key != _demo._settle_key:
 		_demo._settle_key = settle_key
 		play_settle_fx(bool(info.get("won", false)))
-	_demo._append_log(RunDemoCopy.settle_log_line(_demo._settle_title.text, hearts, wins))
+	_demo._append_log(
+		RunDemoCopy.settle_log_line(_demo._settle_title.text, hearts, wins, wins_to_clear)
+	)
 
 
 func play_settle_fx(won: bool) -> void:

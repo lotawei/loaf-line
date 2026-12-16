@@ -4,8 +4,8 @@ extends RefCounted
 ## 从 data/stages 加载组合测试关、回合敌阵表与货架权重表。纯数据，无节点依赖。
 
 const STAGES_DIR := "res://data/stages"
-const ENEMY_PLANS_FILE := "res://data/stages/enemy_plans.json"
-const SHOP_WEIGHTS_FILE := "res://data/stages/shop_weights.json"
+const RUNS_DIR := "res://data/stages/runs"
+const RUNS_INDEX_FILE := "res://data/stages/runs/index.json"
 
 var _stages: Dictionary = {}
 
@@ -42,55 +42,31 @@ func get_stage(stage_id: String) -> Dictionary:
 	return _stages.get(stage_id, {}).duplicate(true)
 
 
-## 回合敌阵表：round(int) → [{slot, unit_id, star}]。缺文件或格式不对返回 {}。
-func load_enemy_plans() -> Dictionary:
-	var out: Dictionary = {}
-	var parsed := _read_json(ENEMY_PLANS_FILE)
-	var rounds: Variant = parsed.get("rounds", null)
-	if typeof(rounds) != TYPE_DICTIONARY:
-		return out
-	var table: Dictionary = rounds
-	for key in table.keys():
-		var round_index := int(str(key))
-		if round_index < 1:
-			continue
-		var raw_entries: Variant = table[key]
-		if typeof(raw_entries) != TYPE_ARRAY:
-			continue
-		var entries: Array = []
-		for raw_entry in raw_entries as Array:
-			if typeof(raw_entry) != TYPE_DICTIONARY:
-				continue
-			var entry: Dictionary = raw_entry
-			(
-				entries
-				. append(
-					{
-						"slot": int(entry.get("slot", -1)),
-						"unit_id": str(entry.get("unit_id", "")),
-						"star": int(entry.get("star", 1)),
-					}
-				)
-			)
-		out[round_index] = entries
+## 关卡索引：data/stages/runs/index.json 的顺序列表。缺文件返回 []。
+func load_stage_index() -> Array[String]:
+	var parsed := _read_json(RUNS_INDEX_FILE)
+	var raw: Variant = parsed.get("stages", [])
+	var out: Array[String] = []
+	if typeof(raw) == TYPE_ARRAY:
+		for entry in raw as Array:
+			var stage_id := str(entry)
+			if stage_id != "":
+				out.append(stage_id)
 	return out
 
 
-## 货架稀有度权重表：[[common, uncommon, rare], ...]，按档位顺序。缺文件返回 []。
-func load_shop_weights() -> Array:
-	var parsed := _read_json(SHOP_WEIGHTS_FILE)
-	var raw_bands: Variant = parsed.get("weights", null)
-	if typeof(raw_bands) != TYPE_ARRAY:
-		return []
-	var out: Array = []
-	for raw_band in raw_bands as Array:
-		if typeof(raw_band) != TYPE_ARRAY:
-			return []
-		var band: Array = []
-		for raw_weight in raw_band as Array:
-			band.append(int(raw_weight))
-		out.append(band)
-	return out
+## 正式关卡（一等数据对象）：读 data/stages/runs/<id>.json，先过 StageSchema 校验。
+func load_run_stage(stage_id: String) -> Dictionary:
+	var path := RUNS_DIR.path_join("%s.json" % stage_id)
+	var parsed := _read_json(path)
+	if parsed.is_empty():
+		return {}
+	var errors := StageSchema.validate_stage(parsed, "%s.json" % stage_id)
+	if not errors.is_empty():
+		for err in errors:
+			push_error("StageCatalog: %s" % err)
+		return {}
+	return parsed
 
 
 func apply_to_battle(battle: Battle, stage_id: String) -> void:

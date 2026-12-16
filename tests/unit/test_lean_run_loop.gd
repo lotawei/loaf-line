@@ -1,22 +1,7 @@
 extends GutTest
 
 ## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
-## 经济与爱心数值对齐玩法策划；不为单角色改 sim 出手规则。
-
-const LEAN_IDS := [
-	"snore_cotton",
-	"possum_flop",
-	"hamster_cheek",
-	"corgi_wiggle",
-	"otter_towel",
-	"sparrow_chorus",
-	"shiba_sigh",
-	"snakehead_guard",
-	"capybara_drift",
-	"fox_envy",
-	"owl_tilt",
-	"whale_float",
-]
+## 经济与爱心数值对齐玩法策划；商店池从 data/roster/pool_12.json 读。
 
 
 func _catalog() -> UnitCatalog:
@@ -57,7 +42,7 @@ func test_lean_roster_uses_official_six_names() -> void:
 		assert_eq(str(def.get("name", "")), str(expected[unit_id]), "正式名必须一字不改：%s" % unit_id)
 	var lean := RunLoop.lean_unit_ids()
 	lean.sort()
-	var want := LEAN_IDS.duplicate()
+	var want: Array = expected.keys()
 	want.sort()
 	assert_eq(lean, want, "商店池 = 旧 6 只 + 处世哲学首批 6 只 = 12 只（其余 18 只没图没技能，不进池）")
 	assert_eq(lean.size(), 12, "池子 12 只")
@@ -74,7 +59,9 @@ func test_economy_constants_match_design() -> void:
 	assert_eq(RunEconomy.sell_refund(1, 2), 2, "2★ 只退 2 本体价（合出用了 3 个）")
 	assert_eq(RunEconomy.sell_refund(2, 3), 8, "3★ 只退 4 本体价（合出用了 9 个）")
 	assert_eq(RunEconomy.STARTING_HEARTS, 6, "开局 6 心")
-	assert_eq(RunEconomy.WINS_TO_CLEAR, 8, "满 8 胜通关")
+	var run := _loop()
+	assert_eq(run._round_cap(), 8, "满 8 胜通关（关长度 = stage_1 rounds.length）")
+	assert_eq(int(run.snapshot()["wins_to_clear"]), 8, "snapshot 带 wins_to_clear")
 	assert_eq(RunEconomy.SHOP_SLOT_COUNT, 5, "货架 5 格")
 	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 8, "备战席 8 格（攒 3★ 要同时放 2 个 2★）")
 	assert_eq(RunEconomy.price_for_rarity("common"), 1)
@@ -100,6 +87,7 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 	assert_eq(int(snap["wins"]), 0)
 	assert_eq(int(snap["round_index"]), 1)
 	assert_eq(run.shop_offers().size(), 5)
+	var lean_ids := RunLoop.lean_unit_ids()
 	var catalog := _catalog()
 	for offer in run.shop_offers():
 		var unit_id := str(offer.get("unit_id", ""))
@@ -107,7 +95,7 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 			assert_ne(str(offer.get("item_id", "")), "", "只有饰品/零食格可以是空 unit_id")
 			assert_gte(int(offer.get("price", -1)), 1, "饰品/零食也有售价")
 			continue
-		assert_true(unit_id in LEAN_IDS, "货架只出池内 12 只：%s" % unit_id)
+		assert_true(unit_id in lean_ids, "货架只出池内 12 只：%s" % unit_id)
 		var def := catalog.get_unit(unit_id)
 		var rarity := str(def.get("rarity", "common"))
 		assert_eq(

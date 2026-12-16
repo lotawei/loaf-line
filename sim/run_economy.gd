@@ -19,7 +19,6 @@ const REROLL_COST := 1
 ## 出售 refund 的下限：一件东西至少能卖 1 金，不然卖棋子等于纯亏动作
 const SELL_REFUND := 1
 const STARTING_HEARTS := 6
-const WINS_TO_CLEAR := 8
 const SHOP_SLOT_COUNT := 5
 ## 备战席 8 格：攒 3★ 要同时持有 2 个 2★ + 第三只，6 格必爆
 const BENCH_SLOT_COUNT := 8
@@ -59,10 +58,6 @@ static func starting_hearts() -> int:
 	return Balance.economy_int("starting_hearts", STARTING_HEARTS)
 
 
-static func wins_to_clear() -> int:
-	return Balance.economy_int("wins_to_clear", WINS_TO_CLEAR)
-
-
 static func shop_slot_count() -> int:
 	return Balance.economy_int("shop_slot_count", SHOP_SLOT_COUNT)
 
@@ -77,14 +72,15 @@ static func price_for_rarity(rarity: String) -> int:
 
 ## 出售退款：卖价必须低于「重新攒一张」的成本，否则就是零成本试错。
 ## 1★ 原价回收、2★ 只回 2 个本体价、3★ 回 4 个本体价（合出用 3/9 个）。
-static func sell_refund(base_price: int, star: int) -> int:
+static func sell_refund(base_price: int, star: int, floor_override: int = -1) -> int:
 	var copies := 1
 	match clampi(star, 1, 3):
 		2:
 			copies = 2
 		3:
 			copies = 4
-	return maxi(sell_refund_floor(), base_price * copies)
+	var floor_value := sell_refund_floor() if floor_override < 0 else floor_override
+	return maxi(floor_value, base_price * copies)
 
 
 static func interest_for_gold(amount: int) -> int:

@@ -14,7 +14,6 @@ const GOLD_PER_WIN := RunEconomy.GOLD_PER_WIN
 ## 单场拍数上限：打满按剩余血量判定，避免无限对磨
 const MAX_BEATS := 90
 const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
-const WINS_TO_CLEAR := RunEconomy.WINS_TO_CLEAR
 const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
 ## 同一货架里同名单位的上限：既不让 5 张全一样像 bug，也不掐死攒 3★ 的路
 const SHOP_MAX_COPIES := 2
@@ -25,34 +24,6 @@ const MAX_STAR := 3
 const MAX_ITEMS_PER_UNIT := 1
 const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。"
 
-## 货架稀有度权重（common/uncommon/rare）来自 data/stages/shop_weights.json；下面留一份同值兜底，读表失败会 push_warning。
-const _FALLBACK_SHOP_WEIGHTS := [
-	[88, 10, 2],
-	[84, 13, 3],
-	[78, 17, 5],
-	[70, 22, 8],
-	[62, 26, 12],
-	[54, 31, 15],
-]
-
-## 商店池白名单（也是 debug("add_bench") 的例外表）：旧 6 只 + 处世哲学首批 6 只 = 12 只；其余 18 只不进池。
-const _LEAN_UNIT_IDS := [
-	"snore_cotton",
-	"possum_flop",
-	"hamster_cheek",
-	"corgi_wiggle",
-	"otter_towel",
-	"sparrow_chorus",
-	"shiba_sigh",
-	"snakehead_guard",
-	"capybara_drift",
-	"fox_envy",
-	"owl_tilt",
-	"whale_float",
-]
-
-## round → [{slot, unit_id, star}, ...] 的敌阵表在 data/stages/enemy_plans.json，读不到时用 _fallback_enemy_plan() 兜底。
-
 ## 最近一次买饰品的自动穿戴结果（空字典 = 这次没买饰品）。只读，表现层拿它出提示条。
 var last_item_equip: Dictionary:
 	get:
@@ -61,8 +32,9 @@ var last_item_equip: Dictionary:
 var last_battle_report: Dictionary = {}
 var _catalog: UnitCatalog
 var _rng: RandomNumberGenerator
-var _enemy_plans: Dictionary = {}
-var _shop_weights: Array = []
+var _stage_tables: StageTables = StageTables.new()
+var _stage_id: String = StageTables.DEFAULT_STAGE_ID
+var _unit_pool: String = StageTables.DEFAULT_POOL_ID
 var _phase: int = Phase.SHOP
 var _gold: int = 0
 var _hearts: int = 0
@@ -102,11 +74,15 @@ var _leader_passive_id: String = ""
 
 
 static func lean_unit_ids() -> Array:
-	return _LEAN_UNIT_IDS.duplicate()
+	## 兼容旧入口：读默认关卡的 unit_pool 指向的池子表（data/roster/<pool>.json）。
+	var stage := StageCatalog.new().load_run_stage(StageTables.DEFAULT_STAGE_ID)
+	var pool_id := str(stage.get("unit_pool", StageTables.DEFAULT_POOL_ID))
+	return RosterCatalog.pool_ids(pool_id)
 
 
-func _init(catalog: UnitCatalog) -> void:
+func _init(catalog: UnitCatalog, stage_id: String = StageTables.DEFAULT_STAGE_ID) -> void:
 	_catalog = catalog
+	_stage_id = stage_id
 	_event_catalog = ShopEventCatalog.new()
 	_event_catalog.load_all()
 	_item_catalog = ItemCatalog.new()
@@ -119,29 +95,30 @@ func _init(catalog: UnitCatalog) -> void:
 	_field = [null, null, null, null, null]
 
 
-func load_stage_tables() -> void:
-	## 敌阵与货架权重默认从 data/stages 读；读不到就回退并留警告，不让缺数据静默改玩法。
+func load_stage_tables(stage_id: String = "") -> void:
+	## 关卡敌阵 / 货架权重 / 关长度只读 data/stages/runs/<id>.json；缺数据即报错，不提供内置兜底。
+	if stage_id != "":
+		_stage_id = stage_id
 	var stages := StageCatalog.new()
-	var enemy_plans := stages.load_enemy_plans()
-	var shop_weights := stages.load_shop_weights()
-	if enemy_plans.is_empty():
-		push_warning("RunLoop: 读不到 data/stages/enemy_plans.json，回退到最简敌阵")
-	if shop_weights.is_empty():
-		push_warning("RunLoop: 读不到 data/stages/shop_weights.json，回退到内置权重")
-	apply_stage_tables(enemy_plans, shop_weights)
+	var stage := stages.load_run_stage(_stage_id)
+	if stage.is_empty():
+		push_error("RunLoop: 读不到关卡数据 data/stages/runs/%s.json" % _stage_id)
+		assert(false, "RunLoop: 缺少关卡数据 %s" % _stage_id)
+		return
+	_stage_tables.load_stage(stage)
+	_unit_pool = _stage_tables.unit_pool()
 
 
 func apply_stage_tables(enemy_plans: Dictionary, shop_weights: Array) -> void:
-	## 换表入口：默认表来自 data/stages，测试与关卡配置也走这里，改表即改行为。
-	_enemy_plans = enemy_plans.duplicate(true)
-	_shop_weights = shop_weights.duplicate(true)
+	## 换表入口：默认表来自关卡数据，测试与关卡配置也走这里，改表即改行为。
+	_stage_tables.set_tables(enemy_plans, shop_weights)
 
 
 func start_run(seed_value: int = 1) -> void:
 	_rng.seed = seed_value
 	_phase = Phase.SHOP
-	_gold = RunEconomy.starting_gold()
-	_hearts = RunEconomy.starting_hearts()
+	_gold = _starting_gold()
+	_hearts = _starting_hearts()
 	_wins = 0
 	_round_index = 1
 	_bench.clear()
@@ -197,7 +174,8 @@ func snapshot() -> Dictionary:
 		"hearts": _hearts,
 		"wins": _wins,
 		"round_index": _round_index,
-		"interest": RunEconomy.interest_for_gold(_gold),
+		"wins_to_clear": _round_cap(),
+		"interest": _interest_for_gold(_gold),
 		"event_applied": _shop_event.get("state", "") == "accepted",
 		"battle_notice": _battle_event_notice,
 		"leader_id": _leader_id,
@@ -431,9 +409,9 @@ func buy_shop_slot(index: int) -> bool:
 func reroll_shop() -> bool:
 	if _phase != Phase.SHOP:
 		return false
-	if _gold < RunEconomy.reroll_cost():
+	if _gold < _reroll_cost():
 		return false
-	_gold -= RunEconomy.reroll_cost()
+	_gold -= _reroll_cost()
 	_roll_shop()
 	return true
 
@@ -563,7 +541,7 @@ func _refund_for(piece: Dictionary) -> int:
 	var unit_id := str(piece.get("unit_id", ""))
 	var def := _catalog.get_unit(unit_id)
 	var base := RunEconomy.price_for_rarity(str(def.get("rarity", "common")))
-	return RunEconomy.sell_refund(base, int(piece.get("star", 1)))
+	return RunEconomy.sell_refund(base, int(piece.get("star", 1)), _sell_refund_floor())
 
 
 func recall_field_to_bench(slot: int) -> bool:
@@ -679,7 +657,7 @@ func forfeit_battle() -> bool:
 func return_to_shop() -> bool:
 	if _phase != Phase.SETTLE:
 		return false
-	if _wins >= RunEconomy.wins_to_clear() or _hearts <= 0:
+	if _wins >= _round_cap() or _hearts <= 0:
 		return false
 	_apply_round_payout()
 	_round_index += 1
@@ -748,7 +726,7 @@ func debug(op: String, args: Dictionary = {}) -> Variant:
 func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> bool:
 	if _bench.size() >= RunEconomy.bench_slot_count():
 		return false
-	if unit_id not in _LEAN_UNIT_IDS:
+	if unit_id not in _pool_ids():
 		return false
 	_bench.append(_make_piece(unit_id, star))
 	if not skip_merge:
@@ -770,7 +748,7 @@ func _apply_settle_outcome() -> void:
 	_settle_note = _memory.compose_settle_note()
 	if _last_battle_won:
 		_wins += 1
-		if _wins >= RunEconomy.wins_to_clear():
+		if _wins >= _round_cap():
 			_phase = Phase.RUN_CLEAR
 			return
 	else:
@@ -804,10 +782,10 @@ func _any_player_fainted_or_missing() -> bool:
 
 
 func _apply_round_payout() -> void:
-	_gold += RunEconomy.interest_for_gold(_gold)
-	_gold += RunEconomy.gold_per_round()
+	_gold += _interest_for_gold(_gold)
+	_gold += _gold_per_round()
 	if _last_battle_won:
-		_gold += RunEconomy.gold_per_win()
+		_gold += _gold_per_win()
 
 
 func _debug_force_shop_event(event_id: String) -> bool:
@@ -884,13 +862,13 @@ func _roll_shop() -> void:
 		var rarity := _roll_rarity(band)
 		var pool: Array = buckets.get(rarity, buckets.get("common", []))
 		if pool.is_empty():
-			pool = _LEAN_UNIT_IDS
+			pool = _pool_ids()
 		var fresh: Array = []
 		for unit_id in pool:
 			if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
 				fresh.append(unit_id)
 		if fresh.is_empty():
-			for unit_id2 in _LEAN_UNIT_IDS:
+			for unit_id2 in _pool_ids():
 				if int(taken.get(unit_id2, 0)) < SHOP_MAX_COPIES:
 					fresh.append(unit_id2)
 		if fresh.is_empty():
@@ -955,12 +933,8 @@ func _ensure_shop_has_item_offer() -> void:
 
 
 func _shop_weight_band() -> Array:
-	## 按回合取档：第 1 回合用第 1 档（权重表从 round 1 起逐档爬升），超出档位取最后一档。
-	var bands: Array = _shop_weights if not _shop_weights.is_empty() else _FALLBACK_SHOP_WEIGHTS
-	var band: Variant = bands[clampi(_round_index - 1, 0, bands.size() - 1)]
-	if typeof(band) != TYPE_ARRAY:
-		return _FALLBACK_SHOP_WEIGHTS[0]
-	return band
+	## 每回合权重逐回合显式写在关卡 rounds[] 里，不再有「超出取最后一档」的 clamp。
+	return _stage_tables.band_for_round(_round_index)
 
 
 func _roll_rarity(band: Array) -> String:
@@ -979,7 +953,7 @@ func _roll_rarity(band: Array) -> String:
 
 func _unit_ids_by_rarity() -> Dictionary:
 	var out: Dictionary = {"common": [], "uncommon": [], "rare": []}
-	for unit_id in _LEAN_UNIT_IDS:
+	for unit_id in _pool_ids():
 		var def := _catalog.get_unit(str(unit_id))
 		var rarity := str(def.get("rarity", "common"))
 		if not out.has(rarity):
@@ -1164,37 +1138,54 @@ func _place_enemy_lineup(battle: Battle) -> void:
 
 
 func _enemy_plan_for_round() -> Array:
-	## 本回合敌阵来自 data/stages/enemy_plans.json；回合超出表长时取最后一档。
-	if _enemy_plans.is_empty():
-		return _fallback_enemy_plan(_round_index)
-	var round_index := mini(maxi(_round_index, 1), _max_enemy_plan_round())
-	var plan: Variant = _enemy_plans.get(round_index, [])
-	if typeof(plan) != TYPE_ARRAY:
-		return _fallback_enemy_plan(round_index)
-	return (plan as Array).duplicate(true)
+	## 本回合敌阵逐回合来自关卡 rounds[]；缺回合报错，不静默复用上一回合。
+	return _stage_tables.enemy_plan_for_round(_round_index)
 
 
-func _max_enemy_plan_round() -> int:
-	var top := 1
-	for key in _enemy_plans.keys():
-		top = maxi(top, int(key))
-	return top
+func _round_cap() -> int:
+	return _stage_tables.round_cap()
 
 
-func _fallback_enemy_plan(round_index: int) -> Array:
-	## 读不到敌阵表时的兜底：用精益六只按回合数摆一条最简敌阵，保证还能开战。
-	var count := clampi(round_index, 1, Board.SLOT_COUNT)
-	var star := 1 if round_index <= 4 else 2
-	var plan: Array = []
-	for slot in count:
-		(
-			plan
-			. append(
-				{
-					"slot": slot,
-					"unit_id": str(_LEAN_UNIT_IDS[slot % _LEAN_UNIT_IDS.size()]),
-					"star": star,
-				}
-			)
-		)
-	return plan
+func _pool_ids() -> Array:
+	return RosterCatalog.pool_ids(_unit_pool)
+
+
+func _starting_gold() -> int:
+	return _stage_tables.economy_override("starting_gold", RunEconomy.starting_gold())
+
+
+func _starting_hearts() -> int:
+	return _stage_tables.economy_override("starting_hearts", RunEconomy.starting_hearts())
+
+
+func _gold_per_round() -> int:
+	return _stage_tables.economy_override("gold_per_round", RunEconomy.gold_per_round())
+
+
+func _gold_per_win() -> int:
+	return _stage_tables.economy_override("gold_per_win", RunEconomy.gold_per_win())
+
+
+func _reroll_cost() -> int:
+	return _stage_tables.economy_override("reroll_cost", RunEconomy.reroll_cost())
+
+
+func _interest_per_stack() -> int:
+	return _stage_tables.economy_override("interest_per_stack", RunEconomy.interest_per_stack())
+
+
+func _interest_cap() -> int:
+	return _stage_tables.economy_override("interest_cap", RunEconomy.interest_cap())
+
+
+func _sell_refund_floor() -> int:
+	return _stage_tables.economy_override("sell_refund_floor", RunEconomy.sell_refund_floor())
+
+
+func _interest_for_gold(amount: int) -> int:
+	var per_stack := _interest_per_stack()
+	if per_stack <= 0:
+		return 0
+	if amount < per_stack:
+		return 0
+	return mini(int(amount / per_stack), _interest_cap())
