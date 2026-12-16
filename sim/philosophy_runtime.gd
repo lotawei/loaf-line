@@ -163,6 +163,9 @@ func _effect_blend(actor: Combatant, effect: Dictionary) -> void:
 	## 和光同尘：atk 取全场存活（含自己）平均值 floor（下限 1），进入 blend 2 拍；
 	## 仅 1 只存活时不改 atk，改为自己 +1 护盾。blend 期间不可被单体选中（is_untargetable），
 	## 但横排/全体效果仍可命中（不可被选 ≠ 无敌）。
+	## as_action 每回合都可重施：已处于 blend 时不刷新（否则 2 拍到期永远观察不到）。
+	if actor.has_status("blend"):
+		return
 	var total_atk := 0
 	var alive := 0
 	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
@@ -230,7 +233,9 @@ func _effect_curse(actor: Combatant, effect: Dictionary) -> Combatant:
 	var pct_default := 0.06 if has_item else 0.04
 	var pct := float(effect.get(pct_key, pct_default))
 	var beats := int(effect.get("beats", 3))
-	# 同目标只一层：重施刷新计数，不叠层。
+	# 同目标只一层，且「已存在不刷新」：诅咒在 3 拍里自然到期，犹豫/掉血节奏才可观察。
+	if target.has_status("envy_curse"):
+		return actor
 	target._envy_beats = beats
 	target._envy_pct = pct
 	target._envy_hesitate_on_tick = int(effect.get("hesitate_on_tick", 2))
