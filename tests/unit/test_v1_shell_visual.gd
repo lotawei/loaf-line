@@ -233,7 +233,14 @@ func test_title_uses_wood_plaque_without_reserved_footer() -> void:
 
 func _force_run_clear(demo: Node) -> void:
 	var run: RunLoop = demo._run
+	var guard := 0
 	while int(run.snapshot()["phase"]) != RunLoop.Phase.RUN_CLEAR:
+		# 失败时若流程卡住不推进，未加保护的 while 会无限循环；GUT 在 headless 下
+		# 仍往 RichTextLabel 追加输出，耗尽 RID 后会递归刷错把日志撑到 GB 级。
+		guard += 1
+		if guard > 64:
+			assert_true(false, "run did not reach RUN_CLEAR within 64 transitions")
+			return
 		var phase := int(run.snapshot()["phase"])
 		if phase == RunLoop.Phase.SHOP:
 			if str(run.shop_event().get("state", "")) == "pending":
