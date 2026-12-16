@@ -1,0 +1,71 @@
+{
+  "id": "lay_glow",
+  "note": "无为而治：躺平护盾柔光 + 邻接暗示。",
+  "total_ms": 500,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 460,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.36,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.1,
+      "radius_from": 14.0,
+      "radius_to": 34.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "ring",
+      "anchor": "hit",
+      "start_ms": 30,
+      "life_ms": 240,
+      "blend": "mix",
+      "color": "#4FB3AE",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.35,
+      "width_from": 4.0,
+      "width_to": 2.0,
+      "radius_from": 28.0,
+      "radius_to": 22.0,
+      "span_deg": 220.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#7EC8C4",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.35,
+      "radius_from": 2.6,
+      "radius_to": 1.8,
+      "motes": 6,
+      "rise_px": 22.0,
+      "spread_px": 26.0,
+      "stagger": 0.6,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "misstep_arc",
+  "note": "塞翁失马：歪斜暖刀弧（略偏色于 slash）。",
+  "total_ms": 400,
+  "layers": [
+    {
+      "kind": "blade",
+      "anchor": "start",
+      "start_ms": 0,
+      "life_ms": 150,
+      "blend": "add",
+      "color": "#D98324",
+      "core_color": "#FFE8C0",
+      "alpha_from": 0.55,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.16,
+      "core_alpha": 0.3,
+      "width_from": 6.8,
+      "width_to": 0.7,
+      "len_from": 0.0,
+      "len_to": 1.0,
+      "trail": 0.52,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 80,
+      "life_ms": 130,
+      "blend": "add",
+      "color": "#FFD9A0",
+      "core_color": "#FFF6E4",
+      "alpha_from": 0.35,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.12,
+      "core_alpha": 0.22,
+      "core_scale": 0.22,
+      "radius_from": 5.0,
+      "radius_to": 18.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "residue",
+      "anchor": "start",
+      "start_ms": 100,
+      "life_ms": 300,
+      "blend": "add",
+      "color": "#F6E3C4",
+      "alpha_from": 0.2,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.1,
+      "width_from": 3.2,
+      "width_to": 1.0,
+      "len_from": 0.45,
+      "len_to": 1.0,
+      "trail": 0.5,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 12,
+    "at_ms": 90,
+    "hitstop_ms": 35,
+    "squash": 0.94,
+    "squash_back_ms": 120,
+    "shake_px": 3.0,
+    "shake_ms": 160
+  }
+}

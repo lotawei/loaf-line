@@ -5,7 +5,7 @@ extends GutTest
 
 
 func test_known_decal_ids_have_art() -> void:
-	for decal_id in ["puddle", "yawn_cloud", "notes"]:
+	for decal_id in ["puddle", "yawn_cloud", "notes", "curse_mark", "sand"]:
 		assert_true(DecalArt.has_art(decal_id), "%s 应有程序化贴花" % decal_id)
 		var tex := DecalArt.texture_for(decal_id)
 		assert_not_null(tex, "%s 应能生成贴图" % decal_id)

@@ -1,0 +1,70 @@
+{
+  "id": "heal_share",
+  "note": "邻格分疗：治疗上浮 + 横向散开颗粒，读出「分给别人」而不是自疗。",
+  "total_ms": 560,
+  "layers": [
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 180,
+      "blend": "add",
+      "color": "#B7E3A0",
+      "core_color": "#F2FFE2",
+      "alpha_from": 0.28,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.45,
+      "core_alpha": 0.14,
+      "core_scale": 0.45,
+      "radius_from": 10.0,
+      "radius_to": 20.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 30,
+      "life_ms": 480,
+      "blend": "add",
+      "color": "#A8DF8E",
+      "core_color": "#FFFBE6",
+      "alpha_from": 0.58,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.48,
+      "core_alpha": 0.5,
+      "radius_from": 3.0,
+      "radius_to": 2.2,
+      "motes": 10,
+      "rise_px": 38.0,
+      "spread_px": 30.0,
+      "stagger": 0.72,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "link",
+      "anchor": "start",
+      "start_ms": 20,
+      "life_ms": 360,
+      "blend": "add",
+      "color": "#9ED98A",
+      "core_color": "#F2FFE2",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.25,
+      "width_from": 4.0,
+      "width_to": 1.2,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

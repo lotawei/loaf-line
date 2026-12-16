@@ -1,0 +1,72 @@
+{
+  "id": "shield_stack",
+  "note": "护盾层叠：两圈半环错拍叠起，读出「叠盾」而不是单次 ping。",
+  "total_ms": 320,
+  "layers": [
+    {
+      "kind": "ring",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 200,
+      "blend": "mix",
+      "color": "#4FB3AE",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.58,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.45,
+      "core_alpha": 0.5,
+      "width_from": 5.0,
+      "width_to": 2.8,
+      "radius_from": 36.0,
+      "radius_to": 28.0,
+      "span_deg": 200.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "ring",
+      "anchor": "hit",
+      "start_ms": 50,
+      "life_ms": 180,
+      "blend": "add",
+      "color": "#7EC8C4",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.42,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.2,
+      "width_from": 3.2,
+      "width_to": 1.4,
+      "radius_from": 28.0,
+      "radius_to": 18.0,
+      "span_deg": 170.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 260,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.2,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.55,
+      "core_alpha": 0.1,
+      "core_scale": 0.35,
+      "radius_from": 6.0,
+      "radius_to": 18.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

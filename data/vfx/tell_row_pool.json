@@ -1,0 +1,48 @@
+{
+  "id": "tell_row_pool",
+  "note": "3★ 整排范围告诉：大软光池（填充衰减，禁止描边环）。",
+  "total_ms": 560,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 520,
+      "blend": "add",
+      "color": "#F3D58A",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.38,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.55,
+      "core_alpha": 0.08,
+      "radius_from": 28.0,
+      "radius_to": 72.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 60,
+      "life_ms": 420,
+      "blend": "add",
+      "color": "#E8C56A",
+      "core_color": "#FFFBE6",
+      "alpha_from": 0.22,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.05,
+      "radius_from": 20.0,
+      "radius_to": 88.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

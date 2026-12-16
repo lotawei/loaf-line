@@ -6,6 +6,8 @@ extends GutTest
 
 const CORE_VFX := ["slash_arc", "impact_burst", "heal_rise", "shield_ping"]
 const EXTRA_VFX := ["yawn_puff", "belly_flop"]
+## 由 SkillVfxTells / override 使用、不必出现在 skills/*.json 的 vfx 字段
+const TELL_OR_OVERRIDE_VFX := ["dual_slash", "tell_row_pool", "tell_adj_link", "yawn_wave"]
 
 
 func _catalog() -> UnitCatalog:
@@ -38,13 +40,11 @@ func test_library_has_core_and_placeholder_fill_vfx_ids() -> void:
 		assert_true(VfxLibrary.has_vfx(vfx_id), "特效表缺少 %s" % vfx_id)
 	for vfx_id in EXTRA_VFX:
 		assert_true(VfxLibrary.has_vfx(vfx_id), "占位补齐特效缺少 %s" % vfx_id)
-	assert_eq(VfxLibrary.all_ids().size(), CORE_VFX.size() + EXTRA_VFX.size())
+	assert_gte(VfxLibrary.all_ids().size(), CORE_VFX.size() + EXTRA_VFX.size())
 
 
 func test_every_id_builds_a_self_drawing_effect_with_bounded_life() -> void:
-	var all_ids := CORE_VFX.duplicate()
-	all_ids.append_array(EXTRA_VFX)
-	for vfx_id in all_ids:
+	for vfx_id in VfxLibrary.all_ids():
 		var effect := VfxLibrary.make(vfx_id, Vector2(10, 10), Vector2(60, 40))
 		assert_not_null(effect, "%s 应能构造节点" % vfx_id)
 		assert_true(effect is VfxEffect, "%s 应是程序化绘制的 Node2D" % vfx_id)
@@ -102,17 +102,24 @@ func test_every_declared_skill_vfx_id_exists_in_library() -> void:
 	assert_gt(declared, 0, "至少要有技能声明 vfx，否则等于没接数据")
 
 
-func test_all_library_vfx_are_used_by_some_skill() -> void:
+func test_all_library_vfx_are_used_by_some_skill_or_tell() -> void:
 	var defs := _skill_defs()
 	var used := {}
 	for skill_id in defs:
 		var vfx_id := str(defs[skill_id].get("vfx", ""))
 		if vfx_id != "":
 			used[vfx_id] = true
+	for vfx_id in TELL_OR_OVERRIDE_VFX:
+		used[vfx_id] = true
+	for vfx_id in SkillVfxTells.TELLS.values():
+		if typeof(vfx_id) == TYPE_DICTIONARY and vfx_id.has("vfx"):
+			used[str(vfx_id["vfx"])] = true
 	for vfx_id in CORE_VFX:
 		assert_true(used.has(vfx_id), "%s 没有任何技能用它，等于死代码" % vfx_id)
 	for vfx_id in EXTRA_VFX:
 		assert_true(used.has(vfx_id), "%s 没有任何技能用它，等于死代码" % vfx_id)
+	for vfx_id in VfxLibrary.all_ids():
+		assert_true(used.has(vfx_id), "%s 既无技能引用也无 tell/override，等于死代码" % vfx_id)
 
 
 func test_skill_without_vfx_field_falls_back() -> void:
@@ -154,7 +161,7 @@ func test_skill_endpoints_follow_effect_target_without_sim_fields() -> void:
 	## 技能事件没有 target_side；表现层按 effects.target + 出手者推落点。
 	var wet := {
 		"id": "wet_towel",
-		"vfx": "slash_arc",
+		"vfx": "wet_slash",
 		"effects":
 		[
 			{"type": "damage_enemy_front", "amount_from": "atk"},

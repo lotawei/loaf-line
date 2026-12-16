@@ -1,0 +1,50 @@
+{
+  "id": "belly_flop",
+  "note": "翻肚皮配方版：暖粉挤压闪。",
+  "total_ms": 420,
+  "layers": [
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 200,
+      "blend": "add",
+      "color": "#F0B8A0",
+      "core_color": "#FFF0E8",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.25,
+      "core_scale": 0.4,
+      "radius_from": 8.0,
+      "radius_to": 22.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 360,
+      "blend": "add",
+      "color": "#E8A090",
+      "core_color": "#FFF6F0",
+      "alpha_from": 0.3,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.08,
+      "radius_from": 12.0,
+      "radius_to": 30.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

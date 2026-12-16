@@ -14,6 +14,12 @@ const KIND_BURST := "burst"
 const KIND_MOTE := "mote"
 ## 弧段：只画一段（不是整圈）的环，护盾半环用
 const KIND_RING := "ring"
+## 软光池：多层同心填充椭圆，亮度沿半径单调衰减——AOE 告诉用，禁止描边环
+const KIND_POOL := "pool"
+## 连线：出手→目标的柔光带，链接/邻格告诉用
+const KIND_LINK := "link"
+## 标记：目标点上一颗小菱形/六角，诅咒/轮回类用
+const KIND_MARK := "mark"
 
 var kind: String = KIND_BLADE
 var color := Color.WHITE
@@ -50,6 +56,10 @@ var _stagger := 0.6
 var _span_deg := 180.0
 var _arc := PackedVector2Array()
 var _origin := Vector2.ZERO
+## link 层两端（局部坐标）；未设置时退回 origin→origin+facing*40
+var _link_from := Vector2.ZERO
+var _link_to := Vector2.ZERO
+var _has_link_ends := false
 ## 每层固定的相位：同一份配方每次演出来都长一样，射线/颗粒位置不做随机漂移
 var _phase := 0.0
 
@@ -96,6 +106,13 @@ func setup(
 	return self
 
 
+## 连线层专用：两端都定好再画，避免只认一个 anchor 画成短残段。
+func set_link_ends(from_local: Vector2, to_local: Vector2) -> void:
+	_link_from = from_local
+	_link_to = to_local
+	_has_link_ends = true
+
+
 ## 加色混合让重叠处叠亮：纸底上才看得出「打到」的那一下发光，而不是一层糊色。
 func _apply_blend(blend: String) -> void:
 	var mat := CanvasItemMaterial.new()
@@ -127,6 +144,12 @@ func _draw() -> void:
 			_draw_mote()
 		KIND_RING:
 			_draw_ring()
+		KIND_POOL:
+			_draw_pool()
+		KIND_LINK:
+			_draw_link()
+		KIND_MARK:
+			_draw_mark()
 		KIND_RESIDUE:
 			_draw_sweep(true)
 		_:
@@ -249,6 +272,80 @@ func _draw_ring() -> void:
 		maxf(width * 0.4, 0.8),
 		true
 	)
+
+
+## 软光池：≥4 层同心填充椭圆，半径非等距、alpha 逐层递减，最外层极淡——不是描边环。
+func _draw_pool() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var radius := lerpf(_radius_from, _radius_to, _eased(t))
+	if radius <= 0.5:
+		return
+	## 非等距层距：越外越疏，避免「等距环线」读成描边
+	var ratios := [0.22, 0.42, 0.64, 0.82, 1.0]
+	var alphas := [0.9, 0.55, 0.32, 0.14, 0.04]
+	for i in ratios.size():
+		var r := radius * float(ratios[i])
+		var a := alpha * _glow_alpha * float(alphas[i])
+		if a <= 0.008:
+			continue
+		draw_circle(_origin, r, Color(color, a))
+	var core_r := maxf(radius * _core_scale * 0.55, 1.2)
+	draw_circle(_origin, core_r, Color(core_color, alpha * _core_alpha))
+
+
+## 柔光连线：出手→目标；宽度与透明度随进度收窄淡出。
+func _draw_link() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var a := _link_from
+	var b := _link_to
+	if not _has_link_ends:
+		a = _origin
+		b = _origin + facing * 40.0
+	if a.distance_squared_to(b) < 1.0:
+		return
+	var width := lerpf(_width_from, _width_to, t)
+	if width <= 0.05:
+		return
+	draw_line(a, b, Color(color, alpha * _glow_alpha), width * 2.2, true)
+	draw_line(a, b, Color(color, alpha), width, true)
+	draw_line(a, b, Color(core_color, alpha * _core_alpha), maxf(width * 0.35, 0.8), true)
+	draw_circle(a, maxf(width * 0.7, 1.2), Color(core_color, alpha * _core_alpha))
+	draw_circle(b, maxf(width * 0.85, 1.4), Color(core_color, alpha * _core_alpha))
+
+
+## 诅咒/轮回标记：目标点上方一颗小菱形，靠填充不靠描边。
+func _draw_mark() -> void:
+	var t := clampf(progress, 0.0, 1.0)
+	var alpha := lerpf(_alpha_from, _alpha_to, t)
+	if alpha <= 0.01:
+		return
+	var size := lerpf(_radius_from, _radius_to, _eased(t))
+	var lift := Vector2(0.0, -18.0 - 6.0 * (1.0 - t))
+	var c := _origin + lift
+	var pts := PackedVector2Array(
+		[
+			c + Vector2(0.0, -size),
+			c + Vector2(size * 0.72, 0.0),
+			c + Vector2(0.0, size),
+			c + Vector2(-size * 0.72, 0.0),
+		]
+	)
+	draw_colored_polygon(pts, Color(color, alpha * _glow_alpha))
+	var inner := PackedVector2Array(
+		[
+			c + Vector2(0.0, -size * 0.55),
+			c + Vector2(size * 0.4, 0.0),
+			c + Vector2(0.0, size * 0.55),
+			c + Vector2(-size * 0.4, 0.0),
+		]
+	)
+	draw_colored_polygon(inner, Color(core_color, alpha * _core_alpha))
 
 
 ## 弧上 [from, to] 这一段；to 越界时夹到最后一个点，避免 slice 空掉。

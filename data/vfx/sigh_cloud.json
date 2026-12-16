@@ -1,0 +1,52 @@
+{
+  "id": "sigh_cloud",
+  "note": "习得性无助：灰褐叹气云。",
+  "total_ms": 440,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#B8A090",
+      "core_color": "#F0E8DC",
+      "alpha_from": 0.35,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.45,
+      "core_alpha": 0.1,
+      "radius_from": 12.0,
+      "radius_to": 28.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 30,
+      "life_ms": 380,
+      "blend": "add",
+      "color": "#A09080",
+      "core_color": "#FFF8F0",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.3,
+      "core_alpha": 0.3,
+      "radius_from": 2.8,
+      "radius_to": 1.8,
+      "motes": 5,
+      "rise_px": 30.0,
+      "spread_px": 14.0,
+      "stagger": 0.6,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

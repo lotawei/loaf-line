@@ -1,6 +1,7 @@
 {
   "id": "misstep_swing",
   "name": "塞翁失马",
+  "vfx": "misstep_arc",
   "trigger": "passive",
   "effects": [
     {

@@ -1,0 +1,50 @@
+{
+  "id": "blur_mist",
+  "note": "难得糊涂：灰雾闪避。",
+  "total_ms": 400,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 380,
+      "blend": "add",
+      "color": "#A8B0B8",
+      "core_color": "#F0F2F4",
+      "alpha_from": 0.36,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.48,
+      "core_alpha": 0.1,
+      "radius_from": 12.0,
+      "radius_to": 30.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 220,
+      "blend": "add",
+      "color": "#C0C8D0",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.25,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.12,
+      "core_scale": 0.4,
+      "radius_from": 6.0,
+      "radius_to": 16.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

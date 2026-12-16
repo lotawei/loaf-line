@@ -81,6 +81,9 @@ func play_event(
 		if event_type == "skill":
 			skill_def = catalog.get_skill(str(ev.get("skill_id", "")))
 			wanted = VfxLibrary.vfx_for_skill(skill_def)
+			var override_id := SkillVfxTells.override_vfx(str(ev.get("skill_id", "")), star)
+			if override_id != "":
+				wanted = override_id
 		elif event_type == "play_dead":
 			var unit_def := catalog.get_unit(str(ev.get("unit_id", "")))
 			skill_def = catalog.get_skill(str(unit_def.get("skill_id", "")))

@@ -1,0 +1,50 @@
+{
+  "id": "fool_aura",
+  "note": "大智若愚：柔金免疫光晕（软池，无描边）。",
+  "total_ms": 460,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 440,
+      "blend": "add",
+      "color": "#E8C56A",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.32,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.12,
+      "radius_from": 14.0,
+      "radius_to": 32.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 300,
+      "blend": "add",
+      "color": "#F0D79A",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.22,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.12,
+      "core_scale": 0.4,
+      "radius_from": 8.0,
+      "radius_to": 18.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

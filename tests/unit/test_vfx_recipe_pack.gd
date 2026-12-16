@@ -137,16 +137,17 @@ func test_packs_do_not_override_each_other() -> void:
 
 
 func test_missing_recipe_falls_back_without_crash() -> void:
-	## 1) 路径非法的 id 一律当「没配方」；2) 没数据文件的特效走老的 _draw 硬编码画法；
+	## 1) 路径非法的 id 一律当「没配方」；2) 哈欠/翻肚已升配方，仍要能构造；
 	## 3) 表里没有的 id 在库里回退到默认特效，绝不因为缺文件崩掉。
 	for missing in ["", "impact_burst/../../etc/passwd"]:
 		assert_false(VfxRecipe.has_recipe(missing), "%s 不该被当成有配方" % missing)
 		assert_true(VfxRecipe.load_recipe(missing).is_empty(), "缺配方返回空字典而不是崩")
-	var legacy := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(80, 0))
-	assert_true(legacy.recipe.is_empty(), "没数据文件的特效走老画法")
-	assert_eq(legacy.layers().size(), 0)
-	assert_gt(legacy.life_sec(), 0.0)
-	legacy.free()
+	assert_true(VfxRecipe.has_recipe("yawn_puff"), "哈欠已有配方文件")
+	var yawn := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(80, 0))
+	assert_false(yawn.recipe.is_empty(), "哈欠走配方层")
+	assert_gt(yawn.layers().size(), 0)
+	assert_gt(yawn.life_sec(), 0.0)
+	yawn.free()
 	var unknown := VfxLibrary.make("no_such_vfx", Vector2.ZERO, Vector2(80, 0))
 	assert_not_null(unknown, "未知 id 也要出画面")
 	assert_gt(unknown.life_sec(), 0.0)

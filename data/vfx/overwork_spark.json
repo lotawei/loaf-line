@@ -1,0 +1,54 @@
+{
+  "id": "overwork_spark",
+  "note": "过犹不及：暖红过劳火花。",
+  "total_ms": 280,
+  "layers": [
+    {
+      "kind": "burst",
+      "anchor": "hit",
+      "start_ms": 10,
+      "life_ms": 170,
+      "blend": "add",
+      "color": "#D96A4A",
+      "core_color": "#FFE0D0",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.45,
+      "width_from": 2.2,
+      "width_to": 0.6,
+      "radius_from": 5.0,
+      "radius_to": 28.0,
+      "rays": 10,
+      "inner_ratio": 0.3,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 200,
+      "blend": "add",
+      "color": "#EE8640",
+      "core_color": "#FFF3DC",
+      "alpha_from": 0.35,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.25,
+      "core_alpha": 0.2,
+      "core_scale": 0.3,
+      "radius_from": 5.0,
+      "radius_to": 16.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

@@ -64,7 +64,7 @@ var _squash_age_ms := 0.0
 var _squash_back_ms := 0.0
 
 
-## 构造后立刻 setup；未知 kind 一律当 impact_burst，绝不因为数据写错就不出画面。
+## 构造后立刻 setup；有配方的 id 优先走配方；无配方且不在 LIFE 表里才回退 impact_burst。
 ## hit_global 是命中圆心（受击卡片中心）：不给就退回 to_global，绝不用出手者。
 ## star 是出手者星级（0 = 不知道，按 2★ 现状演）：配方本体不按星级改，播放时由 VfxTier
 ## 套一层乘区（射线数 / 尺寸 / 时长 / 额外冲击层），1★ 轻一下、3★ 重一层。
@@ -75,7 +75,12 @@ func setup(
 	hit_global: Vector2 = Vector2.INF,
 	star: int = 0
 ) -> VfxEffect:
-	kind = p_kind if LIFE.has(p_kind) else KIND_IMPACT_BURST
+	var wanted := p_kind.strip_edges()
+	recipe = VfxRecipe.load_recipe(wanted)
+	if recipe.is_empty() and not LIFE.has(wanted):
+		wanted = KIND_IMPACT_BURST
+		recipe = VfxRecipe.load_recipe(wanted)
+	kind = wanted
 	from_pos = from_global
 	to_pos = to_global
 	hit_pos = to_global if hit_global == Vector2.INF else hit_global
@@ -86,7 +91,6 @@ func setup(
 		_bits.append(
 			Vector3(_rng.randf_range(-16.0, 16.0), _rng.randf_range(-6.0, 10.0), _rng.randf())
 		)
-	recipe = VfxRecipe.load_recipe(kind)
 	if not recipe.is_empty():
 		recipe = VfxTier.scaled_recipe(recipe, star)
 	_apply_impact_offset()
@@ -108,6 +112,7 @@ func _apply_impact_offset() -> void:
 
 ## 配方有几层就造几个层节点；错拍、时长、颜色、混合模式都从 JSON 来。
 ## 挂点只有两个：start = 出手者，hit = 受击者（hit_pos）。光圈绝不挂到出手者身上。
+## link 层额外拿两端点，才能画出手→目标的连线。
 func _spawn_layers() -> void:
 	var arc := _arc_points()
 	var facing := _toward_attacker()
@@ -116,6 +121,8 @@ func _spawn_layers() -> void:
 		var layer := VfxLayer.new()
 		var anchor := hit_pos if str(def.get("anchor", "start")) == "hit" else from_pos
 		layer.setup(def, arc, anchor, facing)
+		if str(def.get("kind", "")) == VfxLayer.KIND_LINK:
+			layer.set_link_ends(from_pos, hit_pos)
 		add_child(layer)
 
 

@@ -1,6 +1,7 @@
 {
   "id": "hoard_charge",
   "name": "厚积薄发",
+  "vfx": "hoard_pulse",
   "trigger": "passive",
   "effects": [
     {

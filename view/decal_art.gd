@@ -6,7 +6,7 @@ extends RefCounted
 
 const INK := Color("3B2A28")
 const SIZE := 28
-const IDS := ["puddle", "yawn_cloud", "notes"]
+const IDS := ["puddle", "yawn_cloud", "notes", "curse_mark", "sand"]
 
 static var _cache: Dictionary = {}
 
@@ -36,6 +36,10 @@ static func image_for(decal_id: String) -> Image:
 			img = _draw_yawn_cloud()
 		"notes":
 			img = _draw_notes()
+		"curse_mark":
+			img = _draw_curse_mark()
+		"sand":
+			img = _draw_sand()
 		_:
 			return null
 	_cache[key] = img
@@ -109,4 +113,25 @@ static func _draw_notes() -> Image:
 	for x in range(12, 23):
 		_put(img, x, 6, INK)
 		_put(img, x, 7, face)
+	return img
+
+
+static func _draw_curse_mark() -> Image:
+	var img := _blank()
+	var face := Color("8B4A6E")
+	var core := Color("F2C4D8")
+	## 小菱形：填充为主，边缘用墨色点而不是闭合描边环
+	_fill_ellipse(img, 14.0, 14.0, 7.0, 9.0, face, INK)
+	_fill_ellipse(img, 14.0, 14.0, 3.5, 4.5, core, Color(INK, 0.4))
+	return img
+
+
+static func _draw_sand() -> Image:
+	var img := _blank()
+	var sand := Color("D4B48A")
+	var deep := Color("C4A070")
+	_fill_ellipse(img, 14.0, 18.0, 10.0, 5.5, sand, INK)
+	_fill_ellipse(img, 14.0, 16.0, 6.0, 3.0, deep, Color(INK, 0.45))
+	_put(img, 10, 15, Color("F6E8C8", 0.85))
+	_put(img, 18, 17, Color("F6E8C8", 0.7))
 	return img

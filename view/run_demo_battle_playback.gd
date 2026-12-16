@@ -41,6 +41,12 @@ func drain_events(silent: bool = false) -> void:
 		_demo._event_cursor += 1
 		batch.append(ev)
 		present_event(ev, silent)
+	var caster_stars: Dictionary = {}
+	for ev in batch:
+		var s := int(ev.get("side", -1))
+		var sl := int(ev.get("slot", -1))
+		if s >= 0 and sl >= 0:
+			caster_stars["%d:%d" % [s, sl]] = star_of(s, sl)
 	var cmds: Array = (
 		_demo
 		. _feedback
@@ -49,7 +55,8 @@ func drain_events(silent: bool = false) -> void:
 			{
 				"skill_names": RunNames.for_battle(_demo._catalog),
 				"speed": _demo._speed,
-				"gold_wet_towel": _demo.GOLD_WET_TOWEL
+				"gold_wet_towel": _demo.GOLD_WET_TOWEL,
+				"caster_stars": caster_stars,
 			},
 		)
 	)
@@ -71,9 +78,31 @@ func drain_events(silent: bool = false) -> void:
 		_demo._vfx.request_shake(
 			float(int(applied.get("pad_shake", 0))) * _demo.SHAKE_PX_PER_FRAME, 0.22
 		)
+		_play_vfx_tells(applied.get("tells", []))
 	for key in applied.get("float_keys", []):
 		_demo._float_ttl[key] = _demo.FLOAT_HOLD_SEC
 	refresh_cards()
+
+
+## 3★ 机制告诉：按反馈指令再播一层独立 vfx（二段弧 / 范围池 / 邻格连线 / 护盾层叠）。
+func _play_vfx_tells(tells: Array) -> void:
+	for raw in tells:
+		if typeof(raw) != TYPE_DICTIONARY:
+			continue
+		var cmd: Dictionary = raw
+		var vfx_id := str(cmd.get("vfx", "")).strip_edges()
+		if vfx_id == "" or not VfxLibrary.has_vfx(vfx_id):
+			continue
+		var side := int(cmd.get("side", 0))
+		var slot := int(cmd.get("slot", 0))
+		var from_panel := side_slot_panel(side, slot)
+		var to_side := int(cmd.get("target_side", side))
+		var to_slot := int(cmd.get("target_slot", slot))
+		var to_panel := side_slot_panel(to_side, to_slot)
+		var from_g := VfxPlayer.center_of(from_panel)
+		var to_g := VfxPlayer.center_of(to_panel) if to_panel != null else from_g
+		var star := clampi(int(cmd.get("star", 3)), 1, 3)
+		_demo._vfx.play(vfx_id, from_g, to_g, to_panel, star)
 
 
 func card_key(side: int, slot: int) -> String:

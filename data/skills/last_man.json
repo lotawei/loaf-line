@@ -1,6 +1,7 @@
 {
   "id": "last_man",
   "name": "破罐破摔",
+  "vfx": "grit_burst",
   "trigger": "passive",
   "effects": [
     {

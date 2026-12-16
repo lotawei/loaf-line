@@ -1,0 +1,52 @@
+{
+  "id": "yawn_wave",
+  "note": "哈欠 AOE 告诉：软光池铺开（填充衰减，无描边环），读出整排范围。",
+  "total_ms": 480,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 420,
+      "blend": "add",
+      "color": "#F3D58A",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.42,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.55,
+      "core_alpha": 0.12,
+      "radius_from": 18.0,
+      "radius_to": 52.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#E8C56A",
+      "core_color": "#FFFBE6",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.4,
+      "radius_from": 3.0,
+      "radius_to": 2.0,
+      "motes": 8,
+      "rise_px": 28.0,
+      "spread_px": 36.0,
+      "stagger": 0.7,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

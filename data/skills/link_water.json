@@ -1,6 +1,7 @@
 {
   "id": "link_water",
   "name": "端水大师",
+  "vfx": "link_beam",
   "trigger": "on_battle_start",
   "effects": [
     {

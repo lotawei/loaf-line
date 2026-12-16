@@ -1,6 +1,7 @@
 {
   "id": "fortune",
   "name": "福祸相依",
+  "vfx": "fortune_glow",
   "trigger": "passive",
   "effects": [
     {

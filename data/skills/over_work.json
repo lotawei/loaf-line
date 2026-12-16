@@ -1,6 +1,7 @@
 {
   "id": "over_work",
   "name": "过犹不及",
+  "vfx": "overwork_spark",
   "trigger": "passive",
   "effects": [
     {
