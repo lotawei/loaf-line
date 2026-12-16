@@ -53,3 +53,16 @@
 | owl_tilt | 猫头鹰歪头 | 稀有 | 午睡、老油条 | 后 | 3 / 5 | fool_immunity |
 | fox_envy | 狐狸眼红 | 少见 | 爱凑热闹、老油条 | 后 | 3 / 4 | curse_envy |
 | snakehead_guard | 乌鳢护崽 | 常见 | 湿漉漉、天命人 | 前 | 2 / 5 | sacrifice_shield |
+
+## 处世哲学第二批 6 只（`docs/design/philosophy-skills.md` §5.1）
+
+**尚未进 lean 商店池**（只落数据 + 技能 + 单测；三个新系统先按最小可行替代实现；立绘与池子接线另排）：
+
+| id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
+| --- | --- | --- | --- | --- | --- | --- |
+| beaver_grind | 河狸卷王 | 少见 | 湿漉漉、老油条 | 前 | 3 / 6 | over_work |
+| raccoon_balance | 浣熊端水 | 稀有 | 贪吃、老油条 | 后 | 2 / 6 | link_water |
+| weasel_karma | 黄鼠狼讨债 | 少见 | 爱凑热闹、天命人 | 中 | 3 / 5 | karma_debt |
+| pig_fortune | 福气猪 | 常见 | 贪吃、天命人 | 前 | 2 / 6 | fortune |
+| dolphin_grace | 海豚渡水 | 稀有 | 湿漉漉、躺平学 | 中 | 3 / 8 | enlighten |
+| mole_blur | 鼹鼠迷糊 | 常见 | 午睡、躺平学 | 后 | 2 / 4 | blur_counter |

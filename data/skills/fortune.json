@@ -1,0 +1,14 @@
+{
+  "id": "fortune",
+  "name": "福祸相依",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "fortune",
+      "heavy_pct": 0.4,
+      "heavy_min": 2,
+      "bless_mult": 2,
+      "curse_mult": 1.5
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "id": "weasel_karma",
+  "name": "黄鼠狼讨债",
+  "rarity": "uncommon",
+  "habits": ["lively", "tianmingren"],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "karma_debt"
+}

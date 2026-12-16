@@ -1,0 +1,10 @@
+{
+  "id": "beaver_grind",
+  "name": "河狸卷王",
+  "rarity": "uncommon",
+  "habits": ["soggy", "laoyoutiao"],
+  "preferred_row": "front",
+  "atk": 3,
+  "hp": 6,
+  "skill_id": "over_work"
+}

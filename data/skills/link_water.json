@@ -1,0 +1,10 @@
+{
+  "id": "link_water",
+  "name": "端水大师",
+  "trigger": "on_battle_start",
+  "effects": [
+    {
+      "type": "link_water"
+    }
+  ]
+}

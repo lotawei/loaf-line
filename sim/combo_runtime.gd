@@ -132,20 +132,7 @@ func _check_treat_party() -> void:
 			if unit == null or not unit.is_alive() or unit.is_play_dead():
 				continue
 			if unit.has_habit("lively"):
-				var healed := unit.heal(1)
-				(
-					_battle
-					. _emit(
-						{
-							"type": "heal",
-							"side": unit.side,
-							"slot": unit.slot,
-							"amount": healed,
-							"source": "combo",
-							"skill_id": "treat_party",
-						}
-					)
-				)
+				_battle._heal_unit(unit, 1, {"source": "combo", "skill_id": "treat_party"})
 		emit_combo("treat_party", side, -1)
 
 

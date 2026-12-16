@@ -136,6 +136,58 @@ func on_wuwei_lay_turn(actor: Combatant) -> void:
 	_philosophy.on_wuwei_lay_turn(actor)
 
 
+func on_beat_tick(beat: int) -> void:
+	_philosophy.on_beat_tick(beat)
+
+
+func on_damage_settled(attacker: Combatant, target: Combatant, raw_incoming: int) -> void:
+	_philosophy.on_damage_settled(attacker, target, raw_incoming)
+
+
+func on_unit_dead(unit: Combatant) -> void:
+	_philosophy.on_unit_dead(unit)
+
+
+func on_ally_faint_after(fainted: Combatant) -> void:
+	_philosophy.on_ally_faint_after(fainted)
+
+
+func on_enlighten_end(unit: Combatant) -> void:
+	_philosophy.resolve_enlighten_end(unit)
+
+
+func modify_incoming(attacker: Combatant, target: Combatant, raw: int, is_dot: bool = false) -> int:
+	return _philosophy.modify_incoming(attacker, target, raw, is_dot)
+
+
+func account_damage(
+	attacker: Combatant, target: Combatant, raw_incoming: int, no_ledger: bool
+) -> void:
+	_philosophy.account_damage(attacker, target, raw_incoming, no_ledger)
+
+
+func roll_dodge(_attacker: Combatant, target: Combatant) -> bool:
+	return _philosophy.roll_dodge(target)
+
+
+func blur_whiff(actor: Combatant) -> bool:
+	return _philosophy.roll_whiff(actor)
+
+
+func link_partner(unit: Combatant) -> Combatant:
+	return _philosophy.link_partner(unit)
+
+
+func validate_link() -> void:
+	_philosophy.validate_link()
+
+
+func heal_unit(
+	target: Combatant, amount: int, meta: Dictionary = {}, no_relink: bool = false
+) -> int:
+	return _philosophy.heal_unit(target, amount, meta, no_relink)
+
+
 func reduce_incoming(target: Combatant, attacker: Combatant, amount: int) -> int:
 	var remaining := amount
 	if target.has_status("raincoat") and attacker != null and attacker.is_alive():
@@ -262,20 +314,7 @@ func _apply_drowsy_with_items(unit: Combatant, beats: int) -> void:
 	if unit == null or beats <= 0:
 		return
 	if unit.item_id() == "small_quilt":
-		var healed := unit.heal(1)
-		if healed > 0:
-			(
-				_battle
-				. _emit(
-					{
-						"type": "heal",
-						"side": unit.side,
-						"slot": unit.slot,
-						"amount": healed,
-						"source": "small_quilt",
-					}
-				)
-			)
+		_battle._heal_unit(unit, 1, {"source": "small_quilt"})
 		unit.apply_status("drowsy", maxi(1, beats))
 		unit._mark_just_yawned()
 		(
@@ -479,8 +518,11 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 		"fool_immunity", "learned_helplessness":
 			## 被动标记：由 Combatant._immune_statuses / PhilosophyRuntime 解释
 			result = actor
-		"blend_in", "lay_flat", "curse_envy", "sacrifice_shield":
-			## 处世哲学主动技能效果：统一由 PhilosophyRuntime 解释（照 docs/design/philosophy-skills.md）
+		"over_work", "karma_debt", "fortune", "enlighten", "blur_counter":
+			## 处世哲学第二批被动标记：由 Battle / PhilosophyRuntime 读取 effects 解释
+			result = actor
+		"blend_in", "lay_flat", "curse_envy", "sacrifice_shield", "link_water":
+			## 处世哲学主动 / 开场效果：统一由 PhilosophyRuntime 解释（照 docs/design/philosophy-skills.md）
 			result = _philosophy.apply_effect(actor, effect, context_target)
 		_:
 			result = context_target
@@ -746,6 +788,7 @@ func _effect_hide(actor: Combatant, effect: Dictionary) -> void:
 	_battle._emit(
 		{"type": "hide", "side": actor.side, "slot": actor.slot, "unit_id": actor.unit_id}
 	)
+	_battle._skills.validate_link()
 	var squeezed := false
 	for slot in _battle._habits.adjacent_slots(actor.slot):
 		var ally: Combatant = _battle.get_combatant(actor.side, slot)
@@ -843,15 +886,12 @@ func _amount(actor: Combatant, effect: Dictionary) -> int:
 
 
 func _heal_unit(source: Combatant, target: Combatant, amount: int) -> void:
-	var healed := target.heal(amount)
 	(
 		_battle
-		. _emit(
+		. _heal_unit(
+			target,
+			amount,
 			{
-				"type": "heal",
-				"side": target.side,
-				"slot": target.slot,
-				"amount": healed,
 				"source_side": source.side,
 				"source_slot": source.slot,
 				"skill_id": source.skill_id,

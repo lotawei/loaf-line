@@ -23,15 +23,21 @@ var _shake_dry_done: Array = [false, false]
 var _blessing_used: Array = [false, false]
 var _beat: int = 0
 var _emit: Callable
+var _heal_cb: Callable
 
 
 func setup(
-	catalog: UnitCatalog, lines: Array, emit_cb: Callable, deal_damage_cb: Callable = Callable()
+	catalog: UnitCatalog,
+	lines: Array,
+	emit_cb: Callable,
+	deal_damage_cb: Callable = Callable(),
+	heal_cb: Callable = Callable()
 ) -> void:
 	_catalog = catalog
 	_lines = lines
 	_emit = emit_cb
 	_deal_damage = deal_damage_cb
+	_heal_cb = heal_cb
 	_counts = [{}, {}]
 	_active_tiers = [{}, {}]
 	_fur_balls.clear()
@@ -543,7 +549,11 @@ func _steal_snack(side: int) -> void:
 	if best == null:
 		return
 	var amount := int(effect_param(side, "steal_snack_at_start", "amount", 1))
-	var healed := best.heal(amount)
+	var healed := 0
+	if _heal_cb.is_valid():
+		healed = int(_heal_cb.call(best, amount, {"source": "habit", "silent": true}))
+	else:
+		healed = best.heal(amount)
 	_emit_habit(
 		"steal_snack_at_start",
 		{
@@ -798,22 +808,40 @@ func _share_treat_on_faint(side: int) -> void:
 			lowest = ally
 	if lowest == null:
 		return
-	var healed := lowest.heal(amount)
-	(
-		_emit
-		. call(
-			{
-				"type": "heal",
-				"side": lowest.side,
-				"slot": lowest.slot,
-				"amount": healed,
-				"source_side": glutton.side,
-				"source_slot": glutton.slot,
-				"source": "habit",
-				"skill_id": "",
-			}
+	var healed := 0
+	if _heal_cb.is_valid():
+		healed = int(
+			(
+				_heal_cb
+				. call(
+					lowest,
+					amount,
+					{
+						"source_side": glutton.side,
+						"source_slot": glutton.slot,
+						"source": "habit",
+						"skill_id": "",
+					}
+				)
+			)
 		)
-	)
+	else:
+		healed = lowest.heal(amount)
+		(
+			_emit
+			. call(
+				{
+					"type": "heal",
+					"side": lowest.side,
+					"slot": lowest.slot,
+					"amount": healed,
+					"source_side": glutton.side,
+					"source_slot": glutton.slot,
+					"source": "habit",
+					"skill_id": "",
+				}
+			)
+		)
 	_emit_habit(
 		"share_treat_on_faint",
 		{
