@@ -1,7 +1,7 @@
 extends Control
 
 ## 官方启动外壳：标题 → 选带队人 → 一趟 run_demo → 可回标题。
-## 设置只接 Sfx。不另做选关地图。
+## 设置接 Sfx（音效）与常驻单例 Bgm（背景音乐）；不另做选关地图。
 
 const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 
@@ -9,6 +9,7 @@ const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 var prewarm_done: bool = false
 var _title: Control
 var _settings: Control
+var _settings_screen: SettingsScreen
 var _leader: Control
 var _leader_screen: LeaderScreen
 var _run_host: Control
@@ -42,7 +43,8 @@ func _ready() -> void:
 	)
 	_title = get_node("TitleScreen") as Control
 
-	SettingsScreen.new().build(
+	_settings_screen = SettingsScreen.new()
+	_settings_screen.build(
 		self, {"on_back": _on_settings_back, "on_haptics_changed": _on_haptics_changed}
 	)
 	_settings = get_node("SettingsScreen") as Control
@@ -65,9 +67,12 @@ func _ready() -> void:
 
 
 func _load_saved_settings() -> void:
-	## 启动时把存档里的设置应用到全局音效（触觉壳在 run_demo 启动时读取同一份设置）。
+	## 启动时把存档里的设置应用到全局音效 / 背景音乐（触觉壳在 run_demo 启动时读取同一份设置）。
 	var settings: Dictionary = GameSave.new().load_settings()
 	Sfx.muted = bool(settings.get("sfx_muted", false))
+	var bgm := Bgm.shared()
+	if bgm != null:
+		bgm.reload_settings()
 
 
 func _apply_saved_settings_to_run() -> void:
@@ -255,6 +260,11 @@ func _on_open_settings() -> void:
 	_settings.visible = true
 	_leader.visible = false
 	_run_host.visible = false
+	## 局内环形菜单 / M 键可能改过开关；打开设置页先回读并回填当前值。
+	var bgm := Bgm.shared()
+	if bgm != null:
+		bgm.reload_settings()
+	_settings_screen.refresh()
 
 
 func _on_settings_back() -> void:

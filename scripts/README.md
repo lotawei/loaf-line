@@ -55,6 +55,20 @@ ffmpeg -framerate 60 -i /tmp/loaf-movie/frame%08d.png -c:v libx264 -pix_fmt yuv4
 （这条手工命令录出来是 360×780，因为没绕过 window override；要 720×1560 用
 `scripts/visual_movie.py`。）
 
+## 背景音乐合成（BGM）
+
+```bash
+python3 scripts/build_bgm.py                 # 生成 3 首候选到 /Users/work/loaf-line-artifacts/bgm-candidates，并把选中曲复制到 art/audio/
+python3 scripts/build_bgm.py --no-copy       # 只生成候选，不动 art/audio/
+```
+
+- 合成器：`scripts/build_bgm.py`（numpy + 标准库 + ffmpeg），3 首候选都是循环缓冲里排音符 + 频域圆周混响/均衡，首尾无缝；
+  自动用 ffmpeg `ebur128` 把每首拉到约 -18 LUFS、真峰值 ≤ -1 dBFS，并在编码后解码回 PCM 检验循环接缝（见输出与 `manifest.json`）。
+- 编码：本机 ffmpeg 没编入 libvorbis 封装时，脚本用系统 libvorbis 现编 `scripts/ogg_encode.c`（pkg-config + cc，约 60 行）输出 OGG Vorbis；
+  没有 libvorbis 开发文件的机器会自动退回 ffmpeg 自带 vorbis 编码器。
+- 入包只放一首（`art/audio/bgm_nap_meadow.ogg`）；其余候选与响度/循环报告留在 `/Users/work/loaf-line-artifacts/bgm-candidates/`，说明见 `art/audio/README.md`。
+- 播放层：`view/bgm.gd`（`class_name Bgm` 单例），截图/自检脚本 `scripts/capture_bgm.gd`（产物在 `/Users/work/loaf-line-artifacts/bgm/`）。
+
 ## 其它
 
 `run_tests.sh`（GUT，headless）与 `lint.sh`（gdformat + gdlint）照旧。
