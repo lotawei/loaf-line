@@ -208,6 +208,16 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	passive_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.85))
 	text_col.add_child(passive_l)
 
+	var stages_l := Label.new()
+	stages_l.name = "LeaderStages_%s" % leader_id
+	stages_l.text = SkillInfoCopy.leader_stage_line(def)
+	stages_l.tooltip_text = SkillInfoCopy.leader_stage_tooltip(def)
+	stages_l.mouse_filter = Control.MOUSE_FILTER_PASS
+	stages_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stages_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	stages_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+	text_col.add_child(stages_l)
+
 	_cards[leader_id] = card
 	return card
 

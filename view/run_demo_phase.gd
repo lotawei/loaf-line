@@ -15,6 +15,8 @@ func setup(demo: Node) -> void:
 func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
 	var phase := int(snap["phase"])
+	if phase == RunLoop.Phase.SHOP:
+		_consume_leader_stage_notice()
 	var entering_battle := phase == RunLoop.Phase.BATTLE and _last_phase != RunLoop.Phase.BATTLE
 	if phase != RunLoop.Phase.BATTLE:
 		## 离开战场先收仍在飞的特效 / 受击链 / 冲刺：它们手里攥着战斗相位的卡片基准，
@@ -217,3 +219,20 @@ func show_settle() -> void:
 func play_settle_fx(won: bool) -> void:
 	SettleFx.play(_demo, _demo._settle_card, _demo._settle_title, won)
 	_demo._sfx.play("win" if won else "lose")
+
+
+func _consume_leader_stage_notice() -> void:
+	## 进入新阶段时 sim 留了一条通知；这里只消费并出气泡横幅（文案取 data 的 name/text）。
+	var stage := LeaderRuntime.take_stage_notice(_demo._run)
+	if stage.is_empty():
+		return
+	var index := int(stage.get("index", 0))
+	var prefix := "带队人阶段"
+	if index == 2:
+		prefix = "带队人觉醒"
+	elif index == 3:
+		prefix = "带队人强化"
+	var title := "%s：%s" % [prefix, str(stage.get("name", ""))]
+	var text := str(stage.get("text", ""))
+	_demo._toast_show(title, text)
+	_demo._append_log("[color=#8A6A00]%s · %s[/color]" % [title, text])
