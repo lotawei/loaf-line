@@ -1,0 +1,13 @@
+{
+  "id": "pony_misstep",
+  "name": "小马失蹄",
+  "rarity": "uncommon",
+  "habits": [
+    "lively",
+    "tianmingren"
+  ],
+  "preferred_row": "mid",
+  "atk": 3,
+  "hp": 6,
+  "skill_id": "misstep_swing"
+}

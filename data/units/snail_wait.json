@@ -1,0 +1,13 @@
+{
+  "id": "snail_wait",
+  "name": "蜗牛慢慢",
+  "rarity": "common",
+  "habits": [
+    "playdead",
+    "tangpingxue"
+  ],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 6,
+  "skill_id": "still_counter"
+}

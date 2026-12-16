@@ -1,0 +1,13 @@
+{
+  "id": "ostrich_cover",
+  "name": "鸵鸟埋头",
+  "rarity": "uncommon",
+  "habits": [
+    "playdead",
+    "tangpingxue"
+  ],
+  "preferred_row": "back",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "head_in_sand"
+}

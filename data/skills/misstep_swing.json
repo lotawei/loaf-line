@@ -1,0 +1,11 @@
+{
+  "id": "misstep_swing",
+  "name": "塞翁失马",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "misstep_swing",
+      "bonus": 1
+    }
+  ]
+}

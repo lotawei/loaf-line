@@ -1,7 +1,7 @@
 class_name RunLoop
 extends RefCounted
 
-## 精益冒险环（12 只商店池）：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店；表现层只消费本状态。
+## 精益冒险环（24 只商店池）：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店；表现层只消费本状态。
 
 enum Phase { SHOP, LINEUP, BATTLE, SETTLE, RUN_CLEAR, RUN_OVER }
 

@@ -152,6 +152,18 @@ func on_ally_faint_after(fainted: Combatant) -> void:
 	_philosophy.on_ally_faint_after(fainted)
 
 
+func on_own_action(actor: Combatant) -> void:
+	_philosophy.on_own_action(actor)
+
+
+func on_skip_tick(actor: Combatant) -> void:
+	_philosophy.on_skip_tick(actor)
+
+
+func attack_bonus(attacker: Combatant) -> int:
+	return _philosophy.attack_bonus(attacker)
+
+
 func on_enlighten_end(unit: Combatant) -> void:
 	_philosophy.resolve_enlighten_end(unit)
 
@@ -412,7 +424,10 @@ func _run_effect_list(
 			skill_target = tgt
 			if tgt.side != actor.side and str(effect.get("type", "")).begins_with("damage"):
 				damaged_enemy = true
-			if str(effect.get("type", "")) in ["throw_yarn", "slide_strike", "roll_and_eat"]:
+			if (
+				str(effect.get("type", ""))
+				in ["throw_yarn", "slide_strike", "roll_and_eat", "extra_step", "head_in_sand"]
+			):
 				damaged_enemy = true
 		if str(effect.get("type", "")) == "invite_lively_neighbor":
 			damaged_enemy = false
@@ -520,9 +535,15 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 			result = actor
 		"over_work", "karma_debt", "fortune", "enlighten", "blur_counter":
 			## 处世哲学第二批被动标记：由 Battle / PhilosophyRuntime 读取 effects 解释
+			## 第三批被动标记同路子：hoard_charge / misstep_swing / last_man / still_counter
+			result = actor
+		"hoard_charge", "misstep_swing", "last_man", "still_counter":
 			result = actor
 		"blend_in", "lay_flat", "curse_envy", "sacrifice_shield", "link_water":
 			## 处世哲学主动 / 开场效果：统一由 PhilosophyRuntime 解释（照 docs/design/philosophy-skills.md）
+			result = _philosophy.apply_effect(actor, effect, context_target)
+		"head_in_sand", "extra_step":
+			## 处世哲学第三批主动效果：两拍循环 / 增伤转犹豫，统一由 PhilosophyRuntime 解释
 			result = _philosophy.apply_effect(actor, effect, context_target)
 		_:
 			result = context_target

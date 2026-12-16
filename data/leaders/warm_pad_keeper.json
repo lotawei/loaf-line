@@ -30,11 +30,11 @@
       "index": 2,
       "at_round": 3,
       "name": "双份保底",
-      "text": "每回合商店至少出现两件不同的零食或小饰品。",
+      "text": "每回合商店至少出现一件零食，再加一件随机货（两件不同，零食或小饰品）。",
       "effects": [
         {
           "type": "shop_guaranteed_item",
-          "params": { "count": 2, "kinds": "any" }
+          "params": { "count": 2, "kinds": ["snack"] }
         }
       ]
     },

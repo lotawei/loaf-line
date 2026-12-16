@@ -1,0 +1,13 @@
+{
+  "id": "last_man",
+  "name": "破罐破摔",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "last_man",
+      "hp_num": 1,
+      "hp_den": 3,
+      "bonus": 1
+    }
+  ]
+}

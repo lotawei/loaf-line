@@ -119,11 +119,11 @@ func test_batch2_data_catalog_and_skill_effects() -> void:
 	assert_eq(int(dodge_hits[1]), 4)
 	assert_eq(int(whiff_hits[0]), 2)
 	assert_eq(int(whiff_hits[1]), 4)
-	# 红线守卫：新 6 只不进 lean 池（池子仍 12 只）
+	# 池子已切到 24 只：第二批 6 只全部进池
 	var pool := RunLoop.lean_unit_ids()
-	assert_eq(pool.size(), 12, "第二批不进池，lean 池保持 12 只")
+	assert_eq(pool.size(), 24, "lean 池切到 24 只")
 	for unit_id in expected.keys():
-		assert_false(pool.has(unit_id), "%s 不应出现在 lean 池" % unit_id)
+		assert_true(pool.has(unit_id), "%s 应进 24 池" % unit_id)
 
 
 func test_over_work_unique_top_deals_x07_and_over_hit_x13() -> void:

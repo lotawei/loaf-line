@@ -253,6 +253,7 @@ func _skip(actor: Combatant, reason: String) -> void:
 		}
 	)
 	_habits.on_unit_skipped(actor, reason)
+	_skills.on_skip_tick(actor)
 
 
 func _tick_envy_curse(actor: Combatant) -> void:
@@ -410,6 +411,7 @@ func _rebuild_queue() -> void:
 
 func _perform_action(actor: Combatant) -> void:
 	_bump(actor.side, actor.slot, "actions")
+	_skills.on_own_action(actor)
 	if actor.has_status("miss_prone"):
 		actor.clear_status("miss_prone")
 		## 打空也算一次「攻击未击杀」的行动（习得性无助按攻击行动计数）。
@@ -468,7 +470,7 @@ func _perform_basic_attack(actor: Combatant) -> void:
 		)
 		_skills.on_attacker_missed(actor)
 		return
-	var damage := actor.atk + actor.consume_stretch_bonus()
+	var damage := actor.atk + actor.consume_stretch_bonus() + _skills.attack_bonus(actor)
 	_emit(
 		{
 			"type": "basic_attack",
@@ -690,7 +692,14 @@ func _deal_direct(
 	if target.is_fainted():
 		return
 	if target.is_untargetable():
-		if not (row_hit and (target.has_status("blend") or target.has_status("enlighten"))):
+		if not (
+			row_hit
+			and (
+				target.has_status("blend")
+				or target.has_status("enlighten")
+				or target.has_status("bury_head")
+			)
+		):
 			return
 	if not from_pipeline:
 		amount = _prepare_incoming(attacker, target, amount, is_dot, no_ledger)

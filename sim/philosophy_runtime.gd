@@ -18,21 +18,74 @@ func setup(battle: Battle) -> void:
 
 func apply_effect(actor: Combatant, effect: Dictionary, context_target: Combatant) -> Combatant:
 	var etype := str(effect.get("type", ""))
+	var result: Combatant = context_target
 	match etype:
 		"blend_in":
 			_effect_blend(actor, effect)
-			return actor
+			result = actor
 		"lay_flat":
 			_effect_lay_flat(actor, effect)
-			return actor
+			result = actor
 		"curse_envy":
-			return _effect_curse(actor, effect)
+			result = _effect_curse(actor, effect)
 		"sacrifice_shield":
-			return _effect_sacrifice(actor, effect)
+			result = _effect_sacrifice(actor, effect)
 		"link_water":
 			_effect_link_water(actor)
-			return actor
-	return context_target
+			result = actor
+		"head_in_sand":
+			result = _effect_head_in_sand(actor, effect)
+		"extra_step":
+			result = _effect_extra_step(actor, effect)
+	return result
+
+
+func on_own_action(actor: Combatant) -> void:
+	## 厚积薄发：被动单位每次实际出手（非跳过）记 1 次行动，攒满后下一次攻击加伤。
+	if actor == null:
+		return
+	if _find_skill_effect(actor, "hoard_charge").is_empty():
+		return
+	actor.hoard_actions += 1
+
+
+func on_skip_tick(actor: Combatant) -> void:
+	## 以静制动：每跳过 1 拍攒 1 层（上限 effect.cap），下次攻击按层数加伤。
+	if actor == null:
+		return
+	var eff := _find_skill_effect(actor, "still_counter")
+	if eff.is_empty():
+		return
+	var cap := maxi(1, int(eff.get("cap", 2)))
+	actor.still_skips = mini(actor.still_skips + 1, cap)
+
+
+func attack_bonus(attacker: Combatant) -> int:
+	## 普攻伤害的通用额外加伤：消耗池（塞翁失马 / 掩耳盗铃）+ 厚积薄发层数 + 破罐破摔残血 + 以静制动层数。
+	if attacker == null:
+		return 0
+	var bonus := attacker.consume_attack_bonus()
+	var hoard := _find_skill_effect(attacker, "hoard_charge")
+	if not hoard.is_empty():
+		var need := int(hoard.get("actions", 3)) + 1
+		if attacker.hoard_actions >= need:
+			attacker.hoard_actions = 0
+			var extra := int(hoard.get("bonus", 2))
+			bonus += extra
+			_emit_bonus_habit(attacker, "hoard_charge", extra)
+	var low := _find_skill_effect(attacker, "last_man")
+	if not low.is_empty():
+		var den := maxi(1, int(low.get("hp_den", 3)))
+		var num := maxi(1, int(low.get("hp_num", 1)))
+		if attacker.hp * den <= attacker.max_hp * num:
+			bonus += int(low.get("bonus", 1))
+	var still := _find_skill_effect(attacker, "still_counter")
+	if not still.is_empty() and attacker.still_skips > 0:
+		var extra2 := attacker.still_skips * int(still.get("bonus_per_skip", 1))
+		attacker.still_skips = 0
+		bonus += extra2
+		_emit_bonus_habit(attacker, "still_counter", extra2)
+	return bonus
 
 
 func note_attack_resolved(attacker: Combatant, beat: int, killed: bool) -> void:
@@ -242,9 +295,11 @@ func note_karma_debt(target: Combatant, raw_incoming: int) -> void:
 
 
 func on_ally_faint_after(fainted: Combatant) -> void:
-	## 上善若水（悟道版）：己方存活 ≤ floor(上阵/2) 且上阵 ≥2 时，触发一次回满血 + enlighten 2 拍。
+	## 塞翁失马：己方任意单位阵亡时，同阵营存活且带 misstep_swing 的单位攒 1 次「下次攻击 +bonus」。
 	if fainted == null:
 		return
+	_buff_misstep_swing(fainted)
+	## 上善若水（悟道版）：己方存活 ≤ floor(上阵/2) 且上阵 ≥2 时，触发一次回满血 + enlighten 2 拍。
 	var side := fainted.side
 	var deployed := int(_battle._deployed_counts[side])
 	if deployed < 2:
@@ -945,3 +1000,108 @@ func _nearest_ally(actor: Combatant) -> Combatant:
 			continue
 		return ally
 	return null
+
+
+func _effect_head_in_sand(actor: Combatant, effect: Dictionary) -> Combatant:
+	## 掩耳盗铃：主动技两拍一循环——第 1 拍埋头 1 拍（不可被单体选中），第 2 拍解除埋头并攻击对面前排 +bonus_damage。
+	if actor.has_status("bury_head"):
+		actor.clear_status("bury_head")
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_cleared",
+					"status": "bury_head",
+					"side": actor.side,
+					"slot": actor.slot,
+					"source": "head_in_sand",
+				}
+			)
+		)
+		var target := _select_front_or_attack(actor)
+		if target == null:
+			return actor
+		var bonus := int(effect.get("bonus_damage", 2))
+		_emit_bonus_habit(actor, "head_in_sand", bonus)
+		_battle._deal_skill_damage(actor, target, actor.atk + bonus)
+		return target
+	var beats := maxi(1, int(effect.get("beats", 1)))
+	actor.apply_status("bury_head", beats)
+	(
+		_battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": "bury_head",
+				"side": actor.side,
+				"slot": actor.slot,
+				"beats": beats,
+				"source": "head_in_sand",
+			}
+		)
+	)
+	return actor
+
+
+func _effect_extra_step(actor: Combatant, effect: Dictionary) -> Combatant:
+	## 画蛇添足：对对面前排造成 atk + bonus_damage，自己下一拍犹豫 hesitate_beats（无目标时不空放）。
+	var target := _select_front_or_attack(actor)
+	if target == null:
+		return actor
+	_battle._deal_skill_damage(actor, target, actor.atk + int(effect.get("bonus_damage", 1)))
+	var beats := maxi(1, int(effect.get("hesitate_beats", 1)))
+	if actor.is_alive():
+		actor.apply_status("hesitate", beats)
+		(
+			_battle
+			. _emit(
+				{
+					"type": "status_applied",
+					"status": "hesitate",
+					"side": actor.side,
+					"slot": actor.slot,
+					"beats": beats,
+					"source": "extra_step",
+				}
+			)
+		)
+	return target
+
+
+func _select_front_or_attack(actor: Combatant) -> Combatant:
+	var target: Combatant = _battle._select_enemy_front(actor.side, false)
+	if target == null:
+		target = _battle._select_attack_target(actor.side)
+	return target
+
+
+func _buff_misstep_swing(fainted: Combatant) -> void:
+	## 塞翁失马：己方（阵亡者所属阵营）存活单位里带 misstep_swing 效果的各 +bonus 下次攻击伤害。
+	for slot in range(Board.SLOT_COUNT):
+		var ally: Combatant = _battle.get_combatant(fainted.side, slot)
+		if ally == null or not ally.is_alive() or ally.is_play_dead():
+			continue
+		var eff := _find_skill_effect(ally, "misstep_swing")
+		if eff.is_empty():
+			continue
+		var bonus := int(eff.get("bonus", 1))
+		ally._add_attack_bonus(bonus)
+		_emit_bonus_habit(ally, "misstep_swing", bonus)
+
+
+func _emit_bonus_habit(unit: Combatant, effect_type: String, amount: int) -> void:
+	if unit == null:
+		return
+	(
+		_battle
+		. _habits
+		. _emit_habit(
+			effect_type,
+			{
+				"side": unit.side,
+				"slot": unit.slot,
+				"unit_id": unit.unit_id,
+				"amount": amount,
+			}
+		)
+	)

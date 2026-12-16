@@ -1,7 +1,7 @@
 extends GutTest
 
 ## 六人精益冒险环：商店 → 上阵 → 自动战斗 → 结算 → 有心进下一场商店。
-## 经济与爱心数值对齐玩法策划；商店池从 data/roster/pool_12.json 读。
+## 经济与爱心数值对齐玩法策划；商店池从 data/roster/pool_24.json 读。
 
 
 func _catalog() -> UnitCatalog:
@@ -36,6 +36,18 @@ func test_lean_roster_uses_official_six_names() -> void:
 		"fox_envy": "狐狸眼红",
 		"owl_tilt": "猫头鹰歪头",
 		"whale_float": "鲸鱼浮浮",
+		"beaver_grind": "河狸卷王",
+		"raccoon_balance": "浣熊端水",
+		"weasel_karma": "黄鼠狼讨债",
+		"pig_fortune": "福气猪",
+		"dolphin_grace": "海豚渡水",
+		"mole_blur": "鼹鼠迷糊",
+		"squirrel_hoard": "松鼠攒攒",
+		"pony_misstep": "小马失蹄",
+		"ostrich_cover": "鸵鸟埋头",
+		"badger_grit": "獾獾硬撑",
+		"snake_extra": "画蛇添足",
+		"snail_wait": "蜗牛慢慢",
 	}
 	for unit_id in expected.keys():
 		var def := catalog.get_unit(unit_id)
@@ -44,8 +56,8 @@ func test_lean_roster_uses_official_six_names() -> void:
 	lean.sort()
 	var want: Array = expected.keys()
 	want.sort()
-	assert_eq(lean, want, "商店池 = 旧 6 只 + 处世哲学首批 6 只 = 12 只（其余 18 只没图没技能，不进池）")
-	assert_eq(lean.size(), 12, "池子 12 只")
+	assert_eq(lean, want, "商店池 = 旧 6 只 + 处世哲学三批 18 只 = 24 只（其余 18 只旧数据无图/不进池）")
+	assert_eq(lean.size(), 24, "池子 24 只")
 
 
 func test_economy_constants_match_design() -> void:
@@ -95,7 +107,7 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 			assert_ne(str(offer.get("item_id", "")), "", "只有饰品/零食格可以是空 unit_id")
 			assert_gte(int(offer.get("price", -1)), 1, "饰品/零食也有售价")
 			continue
-		assert_true(unit_id in lean_ids, "货架只出池内 12 只：%s" % unit_id)
+		assert_true(unit_id in lean_ids, "货架只出池内 24 只：%s" % unit_id)
 		var def := catalog.get_unit(unit_id)
 		var rarity := str(def.get("rarity", "common"))
 		assert_eq(

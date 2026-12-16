@@ -41,3 +41,17 @@
 
 新增事件：`link` / `link_broken` / `avoided` / `fortune` / `enlighten` / `karma_debt`（habit）；状态 `enlighten` 复用既有
 `status_applied` / `status_cleared`。第二批 6 只尚未进 lean 池。
+
+## 处世哲学第三批 6 个技能（`docs/design/m2-roster-stages-leaders.md` §A.3 #19-24，全部复用现有原语）
+
+| skill id | 中文 | trigger | effect | 拍子制要点 |
+| --- | --- | --- | --- | --- |
+| hoard_charge | 厚积薄发 | passive | `hoard_charge` | 每 3 次行动攒 1 层，第 4 次攻击 +2 伤害并清零；跳过拍不计数 |
+| misstep_swing | 塞翁失马 | passive | `misstep_swing` | 己方每次有单位阵亡，自己下次攻击 +1（可叠加，攻击后清空）；敌方阵亡不触发 |
+| head_in_sand | 掩耳盗铃 | as_action | `head_in_sand` | 主动两拍循环：第 1 拍埋头 1 拍（不可被单体选中，横排/全体仍可命中），第 2 拍解除并攻击对面前排 +2 |
+| last_man | 破罐破摔 | passive | `last_man` | 生命 ≤ 最大生命 1/3 时攻击 +1（整数判定 hp×3 ≤ max_hp） |
+| extra_step | 画蛇添足 | as_action | `extra_step` | 对对面前排造成攻击 +1 的伤害，自己下一拍犹豫 1 拍（跳过行动）；无目标不空挂 |
+| still_counter | 以静制动 | passive | `still_counter` | 每跳过 1 拍攒 1 层，下次攻击每层 +1（上限 2 层），攻击后清空 |
+
+新增状态 `bury_head`（埋头）；新增事件沿用 `habit` / `status_applied` / `status_cleared`；`SkillInfoCopy` 与
+`RunDemoBattleFeed` 已补中文。第三批 6 只已进 24 只商店池。

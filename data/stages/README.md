@@ -13,7 +13,7 @@
 正式关卡在 `data/stages/runs/` 子目录，避免被组合关加载器当成第 9 个组合关：
 
 - `runs/index.json`：顺序索引 `{ "schema_version": 1, "stages": ["stage_1"] }`；`order` 与索引顺序一致。
-- `runs/stage_1.json`：正式关 1（8 回合）。结构：
+- `runs/stage_1.json`：正式关 1（8 回合，`unit_pool: pool_24`）。结构：
   - `schema_version` / `id`（与文件名一致）/ `name` / `order` / `unit_pool`（`data/roster/<id>.json`）
   - `economy.overrides`：可选白名单（`starting_gold, gold_per_round, gold_per_win, starting_hearts, reroll_cost, interest_per_stack, interest_cap, sell_refund_floor`）；**禁止** `wins_to_clear`、`shop_slot_count`、`bench_slot_count`、`rarity_price`
   - `events`：可选 `enabled`（事件 id 列表，必须存在且 `enabled: true`）/ `per_round`（0 或 1）

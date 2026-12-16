@@ -1,6 +1,6 @@
 extends GutTest
 
-## 商店池 12 只（旧 6 + 处世哲学首批 6）：稀有度定价 / 权重抽取 / 敌阵混入 /
+## 商店池 24 只（旧 6 + 处世哲学三批 18 只）：稀有度定价 / 权重抽取 / 敌阵混入 /
 ## 新技能在真实 RunLoop 里能触发。只读公开状态与事件，不改规则。
 
 const OLD_IDS := [
@@ -11,6 +11,30 @@ const OLD_IDS := [
 	"otter_towel",
 	"sparrow_chorus",
 ]
+const B1_IDS := [
+	"shiba_sigh",
+	"snakehead_guard",
+	"capybara_drift",
+	"fox_envy",
+	"owl_tilt",
+	"whale_float",
+]
+const B2_IDS := [
+	"beaver_grind",
+	"raccoon_balance",
+	"weasel_karma",
+	"pig_fortune",
+	"dolphin_grace",
+	"mole_blur",
+]
+const B3_IDS := [
+	"squirrel_hoard",
+	"pony_misstep",
+	"ostrich_cover",
+	"badger_grit",
+	"snake_extra",
+	"snail_wait",
+]
 const NEW_IDS := [
 	"shiba_sigh",
 	"snakehead_guard",
@@ -18,6 +42,18 @@ const NEW_IDS := [
 	"fox_envy",
 	"owl_tilt",
 	"whale_float",
+	"beaver_grind",
+	"raccoon_balance",
+	"weasel_karma",
+	"pig_fortune",
+	"dolphin_grace",
+	"mole_blur",
+	"squirrel_hoard",
+	"pony_misstep",
+	"ostrich_cover",
+	"badger_grit",
+	"snake_extra",
+	"snail_wait",
 ]
 
 
@@ -76,10 +112,10 @@ func _is_skill(ev: Dictionary, skill_id: String, side: int = -1) -> bool:
 	return side < 0 or int(ev.get("side", -1)) == side
 
 
-func test_pool_is_twelve_and_prices_follow_rarity() -> void:
+func test_pool_is_twentyfour_and_prices_follow_rarity() -> void:
 	var catalog := _catalog()
 	var pool := RunLoop.lean_unit_ids()
-	assert_eq(pool.size(), 12, "池子 = 旧 6 + 新 6 = 12 只")
+	assert_eq(pool.size(), 24, "池子 = 旧 6 + 三批 18 = 24 只")
 	for unit_id in OLD_IDS + NEW_IDS:
 		assert_true(unit_id in pool, "池内应有 %s" % unit_id)
 		assert_true(UnitArtFlat.has_art(unit_id), "%s 应有扁平矢量立绘（不能缺图占位）" % unit_id)
@@ -89,14 +125,28 @@ func test_pool_is_twelve_and_prices_follow_rarity() -> void:
 	for unit_id in pool:
 		var rarity := str(catalog.get_unit(unit_id).get("rarity", "common"))
 		rarity_count[rarity] = int(rarity_count.get(rarity, 0)) + 1
-	assert_eq(int(rarity_count["common"]), 8, "池内常见 8 只（旧 6 + 柴犬叹气 + 乌鳢护崽）")
-	assert_eq(int(rarity_count["uncommon"]), 2, "池内少见 2 只（水豚随波 + 狐狸眼红）")
-	assert_eq(int(rarity_count["rare"]), 2, "池内稀有 2 只（猫头鹰歪头 + 鲸鱼浮浮）")
+	assert_eq(int(rarity_count["common"]), 12, "池内常见 12 只（12/8/4）")
+	assert_eq(int(rarity_count["uncommon"]), 8, "池内少见 8 只")
+	assert_eq(int(rarity_count["rare"]), 4, "池内稀有 4 只")
+	## 备用池：池 ∪ reserve 覆盖 data/units 全集，pool ∩ reserve == ∅；未进池 6 只 B3 名单也在 reserve。
+	var reserve := RosterCatalog.reserve_ids()
+	assert_eq(reserve.size(), 24, "备用池 = 未进池 6 只 B3 名单 + 18 只旧无图数据")
+	for unit_id in reserve:
+		assert_false(unit_id in pool, "池与备用池不相交：%s" % unit_id)
+	for unit_id in catalog.unit_ids():
+		assert_true(
+			unit_id in pool or unit_id in reserve, "data/units 里每只必须归类进 pool 或 reserve：%s" % unit_id
+		)
+	for unit_id in [
+		"mouse_steal", "goat_content", "hippo_sink", "peacock_show", "octopus_slack", "crane_stand"
+	]:
+		assert_true(unit_id in reserve, "第三批未进池名单应在 reserve：%s" % unit_id)
 	## 18 只旧数据没图没技能：不进池，也不能 debug 塞进备战席
 	var run := _run()
 	assert_false(
 		bool(run.debug("add_bench", {"unit_id": "meerkat_sentry", "star": 1})), "池外棋子不得进备战席"
 	)
+	assert_false(bool(run.debug("add_bench", {"unit_id": "mouse_steal", "star": 1})), "未进池名单不得进备战席")
 	## 新棋能买入、三合一、穿饰品
 	run.debug("set_gold", {"amount": 20})
 	run._shop[0] = {
@@ -128,8 +178,7 @@ func test_pool_is_twelve_and_prices_follow_rarity() -> void:
 		bool(run.debug("equip_bench_item", {"index": target_idx, "item_id": "bow"})), "新棋能穿饰品"
 	)
 	## 货架权重按稀有度：0/100/0 只出少见（2 金），0/0/100 只出稀有（3 金）。
-	## 池内少见/稀有各只有 2 只、同名封顶 2 张，5 格全压一档时会溢出到别档（兜底逻辑），
-	## 所以断言「价格永远等于稀有度价 + 至少 4 格是该档」。
+	## 池内少见 8 只、稀有 4 只、同名封顶 2 张；5 格全压稀有档时最多 4 只不同稀有 → 至少 4 格是该档。
 	var price_run := _run()
 	price_run.debug("set_gold", {"amount": 200})
 	price_run.apply_stage_tables(
@@ -171,7 +220,7 @@ func test_pool_is_twelve_and_prices_follow_rarity() -> void:
 	assert_eq(int(r1[0]), 88, "R1 常见 88 / 少见 10 / 稀有 2")
 
 
-func test_enemy_plans_showcase_all_six_new_units() -> void:
+func test_enemy_plans_showcase_all_new_units_and_keep_early_rounds_old() -> void:
 	var catalog := _catalog()
 	var parsed: Variant = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/stages/runs/stage_1.json")
@@ -180,6 +229,7 @@ func test_enemy_plans_showcase_all_six_new_units() -> void:
 	var rounds: Array = (parsed as Dictionary).get("rounds", [])
 	assert_eq(rounds.size(), 8, "R1~R8 八档敌阵")
 	var new_seen := {}
+	var seen := {}
 	for raw_round in rounds:
 		var round_data: Dictionary = raw_round
 		var round_index := int(round_data.get("round", 0))
@@ -194,16 +244,19 @@ func test_enemy_plans_showcase_all_six_new_units() -> void:
 				catalog.has_skill(str(catalog.get_unit(unit_id).get("skill_id", ""))),
 				"%s 技能数据缺失" % unit_id
 			)
+			seen[unit_id] = true
 			if unit_id in NEW_IDS:
 				new_seen[unit_id] = true
 			if round_index <= 3:
 				assert_true(unit_id in OLD_IDS, "R%d 只用旧 6 只，保住新手节奏" % round_index)
 	for unit_id in NEW_IDS:
 		assert_true(new_seen.has(unit_id), "新棋 %s 至少要出现在一个敌阵计划里" % unit_id)
+	assert_eq(new_seen.size(), 18, "三批 18 只新棋都要在 8 回合敌阵里露面")
+	assert_eq(seen.size(), 24, "24 只池内棋子都在敌阵里出现至少一次")
 	## 表现层别把新状态 / 新光环的原始 id 播到玩家眼前（状态签 / 战斗日志）
 	var code_word := RegEx.new()
 	code_word.compile("[A-Za-z]+_[A-Za-z_]+")
-	for status_name in ["hesitate", "blend", "wuwei_lay", "envy_curse"]:
+	for status_name in ["hesitate", "blend", "wuwei_lay", "envy_curse", "bury_head"]:
 		var label := str(FeedbackScheduler.STATUS_LABELS.get(status_name, status_name))
 		assert_null(code_word.search(label), "状态签 %s 应是中文：%s" % [status_name, label])
 	for effect_name in [
@@ -214,6 +267,11 @@ func test_enemy_plans_showcase_all_six_new_units() -> void:
 		"lay_flat_shield",
 		"lay_flat_front_damage",
 		"learned_helplessness",
+		"hoard_charge",
+		"misstep_swing",
+		"head_in_sand",
+		"extra_step",
+		"still_counter",
 	]:
 		var line := RunDemoBattleFeed.format_event(
 			{"type": "habit", "effect": effect_name, "unit_id": "owl_tilt"}, {"owl_tilt": "猫头鹰歪头"}
@@ -372,3 +430,135 @@ func test_snakehead_guard_sacrifice_shield_triggers_in_real_run_loop() -> void:
 		),
 		"抽血应发 hp_shift 事件同步表现层血条"
 	)
+
+
+func test_squirrel_hoard_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["squirrel_hoard", Board.Slot.BACK_LEFT]],
+		[{"slot": 0, "unit_id": "corgi_wiggle", "star": 2}]
+	)
+	var squirrel := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	var enemy := battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	squirrel.max_hp = 30
+	squirrel.hp = 30
+	enemy.max_hp = 60
+	enemy.hp = 60
+	enemy.atk = 1
+	assert_true(
+		_step_until(
+			battle,
+			func(ev):
+				return (
+					str(ev.get("type", "")) == "habit"
+					and str(ev.get("effect", "")) == "hoard_charge"
+				),
+			40
+		),
+		"松鼠攒攒第 4 次行动应触发厚积薄发"
+	)
+	assert_gte(squirrel.hoard_actions, 0)
+
+
+func test_pony_misstep_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["pony_misstep", Board.Slot.BACK_MIDDLE], ["otter_towel", Board.Slot.FRONT_LEFT]],
+		[{"slot": 0, "unit_id": "snore_cotton", "star": 1}]
+	)
+	var pony := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_MIDDLE)
+	var ally := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	var enemy := battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	battle._deal_direct(enemy, ally, 99)
+	assert_true(ally.is_fainted(), "己方单位应阵亡")
+	assert_eq(pony._attack_bonus_value(), 1, "塞翁失马：己方阵亡后下次攻击 +1")
+
+
+func test_ostrich_cover_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["ostrich_cover", Board.Slot.BACK_LEFT]],
+		[{"slot": 0, "unit_id": "corgi_wiggle", "star": 2}]
+	)
+	var ostrich := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	ostrich.max_hp = 30
+	ostrich.hp = 30
+	assert_true(
+		_step_until(battle, func(ev): return _is_skill(ev, "head_in_sand", Battle.Side.PLAYER), 20),
+		"鸵鸟埋头首动应施放掩耳盗铃"
+	)
+	assert_true(ostrich.has_status("bury_head"), "进入埋头状态")
+	assert_true(ostrich.is_untargetable(), "埋头期间不可被单体选中")
+	assert_true(
+		_step_until(
+			battle,
+			func(ev):
+				return (
+					str(ev.get("type", "")) == "status_cleared"
+					and str(ev.get("status", "")) == "bury_head"
+					and int(ev.get("side", -1)) == Battle.Side.PLAYER
+				),
+			20
+		),
+		"下一拍解除埋头并出伤"
+	)
+
+
+func test_badger_grit_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["badger_grit", Board.Slot.FRONT_LEFT]],
+		[{"slot": 0, "unit_id": "snore_cotton", "star": 1}]
+	)
+	var badger := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_eq(battle._skills.attack_bonus(badger), 0, "满血无加伤")
+	badger.hp = 2
+	assert_eq(battle._skills.attack_bonus(badger), 1, "生命 ≤ 1/3 → 攻击 +1")
+
+
+func test_snake_extra_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["snake_extra", Board.Slot.FRONT_LEFT]],
+		[{"slot": 0, "unit_id": "corgi_wiggle", "star": 2}]
+	)
+	var snake := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	snake.max_hp = 30
+	snake.hp = 30
+	assert_true(
+		_step_until(battle, func(ev): return _is_skill(ev, "extra_step", Battle.Side.PLAYER), 20),
+		"画蛇添足首动应施放"
+	)
+	assert_true(snake.has_status("hesitate"), "自己下一拍犹豫 1 拍")
+	assert_true(
+		_step_until(
+			battle,
+			func(ev):
+				return (
+					str(ev.get("type", "")) == "skip"
+					and str(ev.get("reason", "")) == "hesitate"
+					and int(ev.get("side", -1)) == Battle.Side.PLAYER
+				),
+			20
+		),
+		"下一拍真的犹豫跳过行动"
+	)
+
+
+func test_snail_wait_triggers_in_real_run_loop() -> void:
+	var run := _run()
+	var battle := _battle_with(
+		run,
+		[["snail_wait", Board.Slot.BACK_LEFT]],
+		[{"slot": 0, "unit_id": "snore_cotton", "star": 1}]
+	)
+	var snail := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	battle._skip(snail, "drowsy")
+	assert_eq(snail.still_skips, 1, "以静制动：跳过 1 拍攒 1 层")
+	assert_eq(battle._skills.attack_bonus(snail), 1, "下次攻击 +1")
+	assert_eq(snail.still_skips, 0, "攻击后清空")

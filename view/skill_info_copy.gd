@@ -121,6 +121,43 @@ const LEAN_SKILL := {
 		"body": "每 5 次被单体打中，第 2、第 4 次必定闪过（不掉血不掉盾）；每 5 次普攻，第 2、第 4 次必定打偏（消耗行动）。群攻、真伤与主动技能不在此列。",
 		"star3": "闪避与打偏改为每 5 次取 3 次（第 1、3、5 次）。",
 	},
+	## 处世哲学第三批 6 只（docs/design/m2-roster-stages-leaders.md §A.3 #19-24）：拍子制规则正文。
+	"squirrel_hoard":
+	{
+		"trigger": "被动（攒行动）",
+		"body": "每完成 3 次行动攒 1 层，第 4 次出手的普攻多打 2 点伤害，然后重新攒起。",
+		"star3": "第 3 次出手就攒满，第 4 次攻击多打 3 点伤害。",
+	},
+	"pony_misstep":
+	{
+		"trigger": "被动（己方单位阵亡时）",
+		"body": "己方每次有单位阵亡，自己下次普攻多打 1 点伤害（可叠加，一次攻击后清空）。",
+		"star3": "每次己方阵亡，下次普攻多打 2 点伤害。",
+	},
+	"ostrich_cover":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "先把头埋进沙里 1 拍：期间不可被单体选中（横排与全体仍能命中）；下一拍解除埋头，攻击对面前排并多打 2 点伤害。",
+		"star3": "埋头时额外获得 1 点护盾，下一拍攻击多打 3 点伤害。",
+	},
+	"badger_grit":
+	{
+		"trigger": "被动（残血时）",
+		"body": "生命不超过最大生命的三分之一时，普攻多打 1 点伤害。",
+		"star3": "生命不超过最大生命的一半时，普攻多打 2 点伤害。",
+	},
+	"snake_extra":
+	{
+		"trigger": "轮到自己出手时（代替普攻）",
+		"body": "对对面前排造成自身攻击 +1 的伤害，但自己下一拍犹豫 1 拍：直接跳过行动。",
+		"star3": "多打的伤害提高到 +2，仍只犹豫 1 拍。",
+	},
+	"snail_wait":
+	{
+		"trigger": "被动（跳过行动时）",
+		"body": "每跳过 1 拍攒 1 层，下次普攻每层多打 1 点伤害，最多攒 2 层，攻击后清空。",
+		"star3": "最多攒 3 层。",
+	},
 }
 
 ## 饰品数据 summary 里的代码词换成玩家能看懂的中文；数据文件本身不改。
@@ -466,6 +503,37 @@ static func _effect_phrase(eff: Dictionary, atk: int) -> String:
 			return (
 				"每 %d 次单体受击第 2、4 次闪避；每 %d 次普攻第 2、4 次打偏"
 				% [int(eff.get("cycle", 5)), int(eff.get("cycle", 5))]
+			)
+		"hoard_charge":
+			return (
+				"每 %d 次行动攒 1 层，第 %d 次攻击 +%d 伤害"
+				% [
+					int(eff.get("actions", 3)),
+					int(eff.get("actions", 3)) + 1,
+					int(eff.get("bonus", 2)),
+				]
+			)
+		"misstep_swing":
+			return "己方有单位阵亡时，下次攻击 +%d 伤害" % int(eff.get("bonus", 1))
+		"head_in_sand":
+			return (
+				"埋头 %d 拍不可被单体选中，下一拍攻击对面前排并 +%d 伤害"
+				% [int(eff.get("beats", 1)), int(eff.get("bonus_damage", 2))]
+			)
+		"last_man":
+			return (
+				"生命不超过最大生命的 %d/%d 时，攻击 +%d 伤害"
+				% [int(eff.get("hp_num", 1)), int(eff.get("hp_den", 3)), int(eff.get("bonus", 1))]
+			)
+		"extra_step":
+			return (
+				"对对面前排造成攻击 +%d 的伤害，自己下一拍犹豫 %d 拍"
+				% [int(eff.get("bonus_damage", 1)), int(eff.get("hesitate_beats", 1))]
+			)
+		"still_counter":
+			return (
+				"每跳过 1 拍，下次攻击 +%d 伤害（最多攒 %d 层）"
+				% [int(eff.get("bonus_per_skip", 1)), int(eff.get("cap", 2))]
 			)
 		_:
 			return t

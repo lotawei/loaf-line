@@ -1,0 +1,12 @@
+{
+  "id": "still_counter",
+  "name": "以静制动",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "still_counter",
+      "bonus_per_skip": 1,
+      "cap": 2
+    }
+  ]
+}

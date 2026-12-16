@@ -18,6 +18,7 @@ const STATUS_LABELS := {
 	"blend": "和光同尘",
 	"wuwei_lay": "无为而治",
 	"envy_curse": "德不配位",
+	"bury_head": "埋头",
 }
 
 const BUBBLE_FRAMES := 3

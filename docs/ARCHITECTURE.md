@@ -16,7 +16,7 @@
   - `data/combos` 组合
   - `data/events` 商店事件
   - `data/stages` 组合测试关；`data/stages/runs/` 正式关卡（`stage_1.json` + `index.json`）
-  - `data/roster` 池子表（`pool_12.json` / `reserve.json`）
+  - `data/roster` 池子表（`pool_24.json` / `reserve.json`）
   - `data/balance` 系数层：经济常量与全局乘区（`sim/balance.gd` 是唯一公式入口，见该目录 README）
 - **`tests/`**：GUT 单测；规则以模拟层测试为第一证明，不要只靠手玩。
 - **`art/`**：调色板与单位精灵契约；`scripts/` 提供 `run_tests.sh` 与 `lint.sh`。
@@ -68,17 +68,17 @@
 - **手势**：上阵统一「先点再点」（备战→空位上阵、场上移动/换位/撤回、顶替）。
 - **美术**：扁平矢量、**无描边**、纯平色；棋子 512 合成 + 部件拆件（`art/units_flat/`，`parts.json`），UI 规范 `docs/design/flat-ui-spec.md` + `data/ui/theme.json`；棋子精灵不透明、卡片/格位/图标不描边。旧像素 64×64（`art/units/`）只作无扁平图时的兜底，不是当前契约。
 - **正式名**（旧 6 只，勿改）：呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱；哲学首批 6 只：柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮。
-- **商店池**（`data/roster/pool_12.json`，`RunLoop.lean_unit_ids()` 读表）：旧 6 只 + 处世哲学首批 6 只（柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮）= 12 只；其余 18 只旧数据没立绘、技能未实装，进 `data/roster/reserve.json`，不进池。价格按 `data/balance/economy.json` 的 `rarity_price`（1/2/3 金），稀有度权重逐回合在 `data/stages/runs/stage_1.json` 的 `rounds[].shop_weights`。
+- **商店池 24 只**（`data/roster/pool_24.json`，`RunLoop.lean_unit_ids()` 读表）：旧 6 只 + 处世哲学三批各 6 只（首批 柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮；第二批 河狸卷王、浣熊端水、黄鼠狼讨债、福气猪、海豚渡水、鼹鼠迷糊；第三批 松鼠攒攒、小马失蹄、鸵鸟埋头、獾獾硬撑、画蛇添足、蜗牛慢慢），稀有度 12/8/4；其余 18 只旧数据没立绘、技能未实装，连同第三批未入池 6 只名单进 `data/roster/reserve.json`，不进池。价格按 `data/balance/economy.json` 的 `rarity_price`（1/2/3 金），稀有度权重逐回合在 `data/stages/runs/stage_1.json` 的 `rounds[].shop_weights`；敌阵 R1~R3 只用旧 6 只，R4~R8 混入三批新棋（18 只新棋都在敌阵里出现）。
 - **合入 `main`**：须用户本人明确同意。禁止直推 `main`。
 
-已落地：存档与设置（`platform/save_store.gd` / `game_save.gd`）、新手引导、BGM、饰品 1 槽、事件收敛（启用 2 条，3 条 `enabled:false`）、羁绊可见性（顶条/小标/详情/首次提示）。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结）已落 sim，不要再把创可贴当成只有文案。24 只商店池与带队人「阶段」仍在规划中：见 `docs/design/m2-roster-stages-leaders.md`。
+已落地：存档与设置（`platform/save_store.gd` / `game_save.gd`）、新手引导、BGM、饰品 1 槽、事件收敛（启用 2 条，3 条 `enabled:false`）、羁绊可见性（顶条/小标/详情/首次提示）。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结）已落 sim，不要再把创可贴当成只有文案。24 只商店池、关卡数据化与带队人「阶段」均已落地：见 `docs/design/m2-roster-stages-leaders.md`。
 
 ## 设计文档
 
 - `docs/design/commercial-plan.md`：商业模式与 M1~M4
 - `docs/design/philosophy-skills.md`：处世哲学技能线（3 羁绊 / 12 技能 / 三批 24 只）
 - `docs/design/flat-ui-spec.md`：扁平矢量 UI 规范
-- `docs/design/m2-roster-stages-leaders.md`：24 只稀有度比例、关卡数据化与批量复制、带队人阶段规划
+- `docs/design/m2-roster-stages-leaders.md`：24 只稀有度比例、关卡数据化与批量复制、带队人阶段规划（已落地）
 
 ## 开发流程
 

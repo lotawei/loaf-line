@@ -1,0 +1,13 @@
+{
+  "id": "extra_step",
+  "name": "画蛇添足",
+  "vfx": "slash_arc",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "extra_step",
+      "bonus_damage": 1,
+      "hesitate_beats": 1
+    }
+  ]
+}

@@ -8,7 +8,7 @@
 - `preferred_row` 的 `mid` 对应策划表「中」：中排偏衔接与控场。棋盘仍是前 2 后 3，没有第三排；`mid` 只是布阵偏好，测试关把中位棋子放在后排中或相邻衔接格。
 - 攻血是策划 1 星起点草案。三星改模不在本批数据范围。
 
-> **当前商店池只开 12 只**（旧 6 + 处世哲学首批 6，`RunLoop.lean_unit_ids()` 为唯一白名单）：`snore_cotton` `possum_flop` `hamster_cheek` `corgi_wiggle` `otter_towel` `sparrow_chorus` + `capybara_drift` `whale_float` `shiba_sigh` `owl_tilt` `fox_envy` `snakehead_guard`。下表其余 18 只旧数据没有立绘、技能未实装，不进池。
+> **当前商店池开 24 只**（`data/roster/pool_24.json`，`RunLoop.lean_unit_ids()` 为唯一白名单）：旧 6 + 处世哲学三批各 6，稀有度 12/8/4。旧 6：`snore_cotton` `possum_flop` `hamster_cheek` `corgi_wiggle` `otter_towel` `sparrow_chorus`；首批：`capybara_drift` `whale_float` `shiba_sigh` `owl_tilt` `fox_envy` `snakehead_guard`；第二批：`beaver_grind` `raccoon_balance` `weasel_karma` `pig_fortune` `dolphin_grace` `mole_blur`；第三批：`squirrel_hoard` `pony_misstep` `ostrich_cover` `badger_grit` `snake_extra` `snail_wait`。下表其余 18 只旧数据没有立绘、不进池，列在 `data/roster/reserve.json`（连同第三批未入池 6 只名单）。
 
 历史 MVP 24 只数据（常见 8、少见 8、稀有 8），名称与数值对齐玩法策划「MVP 棋子表」：
 
@@ -41,9 +41,7 @@
 
 ## 处世哲学首批 6 只（`docs/design/philosophy-skills.md` 第 4 节）
 
-**已进 lean 商店池**（M2 步骤 5：`RunLoop._LEAN_UNIT_IDS` = 旧 6 只 + 这 6 只 = 12 只；
-`data/stages/enemy_plans.json` 从 R4 起混入它们）。其余 18 只旧数据仍不进池（无立绘、技能未实装）。
-每只 = 1 个新技能 + 1 条哲学羁绊 + 1 条旧习性（`habits` 里旧习性在前，哲学羁绊在后）。
+**已进 24 只商店池**（`data/roster/pool_24.json`；敌阵 R4 起混入）。每只 = 1 个新技能 + 1 条哲学羁绊 + 1 条旧习性（`habits` 里旧习性在前，哲学羁绊在后）。
 
 | id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -56,7 +54,7 @@
 
 ## 处世哲学第二批 6 只（`docs/design/philosophy-skills.md` §5.1）
 
-**尚未进 lean 商店池**（只落数据 + 技能 + 单测；三个新系统先按最小可行替代实现；立绘与池子接线另排）：
+**已进 24 只商店池**（三个新系统按最小可行替代实现）：
 
 | id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -66,3 +64,16 @@
 | pig_fortune | 福气猪 | 常见 | 贪吃、天命人 | 前 | 2 / 6 | fortune |
 | dolphin_grace | 海豚渡水 | 稀有 | 湿漉漉、躺平学 | 中 | 3 / 8 | enlighten |
 | mole_blur | 鼹鼠迷糊 | 常见 | 午睡、躺平学 | 后 | 2 / 4 | blur_counter |
+
+## 处世哲学第三批 6 只（`docs/design/m2-roster-stages-leaders.md` §A.3 #19-24）
+
+**已进 24 只商店池**（24 池 = 12 common / 8 uncommon / 4 rare）；技能全部复用现有原语（第二次出手加伤 / 阵亡反馈加伤 / 埋头不可选 / 残血加伤 / 增伤转犹豫 / 跳拍攒层）：
+
+| id | 名字 | 稀有度 | 习性 | 站位 | 1星攻/血 | 技能 |
+| --- | --- | --- | --- | --- | --- | --- |
+| squirrel_hoard | 松鼠攒攒 | 少见 | 毛茸茸、老油条 | 中 | 3 / 5 | hoard_charge |
+| pony_misstep | 小马失蹄 | 少见 | 爱凑热闹、天命人 | 中 | 3 / 6 | misstep_swing |
+| ostrich_cover | 鸵鸟埋头 | 少见 | 装死、躺平学 | 后 | 3 / 5 | head_in_sand |
+| badger_grit | 獾獾硬撑 | 少见 | 毛茸茸、天命人 | 前 | 3 / 7 | last_man |
+| snake_extra | 画蛇添足 | 常见 | 爱凑热闹、老油条 | 前 | 2 / 5 | extra_step |
+| snail_wait | 蜗牛慢慢 | 常见 | 装死、躺平学 | 后 | 2 / 6 | still_counter |

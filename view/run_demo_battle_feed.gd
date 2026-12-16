@@ -134,6 +134,8 @@ static func _status_name(status: String) -> String:
 			return "泡澡"
 		"towel_cover":
 			return "浴巾"
+		"bury_head":
+			return "埋头"
 		_:
 			return status
 
@@ -205,6 +207,18 @@ static func _habit_name(effect: String) -> String:
 			return "抖水"
 		"wool_wall_share_apply":
 			return "毛墙分摊"
+		"hoard_charge":
+			return "厚积薄发"
+		"misstep_swing":
+			return "塞翁失马"
+		"head_in_sand":
+			return "掩耳盗铃"
+		"extra_step":
+			return "画蛇添足"
+		"last_man":
+			return "破罐破摔"
+		"still_counter":
+			return "以静制动"
 		_:
 			return effect
 
