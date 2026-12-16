@@ -10,10 +10,10 @@
     "height": 806
   },
   "stage_compact": {
-    "x": 90,
-    "y": 106,
-    "width": 540,
-    "height": 620
+    "x": 48,
+    "y": 120,
+    "width": 624,
+    "height": 740
   },
   "labels": {
     "enemy": {

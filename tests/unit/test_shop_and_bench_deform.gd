@@ -57,9 +57,10 @@ func test_shop_cards_differ_by_price_tier_without_breaking_row() -> void:
 		if price_l != null:
 			prices.append(price_l.get_theme_color("font_color"))
 			assert_eq(price_l.text, "%d 金" % price)
-	assert_eq(heights[0], 232.0, "1 金卡统一高度")
+	assert_eq(heights[0], UnitCard.SHOP_CARD_HEIGHTS[0], "1 金卡统一高度")
 	assert_eq(heights[1], heights[0], "2 金卡与 1 金卡同高（价格档不换尺寸）")
 	assert_eq(heights[2], heights[0], "3 金卡与 1 金卡同高（价格档不换尺寸）")
+	assert_lte(heights[0], 184.0, "货架卡不得再抢棋盘垂直空间（≤184）")
 	assert_ne(bands[0], bands[1], "1/2 金卡色带不同")
 	assert_ne(bands[1], bands[2], "2/3 金卡色带不同")
 	assert_ne(prices[0], prices[1], "1/2 金价格颜色不同")
@@ -79,7 +80,7 @@ func test_shop_row_height_keeps_original_max_with_mixed_prices() -> void:
 	assert_not_null(row)
 	if row == null:
 		return
-	assert_lte(row.size.y, 256.5, "混合价格卡片把 1 金卡缩矮，整排高度不超过原 256")
+	assert_lte(row.size.y, UnitCard.SHOP_CARD_HEIGHTS[0] + 24.5, "混合价格卡片整排高度贴近统一卡高，不撑出大空带")
 	var mixed := false
 	for c in row.get_children():
 		if c is Button and not c.is_queued_for_deletion():

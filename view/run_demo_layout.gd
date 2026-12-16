@@ -11,7 +11,9 @@ const HINT_RECT := Rect2(8.0, 106.0, 704.0, 59.0)
 const LINEUP_DOCK_RECT := Rect2(8.0, 1328.0, 704.0, 224.0)
 const BENCH_RECT := Rect2(20.0, 1338.0, 680.0, 146.0)
 const ACTIONS_RECT := Rect2(20.0, 1494.0, 680.0, 54.0)
-const SHOP_RECT := Rect2(8.0, 749.0, 704.0, 803.0)
+## 商店贴底区：压矮货架后把上沿下移，把垂直空间还给棋盘（约 55%+ 留给舞台可见区）。
+## 高度略高于内容最小高度，避免 Panel 被内容撑破固定矩形。
+const SHOP_RECT := Rect2(8.0, 872.0, 704.0, 680.0)
 const LOG_RECT := Rect2(8.0, 1414.0, 704.0, 78.0)
 const BATTLE_BAR_RECT := Rect2(8.0, 1504.0, 704.0, 48.0)
 const BATTLE_DOCK_RECT := Rect2(8.0, 1496.0, 704.0, 62.0)
