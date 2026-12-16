@@ -16,15 +16,18 @@ func rebuild_event_row() -> void:
 		_demo._event_label.text = "本回合无商店事件"
 		_demo._btn_accept_event.visible = false
 		_demo._btn_skip_event.visible = false
+		_demo._shop_sheet.refresh_event_label_scroll()
 		return
 	var state := str(ev.get("state", ""))
 	var pending := state == "pending"
 	_demo._btn_accept_event.visible = pending
 	_demo._btn_skip_event.visible = pending
-	UiArt.style_button(_demo._btn_accept_event, "paper")
+	_demo._shop_sheet.apply_event_action_style(_demo._btn_accept_event)
+	_demo._shop_sheet.apply_event_action_style(_demo._btn_skip_event)
 	_demo._event_label.text = RunDemoCopy.event_line(
 		state, str(ev.get("name", "?")), str(ev.get("summary", ""))
 	)
+	_demo._shop_sheet.refresh_event_label_scroll()
 	match state:
 		"pending":
 			_demo._btn_accept_event.disabled = false

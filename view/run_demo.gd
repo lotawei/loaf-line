@@ -731,6 +731,7 @@ func _clear_selection() -> void:
 func _on_go_lineup() -> void:
 	if not _run.shop_event_resolved():
 		_event_label.text = "请先接受或跳过商店事件再去上阵"
+		_shop_sheet.refresh_event_label_scroll()
 		return
 	if _run.go_to_lineup():
 		_clear_selection()
