@@ -1117,213 +1117,176 @@
   "capybara_drift": {
    "name": "水豚随波",
    "species": "capybara (soaking)",
-   "main_color": "#C68E58",
+   "main_color": "#DBA162",
    "composite": "units/capybara_drift.png",
    "canvas": [
     512,
     512
    ],
    "bbox": [
-    11.7,
-    4.3,
-    238.0,
+    12.0,
+    5.8,
+    244.0,
     248.0
    ],
    "pivot_feet": [
-    124.8,
+    128.0,
     248
    ],
    "z": [
     "basin",
     "body",
     "water",
-    "towel",
     "arm_l",
     "arm_r",
     "head",
     "ear_l",
     "ear_r",
-    "leaf",
-    "fx_zz"
+    "leaf"
    ],
    "palette": {
-    "main": "#C68E58",
-    "dark": "#A87344",
-    "light": "#DDA879",
-    "inner": "#E7B58F",
+    "main": "#DBA162",
+    "dark": "#B87C46",
+    "light": "#F0C08C",
     "blush": "#F5A38C",
     "eye": "#2E2118",
-    "mouth": "#4A2F22",
-    "hi": "#FFFDF5",
-    "nose_patch": "#CF9968",
+    "mouth": "#5A3A26",
+    "hi": "#FFF5E6",
+    "nose_patch": "#C98F58",
+    "whisker": "#8A5A34",
     "basin": "#ACB8D6",
-    "basin_dark": "#8C9ABE",
     "basin_light": "#CBD4E9",
     "water": "#7FC8BC",
     "water_light": "#ABE1D5",
     "ripple": "#63B6AA",
     "leaf": "#7FBC77",
-    "leaf_dark": "#5C9A60",
-    "leaf_light": "#A6D397",
-    "leaf_hi": "#EAF7F3",
-    "towel": "#F3A88E",
-    "towel_stripe": "#FFF1DC",
-    "towel_dark": "#E59076",
-    "fx": "#FFF6E2"
+    "leaf_dark": "#5C9A60"
    },
    "parts": [
     {
      "name": "basin",
      "file": "parts/capybara_drift/basin.png",
-     "x": 16,
-     "y": 144,
-     "w": 224,
-     "h": 106,
+     "x": 10,
+     "y": 152,
+     "w": 236,
+     "h": 98,
      "optional": false,
      "fx": false,
      "pivot": [
       128,
-      202
+      206
      ]
     },
     {
      "name": "body",
      "file": "parts/capybara_drift/body.png",
-     "x": 42,
-     "y": 64,
-     "w": 172,
-     "h": 136,
+     "x": 36,
+     "y": 76,
+     "w": 184,
+     "h": 128,
      "optional": false,
      "fx": false,
      "pivot": [
       128,
-      138
+      146
      ]
     },
     {
      "name": "water",
      "file": "parts/capybara_drift/water.png",
-     "x": 36,
-     "y": 161,
-     "w": 184,
-     "h": 42,
+     "x": 23,
+     "y": 168,
+     "w": 210,
+     "h": 52,
      "optional": false,
      "fx": false,
      "pivot": [
       128,
-      186
-     ]
-    },
-    {
-     "name": "towel",
-     "file": "parts/capybara_drift/towel.png",
-     "x": 9,
-     "y": 150,
-     "w": 81,
-     "h": 98,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      58,
-      160
+      196
      ]
     },
     {
      "name": "arm_l",
      "file": "parts/capybara_drift/arm_l.png",
-     "x": 62,
-     "y": 173,
-     "w": 48,
-     "h": 55,
+     "x": 49,
+     "y": 169,
+     "w": 56,
+     "h": 63,
      "optional": false,
      "fx": false,
      "pivot": [
-      90,
-      200
+      76,
+      204
      ]
     },
     {
      "name": "arm_r",
      "file": "parts/capybara_drift/arm_r.png",
-     "x": 146,
-     "y": 173,
-     "w": 48,
-     "h": 55,
+     "x": 151,
+     "y": 169,
+     "w": 56,
+     "h": 63,
      "optional": false,
      "fx": false,
      "pivot": [
-      166,
-      200
+      180,
+      204
      ]
     },
     {
      "name": "head",
      "file": "parts/capybara_drift/head.png",
-     "x": 47,
-     "y": 34,
-     "w": 162,
-     "h": 109,
+     "x": 49,
+     "y": 28,
+     "w": 158,
+     "h": 123,
      "optional": false,
      "fx": false,
      "pivot": [
       128,
-      140
+      142
      ]
     },
     {
      "name": "ear_l",
      "file": "parts/capybara_drift/ear_l.png",
      "x": 44,
-     "y": 29,
-     "w": 36,
-     "h": 30,
+     "y": 30,
+     "w": 32,
+     "h": 28,
      "optional": false,
      "fx": false,
      "pivot": [
       62,
-      58
+      60
      ]
     },
     {
      "name": "ear_r",
      "file": "parts/capybara_drift/ear_r.png",
-     "x": 176,
-     "y": 29,
-     "w": 36,
-     "h": 30,
+     "x": 180,
+     "y": 30,
+     "w": 32,
+     "h": 28,
      "optional": false,
      "fx": false,
      "pivot": [
       194,
-      58
+      60
      ]
     },
     {
      "name": "leaf",
      "file": "parts/capybara_drift/leaf.png",
-     "x": 88,
-     "y": 2,
-     "w": 80,
-     "h": 44,
+     "x": 92,
+     "y": 3,
+     "w": 72,
+     "h": 48,
      "optional": false,
      "fx": false,
      "pivot": [
       128,
-      40
-     ]
-    },
-    {
-     "name": "fx_zz",
-     "file": "parts/capybara_drift/fx_zz.png",
-     "x": 197,
-     "y": 16,
-     "w": 43,
-     "h": 55,
-     "optional": false,
-     "fx": true,
-     "pivot": [
-      218,
-      44
+      38
      ]
     }
    ]
@@ -1353,7 +1316,6 @@
     "towel",
     "body",
     "belly",
-    "prop",
     "arm_l",
     "arm_r",
     "face",
@@ -1368,12 +1330,8 @@
     "blush": "#F5A38C",
     "eye": "#2F3247",
     "mouth": "#41506B",
-    "hi": "#FFFDF5",
     "cushion": "#B8A7D8",
     "cushion_light": "#D5C9EE",
-    "cushion_dark": "#9B89BF",
-    "pillow": "#F4B69E",
-    "pillow_stripe": "#FFF1DC",
     "towel": "#6BBFB2",
     "towel_stripe": "#DDF3EB",
     "spout": "#A9D9E8",
@@ -1453,45 +1411,31 @@
      ]
     },
     {
-     "name": "prop",
-     "file": "parts/whale_float/prop.png",
-     "x": 86,
-     "y": 144,
-     "w": 84,
+     "name": "arm_l",
+     "file": "parts/whale_float/arm_l.png",
+     "x": 59,
+     "y": 138,
+     "w": 66,
      "h": 56,
      "optional": false,
      "fx": false,
      "pivot": [
-      128,
-      172
-     ]
-    },
-    {
-     "name": "arm_l",
-     "file": "parts/whale_float/arm_l.png",
-     "x": 50,
-     "y": 149,
-     "w": 64,
-     "h": 46,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      102,
-      164
+      104,
+      160
      ]
     },
     {
      "name": "arm_r",
      "file": "parts/whale_float/arm_r.png",
-     "x": 142,
-     "y": 149,
-     "w": 64,
-     "h": 46,
+     "x": 131,
+     "y": 138,
+     "w": 66,
+     "h": 56,
      "optional": false,
      "fx": false,
      "pivot": [
-      154,
-      164
+      152,
+      160
      ]
     },
     {
@@ -1562,7 +1506,6 @@
     "foot_l",
     "foot_r",
     "body",
-    "bowl",
     "arm_l",
     "arm_r",
     "head",
@@ -1581,14 +1524,8 @@
     "mouth": "#4A2A22",
     "hi": "#FFFDF5",
     "nose_hi": "#5C473C",
-    "bowl": "#74C3B5",
-    "bowl_dark": "#4F9E92",
-    "bowl_inner": "#3B6A64",
-    "bowl_rim": "#A7DED4",
-    "bowl_hi": "#DDF3EB",
     "cloud": "#D3DFEC",
-    "cloud_hi": "#F7FAFD",
-    "fx": "#FFF6E2"
+    "cloud_hi": "#F7FAFD"
    },
    "parts": [
     {
@@ -1637,9 +1574,9 @@
      "name": "body",
      "file": "parts/shiba_sigh/body.png",
      "x": 50,
-     "y": 119,
+     "y": 116,
      "w": 156,
-     "h": 126,
+     "h": 112,
      "optional": false,
      "fx": false,
      "pivot": [
@@ -1648,45 +1585,31 @@
      ]
     },
     {
-     "name": "bowl",
-     "file": "parts/shiba_sigh/bowl.png",
-     "x": 85,
-     "y": 205,
-     "w": 86,
-     "h": 44,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      128,
-      232
-     ]
-    },
-    {
      "name": "arm_l",
      "file": "parts/shiba_sigh/arm_l.png",
-     "x": 76,
-     "y": 178,
-     "w": 38,
+     "x": 82,
+     "y": 179,
+     "w": 39,
      "h": 67,
      "optional": false,
      "fx": false,
      "pivot": [
-      94,
-      186
+      102,
+      190
      ]
     },
     {
      "name": "arm_r",
      "file": "parts/shiba_sigh/arm_r.png",
-     "x": 142,
-     "y": 178,
-     "w": 38,
+     "x": 135,
+     "y": 179,
+     "w": 39,
      "h": 67,
      "optional": false,
      "fx": false,
      "pivot": [
-      162,
-      186
+      154,
+      190
      ]
     },
     {
@@ -1735,9 +1658,9 @@
      "name": "sigh",
      "file": "parts/shiba_sigh/sigh.png",
      "x": 29,
-     "y": 131,
-     "w": 88,
-     "h": 44,
+     "y": 139,
+     "w": 84,
+     "h": 37,
      "optional": false,
      "fx": false,
      "pivot": [
@@ -1777,7 +1700,6 @@
     "head",
     "eye_l",
     "eye_r",
-    "prop",
     "fx_q"
    ],
    "palette": {
@@ -1788,7 +1710,6 @@
     "belly": "#FBF2E2",
     "belly_line": "#E6D4B8",
     "beak": "#F0913F",
-    "beak_dark": "#DD7C31",
     "eye_w": "#FFF9EE",
     "iris": "#E9A83F",
     "pupil": "#2E2118",
@@ -1798,11 +1719,7 @@
     "book_cover": "#6BBFB2",
     "book_page": "#FFF8EA",
     "book_line": "#E2CFB2",
-    "brush": "#7D5A3C",
-    "brush_tip": "#3A2A22",
-    "brush_band": "#E8C27A",
-    "q": "#8A6642",
-    "fx": "#FFF6E2"
+    "q": "#8A6642"
    },
    "parts": [
     {
@@ -1946,20 +1863,6 @@
      ]
     },
     {
-     "name": "prop",
-     "file": "parts/owl_tilt/prop.png",
-     "x": 187,
-     "y": 137,
-     "w": 41,
-     "h": 72,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      192,
-      204
-     ]
-    },
-    {
      "name": "fx_q",
      "file": "parts/owl_tilt/fx_q.png",
      "x": 206,
@@ -2001,7 +1904,6 @@
     "body",
     "arm_l",
     "arm_r",
-    "prop",
     "head",
     "ear_l",
     "ear_r",
@@ -2012,7 +1914,6 @@
     "dark": "#C2602F",
     "cream": "#FFF2DF",
     "inner": "#F7C6AC",
-    "ear_tip": "#4B3229",
     "blush": "#F5A38C",
     "eye": "#7C2B2A",
     "iris": "#F46A5E",
@@ -2021,12 +1922,7 @@
     "nose": "#33231E",
     "nose_hi": "#5A4438",
     "mouth": "#4A2A22",
-    "fang": "#FFF6E6",
-    "badge": "#F2BB4C",
-    "badge_light": "#FFDE9A",
-    "badge_dark": "#C98B3B",
-    "badge_hi": "#FFF6D8",
-    "fx": "#FFF6E2"
+    "fang": "#FFF6E6"
    },
    "parts": [
     {
@@ -2088,10 +1984,10 @@
     {
      "name": "arm_l",
      "file": "parts/fox_envy/arm_l.png",
-     "x": 66,
-     "y": 172,
-     "w": 36,
-     "h": 59,
+     "x": 61,
+     "y": 176,
+     "w": 37,
+     "h": 60,
      "optional": false,
      "fx": false,
      "pivot": [
@@ -2102,29 +1998,15 @@
     {
      "name": "arm_r",
      "file": "parts/fox_envy/arm_r.png",
-     "x": 126,
-     "y": 166,
-     "w": 57,
-     "h": 66,
+     "x": 138,
+     "y": 176,
+     "w": 37,
+     "h": 60,
      "optional": false,
      "fx": false,
      "pivot": [
       152,
       180
-     ]
-    },
-    {
-     "name": "prop",
-     "file": "parts/fox_envy/prop.png",
-     "x": 164,
-     "y": 188,
-     "w": 36,
-     "h": 36,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      182,
-      206
      ]
     },
     {
@@ -2195,206 +2077,165 @@
     512
    ],
    "bbox": [
-    11.0,
-    72.0,
-    249.0,
+    6.4,
+    48.0,
+    252.6,
     248.0
    ],
    "pivot_feet": [
-    130.0,
+    129.5,
     248
    ],
    "z": [
-    "water",
-    "tail",
-    "fin_top",
-    "body",
-    "belly",
-    "head",
     "fry_l",
     "fry_r",
-    "arm_l",
+    "fin_top",
+    "tail",
+    "body",
+    "belly",
     "arm_r",
-    "shield"
+    "face",
+    "mouth"
    ],
    "palette": {
     "main": "#4F8261",
-    "dark": "#38624A",
-    "blotch": "#3E6B50",
-    "light": "#9BC09C",
+    "blotch": "#3D6C52",
+    "brow": "#2F4C3B",
     "belly": "#E2E4C0",
-    "fin": "#629674",
-    "fin_dark": "#4C7A5D",
-    "fry": "#DCE69E",
-    "fry_dark": "#BCCF7B",
+    "fin": "#6E9E7E",
+    "fin_dark": "#4F7D60",
+    "fry": "#D5E27F",
+    "fry_dark": "#ADC25C",
     "eye": "#2E2118",
     "hi": "#FFFDF5",
-    "iris": "#E8B04B",
-    "eye_w": "#FFF6E0",
-    "mouth": "#2C4634",
-    "fang": "#FFF6E6",
-    "mouth_in": "#EFA794",
-    "water": "#7CC6BC",
-    "water_light": "#A9E0D4",
-    "shield": "#F0B44D",
-    "shield_light": "#FBDD9A",
-    "shield_dark": "#C98B3B",
-    "strap": "#A9712F",
-    "fx": "#FFF6E2"
+    "mouth": "#2F4C3B",
+    "blush": "#F5A38C"
    },
    "parts": [
     {
-     "name": "water",
-     "file": "parts/snakehead_guard/water.png",
-     "x": 16,
-     "y": 222,
-     "w": 212,
-     "h": 28,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      122,
-      236
-     ]
-    },
-    {
-     "name": "tail",
-     "file": "parts/snakehead_guard/tail.png",
-     "x": 193,
-     "y": 102,
-     "w": 58,
-     "h": 96,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      206,
-      150
-     ]
-    },
-    {
-     "name": "fin_top",
-     "file": "parts/snakehead_guard/fin_top.png",
-     "x": 93,
-     "y": 70,
-     "w": 134,
-     "h": 44,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      150,
-      110
-     ]
-    },
-    {
-     "name": "body",
-     "file": "parts/snakehead_guard/body.png",
-     "x": 11,
-     "y": 90,
-     "w": 215,
-     "h": 120,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      116,
-      150
-     ]
-    },
-    {
-     "name": "belly",
-     "file": "parts/snakehead_guard/belly.png",
-     "x": 52,
-     "y": 175,
-     "w": 124,
-     "h": 38,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      114,
-      194
-     ]
-    },
-    {
-     "name": "head",
-     "file": "parts/snakehead_guard/head.png",
-     "x": 9,
-     "y": 84,
-     "w": 114,
-     "h": 112,
-     "optional": false,
-     "fx": false,
-     "pivot": [
-      66,
-      146
-     ]
-    },
-    {
      "name": "fry_l",
      "file": "parts/snakehead_guard/fry_l.png",
-     "x": 47,
-     "y": 208,
-     "w": 64,
-     "h": 36,
+     "x": 164,
+     "y": 59,
+     "w": 70,
+     "h": 50,
      "optional": false,
      "fx": false,
      "pivot": [
-      88,
-      226
+      203,
+      84
      ]
     },
     {
      "name": "fry_r",
      "file": "parts/snakehead_guard/fry_r.png",
-     "x": 133,
-     "y": 210,
-     "w": 64,
-     "h": 36,
+     "x": 193,
+     "y": 108,
+     "w": 62,
+     "h": 62,
      "optional": false,
      "fx": false,
      "pivot": [
-      156,
-      228
+      225,
+      138
      ]
     },
     {
-     "name": "arm_l",
-     "file": "parts/snakehead_guard/arm_l.png",
-     "x": 55,
-     "y": 166,
-     "w": 54,
-     "h": 52,
+     "name": "fin_top",
+     "file": "parts/snakehead_guard/fin_top.png",
+     "x": 80,
+     "y": 46,
+     "w": 88,
+     "h": 88,
      "optional": false,
      "fx": false,
      "pivot": [
-      98,
-      184
+      124,
+      100
+     ]
+    },
+    {
+     "name": "tail",
+     "file": "parts/snakehead_guard/tail.png",
+     "x": 4,
+     "y": 119,
+     "w": 135,
+     "h": 130,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      84,
+      190
+     ]
+    },
+    {
+     "name": "body",
+     "file": "parts/snakehead_guard/body.png",
+     "x": 42,
+     "y": 90,
+     "w": 172,
+     "h": 160,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      128,
+      170
+     ]
+    },
+    {
+     "name": "belly",
+     "file": "parts/snakehead_guard/belly.png",
+     "x": 76,
+     "y": 185,
+     "w": 108,
+     "h": 50,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      130,
+      210
      ]
     },
     {
      "name": "arm_r",
      "file": "parts/snakehead_guard/arm_r.png",
-     "x": 139,
-     "y": 172,
-     "w": 54,
-     "h": 52,
+     "x": 144,
+     "y": 168,
+     "w": 64,
+     "h": 56,
      "optional": false,
      "fx": false,
      "pivot": [
-      152,
-      188
+      182,
+      192
      ]
     },
     {
-     "name": "shield",
-     "file": "parts/snakehead_guard/shield.png",
-     "x": 152,
-     "y": 131,
-     "w": 48,
-     "h": 58,
+     "name": "face",
+     "file": "parts/snakehead_guard/face.png",
+     "x": 73,
+     "y": 126,
+     "w": 116,
+     "h": 50,
      "optional": false,
      "fx": false,
      "pivot": [
-      176,
-      152
+      134,
+      150
+     ]
+    },
+    {
+     "name": "mouth",
+     "file": "parts/snakehead_guard/mouth.png",
+     "x": 111,
+     "y": 160,
+     "w": 46,
+     "h": 24,
+     "optional": false,
+     "fx": false,
+     "pivot": [
+      134,
+      174
      ]
     }
    ]
