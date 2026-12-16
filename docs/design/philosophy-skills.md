@@ -1,7 +1,8 @@
 # 处世哲学技能线 · 拍子制落地设计
 
 > 范围：龙伟提出的 12 个「中国传统哲学 / 职场黑色幽默」技能 + 3 个新羁绊（老油条 / 天命人 / 躺平学），翻译成《趴趴战线》真实拍子制战斗系统的可执行数值表，并给出 6 + 6 + 12 只新棋子的批次分配与 M2 扩池顺序。
-> 基线：`main` @ `9554df7`（579/579 绿）。本文只写设计，不改代码。落地时按 `AGENTS.md`：先失败测试、再最小实现、测 + lint 全绿才开 PR；规则只进 `sim/`，文案/表现只进 `view/`，内容只进 `data/`。
+> **状态（2026-12-16）**：首批 6 只 + 3 羁绊已实装进 12 只商店池；第二批 / 第三批尚未开工（24 只稀有度比例与分池见 `docs/design/m2-roster-stages-leaders.md`）。
+> 基线：`main` @ `9554df7`（579/579 绿）。本文写于落地前，保留作设计依据；落地时按 `AGENTS.md`：先失败测试、再最小实现、测 + lint 全绿才开 PR；规则只进 `sim/`，文案/表现只进 `view/`，内容只进 `data/`。
 
 ---
 
@@ -417,14 +418,14 @@
 ### 步骤 4 · 美术：首批 6 只扁平矢量立绘（3~5 天）
 - 走现有管线 `/Users/work/loaf-line-artifacts/flat-vector-full/`：`build_pen.py`（写入 6 只新角色到 `.pen`）→ `export_all.py`（512 合成 + 部件图，产出 `art/units_flat/units/<id>.png`、`art/units_flat/parts/<id>_*/`、`parts.json`）→ `build_meta.py` → `validate.py`（必须通过）。
 - 同步：更新 `tests/unit/test_unit_art_flat.gd` 的 `IDS`、`parts.json units.size()==6`、`57 张拆件` 等硬编码总数（这些断言会因加图变红——预期内，改为动态数或新总数）；跑 `test_unit_sprites_export_safe.gd`、`test_flat_piece_integration.gd`。
-- 截图/录屏：用现有 capture 脚本（`capture_run_demo_phases.gd` / `capture_skill_info.gd` / `capture_star_tiers.gd`）出商店卡、上阵、战斗、技能状态四张图，存 `docs/review/philosophy-batch1/`；录 15~30s 战斗录屏（`visual_battle_movie.gd`）确认 6 只五态不穿帮。
+- 截图/录屏：用现有 capture 脚本（`capture_run_demo_phases.gd` / `capture_skill_info.gd` / `capture_star_tiers.gd`）出商店卡、上阵、战斗、技能状态四张图，存 `/Users/work/loaf-line-artifacts/philosophy-batch1/`；录 15~30s 战斗录屏（`visual_battle_movie.gd`）确认 6 只五态不穿帮。
 - **验收**：`validate.py` 通过；`test_unit_art_flat.gd` 等绿；6 只在新池里无占位图、无拉伸/裁切；截图与录屏进 PR。
 
 ### 步骤 5 · 商店 / 敌阵 / 平衡接线（2 天）
 - `_LEAN_UNIT_IDS` 6 → 12（加入首批 6 只）；`data/stages/enemy_plans.json` 的 R4~R8 各加入至少 1 只新棋（建议 R4 水豚、R5 柴犬、R6 狐狸、R7 鲸鱼、R8 猫头鹰 + 乌鳢），并确认 R1~R3 不动以保住新手节奏。
 - 更新测试：`test_lean_run_loop.gd` 的 `LEAN_IDS`、`test_skill_info_copy.gd`（`rarity_label == 常见` 改为按稀有度断言、`star3` 非空需首批 6 只都补文案）；如有 `shop` 固定 6 只的断言一并更新。
 - 跑 `balance_probe --limit=40 --rounds=8`；跑全量测试 + lint；出一次商店/敌阵/战斗三屏截图。
-- **验收**：probe 各回合胜率 0.40~0.60；3★ 出现率 ≥30% 是 M2-2.2 目标，但当前基线实测约 5%（见 `docs/design/star-traits-model.md` §四），需另行改升星（2 合 1）或本轮记录为未达标项，不静默宣称；全量测试绿；lint 绿；截图/录屏归档。
+- **验收**：probe 各回合胜率 0.40~0.60；3★ 出现率 ≥30% 是 M2-2.2 目标，但当前基线实测约 5%，需另行改升星（2 合 1）或本轮记录为未达标项，不静默宣称；全量测试绿；lint 绿；截图/录屏归档。
 
 ### 步骤 6 · 第二批 6 只 + 三个「新系统」最小替代（5~8 天）
 - 先做 3 个 spike 的最小替代并各自写测试：① 福祸相依：`重击`定义 + 交替计数（`Fortune` 单测：第 1 次重击福=受击前 +2×伤害护盾，第 2 次祸=+50%）；② 上善若水：`enlighten` 触发扫描 + 2 拍不可选 + 结束前排真伤；③ 难得糊涂：周期 5 取 2 闪避/打偏计数。

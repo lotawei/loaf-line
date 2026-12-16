@@ -1,6 +1,6 @@
-# 六人精益环 · 战斗精灵（总调度已验收 · 本 PR 挂钩）
+# 旧像素精灵（兜底资产，不再上棋盘）
 
-正式 64×64 像素战斗素材，暖垫 16，非概念立绘、非绘画缩小。
+> 当前棋子美术是扁平矢量（`art/units_flat/`）。本目录的 64×64 像素五态精灵表**只作为无扁平图时的回退**（`view/unit_sprites.gd` / `view/unit_anim_player.gd`），不是当前美术契约，不要按这里做新美术或新棋子。
 
 | id | 中文名 | 目录 |
 | --- | --- | --- |
@@ -12,5 +12,3 @@
 | sparrow_chorus | 麻雀合唱 | `sparrow_chorus/` |
 
 每只目录含：`idle/attack/skill/hit/faint.png` 横条精灵表、分帧子目录、`animation.json`、`animation.md`。
-
-锁定：画布 64×64，fps 8，描边 1px `#3B2A28`，脚枢 `(32,60)`，左上光。

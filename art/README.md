@@ -1,33 +1,24 @@
-# 美术契约
+# 美术说明
 
-全项目锁定。数值以 [`palette.json`](palette.json) 为准，色卡是 [`palette-warm16.png`](palette-warm16.png)（暖垫 16，原图，不改色）。
+> 当前美术契约是**扁平矢量**（见下）；旧的「暖垫 16 / 64×64 像素」规格已退役，只保留 `art/units/` 作无扁平图时的兜底。
 
-## 画布与光
+## 当前资产
 
-- 战斗单位画布 **64×64**，全项目统一
-- 帧率 **8 fps**
-- 描边 **1** 像素，色值 **#3B2A28**，禁止混用不同粗细
-- 脚下锚点 **(32, 60)**（画布底边中点向上 4 像素）
-- 光照来自左上，阴影在右下
+| 路径 | 内容 | 说明 |
+| --- | --- | --- |
+| `art/units_flat/units/<id>.png` | 12 只扁平矢量立绘（512×512 透明底） | 池内 12 只：旧 6 + 处世哲学首批 6 |
+| `art/units_flat/parts/<id>/` + `parts.json` | 拆件 116 张（旧 6：57，新 6：59）+ 枢轴/色板元数据 | 规格见 [`units_flat/README.md`](units_flat/README.md) |
+| `art/ui/` | 场地底图 `arena_bg.png`、森林背景 `forest_bg.jpg` | 由 `scripts/build_arena_field.py` 等生成 |
+| `art/audio/` | BGM `bgm_nap_meadow.ogg` | 说明 [`audio/README.md`](audio/README.md) |
+| `art/items/`、`art/status/` | 饰品 / 状态图标素材 | — |
 
-## 状态、帧数、拟声词
+## 扁平矢量规则（锁定）
 
-必做状态：`idle` / `attack` / `skill` / `hit` / `faint`。
+1. **无描边**：不画轮廓线，层次靠色块明度差、透明度、柔和投影。
+2. **纯平色**：无渐变、无纹理；棋子精灵完全不透明（运行时不许 `modulate` 压暗或染色）。
+3. **圆润小动物**：单位空间 256×256、脚底基线 y=248、合成 512×512 透明底；每只点缀道具 ≤2 件。
+4. UI 皮肤与色板规范见 [`../docs/design/flat-ui-spec.md`](../docs/design/flat-ui-spec.md) 与 `data/ui/theme.json`。
 
-默认帧数（技能明确需要更长时在动画表写明）：
+## 旧像素资产（兜底，不再上棋盘）
 
-| 状态 | 帧 |
-| --- | --- |
-| `idle` | 4 帧，可循环 |
-| `attack` | 4 帧，含恢复；禁止攻击末帧直接跳回 `idle` 第 1 帧 |
-| `skill` | 4–6 帧（进入、关键、恢复） |
-| `hit` | 2 帧；禁止 1 帧闪 |
-| `faint` | 3 帧，停在末帧，不循环 |
-
-拟声词写在对应帧旁，不做真实语言台词：攻击 `yi-ha` / `yahu`；受击 `uwa`；倒下 `puu`；可爱技能 `fuwa` / `nyah` / `poyo`。
-
-## 暖垫 16
-
-16 色的顺序与名称见 `palette.json` 的 `colors`，与色卡一致。新角色只能用少量点缀色，不另开一套调色板。
-
-本目录只放契约数据与色卡，不放棋子立绘，也不改模拟层规则。
+`art/units/<id>/` 的 64×64 五态像素横条表只作为 `UnitAnimPlayer` 的 fallback 保留，见 [`units/README.md`](units/README.md)。`palette.json` / `palette-warm16.png` 属于旧像素色板，仅随旧资产保留，新美术不要再用。

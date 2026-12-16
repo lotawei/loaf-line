@@ -1,111 +1,75 @@
 # 趴趴战线（Loaf Line）
 
-萌系像素小动物 · 单机 Roguelike 自走棋。引擎：**Godot 4.7+**，平台：**iOS 优先、竖屏**。项目标识符：`loaf-line`。
+萌系扁平矢量小动物 · 竖屏单机 Roguelike-lite 自走棋。引擎：**Godot 4.7+**（当前 4.7.2），平台：**iOS 优先、竖屏 720×1560 逻辑画布**。项目标识符：`loaf-line`。
 
-> 六人精益冒险环（商店→上阵→自动战斗→结算→回商店）、六只棋子瘦循环、六种习性系伤、24 只棋子数据与 8 个组合测试关已落地。三合一升星（精益环内）、经济/爱心规则已对齐策划。带队人、饰品、创可贴规则数据与 24 只商店池后置。商店事件（接受 1 金 / 跳过）与界面契约四屏已接。本次**不做** iOS 签名与出包。
+> **状态（2026-12-16）**：M1 完整体验闭环已完成；M2 内容扩充进行中（商店池 6 → **12 只**，目标 24 只）。
+> 商业化路线见 [`docs/design/commercial-plan.md`](docs/design/commercial-plan.md)；24 只池子 / 关卡数据化 / 带队人阶段规划见 `docs/design/m2-roster-stages-leaders.md`；处世哲学技能线见 [`docs/design/philosophy-skills.md`](docs/design/philosophy-skills.md)。
 
-## 锁定规格（美术 / 动画契约）
+## 怎么跑
 
-| 项 | 值 |
-| --- | --- |
-| 战斗单位画布 | **64×64**（全项目统一） |
-| 调色板 | **暖垫 16**（已锁定）：[`art/palette.json`](art/palette.json)，色卡 [`art/palette-warm16.png`](art/palette-warm16.png)，说明 [`art/README.md`](art/README.md)。新角色只用少量点缀色，不另开一套 |
-| 描边 | **1** 像素 **#3B2A28**，禁止混用不同粗细 |
-| 脚下锚点 | **(32, 60)**（画布底边中点向上 4 像素） |
-| 光照 | 左上，阴影在右下 |
-| 帧率 | **8 fps** |
-| 必做状态 | `idle` / `attack` / `skill` / `hit` / `faint` |
-| 默认帧数 | `idle` 4 帧可循环；`attack` 4 帧（含恢复，禁止攻击末帧直接跳回 `idle` 第 1 帧）；`skill` 4–6 帧（进入、关键、恢复；技能明确需要更长时在动画表写明）；`hit` 2 帧（禁止 1 帧闪）；`faint` 3 帧，停在末帧不循环 |
-| 拟声词 | 攻击 `yi-ha` / `yahu`；受击 `uwa`；倒下 `puu`；可爱技能 `fuwa` / `nyah` / `poyo`（写在对应帧旁，不做真实语言台词） |
+```bash
+godot --path .                       # 主场景 view/app_shell.tscn（标题 → 带队人 → 一趟）
+./scripts/run_tests.sh               # GUT headless 全量（当前 612 条）
+./scripts/lint.sh                    # gdformat --check + gdlint
+./scripts/visual_check.sh --check    # 6 屏 golden 视觉回归（需真渲染）
+```
 
-模拟层只提供 `tick` / `hit` / `cancel` 钩子；表现层按动画表挂钩，不为单个角色在规则层打补丁。
+环境：Godot 4.7.2；Python 3.10+（lint 用 `pip install "gdtoolkit==4.*"`；视觉回归用 Pillow + numpy）。
+
+## 一局怎么玩（8 回合）
+
+标题 / 继续上一局 → 选带队人（3 位）→ **商店**（5 格货架、刷新 1 金、回合事件、买入自动穿饰品）→ **上阵**（棋盘 5 格：前 2 后 3；备战席 8 格；一键上阵 / 先点再点）→ **自动战斗**（拍子制，前左→前右→后左→后中→后右）→ **结算**（本场之最 / 胜败）→ 回商店。
+
+- 资源：开局 10 金，每回合 +6 金，利息每 5 金 +1（上限 +5），每胜 +2 金；血量 6 心，**8 胜通关**，心归零结束。数值在 `data/balance/economy.json`。
+- 升星：3 合 1，最高 3★；1★/2★/3★ 有不同徽章与光环表现。
+- 商店池 12 只（旧 6 + 处世哲学首批 6）：稀有度 common/uncommon/rare → 1/2/3 金（`rarity_price`），权重 `data/stages/shop_weights.json`（R1 88/10/2 逐档爬升到 R6+ 54/31/15）；敌阵 `data/stages/enemy_plans.json`。
+- 羁绊（**9 条 `data/habits/*.json`**）：旧 6 条（fluffy / glutton / lively / nap / playdead / soggy）+ 哲学 3 条（老油条 / 天命人 / 躺平学）。**按不重复 `unit_id` 计数**，2 只起效、部分 4 只（或 3 只）升级；每只棋子带 1 旧习性，新 6 只再加 1 哲学羁绊。顶条「我方羁绊」实时显示已激活 / 差 1 只，点开看两档效果与来源棋子；商店卡 / 备战席 / 棋盘棋子带羁绊小标。
+- 饰品：每只棋子最多 1 件（`MAX_ITEMS_PER_UNIT = 1`），「一件就够 —— 每件小东西都有代价」，买入自动穿，benefit/cost 在 `data/items/*.json`。
+- 一局记忆：创可贴（阵亡带创可贴回备战席，下次上场少 1 血但首动直接放技能）；小情绪 / 并肩绒球在 `sim/run_loop.gd`。
+- 商店事件：5 条数据，现启用 2 条（纸箱到货 / 集体午睡铃），其余 3 条 `enabled:false`。
+- 存档与设置：`platform/save_store.gd` 落 `user://saves/*.json`（断点续玩、战绩 meta、`tutorial_done`、音效/音乐/震动设置）；headless 测试默认 `MemorySaveStore`。
+- 音频：`view/bgm.gd` 常驻循环 BGM（`art/audio/bgm_nap_meadow.ogg`，默认音量 60%，设置里可开关/调音量）+ 程序化 SFX（`view/sfx.gd`）。
+- 新手引导：`view/tutorial_overlay.gd` + `data/ui/tutorial.json`，4 步高亮、可跳过。
+- 顶部 HUD 常驻 + 环形功能菜单（设置 / 回主页 / 退出 / 预留）。
+
+## 美术
+
+- 棋子：**扁平矢量**（无描边、纯平色、暖色系），512 合成图 + 部件拆件 + `parts.json`；12 只 116 张部件，路径 `art/units_flat/`，说明 [`art/units_flat/README.md`](art/units_flat/README.md)。
+- UI：扁平矢量代码皮肤 `view/ui_art.gd` + `view/ui_icons.gd`，规范 [`docs/design/flat-ui-spec.md`](docs/design/flat-ui-spec.md)，参数 `data/ui/theme.json`。
+- 旧像素 64×64 精灵留在 `art/units/`，只作无扁平图时的兜底，不再上棋盘。
+- 字体：Noto Sans SC + Noto Sans Symbols 2（`fonts/`，挂 `view/ui_theme.tres`）。
 
 ## 架构分层
 
-人和 AI 加功能前先读 [AGENTS.md](AGENTS.md)（检查清单与契约）和 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)（分层与目录细则）：先想清落在哪一层、文件放哪，不要只在局部打补丁。
+人和 AI 加功能前先读 **[AGENTS.md](AGENTS.md)**（检查清单与锁定契约）和 **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**（分层与目录细则）。
 
 ```
-sim/        模拟层：确定性、可单测（无渲染 / 音频 / 平台 UI）
-view/       表现层：播放模拟状态，挂动画表
-platform/   平台层：iOS 壳、存档接口（本次仅占位）
-data/       棋子 / 技能 / 系伤 / 组合 / 商店事件 / 测试关数据文件（不写死在逻辑里）
-tests/      GUT 单测
-addons/gut  测试框架（已 vendoring）
+sim/       模拟层：确定性、可单测（战斗、商店/冒险环、技能、习性、经济）
+view/      表现层：外壳、四屏、动画、特效、UI 皮肤、BGM/SFX
+platform/  平台层：存档（SaveStore / GameSave）、iOS 壳与触觉
+data/      棋子 / 技能 / 习性 / 饰品 / 事件 / 关卡表 / 平衡 / UI / VFX
+tests/     GUT 单测（tests/unit）+ 视觉回归阈值（tests/visual）
+scripts/   测试 / lint / 视觉回归 / 录屏 / 数值探针 / BGM 合成
+art/       扁平棋子、UI 底图、音频；fonts/ 字体
+addons/    GUT 测试框架（vendored）与 godotsteam（未启用、导出已排除）
 ```
 
-## 棋盘规则（已测）
+## 文档索引
 
-- 五格：前排 2、后排 3
-- 出手顺序：前左 → 前右 → 后左 → 后中 → 后右
+| 文档 | 内容 |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | 人与 AI 共用契约、检查清单、锁定项、开发流程 |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | 分层边界、入口、文件组织、锁定契约 |
+| [`docs/design/commercial-plan.md`](docs/design/commercial-plan.md) | 商业模式与 M1~M4 路线图 |
+| [`docs/design/philosophy-skills.md`](docs/design/philosophy-skills.md) | 处世哲学技能线设计（3 羁绊 / 12 技能 / 三批 24 只） |
+| [`docs/design/flat-ui-spec.md`](docs/design/flat-ui-spec.md) | 扁平矢量 UI 规范 |
+| `docs/design/m2-roster-stages-leaders.md` | M2 规划：24 只稀有度比例、关卡数据化与批量复制、带队人阶段（进行中） |
+| [`scripts/README.md`](scripts/README.md) | 视觉回归 / 录屏 / BGM 合成 / 探针 |
+| `docs/ios-export.md` | iOS 导出要点（本地文件，gitignore） |
 
-## 24 只棋子（已测）
+## 协作约定
 
-数据在 `data/units` / `data/skills`，名单与 1 星攻血对齐玩法策划。常见 8、少见 8、稀有 8。`preferred_row` 的 `mid` 对应策划「中」位，棋盘仍是前 2 后 3。已有瘦循环六只（呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱）名称与数值未改。三星改模后置。
-
-模拟层 `sim/battle.gd` + `sim/skill_runtime.gd`：摆位 → 拍子出手 → 普攻/技能事件 → 一方清空结束。技能按通用 `trigger` / `effects` 解释，不为单只角色在规则层打补丁。
-
-## 六种习性系伤（已测低阈值）
-
-数据在 `data/habits`，运行时 `sim/habit_runtime.gd`。开战按己方棋子习性标签计数（双标签两边都算），激活 2/3 或 2/4 阈值后改行为：午睡哈欠传染、贪吃阵亡分鱼干、毛茸茸掉毛挡伤、湿漉漉水洼滑倒、凑热闹夹击、装死系伤授予翻肚皮。高阈值效果已写入数据；商店相关高档（贪吃偷零食）以简化自疗落地。商店 / 升星 / 带队人 / 饰品不在本范围。
-
-
-## 六人精益冒险环（已测）
-
-模拟层 `sim/run_loop.gd` + `sim/run_economy.gd`：商店（5 货架 / 刷新 1 金）→ 上阵（备战 6 / 场上 5）→ 拍子制自动战斗 → 结算主按钮「回商店」→ 有心进下一场；8 胜通关，爱心归零结束。经济：开局 10 金、每回合发 10、利息每 5 金 +1 上限 +5、常见售价 1、卖出回 1。棋子只用呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱。
-
-演示主场景：`view/run_demo.tscn`（`godot --path .`）。四屏对齐界面契约：商店（事件接受/跳过、阵容预览前2上后3下、去上阵）→ 上阵（回商店/开战）→ 战场（仅暂停+速度）→ 结算（本场胜利/落败仅「回商店」；本趟通关/冒险失败「再来一局」）。正式 64×64 精灵挂 `art/units/`。本场落败可展示创可贴官方句；**创可贴规则数据尚未落到 sim**（不下场改血/技能触发）。
-
-## 八个组合测试关（已测）
-
-数据在 `data/combos` 与 `data/stages`。每个组合一条脚本对局：摆好棋子即可在模拟层演出来，并单测 `combo` 事件。
-
-集体午睡会、舔醒反击、湿毛海绵、小鱼干派对、摇尾巴掩护翻肚皮、纸箱挤挤乐、毛线意面、哈欠装死。
-
-## 环境
-
-- Godot **4.7.2**（或同主版本稳定版），命令行可用：`godot --version`
-- Python 3.10+（仅用于 lint）：`pip install "gdtoolkit==4.*"`
-
-本机开发示例：
-
-```bash
-# Godot（Linux x86_64 官方包）
-# https://godotengine.org/download/linux/
-export PATH="$HOME/.local/bin:$PATH"
-```
-
-## 跑测试
-
-```bash
-./scripts/run_tests.sh
-# 等价：
-godot --headless --path . -s addons/gut/gut_cmdln.gd -gexit
-```
-
-## 跑 lint / format
-
-```bash
-# 先格式化再检查
-gdformat sim view platform tests
-./scripts/lint.sh
-# 或分步：
-gdformat --check $(find sim view platform tests -name '*.gd')
-gdlint $(find sim view platform tests -name '*.gd')
-```
-
-`addons/` 下的第三方代码不跑项目 lint。
-
-## CI
-
-GitHub Actions（`.github/workflows/ci.yml`）在 **push** 与 **pull_request** 上跑：
-
-1. `gdformat --check` + `gdlint`
-2. Godot headless + GUT
-
-禁止直推功能到 `main`：走 `feat/` / `fix/` / `test/` / `art/` 分支 → PR → 合入。
-
-## 参考
-
-- demo 试玩版评审意见 + 待修清单 + 难度探针：[`docs/review/README.md`](docs/review/README.md)
-- 玩法策划与开发流程见项目 Canvas（总调度维护）
-- 程序实现规范：game-dev-tdd（先失败测试，再最小实现，测 + lint 都绿才开 PR）
+- 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR；**合入 `main` 须龙伟本人同意，禁止直推 `main`**。
+- 规则改动先写失败测试再实现；全量测试 + lint 绿才算完。
+- 数据不写死在逻辑里；新表现拆独立脚本，不往 `view/run_demo.gd`（红线 1000 行）堆。
+- 探针脚本跑完即删；不提交 `*.import` / `*.uid` 噪声与本地构建产物。

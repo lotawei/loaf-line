@@ -16,21 +16,21 @@
 整套界面与 pen.dev 扁平棋子同一设计语言：24 色暖色板、纯平色块 + 圆角、**无描边**、柔和投影（`shadow_size/offset/alpha`），
 不再贴像素 9-slice 贴图；样式由 `view/ui_art.gd` 代码生成 `StyleBoxFlat`（圆角 / 投影读 `data/ui/theme.json`），
 图标是 `view/ui_icons.gd` 的 64×64 SDF 平滑矢量图标，草墩 / 草窝走 `view/flat_blob.gd` 解析抗锯齿 + `UiArt.soft_shadow()` 柔影；
-规范见 `designs/flat-ui-spec.md`，契约测试 `tests/unit/test_flat_ui_skin.gd` 与 `tests/unit/test_ui_theme_config.gd`。
+规范见 `docs/design/flat-ui-spec.md`，契约测试 `tests/unit/test_flat_ui_skin.gd` 与 `tests/unit/test_ui_theme_config.gd`。
 
 ```bash
 godot --path .
 ```
 
-- 商店：事件「接受 1 金 / 跳过」（未默认生效）、阵容预览前 2 上后 3 下、货架、主 CTA「去上阵」
-- 上阵：敌方按本回合实际阵容展示（正式名与星级，空位为「空」）、备战 6、回商店 / 开战；敌/我方侧标签完整可读中文（无中点）；提示仅一条手势说明，不叠事件/流水
+- 商店：回合事件（接受 / 跳过，处理后才可去上阵；当前启用 `box_delivery`、`nap_bell` 两条）、顶部「我方羁绊」条（已激活/差1）、货架、主 CTA「去上阵」
+- 上阵：敌方按本回合实际阵容展示（正式名与星级，空位为「空」）、备战 8、回商店 / 开战；敌/我方侧标签完整可读中文（无中点）；提示仅一条手势说明，不叠事件/流水
 - 上阵手势统一「先点再点」：备战→空位上阵、场上→空位移动、场上→场上换位、场上→空备战撤回、备战→占用站位顶替（席满则互换）
 - 商店事件须先接受/跳过才能「去上阵」；事件只留在商店顶栏；操作流水仅战场可见
 - 开战：场上至少 1 只；空场按钮灰掉并提示「至少上一只才能开战」
 - 战场：底栏仅「暂停」+「速度」；打开暂停时藏底栏，面板提供「继续」与「放弃本场（掉 1 心）」（走既有落败结算）
 - 上阵：敌方半场按实际阵容展示，空位为「空」；敌格可点开只读技能说明，不改布阵
 - 结算：中途「本场胜利 / 本场落败」主按钮「回商店」；终局「本趟通关 / 冒险失败」主按钮「再来一局」+「回标题」，并留本趟收获空位（不编奖励）；创可贴官方句有则显示、无则不空行
-- 正式 64×64 精灵：`art/units/<id>/` 五态横条表 + `animation.json`（idle 循环 / attack / skill / hit / faint 停末帧；概念 maps-v2 不当战斗精灵）
+- 棋子美术：扁平矢量立绘 + 部件拆件（`art/units_flat/`，见 `art/units_flat/README.md`）；旧 64×64 像素横条表 `art/units/<id>/` 只在无扁平图时兜底
 - 反馈消费对齐调度器：`kind`（bubble / float_number / status_icon / pose / squash / decal / haptic）
 - AnimHooks 仅用 tick / hit / cancel；不调用不存在的 `on_event`
 - 创可贴等一局记忆已落 sim；结算文案仅在规则真正生效时出现
