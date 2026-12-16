@@ -270,14 +270,15 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.set_safe_insets(DisplayLayout.current_insets())
 
-	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点
+	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点。
+	## 遮罩挂在逻辑画布下，但外扩到宿主视口（register_host_bleed），避免 letterbox 露缝。
 	_modal_dim = ColorRect.new()
 	_modal_dim.name = "ModalDim"
 	_modal_dim.color = Color(UiArt.COL_SHADOW, 0.58)
 	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_dim.visible = false
 	_canvas.add_child(_modal_dim)
-	_modal_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_canvas.register_host_bleed(_modal_dim)
 
 	## 模态层：结算/暂停卡居中覆盖，不参与任何流式排版
 	_modal_layer = CenterContainer.new()

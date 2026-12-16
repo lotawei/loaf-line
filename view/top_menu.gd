@@ -57,6 +57,19 @@ func build(host: Control) -> void:
 	_build_options()
 	_build_settings()
 	_build_main_button()
+	_register_mask_bleed()
+
+
+func get_mask() -> Control:
+	return _mask
+
+
+func _register_mask_bleed() -> void:
+	if _demo == null or _mask == null:
+		return
+	var canvas: LogicalCanvas = _demo.get("_canvas") as LogicalCanvas
+	if canvas != null:
+		canvas.register_host_bleed(_mask)
 
 
 func is_open() -> bool:

@@ -352,3 +352,34 @@ func test_rows_params_anchor_on_pad_lower_edge_and_no_neighbor_pad_overlap() -> 
 					)
 				)
 	demo.queue_free()
+
+
+func test_modal_dim_bleeds_to_cover_host_letterbox() -> void:
+	## 宽屏 letterbox：ModalDim 必须外扩到宿主四边，不能只盖 720×1560 逻辑画布。
+	var boot := await _boot(Vector2i(1920, 1080))
+	var demo: Control = boot[1]
+	var canvas: LogicalCanvas = demo.find_child("LogicalCanvas", true, false) as LogicalCanvas
+	var dim: ColorRect = demo.find_child("ModalDim", true, false) as ColorRect
+	assert_not_null(canvas)
+	assert_not_null(dim)
+	if canvas == null or dim == null:
+		return
+	var host := canvas.host_size()
+	var k := canvas.scale.x
+	assert_gt(host.x / k - 720.0, 1.0, "本用例需要水平 letterbox")
+	assert_lt(dim.offset_left, -0.5, "左缘外扩进 letterbox")
+	assert_gt(dim.offset_right, 0.5, "右缘外扩进 letterbox")
+	var dim_host := Rect2(
+		canvas.position + Vector2(dim.offset_left, dim.offset_top) * k,
+		(
+			(
+				LogicalCanvas.DESIGN_SIZE
+				+ Vector2(dim.offset_right - dim.offset_left, dim.offset_bottom - dim.offset_top)
+			)
+			* k
+		)
+	)
+	assert_lte(dim_host.position.x, 0.5, "遮罩左缘顶到宿主")
+	assert_lte(dim_host.position.y, 0.5, "遮罩上缘顶到宿主")
+	assert_gte(dim_host.end.x, host.x - 0.5, "遮罩右缘顶到宿主")
+	assert_gte(dim_host.end.y, host.y - 0.5, "遮罩下缘顶到宿主")

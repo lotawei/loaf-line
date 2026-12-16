@@ -16,6 +16,9 @@ func setup(host: Control, demo: Node) -> void:
 	host.add_child(panel)
 	panel.buy_pressed.connect(_on_buy_from_panel)
 	panel.closed.connect(_on_panel_closed)
+	## 说明遮罩外扩到宿主视口，避免逻辑画布 letterbox 露缝
+	if host is LogicalCanvas:
+		(host as LogicalCanvas).register_host_bleed(panel.get_mask())
 
 
 func wire_shop_button(btn: Button, index: int) -> void:

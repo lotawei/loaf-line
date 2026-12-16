@@ -66,6 +66,9 @@ func _build() -> void:
 	_detail_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_detail_mask.gui_input.connect(_on_detail_mask_input)
 	add_child(_detail_mask)
+	var canvas := _find_logical_canvas()
+	if canvas != null:
+		canvas.register_host_bleed(_detail_mask)
 
 	_bar_panel = PanelContainer.new()
 	_bar_panel.name = "SynergyBarPanel"
@@ -457,6 +460,15 @@ func _on_detail_mask_input(event: InputEvent) -> void:
 		return
 	_detail_mask.accept_event()
 	close_popovers()
+
+
+func _find_logical_canvas() -> LogicalCanvas:
+	var node: Node = self
+	while node != null:
+		if node is LogicalCanvas:
+			return node as LogicalCanvas
+		node = node.get_parent()
+	return null
 
 
 func _rebuild_detail(entry: Dictionary) -> void:

@@ -14,6 +14,8 @@ const DESIGN_SIZE := Vector2(720.0, 1560.0)
 const MIN_SAFE_RATIO := 0.5
 
 var _insets: Dictionary = {"top": 0.0, "bottom": 0.0, "left": 0.0, "right": 0.0}
+## 画布内「全屏」遮罩：外扩到宿主视口四边，吃掉 letterbox / 安全区外露的缝。
+var _host_bleed: Array[Control] = []
 
 
 func _ready() -> void:
@@ -23,6 +25,42 @@ func _ready() -> void:
 	pivot_offset = Vector2.ZERO
 	_bind_host()
 	fit_to_host()
+
+
+func register_host_bleed(control: Control) -> void:
+	if control == null or _host_bleed.has(control):
+		return
+	_host_bleed.append(control)
+	apply_host_bleed(control)
+
+
+func apply_host_bleed(control: Control) -> void:
+	## 遮罩仍挂在逻辑画布下（跟 HUD 叠层不变），用负 offset 画进宿主 letterbox。
+	if control == null or not is_instance_valid(control):
+		return
+	var host := host_size()
+	var k := scale.x
+	if host.x <= 0.0 or host.y <= 0.0 or k <= 0.001:
+		control.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		return
+	var covered := DESIGN_SIZE * k
+	var pos := position
+	control.set_anchors_preset(Control.PRESET_FULL_RECT)
+	control.offset_left = -pos.x / k
+	control.offset_top = -pos.y / k
+	control.offset_right = (host.x - pos.x - covered.x) / k
+	control.offset_bottom = (host.y - pos.y - covered.y) / k
+
+
+func _refresh_host_bleeds() -> void:
+	var i := 0
+	while i < _host_bleed.size():
+		var control := _host_bleed[i]
+		if control == null or not is_instance_valid(control):
+			_host_bleed.remove_at(i)
+			continue
+		apply_host_bleed(control)
+		i += 1
 
 
 func _bind_host() -> void:
@@ -95,3 +133,4 @@ func fit_to_host() -> void:
 	scale = Vector2(k, k)
 	size = DESIGN_SIZE
 	position = fit["position"] as Vector2
+	_refresh_host_bleeds()

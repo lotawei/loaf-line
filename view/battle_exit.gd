@@ -36,6 +36,11 @@ func build(host: Control) -> void:
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.add_child(dim)
+	## 确认遮罩外扩到宿主视口，避免逻辑画布 letterbox 露缝
+	if _demo != null:
+		var canvas: LogicalCanvas = _demo.get("_canvas") as LogicalCanvas
+		if canvas != null:
+			canvas.register_host_bleed(dim)
 
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
