@@ -21,6 +21,7 @@ var _revive_hp: int = 1
 var _fainted: bool = false
 var _habit_play_dead: bool = false
 var _shield: int = 0
+var _shield_gained: int = 0
 var _stretch_ready: bool = false
 var _acted: bool = false
 var _just_yawned: bool = false
@@ -80,6 +81,7 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_fainted = false
 	_habit_play_dead = false
 	_shield = 0
+	_shield_gained = 0
 	_stretch_ready = false
 	_acted = false
 	_just_yawned = false
@@ -292,10 +294,16 @@ func heal(amount: int) -> int:
 func _add_shield(amount: int) -> void:
 	if amount > 0:
 		_shield += amount
+		_shield_gained += amount
 
 
 func _shield_value() -> int:
 	return _shield
+
+
+func shield_gained() -> int:
+	## 本场累计获得的护盾总量（含已消耗与仍在身上的；供战斗结算统计读取）。
+	return _shield_gained
 
 
 func _absorb_with_shield(amount: int) -> int:
