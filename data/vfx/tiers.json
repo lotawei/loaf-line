@@ -1,6 +1,6 @@
 {
   "id": "tiers",
-  "note": "技能强度档：同一套配方在播放时按棋子星级套一层乘区，配方本体（data/vfx/<id>.json）一个数都不改。星级→档位：1★=tier1、2★=tier2、3★=tier3；星级未知或本文件缺失/字段坏掉一律回退 tier2（= 配方原样，不崩）。count_mult 乘射线/颗粒数（取整后夹进 VfxRecipe 的 RAYS/MOTES 上下限），size_mult 乘半径、宽度、上浮高度与命中圆心下移量，duration_mult 乘每层时长、总时长与位移错拍，extra_layers 追加额外冲击层（比原配方最亮的一层晚 extra_delay_ms 起、时长再乘 extra_life_mult）。alpha_mult 只抬峰值透明度，且被夹在 VfxRecipe.MAX_PEAK_ALPHA 以下——加色层叠多了会把角色糊白。",
+  "note": "技能强度档：同一套配方在播放时按棋子星级套一层乘区，配方本体（data/vfx/<id>.json）一个数都不改。星级→档位：1★=tier1、2★=tier2、3★=tier3；星级未知或本文件缺失/字段坏掉一律回退 tier2（= 配方原样，不崩）。count_mult 乘射线/颗粒数（取整后夹进 VfxRecipe 的 RAYS/MOTES 上下限），size_mult 乘半径、宽度、上浮高度与命中圆心下移量，duration_mult 乘每层时长、总时长与位移错拍，extra_layers 追加额外冲击层（比原配方最亮的一层晚 extra_delay_ms 起、时长再乘 extra_life_mult）。alpha_mult 只抬峰值透明度，且被夹在 VfxRecipe.MAX_PEAK_ALPHA 以下——加色层叠多了会把角色糊白。3★ 机制告诉（范围池/二段弧/邻格连线/护盾层叠）不走本表 size_mult，而由 SkillVfxTells + 独立 vfx id（tell_row_pool / dual_slash / tell_adj_link / shield_stack）表达。",
   "default_tier": "tier2",
   "tiers": {
     "tier1": {

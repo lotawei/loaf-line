@@ -1,0 +1,53 @@
+{
+  "id": "hoard_pulse",
+  "note": "厚积薄发：蓄力金环脉冲。",
+  "total_ms": 280,
+  "layers": [
+    {
+      "kind": "ring",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 220,
+      "blend": "mix",
+      "color": "#E8A23C",
+      "core_color": "#FFF3DC",
+      "alpha_from": 0.55,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.4,
+      "width_from": 4.5,
+      "width_to": 2.0,
+      "radius_from": 20.0,
+      "radius_to": 32.0,
+      "span_deg": 360.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 200,
+      "blend": "add",
+      "color": "#F0D79A",
+      "core_color": "#FFFFFF",
+      "alpha_from": 0.3,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.18,
+      "core_scale": 0.35,
+      "radius_from": 6.0,
+      "radius_to": 16.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

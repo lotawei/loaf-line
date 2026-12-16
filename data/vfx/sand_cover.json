@@ -1,0 +1,52 @@
+{
+  "id": "sand_cover",
+  "note": "掩耳盗铃：沙色软光池盖住自己。",
+  "total_ms": 480,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 460,
+      "blend": "mix",
+      "color": "#D4B48A",
+      "core_color": "#F6E8C8",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.1,
+      "radius_from": 16.0,
+      "radius_to": 38.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#C4A070",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.45,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.35,
+      "radius_from": 2.5,
+      "radius_to": 1.6,
+      "motes": 7,
+      "rise_px": 18.0,
+      "spread_px": 22.0,
+      "stagger": 0.55,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

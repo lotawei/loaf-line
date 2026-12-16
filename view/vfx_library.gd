@@ -11,6 +11,33 @@ const HEAL_RISE := "heal_rise"
 const SHIELD_PING := "shield_ping"
 const YAWN_PUFF := "yawn_puff"
 const BELLY_FLOP := "belly_flop"
+## 池内技能家族签名（一眼分语义，不只是 size_mult）
+const WET_SLASH := "wet_slash"
+const DUAL_SLASH := "dual_slash"
+const HEAL_SHARE := "heal_share"
+const SHIELD_STACK := "shield_stack"
+const CHORUS_NOTES := "chorus_notes"
+const YAWN_WAVE := "yawn_wave"
+const BLEND_HAZE := "blend_haze"
+const CURSE_MARK := "curse_mark"
+const LINK_BEAM := "link_beam"
+const SAND_COVER := "sand_cover"
+const SIGH_CLOUD := "sigh_cloud"
+const FOOL_AURA := "fool_aura"
+const OVERWORK_SPARK := "overwork_spark"
+const KARMA_SPARK := "karma_spark"
+const FORTUNE_GLOW := "fortune_glow"
+const ENLIGHTEN_RIPPLE := "enlighten_ripple"
+const BLUR_MIST := "blur_mist"
+const HOARD_PULSE := "hoard_pulse"
+const MISSTEP_ARC := "misstep_arc"
+const GRIT_BURST := "grit_burst"
+const COIL_SLASH := "coil_slash"
+const STILL_PULSE := "still_pulse"
+const LAY_GLOW := "lay_glow"
+## 3★ 机制告诉（范围池 / 邻格连线），独立 id，不靠放大同一套
+const TELL_ROW_POOL := "tell_row_pool"
+const TELL_ADJ_LINK := "tell_adj_link"
 
 const DEFAULT_VFX := IMPACT_BURST
 ## 事件没指定、技能也没写 vfx 时的兜底：普攻给斩击，命中点给星爆，技能给星爆，装死给翻肚皮
@@ -20,7 +47,39 @@ const EVENT_DEFAULTS := {
 	"hit": IMPACT_BURST,
 	"play_dead": BELLY_FLOP,
 }
-const IDS := [SLASH_ARC, IMPACT_BURST, HEAL_RISE, SHIELD_PING, YAWN_PUFF, BELLY_FLOP]
+const IDS := [
+	SLASH_ARC,
+	IMPACT_BURST,
+	HEAL_RISE,
+	SHIELD_PING,
+	YAWN_PUFF,
+	BELLY_FLOP,
+	WET_SLASH,
+	DUAL_SLASH,
+	HEAL_SHARE,
+	SHIELD_STACK,
+	CHORUS_NOTES,
+	YAWN_WAVE,
+	BLEND_HAZE,
+	CURSE_MARK,
+	LINK_BEAM,
+	SAND_COVER,
+	SIGH_CLOUD,
+	FOOL_AURA,
+	OVERWORK_SPARK,
+	KARMA_SPARK,
+	FORTUNE_GLOW,
+	ENLIGHTEN_RIPPLE,
+	BLUR_MIST,
+	HOARD_PULSE,
+	MISSTEP_ARC,
+	GRIT_BURST,
+	COIL_SLASH,
+	STILL_PULSE,
+	LAY_GLOW,
+	TELL_ROW_POOL,
+	TELL_ADJ_LINK,
+]
 
 
 static func all_ids() -> Array[String]:

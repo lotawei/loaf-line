@@ -1,7 +1,7 @@
 {
   "id": "lay_flat",
   "name": "无为而治",
-  "vfx": "heal_rise",
+  "vfx": "lay_glow",
   "trigger": "as_action",
   "effects": [
     {

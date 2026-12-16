@@ -1,0 +1,48 @@
+{
+  "id": "enlighten_ripple",
+  "note": "上善若水：水波软池涟漪。",
+  "total_ms": 520,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 480,
+      "blend": "add",
+      "color": "#7EC8C4",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.38,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.1,
+      "radius_from": 12.0,
+      "radius_to": 40.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 80,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#5FA8A2",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.28,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.08,
+      "radius_from": 10.0,
+      "radius_to": 48.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

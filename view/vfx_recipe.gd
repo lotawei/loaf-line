@@ -26,7 +26,8 @@ const BLEND_MIX := "mix"
 const BLENDS := [BLEND_ADD, BLEND_MIX]
 const EASES := ["linear", "out_quad", "out_cubic", "in_out_quad"]
 ## 层的画法：刀身 / 命中闪光 / 残留 / 星芒射线 / 上浮颗粒 / 弧段（护盾半环）
-const KINDS := ["blade", "flash", "residue", "burst", "mote", "ring"]
+## + 软光池（AOE 告诉，填充衰减禁描边）/ 连线 / 诅咒标记
+const KINDS := ["blade", "flash", "residue", "burst", "mote", "ring", "pool", "link", "mark"]
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
 const SQUASH_MIN := 0.7

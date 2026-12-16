@@ -231,10 +231,11 @@ static func apply_feedback_cmds(
 	fx: BattleFx,
 	shell: IosShell,
 ) -> Dictionary:
-	## 返回 {bubble_text, pad_shake_frames_delta_max}
+	## 返回 {bubble_text, pad_shake, float_keys, tells}
 	var new_bubbles: Dictionary = {}
 	var pad_shake := 0
 	var float_keys: Array = []
+	var tells: Array = []
 	for cmd in cmds:
 		var kind := str(cmd.get("kind", ""))
 		var side := int(cmd.get("side", 0))
@@ -280,6 +281,16 @@ static func apply_feedback_cmds(
 				fx.push_decal(key, str(cmd.get("decal", "")))
 			"pose":
 				fx.push_pose(key, str(cmd.get("pose", "")))
+			"target_glow":
+				## 目标高亮：复用施法闪，时长跟技能停留同量级；不压暗 modulate。
+				fx.push_flash(key, 1.2)
+			"vfx_tell":
+				tells.append(cmd)
 			_:
 				pass
-	return {"bubble_text": new_bubbles, "pad_shake": pad_shake, "float_keys": float_keys}
+	return {
+		"bubble_text": new_bubbles,
+		"pad_shake": pad_shake,
+		"float_keys": float_keys,
+		"tells": tells,
+	}

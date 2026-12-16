@@ -1,0 +1,68 @@
+{
+  "id": "link_beam",
+  "note": "端水平摊：出手→目标柔光连线，读出「链接」。",
+  "total_ms": 540,
+  "layers": [
+    {
+      "kind": "link",
+      "anchor": "start",
+      "start_ms": 0,
+      "life_ms": 520,
+      "blend": "add",
+      "color": "#5FA8A2",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.55,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.35,
+      "width_from": 5.5,
+      "width_to": 1.5,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 280,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.3,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.45,
+      "core_alpha": 0.18,
+      "core_scale": 0.4,
+      "radius_from": 8.0,
+      "radius_to": 20.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "start",
+      "start_ms": 40,
+      "life_ms": 280,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.28,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.15,
+      "core_scale": 0.35,
+      "radius_from": 7.0,
+      "radius_to": 16.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

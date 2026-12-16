@@ -1,0 +1,51 @@
+{
+  "id": "still_pulse",
+  "note": "以静制动：静默青灰脉冲。",
+  "total_ms": 440,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 420,
+      "blend": "add",
+      "color": "#8AA0A8",
+      "core_color": "#E8F0F4",
+      "alpha_from": 0.34,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.48,
+      "core_alpha": 0.1,
+      "radius_from": 14.0,
+      "radius_to": 36.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "ring",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 260,
+      "blend": "mix",
+      "color": "#6A8890",
+      "core_color": "#F0F6F8",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.25,
+      "width_from": 3.5,
+      "width_to": 1.5,
+      "radius_from": 22.0,
+      "radius_to": 30.0,
+      "span_deg": 360.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

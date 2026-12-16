@@ -1,0 +1,50 @@
+{
+  "id": "tell_adj_link",
+  "note": "3★ 邻格连线告诉：短柔光链。",
+  "total_ms": 500,
+  "layers": [
+    {
+      "kind": "link",
+      "anchor": "start",
+      "start_ms": 0,
+      "life_ms": 480,
+      "blend": "add",
+      "color": "#7EC8C4",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.3,
+      "width_from": 4.5,
+      "width_to": 1.2,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 30,
+      "life_ms": 260,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.28,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.15,
+      "core_scale": 0.35,
+      "radius_from": 6.0,
+      "radius_to": 14.0,
+      "ring_alpha": 0.0,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

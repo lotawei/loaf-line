@@ -1,0 +1,70 @@
+{
+  "id": "wet_slash",
+  "note": "湿毛巾家族：青绿刀弧 + 命中水花，区别于暖橙 slash_arc。",
+  "total_ms": 390,
+  "layers": [
+    {
+      "kind": "blade",
+      "anchor": "start",
+      "start_ms": 0,
+      "life_ms": 140,
+      "blend": "add",
+      "color": "#4FB3AE",
+      "core_color": "#E9FFFB",
+      "alpha_from": 0.58,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.18,
+      "core_alpha": 0.35,
+      "width_from": 7.5,
+      "width_to": 0.8,
+      "len_from": 0.0,
+      "len_to": 1.0,
+      "trail": 0.5,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 70,
+      "life_ms": 130,
+      "blend": "add",
+      "color": "#9FDAD3",
+      "core_color": "#F2FFFB",
+      "alpha_from": 0.32,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.14,
+      "core_alpha": 0.2,
+      "core_scale": 0.2,
+      "radius_from": 6.0,
+      "radius_to": 18.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "residue",
+      "anchor": "start",
+      "start_ms": 90,
+      "life_ms": 300,
+      "blend": "add",
+      "color": "#B8E8E2",
+      "alpha_from": 0.2,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.12,
+      "width_from": 3.2,
+      "width_to": 1.0,
+      "len_from": 0.45,
+      "len_to": 1.0,
+      "trail": 0.5,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 14,
+    "at_ms": 90,
+    "hitstop_ms": 40,
+    "squash": 0.94,
+    "squash_back_ms": 120,
+    "shake_px": 3.5,
+    "shake_ms": 160
+  }
+}

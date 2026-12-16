@@ -1,7 +1,7 @@
 {
   "id": "blend_in",
   "name": "和光同尘",
-  "vfx": "heal_rise",
+  "vfx": "blend_haze",
   "trigger": "as_action",
   "effects": [
     {

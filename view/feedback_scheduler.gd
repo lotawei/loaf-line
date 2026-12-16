@@ -60,13 +60,15 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 			"skill":
 				var sid := str(ev.get("skill_id", ""))
 				var text := str(skill_names.get(sid, sid))
+				var caster_side := int(ev.get("side", 0))
+				var caster_slot := int(ev.get("slot", 0))
 				(
 					cmds
 					. append(
 						{
 							"kind": "bubble",
-							"side": int(ev.get("side", 0)),
-							"slot": int(ev.get("slot", 0)),
+							"side": caster_side,
+							"slot": caster_slot,
 							"text": text,
 							"frames": BUBBLE_FRAMES,
 							"skill_id": sid,
@@ -74,7 +76,9 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 					)
 				)
 				_push_haptic(cmds, "medium", speed)
-				_lean_pose(cmds, ev, sid)
+				SkillPoseMap.append_cmds(cmds, ev, sid)
+				var star := _caster_star(opts, caster_side, caster_slot, ev)
+				SkillVfxTells.append_cmds(cmds, ev, sid, star)
 			"hit":
 				(
 					cmds
@@ -394,30 +398,16 @@ func _append_gold_wet_towel(
 		_push_haptic(cmds, "soft", speed)
 
 
-func _lean_pose(cmds: Array, ev: Dictionary, skill_id: String) -> void:
-	var side := int(ev.get("side", 0))
-	var slot := int(ev.get("slot", 0))
-	match skill_id:
-		"yawn":
-			cmds.append({"kind": "decal", "decal": "yawn_cloud", "side": side, "slot": slot})
-			cmds.append({"kind": "pose", "side": side, "slot": slot, "pose": "yawn", "frames": 3})
-		"share_treat":
-			cmds.append(
-				{"kind": "pose", "side": side, "slot": slot, "pose": "share_fish", "frames": 2}
-			)
-		"tail_guard":
-			cmds.append(
-				{"kind": "pose", "side": side, "slot": slot, "pose": "tail_guard", "frames": 3}
-			)
-		"chorus_distract":
-			cmds.append({"kind": "decal", "decal": "notes", "side": side, "slot": slot})
-			cmds.append({"kind": "pose", "side": side, "slot": slot, "pose": "sing", "frames": 3})
-		"wet_towel":
-			cmds.append(
-				{"kind": "pose", "side": side, "slot": slot, "pose": "swing_towel", "frames": 2}
-			)
-		_:
-			pass
+## 星级优先读事件字段，其次 opts.caster_stars["side:slot"]，再退回 1。
+func _caster_star(opts: Dictionary, side: int, slot: int, ev: Dictionary) -> int:
+	if ev.has("star"):
+		return clampi(int(ev.get("star", 1)), 1, 3)
+	var stars: Variant = opts.get("caster_stars", {})
+	if typeof(stars) == TYPE_DICTIONARY:
+		var key := "%d:%d" % [side, slot]
+		if stars.has(key):
+			return clampi(int(stars[key]), 1, 3)
+	return 1
 
 
 func _push_haptic(cmds: Array, haptic: String, speed: float, settlement: bool = false) -> void:

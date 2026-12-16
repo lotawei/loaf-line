@@ -1,0 +1,70 @@
+{
+  "id": "curse_mark",
+  "note": "德不配位：目标头顶诅咒标记 + 暗紫闪，区别于普攻星爆。",
+  "total_ms": 500,
+  "layers": [
+    {
+      "kind": "mark",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 480,
+      "blend": "mix",
+      "color": "#8B4A6E",
+      "core_color": "#F2C4D8",
+      "alpha_from": 0.7,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.55,
+      "radius_from": 8.0,
+      "radius_to": 10.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "flash",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 200,
+      "blend": "add",
+      "color": "#A85A7A",
+      "core_color": "#F8D0E0",
+      "alpha_from": 0.32,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.25,
+      "core_alpha": 0.15,
+      "core_scale": 0.3,
+      "radius_from": 6.0,
+      "radius_to": 18.0,
+      "ring_alpha": 0.0,
+      "ease": "out_cubic"
+    },
+    {
+      "kind": "burst",
+      "anchor": "hit",
+      "start_ms": 40,
+      "life_ms": 160,
+      "blend": "add",
+      "color": "#6E3A58",
+      "core_color": "#E8B0C8",
+      "alpha_from": 0.4,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.35,
+      "core_alpha": 0.4,
+      "width_from": 2.0,
+      "width_to": 0.5,
+      "radius_from": 4.0,
+      "radius_to": 22.0,
+      "rays": 8,
+      "inner_ratio": 0.3,
+      "ease": "out_cubic"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

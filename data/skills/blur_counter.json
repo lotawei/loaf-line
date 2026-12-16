@@ -1,13 +1,20 @@
 {
   "id": "blur_counter",
   "name": "难得糊涂",
+  "vfx": "blur_mist",
   "trigger": "passive",
   "effects": [
     {
       "type": "blur_counter",
       "cycle": 5,
-      "dodge_hits": [2, 4],
-      "whiff_hits": [2, 4]
+      "dodge_hits": [
+        2,
+        4
+      ],
+      "whiff_hits": [
+        2,
+        4
+      ]
     }
   ]
 }

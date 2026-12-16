@@ -1,0 +1,52 @@
+{
+  "id": "yawn_puff",
+  "note": "哈欠气点配方版：侧旁柔云（与硬编码回退同语义）。",
+  "total_ms": 440,
+  "layers": [
+    {
+      "kind": "pool",
+      "anchor": "hit",
+      "start_ms": 0,
+      "life_ms": 360,
+      "blend": "add",
+      "color": "#F3D58A",
+      "core_color": "#FFF6DC",
+      "alpha_from": 0.36,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.5,
+      "core_alpha": 0.1,
+      "radius_from": 10.0,
+      "radius_to": 26.0,
+      "ease": "out_quad"
+    },
+    {
+      "kind": "mote",
+      "anchor": "hit",
+      "start_ms": 20,
+      "life_ms": 400,
+      "blend": "add",
+      "color": "#E8C56A",
+      "core_color": "#FFFBE6",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "glow_alpha": 0.4,
+      "core_alpha": 0.4,
+      "radius_from": 3.2,
+      "radius_to": 2.2,
+      "motes": 6,
+      "rise_px": 26.0,
+      "spread_px": 18.0,
+      "stagger": 0.65,
+      "ease": "out_quad"
+    }
+  ],
+  "impact": {
+    "offset_y": 0,
+    "at_ms": 0,
+    "hitstop_ms": 0,
+    "squash": 1.0,
+    "squash_back_ms": 80,
+    "shake_px": 0.0,
+    "shake_ms": 0
+  }
+}

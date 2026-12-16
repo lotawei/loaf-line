@@ -1,6 +1,7 @@
 {
   "id": "learned_helplessness",
   "name": "习得性无助",
+  "vfx": "sigh_cloud",
   "trigger": "passive",
   "effects": [
     {
