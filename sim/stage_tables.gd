@@ -79,19 +79,30 @@ func round_cap() -> int:
 
 
 func band_for_round(round_index: int) -> Array:
-	var band: Variant = _weights_by_round.get(round_index, null)
+	## 败场也会推进 round_index；超过关长度时复用最终档，避免空权重 / 空敌阵。
+	var key := _clamp_round_key(round_index)
+	var band: Variant = _weights_by_round.get(key, null)
 	if typeof(band) != TYPE_ARRAY or (band as Array).is_empty():
-		push_error("StageTables: 第 %d 回合缺少 shop_weights（检查关卡数据）" % round_index)
+		push_error("StageTables: 第 %d 回合缺少 shop_weights（检查关卡数据）" % key)
 		return []
 	return (band as Array).duplicate(true)
 
 
 func enemy_plan_for_round(round_index: int) -> Array:
-	var plan: Variant = _enemy_plans.get(round_index, null)
+	## 败场也会推进 round_index；超过关长度时复用最终敌阵。
+	## 否则空阵 → Battle.start 立刻判玩家胜（「没敌人直接胜利」）。
+	var key := _clamp_round_key(round_index)
+	var plan: Variant = _enemy_plans.get(key, null)
 	if typeof(plan) != TYPE_ARRAY:
-		push_error("StageTables: 第 %d 回合缺少敌阵数据（检查关卡数据）" % round_index)
+		push_error("StageTables: 第 %d 回合缺少敌阵数据（检查关卡数据）" % key)
 		return []
 	return (plan as Array).duplicate(true)
+
+
+func _clamp_round_key(round_index: int) -> int:
+	if _round_cap > 0 and round_index > _round_cap:
+		return _round_cap
+	return round_index
 
 
 func _parse_enemy(raw_enemy: Variant) -> Array:

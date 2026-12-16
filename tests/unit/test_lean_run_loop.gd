@@ -218,6 +218,51 @@ func test_eight_wins_clears_run() -> void:
 			assert_false(run.return_to_shop(), "通关后不能回商店继续")
 
 
+func test_losses_past_round_cap_still_spawn_final_enemies() -> void:
+	## 败场也会 +round_index；两败后冲最后两胜时 round 会到 9/10。
+	## 必须复用最终敌阵，不能空场开局直接判胜。
+	var run := _loop()
+	var cap := run._round_cap()
+	run._round_index = cap
+	var final_plan: Array = run._enemy_plan_for_round()
+	assert_gt(final_plan.size(), 0, "关卡最终回合必须有敌阵")
+	run._round_index = 1
+	_force_loss_battle(run)
+	assert_true(run.return_to_shop())
+	_force_loss_battle(run)
+	assert_true(run.return_to_shop())
+	while int(run.snapshot()["wins"]) < cap - 2:
+		_force_win_battle(run)
+		assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+		assert_true(run.return_to_shop())
+	assert_eq(int(run.snapshot()["wins"]), cap - 2, "两败后应停在倒数第二胜之前")
+	assert_gt(int(run.snapshot()["round_index"]), cap, "败场推进后 round 会超过关长度")
+	for _i in 2:
+		assert_eq(run._enemy_plan_for_round(), final_plan, "越界回合须复用最终敌阵，不能空阵")
+		if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+			run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+			run.place_from_bench(run.bench_count() - 1, Board.Slot.FRONT_LEFT)
+		_skip_shop_event_if_needed(run)
+		assert_true(run.go_to_lineup())
+		assert_true(run.begin_battle())
+		var battle: Battle = run.battle()
+		assert_false(battle.is_finished(), "有敌人时开战不能立刻结束")
+		var enemy_alive := 0
+		for slot in Board.SLOT_COUNT:
+			var unit: Combatant = battle.get_combatant(Battle.Side.ENEMY, slot)
+			if unit != null and unit.is_alive():
+				enemy_alive += 1
+		assert_eq(enemy_alive, final_plan.size(), "最终敌阵应完整上阵")
+		assert_ne(str(battle.winner()), "player", "空场即胜不能发生")
+		run.debug("finish_battle", {"won": true})
+		if int(run.snapshot()["wins"]) < cap:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
+			assert_true(run.return_to_shop())
+		else:
+			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_CLEAR)
+	assert_eq(int(run.snapshot()["wins"]), cap)
+
+
 func test_zero_hearts_ends_run() -> void:
 	var run := _loop()
 	for i in RunEconomy.STARTING_HEARTS:

@@ -147,3 +147,15 @@ func test_injected_weight_bands_index_from_one() -> void:
 	assert_eq(_band(run), [2, 0, 0], "第 2 回合用第 2 档")
 	run._round_index = 3
 	assert_eq(_band(run), [3, 0, 0], "第 3 回合用第 3 档")
+
+
+func test_overshoot_round_clamps_to_final_enemy_and_weights() -> void:
+	## 败场让 round_index 超过 rounds.length 时，复用最终档，而不是空表。
+	var run := _loop()
+	var cap := run._round_cap()
+	run._round_index = cap
+	var final_plan: Array = run._enemy_plan_for_round()
+	var final_band: Array = _band(run)
+	run._round_index = cap + 2
+	assert_eq(run._enemy_plan_for_round(), final_plan, "越界敌阵 = 最终回合")
+	assert_eq(_band(run), final_band, "越界权重 = 最终回合")
