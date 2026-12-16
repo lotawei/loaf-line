@@ -136,6 +136,8 @@ var _playback: RunDemoBattlePlayback
 var _battle_exit: RefCounted
 ## 买饰品的自动穿戴提示条（2.5s 淡出）；逻辑在 view/item_equip_toast.gd
 var _toast: ItemEquipToast
+## 新手引导（第一局）：遮罩挖洞 + 光圈 + 气泡；逻辑在 view/tutorial_overlay.gd
+var _tutorial: TutorialOverlay
 
 
 func _ready() -> void:
@@ -174,6 +176,9 @@ func _ready() -> void:
 	_top_menu = TopMenu.new()
 	_top_menu.setup(self)
 	_top_menu.build(_hud_layer)
+	_tutorial = TutorialOverlay.new()
+	_tutorial.setup(self)
+	_hud_layer.add_child(_tutorial)
 	_canvas.child_order_changed.connect(_queue_keep_hud_on_top)
 	_keep_hud_on_top()
 	_save_bridge.start_or_resume(pending_resume_snapshot, pending_leader_id)

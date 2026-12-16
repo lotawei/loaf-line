@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "dim_alpha": 0.5,
+  "bubble_min_width": 420,
+  "steps": [
+    {
+      "id": "buy",
+      "kicker": "第 1 步 / 共 4 步",
+      "text": "点一张货架上的棋子卡，买下它",
+      "placement": "above"
+    },
+    {
+      "id": "deploy",
+      "kicker": "第 2 步 / 共 4 步",
+      "text": "点「一键上阵」，让它上棋盘",
+      "placement": "above"
+    },
+    {
+      "id": "battle",
+      "kicker": "第 3 步 / 共 4 步",
+      "text": "点「去上阵」去布阵",
+      "placement": "above",
+      "stages": {
+        "event_pending": {
+          "text": "先点「跳过」或「接受」处理事件",
+          "placement": "above"
+        },
+        "shop_go": {
+          "text": "点「去上阵」去布阵",
+          "placement": "above"
+        },
+        "lineup": {
+          "text": "点「开战」开始战斗！",
+          "placement": "above",
+          "bubble_y": 1210
+        }
+      }
+    },
+    {
+      "id": "explain",
+      "kicker": "第 4 步 / 共 4 步",
+      "text": "赢了挣金币，输了掉 1 心\n撑过 8 回合就通关！",
+      "hint": "点任意处继续",
+      "placement": "below"
+    }
+  ]
+}

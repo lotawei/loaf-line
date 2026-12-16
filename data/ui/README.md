@@ -57,3 +57,22 @@
 
 草墩由 `view/arena_pads_draw.gd` 按 JSON 动态生成（不规则椭圆 + 土壁 + 外沿 + 顶面亮斑 + 圆头草叶，解析抗锯齿平涂贴图 + 柔和椭圆投影，线性采样）；
 `view/arena_board.gd` 只负责固定逻辑舞台与热区对齐，棋子立绘/血条/选中圈按行 `piece_scale` 缩放并锚在草墩下沿。
+
+
+## 新手引导（`data/ui/tutorial.json`）
+
+第一局 4 步高亮引导的文案与气泡摆放，逻辑在 `view/tutorial_overlay.gd`（`run_demo.gd` 只负责挂载）。
+目标控件矩形由运行时的真实控件位置算，JSON 只管「说什么、气泡放哪」。顺手改这里就能调引导。
+
+| 字段 | 作用 |
+| --- | --- |
+| `dim_alpha` | 半透明遮罩透明度（0~0.9）；目标控件处挖洞不被压暗。 |
+| `bubble_min_width` | 提示气泡最小宽度（逻辑像素）；文字按 `\n` 手动换行，不依赖自动换行测量。 |
+| `steps[].id` | 步骤 id：`buy`（买一张）/ `deploy`（一键上阵）/ `battle`（开战主按钮）/ `explain`（战斗说明）。 |
+| `steps[].kicker` | 气泡顶部小字（第 N 步 / 共 4 步）。 |
+| `steps[].text` / `hint` | 气泡正文 / 底部小字（第 4 步的「点任意处继续」）。 |
+| `steps[].placement` | 气泡相对目标的位置：`above` / `below`；也可用 `bubble_y` 指定固定逻辑 y。 |
+| `steps[].stages` | 仅 `battle` 步：按当前相位切分支 `event_pending`（事件条）/ `shop_go`（去上阵）/ `lineup`（开战），各自可覆盖 `text` / `placement` / `bubble_y` / `target`。 |
+
+完成第 4 步或点右上角「跳过」都会写 `GameSave` meta 的 `tutorial_done=true`，之后任何一趟不再出现；
+仅在已选带队人 / 已恢复一趟（`leader_id` 非空）的第 1 回合触发，标题页预建的隐藏 run_demo 与截图流程不会触发。
