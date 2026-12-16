@@ -20,7 +20,6 @@ func _boot() -> Array:
 	for i in UNITS.size():
 		demo._run.debug("add_bench", {"unit_id": UNITS[i], "star": 1 + (i % 2)})
 	demo._run.auto_place_best()
-	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	for _i in 4:
 		await get_tree().process_frame
@@ -54,11 +53,11 @@ func _measure(demo: Control) -> Dictionary:
 
 
 func _lose_round(demo: Control) -> void:
-	## 真实流程：开战 → 我方全灭 → 结算 → 自动补位（第 2/3 回合会冒出补位提示条）→ 回上阵页。
+	## 真实流程：开战 → 我方全灭 → 结算 → 自动补位（第 2/3 回合会冒出补位提示条）→ 回商店。
 	var run: RunLoop = demo._run
-	assert_true(run.begin_battle())
+	demo._on_fight()
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "应进入战斗")
 	demo._pre_battle_field = LineupCards.snapshot_field(run)
-	demo._refresh_phase()
 	await get_tree().process_frame
 	for slot in Board.SLOT_COUNT:
 		var c: Combatant = run.battle().get_combatant(Battle.Side.PLAYER, slot)
@@ -70,7 +69,6 @@ func _lose_round(demo: Control) -> void:
 	await get_tree().process_frame
 	if str(run.shop_event().get("state", "")) == "pending":
 		assert_true(run.skip_shop_event())
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	for _i in 4:
 		await get_tree().process_frame
@@ -85,7 +83,7 @@ func test_arena_rect_and_hotspot_offsets_identical_across_rounds() -> void:
 	var notices: Array = []
 	for round_idx in [2, 3]:
 		await _lose_round(demo)
-		notices.append(demo._lineup_notice.visible)
+		notices.append(demo._toast.is_active())
 		var cur := _measure(demo)
 		var cur_sr: Rect2 = cur["stage"]
 		assert_eq(int(demo._run.snapshot()["round_index"]), round_idx, "确实进入第 %d 回合" % round_idx)
@@ -135,12 +133,10 @@ func test_stage_is_integer_pixel_fixed_aspect_and_bg_matches() -> void:
 
 
 func test_shop_phase_scales_pieces_with_pads_and_never_distorts() -> void:
-	## 商店相位棋盘被商店浮层挤小：底图仍等比（不拉伸），棋子按草垫同比例缩放（不穿模）。
+	## 商店相位棋盘用满 702×806 且与底图同比例：底图不拉伸，棋子按草垫同比例缩放（不穿模）。
 	var boot := await _boot()
 	var demo: Control = boot[1]
 	var base := _measure(demo)
-	var run: RunLoop = demo._run
-	assert_true(run.return_to_shop_from_lineup())
 	demo._refresh_phase()
 	for _i in 4:
 		await get_tree().process_frame

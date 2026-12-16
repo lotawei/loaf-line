@@ -3,6 +3,7 @@ extends RefCounted
 
 ## 商店整屏浮层：半透明暖木圆角底 + 扁平圆头木栅栏（顶部横栏 + 两侧胶囊立柱，底部开放）。
 ## 不铺背景贴图；栅栏与面板同一套扁平矢量语言：纯平色块、圆角、无描边、柔和投影。
+## 布局自上而下：回合/刷新一行 → 事件条 → 5 张货架卡 → 备战席 → 底部动作条（一键上阵/出售/主 CTA）。
 
 
 class FenceCard:
@@ -94,11 +95,15 @@ class FenceCard:
 ## 事件决策按钮固定矮高，避免按下换边距把整行撑抖。
 const EVENT_ACTION_SIZE := Vector2(100.0, 28.0)
 const EVENT_SKIP_SIZE := Vector2(72.0, 28.0)
+const CTA_AUTO := "一键上阵"
+const CTA_START := "开始本回合"
+## 顶部轻量小字提示（替代原来的货架标题 + 独立提示行，不再占垂直空间）。
+const SHELF_TIP := "点一张买入 · 长按冻结"
 
 var card: PanelContainer
 var body: VBoxContainer
-var title: Label
 var phase: Label
+var tip: Label
 var reroll: Button
 var event_panel: PanelContainer
 var event_row: HBoxContainer
@@ -107,11 +112,10 @@ var event_label: Label
 var accept: Button
 var skip: Button
 var offers_row: HBoxContainer
-var actions_row: HBoxContainer
+var action_row: HBoxContainer
 var auto: Button
 var sell: Button
 var go: Button
-var hint: Label
 var bench_title: Label
 var bench_row: Container
 
@@ -132,38 +136,31 @@ func build(parent: Control, hooks: Dictionary) -> void:
 	_header(hooks)
 	_event_band(hooks)
 	_shelf()
-	_secondary_actions(hooks)
 	_bench()
-	_go_row(hooks)
-	hint = Label.new()
-	hint.name = "ShopHint"
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	hint.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
-	body.add_child(hint)
+	_actions(hooks)
 
 
 func _header(hooks: Dictionary) -> void:
 	var row := HBoxContainer.new()
+	row.name = "ShopHeader"
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	body.add_child(row)
-	var stack := VBoxContainer.new()
-	stack.add_theme_constant_override("separation", 0)
-	stack.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(stack)
-	title = Label.new()
-	title.name = "ShopTitle"
-	title.text = "货架"
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
-	title.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
-	stack.add_child(title)
 	phase = Label.new()
 	phase.name = "ShopPhase"
 	phase.text = "第 1 回合"
-	phase.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	phase.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
-	stack.add_child(phase)
+	phase.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	phase.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	phase.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	row.add_child(phase)
+	tip = Label.new()
+	tip.name = "ShopTip"
+	tip.text = SHELF_TIP
+	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tip.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
+	tip.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.62))
+	row.add_child(tip)
 	reroll = _text_button("刷新 1金", Vector2(120, 44), "refresh")
 	reroll.tooltip_text = "刷新商店（1 金）"
 	reroll.pressed.connect(hooks["on_reroll"])
@@ -261,38 +258,11 @@ func _event_style() -> StyleBox:
 
 
 func _shelf() -> void:
-	var head := HBoxContainer.new()
-	body.add_child(head)
-	var label := Label.new()
-	label.text = "点一张买入 · 长按冻结"
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
-	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	head.add_child(label)
 	offers_row = HBoxContainer.new()
 	offers_row.name = "OffersRow"
 	offers_row.alignment = BoxContainer.ALIGNMENT_CENTER
 	offers_row.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	body.add_child(offers_row)
-
-
-func _secondary_actions(hooks: Dictionary) -> void:
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	body.add_child(row)
-	actions_row = row
-	auto = _text_button("一键上阵", Vector2(136, 46), "deploy")
-	auto.name = "BtnAutoPlace"
-	auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
-	auto.pressed.connect(hooks["on_auto"])
-	row.add_child(auto)
-	sell = _text_button("出售", Vector2(100, 46), "sell")
-	sell.name = "SellButton"
-	sell.pressed.connect(hooks["on_sell"])
-	row.add_child(sell)
-	var spacer := Control.new()
-	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(spacer)
 
 
 func _bench() -> void:
@@ -307,19 +277,42 @@ func _bench() -> void:
 	body.add_child(host["scroll"])
 
 
-func _go_row(hooks: Dictionary) -> void:
-	var row := CenterContainer.new()
-	row.name = "ShopGoRow"
+func _actions(hooks: Dictionary) -> void:
+	## 底部动作条：一键上阵 / 出售 / 主 CTA 同组水平居中，紧贴货架最底部。
+	var row := HBoxContainer.new()
+	row.name = "ShopActionRow"
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	body.add_child(row)
+	action_row = row
+	auto = _text_button(CTA_AUTO, Vector2(136, 46), "deploy")
+	auto.name = "BtnAutoPlace"
+	auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
+	auto.pressed.connect(hooks["on_auto"])
+	row.add_child(auto)
+	sell = _text_button("出售", Vector2(100, 46), "sell")
+	sell.name = "SellButton"
+	sell.tooltip_text = "先点一只棋子，再点出售"
+	sell.pressed.connect(hooks["on_sell"])
+	row.add_child(sell)
 	go = Button.new()
-	go.name = "BtnGoLineup"
-	go.text = "去上阵"
+	go.name = "BtnShopCta"
+	go.text = CTA_AUTO
 	go.custom_minimum_size = Vector2(240, 54)
-	go.tooltip_text = "去上阵：先接受或跳过事件"
-	UiArt.set_button_icon(go, "go")
+	go.tooltip_text = "把备战席战力最高的棋子自动填进空位"
+	UiArt.set_button_icon(go, "deploy")
 	UiArt.style_button(go, "primary")
-	go.pressed.connect(hooks["on_go"])
+	go.pressed.connect(hooks["on_cta"])
 	row.add_child(go)
+
+
+func deploy_button() -> Button:
+	## 当前可见的「一键上阵」按钮：空场时主 CTA 本身就是一键上阵，有棋时是左侧次按钮。
+	if go != null and go.text == CTA_AUTO:
+		return go
+	if auto != null and auto.visible:
+		return auto
+	return null
 
 
 func _text_button(text: String, min_size: Vector2, icon := "") -> Button:
@@ -330,15 +323,4 @@ func _text_button(text: String, min_size: Vector2, icon := "") -> Button:
 	if icon != "":
 		UiArt.set_button_icon(btn, icon)
 	UiArt.style_button(btn, "ghost_light")
-	return btn
-
-
-func _paper_button(text: String, min_size: Vector2, icon := "") -> Button:
-	## 纸面淡底：只留给事件带的「接受 / 跳过」两个当前决策，弱于焦糖橙主 CTA。
-	var btn := Button.new()
-	btn.text = text
-	btn.custom_minimum_size = min_size
-	if icon != "":
-		UiArt.set_button_icon(btn, icon)
-	UiArt.style_button(btn, "paper")
 	return btn

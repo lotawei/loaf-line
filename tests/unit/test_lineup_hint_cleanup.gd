@@ -1,20 +1,26 @@
 extends GutTest
 
-## 布阵屏铬层清理：一条提示；不泄已处理事件/操作流水；敌卡不把叠字漏到中缝。
+## 商店铬层清理：不再有 LINEUP 中间页；商店隐藏操作流水；敌卡不把叠字漏到中缝。
 
 
 func test_lineup_screen_hides_shop_event_and_action_log() -> void:
+	## 旧 go_to_lineup 调用方在 view 会被统一收回商店：不再展示独立上阵页，也不显示流水。
 	var demo := _boot_demo()
 	_skip_and_place_one(demo)
 	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
-	assert_eq(demo._lineup_hint.text, RunPhaseChrome.lineup_deploy_hint(), "提示须用铬层单一文案")
-	assert_false(demo._shop_card.is_visible_in_tree(), "商店卡片不得带到上阵")
-	assert_false(demo._event_row.is_visible_in_tree(), "事件行不得泄到布阵屏")
-	assert_false(demo._log.is_visible_in_tree(), "操作流水不得出现在布阵屏")
+	assert_eq(
+		int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP, "view 不展示 LINEUP：落到 LINEUP 收回商店"
+	)
+	assert_true(demo._shop_card.is_visible_in_tree(), "商店卡片仍在")
+	assert_true(demo._event_row.is_visible_in_tree(), "事件行留在商店")
+	assert_false(demo._log.is_visible_in_tree(), "操作流水不得出现在商店")
+	assert_null(demo.find_child("LineupActions", true, false), "旧 LINEUP 底部动作栏已移除")
+	assert_null(demo.find_child("LineupDock", true, false), "旧 LINEUP 深色底塢已移除")
+	assert_eq(demo._btn_shop_cta.text, "开始本回合", "已有棋时主按钮是「开始本回合」")
 	var texts := _visible_texts(demo)
-	for bad in ["跳过商店事件", "接受商店事件", "进入上阵", "已跳过", "已接受"]:
+	for bad in ["去上阵", "布阵中"]:
 		assert_false(_contains_any(texts, bad), "可见文案不得含 %s，实为 %s" % [bad, str(texts)])
 	_free_demo(demo)
 
@@ -22,18 +28,21 @@ func test_lineup_screen_hides_shop_event_and_action_log() -> void:
 func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	var demo := _boot_demo()
 	_skip_and_place_one(demo)
-	assert_true(demo._run.go_to_lineup())
-	assert_true(demo._run.begin_battle())
+	demo._on_fight()
+	demo._playing = false
 	demo._refresh_phase()
 	demo._run.debug("finish_battle", {"won": true})
 	demo._refresh_phase()
 	assert_true(demo._run.return_to_shop())
 	_skip_if_pending(demo)
-	assert_true(demo._run.go_to_lineup())
+	demo._refresh_phase()
+	## 第 2 回合敌阵（12 只池的探针微调后）：前左呼噜棉棉、前右负鼠翻车、后右仓鼠腮帮；后左/后中空。
+	## 敌阵只在战斗相位亮出：棋盘不显示名字（Name 一律隐藏/清空），只保留星级 Star。
+	demo._on_fight()
+	demo._playing = false
 	demo._refresh_phase()
 	await get_tree().process_frame
-	## 第 2 回合敌阵（12 只池的探针微调后）：前左呼噜棉棉、前右负鼠翻车、后右仓鼠腮帮；后左/后中空。
-	## 棋盘不显示名字（Name 一律隐藏/清空），只保留星级 Star。
+	assert_eq(int(demo._run.snapshot()["round_index"]), 2, "进入第 2 回合战斗")
 	var expected_star := {
 		Board.Slot.FRONT_LEFT: "★1",
 		Board.Slot.FRONT_RIGHT: "★1",

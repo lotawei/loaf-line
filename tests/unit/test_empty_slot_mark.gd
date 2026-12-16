@@ -76,7 +76,7 @@ func test_holding_a_bench_piece_lights_only_player_empty_pads() -> void:
 	assert_not_null(player_ring)
 	assert_not_null(enemy_ring)
 	assert_false(player_ring.visible, "没拿棋时不亮")
-	var bench_btn: Button = demo._bench_row.get_child(0) as Button
+	var bench_btn: Button = demo._shop_bench_row.get_child(0) as Button
 	assert_not_null(bench_btn, "备战席须有棋可点")
 	bench_btn.pressed.emit()
 	await get_tree().process_frame

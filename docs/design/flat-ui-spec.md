@@ -17,7 +17,7 @@
 3. **柔和投影而不是硬投影**：`shadow_size = theme.shadow.blur (8)`、`shadow_offset = (0, theme.shadow.offset_y=2)`、
    `shadow_color = #241811 @ theme.shadow.alpha_pct (18%)`；小签用 `small_blur (4) / small_alpha_pct (12%)`。
    禁止 1~2px 实心偏移硬影、禁止点阵 / 棋盘抖动。
-4. **一屏只留一个主 CTA**：实心焦糖橙只给「开始冒险 / 出发 / 开战 / 去上阵 / 回商店 / 继续」这类当屏唯一主操作；
+4. **一屏只留一个主 CTA**：实心焦糖橙只给「开始冒险 / 出发 / 开始本回合 / 回商店 / 继续」这类当屏唯一主操作；
    其余按钮是纸面淡底（paper）或文字按钮（ghost，仅悬停垫一层极淡墨底）。
 5. **字号 / 间距 / 圆角 / 投影全部从 `data/ui/theme.json` 读**，不得在 `view/*.gd` 写死数字。
 6. **图标是平滑矢量**：`UiIcons` 用解析式 SDF 光栅化 64×64（1px 解析抗锯齿），统一线宽（`STROKE = 0.115`）与圆头；

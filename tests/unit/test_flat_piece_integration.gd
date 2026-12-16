@@ -70,7 +70,7 @@ func test_board_piece_breathes_and_resets_cleanly_on_repaint() -> void:
 func test_bench_icon_uses_smooth_filter_for_vector_art() -> void:
 	var demo := _boot()
 	await get_tree().process_frame
-	var btn := demo._bench_row.get_child(0) as Button
+	var btn := demo._shop_bench_row.get_child(0) as Button
 	assert_not_null(btn, "备战席第一格应有棋")
 	if btn == null:
 		demo.queue_free()

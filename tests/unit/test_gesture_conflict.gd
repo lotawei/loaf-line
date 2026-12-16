@@ -60,9 +60,9 @@ func _live_children(row: Node) -> Array:
 	return out
 
 
-func _bench_button(demo: Node, index: int, lineup: bool = false) -> Button:
-	var row: Node = demo._bench_row if lineup else demo._shop_bench_row
-	return _live_children(row)[index] as Button
+func _bench_button(demo: Node, index: int, _lineup: bool = false) -> Button:
+	## LINEUP 中间页已取消：商店与旧「上阵」共用商店底部这一条备战席。
+	return _live_children(demo._shop_bench_row)[index] as Button
 
 
 func _body_point(btn: Button) -> Vector2:
@@ -121,6 +121,7 @@ func _field_ids(run: RunLoop) -> Array:
 
 
 func _to_lineup(demo: Node) -> void:
+	## 旧「上阵」入口：go_to_lineup 后 view 统一收回商店（不再显示 LINEUP 中间页）。
 	var run: RunLoop = demo._run
 	assert_true(run.go_to_lineup())
 	demo._clear_selection()
@@ -363,28 +364,28 @@ func test_panel_geometry_never_covers_sell_go_or_lineup_actions() -> void:
 	assert_true(panel.is_open())
 	var card: Rect2 = panel.get_card().get_global_rect()
 	assert_false(card.intersects((demo._btn_sell as Control).get_global_rect()), "面板不得遮住出售按钮")
-	assert_false(
-		card.intersects((demo._shop_sheet.auto as Control).get_global_rect()), "面板不得遮住一键上阵按钮"
-	)
-	assert_false(card.intersects((demo._btn_go_lineup as Control).get_global_rect()), "面板不得遮住去上阵按钮")
+	assert_false(card.intersects((demo._shop_sheet.go as Control).get_global_rect()), "面板不得遮住主按钮")
 	assert_false(card.intersects((demo._shop_bench_row as Control).get_global_rect()), "面板不得遮住备战席")
 	assert_false(card.intersects(_player_board_rect(demo)), "面板不得遮住我方棋盘")
-	## 上阵屏：也不得遮住底部动作区
+	## 商店里展开场上棋子说明：同样不得遮住底部动作条（一键上阵 / 出售 / 主 CTA）与备战席
 	await _click(sv, _outside_point(panel))
 	assert_false(panel.is_open())
 	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	await _to_lineup(demo)
+	demo._refresh_phase()
+	await _settle()
 	await _long_press(sv, _slot_center(demo, Board.Slot.FRONT_LEFT))
 	assert_true(panel.is_open())
 	card = panel.get_card().get_global_rect()
-	var actions: Array = _live_children(demo._lineup_actions)
+	var actions: Array = _live_children(demo._shop_sheet.action_row)
 	assert_gt(actions.size(), 0)
 	for b in actions:
 		assert_false(
 			card.intersects((b as Control).get_global_rect()),
-			"上阵面板不得遮住底部按钮 %s" % str((b as Node).name)
+			"棋盘说明面板不得遮住底部按钮 %s" % str((b as Node).name)
 		)
-	assert_false(card.intersects((demo._bench_row as Control).get_global_rect()), "上阵面板不得遮住备战席")
+	assert_false(
+		card.intersects((demo._shop_bench_row as Control).get_global_rect()), "棋盘说明面板不得遮住备战席"
+	)
 
 
 func test_sell_enabled_only_with_selection_and_cleared_after_sell() -> void:
@@ -504,7 +505,11 @@ func test_tap_enemy_slot_does_nothing_long_press_opens_readonly() -> void:
 	var run: RunLoop = demo._run
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
 	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	await _to_lineup(demo)
+	## 敌阵只在战斗相位亮出（商店隐藏）；长按敌棋看只读详情、短按无反应。
+	demo._on_fight()
+	demo._playing = false
+	demo._refresh_phase()
+	await _settle()
 	var enemy_slot := -1
 	var enemy_unit := ""
 	for slot in Board.SLOT_COUNT:
@@ -513,7 +518,7 @@ func test_tap_enemy_slot_does_nothing_long_press_opens_readonly() -> void:
 			enemy_slot = slot
 			enemy_unit = str(p.get("unit_id", ""))
 			break
-	assert_gte(enemy_slot, 0, "前提：上阵有敌方棋子")
+	assert_gte(enemy_slot, 0, "前提：战斗相位有敌方棋子")
 	var panel := _panel(demo)
 	await _click(sv, _slot_center(demo, enemy_slot, true))
 	assert_false(panel.is_open(), "短按敌方棋子不弹面板（也不改布阵）")
@@ -537,8 +542,7 @@ func test_battle_tap_does_nothing_long_press_opens_readonly_without_pausing() ->
 	var run: RunLoop = demo._run
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
 	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	await _to_lineup(demo)
-	assert_true(run.begin_battle())
+	demo._on_fight()
 	demo._playing = false
 	demo._refresh_phase()
 	await _settle()

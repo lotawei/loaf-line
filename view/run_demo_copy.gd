@@ -24,8 +24,7 @@ func refresh_sell_button() -> void:
 		has_pick = true
 	_demo._btn_sell.disabled = not has_pick or _info_panel_open()
 	_demo._btn_sell.text = sell_label(has_pick, price)
-	if _demo._shop_hint != null:
-		_demo._shop_hint.text = sell_hint(has_pick)
+	_demo._btn_sell.tooltip_text = ("出售已选棋子 +%d 金" % price if has_pick else "先点一只棋子，再点出售")
 
 
 func _info_panel_open() -> bool:
@@ -43,12 +42,6 @@ static func sell_label(has_pick: bool, price: int) -> String:
 	if not has_pick:
 		return "出售"
 	return "出售 +%d" % price
-
-
-static func sell_hint(has_pick: bool) -> String:
-	if has_pick:
-		return "已选棋子：点棋盘上的格子放上去，或点「出售」卖掉"
-	return "买/点一下备战席的棋子，再点棋盘格子放上去"
 
 
 static func event_line(state: String, event_name: String, summary: String) -> String:

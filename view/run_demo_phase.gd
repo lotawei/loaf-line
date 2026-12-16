@@ -14,6 +14,11 @@ func setup(demo: Node) -> void:
 
 func refresh() -> void:
 	var snap: Dictionary = _demo._run.snapshot()
+	## view 不再展示 LINEUP 中间页：任何路径落到 LINEUP（旧调用方 / 战斗中断续玩恢复）
+	## 都在表现层收回商店，主 CTA 会按场上棋子变成「开始本回合」。
+	if int(snap["phase"]) == RunLoop.Phase.LINEUP:
+		if _demo._run.return_to_shop_from_lineup():
+			snap = _demo._run.snapshot()
 	var phase := int(snap["phase"])
 	if phase == RunLoop.Phase.SHOP:
 		_consume_leader_stage_notice()
@@ -25,7 +30,7 @@ func refresh() -> void:
 			_demo._fx.flush_transients()
 		_demo._vfx.clear_live()
 		_demo._lunge.cancel_all()
-	## 棋盘先按相位落到对应固定逻辑矩形（布阵/战斗/结算 stage；商店 stage_compact），再重画棋子
+	## 棋盘先按相位落到对应固定逻辑矩形（战斗/结算 stage；商店 stage_compact），再重画棋子
 	ArenaBoard.present(_demo._board_block, phase == RunLoop.Phase.SHOP)
 	_demo._hud_bar.refresh(snap)
 	if _demo._synergy_bar != null:
@@ -38,17 +43,12 @@ func refresh() -> void:
 		)
 	_demo._skill_banner.set_idle_text("VS · 第 %d 回合" % int(snap["round_index"]))
 	_demo._skill_stage.visible = phase != RunLoop.Phase.SHOP
-	_demo._lineup_panel.visible = phase == RunLoop.Phase.LINEUP
-	_demo._lineup_actions.visible = phase == RunLoop.Phase.LINEUP
-	_demo._bench_dock.visible = phase == RunLoop.Phase.LINEUP
 	_demo._board_block.visible = (
 		phase == RunLoop.Phase.SHOP
-		or phase == RunLoop.Phase.LINEUP
 		or phase == RunLoop.Phase.BATTLE
 		or phase == RunLoop.Phase.SETTLE
 	)
-	_demo._bench_block.visible = phase == RunLoop.Phase.LINEUP
-	## 商店 / 布阵不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
+	## 商店不需要看对面：把敌阵整块收起来，避免「我方怎么有空位」的误读
 	var show_enemy := phase != RunLoop.Phase.SHOP
 	## 棋盘上下「敌方在上 后3 前2 / 我方在下 前2 后3」标签已评估为无关字样：节点保留，任何相位都不显示。
 	_demo._enemy_side_label.visible = false
@@ -59,7 +59,7 @@ func refresh() -> void:
 	_demo._board_block.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if phase != RunLoop.Phase.BATTLE and _demo._fx != null:
 		## 战斗收尾：收掉闪白/星花与冲刺位移，保住倒地姿势（结算仍要看阵亡结果）；
-		## 回商店/布阵时下面还会把所有卡片连姿态一起清成中性待机。
+		## 回商店时下面还会把所有卡片连姿态一起清成中性待机。
 		_demo._refresh_battle_cards()
 	if phase != RunLoop.Phase.BATTLE:
 		_demo._paused = false
@@ -106,26 +106,7 @@ func refresh() -> void:
 		_demo._shop_view.rebuild_shop_bench()
 		## 商店相位没有 Battle，_refresh_battle_cards() 直接 return，必须单独重画我方 5 格
 		_demo._refresh_lineup_field_cards()
-		_demo._btn_go_lineup.disabled = not _demo._run.shop_event_resolved()
-	elif phase == RunLoop.Phase.LINEUP:
-		_demo._log_lines.clear()
-		_demo._log.clear()
-		_clear_field_cards()
-		_demo._highlight.clear()
-		_demo._status_overlay.clear()
-		_demo._bubble_text.clear()
-		_demo._float_text.clear()
-		_demo._event_label.text = ""
-		_demo._lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
-		_demo._shop_view.rebuild_bench()
-		_demo._refresh_lineup_field_cards()
-		_demo._btn_fight.disabled = not _demo._run.can_begin_battle()
-		if _demo._btn_fight.disabled:
-			_demo._lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
-		var ghost_hint := SettleAutoPlace.lineup_hint(_demo._run, _demo._pre_battle_field)
-		if ghost_hint != "":
-			## 兜底：没走到自动补位时，棋盘上的淡影也要说清「棋子没丢，是带创可贴回备战席了」
-			_demo._lineup_hint.text = ghost_hint
+		_demo._shop_view.refresh_shop_actions()
 	elif phase == RunLoop.Phase.BATTLE:
 		if entering_battle:
 			_enter_battle()

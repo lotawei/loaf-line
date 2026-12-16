@@ -13,15 +13,14 @@ const COL_HEAL := Color("3F6F3A")
 const COL_STATUS := Color("3A7A8C")
 const COL_STAR3_BG := Color("F6C7B0")
 
-## 面板落位：上阵/战斗浮在上半部；商店的我方棋盘在上半部，改停在棋盘下方、备战席上方。
+## 面板落位：战斗浮在上半部；商店的棋盘已放大到 230~1036，面板落在棋盘上半区
+## （商店隐藏敌阵，只盖空草垫）——不挡我方棋子格、货架 / 备战席 / 底部按钮。
 const DOCK_UPPER := "upper"
 const DOCK_SHOP := "shop"
 const UPPER_TOP := 168.0
 const UPPER_HEIGHT := 520.0
-## 商店紧凑舞台再抬高后，我方后排格底随之下移；出售 / 一键上阵仍在货架下半。
-## 面板落在棋盘下方、操作按钮上方：不遮棋盘 / 出售 / 一键上阵 / 备战席。
-const SHOP_TOP := 808.0
-const SHOP_BOTTOM := 1194.0
+const SHOP_TOP := 150.0
+const SHOP_BOTTOM := 536.0
 ## 遮罩压暗：让焦点落在只读说明上，同时明示底层不可点
 const MASK_COLOR := Color(0.10, 0.07, 0.05, 0.38)
 

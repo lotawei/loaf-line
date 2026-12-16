@@ -76,6 +76,7 @@ func test_lineup_hides_board_side_labels() -> void:
 	assert_false(demo._player_side_label.visible, "上阵不显示「我方在下 前2 后3」")
 	assert_false(demo._enemy_side_label.is_visible_in_tree())
 	assert_false(demo._player_side_label.is_visible_in_tree())
+	assert_true(demo._run.go_to_lineup(), "view 收回商店后可再进上阵（sim 相位）")
 	assert_true(demo._run.begin_battle())
 	demo._refresh_phase()
 	await get_tree().process_frame

@@ -18,7 +18,7 @@
     {
       "id": "battle",
       "kicker": "第 3 步 / 共 4 步",
-      "text": "点「去上阵」去布阵",
+      "text": "点「开始本回合」开战",
       "placement": "above",
       "stages": {
         "event_pending": {
@@ -26,13 +26,8 @@
           "placement": "above"
         },
         "shop_go": {
-          "text": "点「去上阵」去布阵",
+          "text": "点「开始本回合」开战",
           "placement": "above"
-        },
-        "lineup": {
-          "text": "点「开战」开始战斗！",
-          "placement": "above",
-          "bubble_y": 1210
         }
       }
     },

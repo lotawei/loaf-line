@@ -152,19 +152,20 @@ func test_bench_piece_with_item_keeps_width_and_star_and_shows_in_lineup() -> vo
 	if tag != null:
 		assert_eq(tag.text, "水獭毛巾★1", "标签保留名字+星级，不被饰品后缀挤掉")
 		assert_true(btn.get_global_rect().grow(0.5).encloses(tag.get_global_rect()), "标签不出格")
+	## 旧 LINEUP 入口会被 view 收回商店，商店底部队列仍是同一条亮色 NameTag。
 	run.go_to_lineup()
 	demo._refresh_phase()
 	await get_tree().process_frame
-	var lineup_btn: Button = _live_buttons(demo._bench_row)[0]
-	var lineup_tag := lineup_btn.get_node_or_null("NameTag") as Label
-	assert_not_null(lineup_tag, "上阵屏备战席同样使用亮色 NameTag")
-	if lineup_tag != null:
-		assert_eq(lineup_tag.text, "水獭毛巾★1")
-		assert_eq(lineup_tag.get_theme_color("font_color"), UiArt.COL_PAPER_HI)
-		var sb := lineup_tag.get_theme_stylebox("normal") as StyleBoxFlat
+	var again_btn: Button = _live_buttons(demo._shop_bench_row)[0]
+	var again_tag := again_btn.get_node_or_null("NameTag") as Label
+	assert_not_null(again_tag, "收回到商店后备战席仍使用亮色 NameTag")
+	if again_tag != null:
+		assert_eq(again_tag.text, "水獭毛巾★1")
+		assert_eq(again_tag.get_theme_color("font_color"), UiArt.COL_PAPER_HI)
+		var sb := again_tag.get_theme_stylebox("normal") as StyleBoxFlat
 		assert_not_null(sb)
 		if sb != null:
-			assert_eq(sb.border_width_left, 0, "上阵屏药丸也无描边")
+			assert_eq(sb.border_width_left, 0, "备战席药丸也无描边")
 
 
 func test_bench_name_tag_font_size_follows_theme_json() -> void:

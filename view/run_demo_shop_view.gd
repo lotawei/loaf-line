@@ -37,6 +37,57 @@ func rebuild_event_row() -> void:
 			_demo._btn_skip_event.disabled = true
 
 
+static func has_field_unit(run: RunLoop) -> bool:
+	for slot in Board.SLOT_COUNT:
+		if run.field_unit_id(slot) != "":
+			return true
+	return false
+
+
+static func can_auto_place(run: RunLoop) -> bool:
+	## 一键上阵是否真能上人：有空位 + 备战席里至少一只棋子（纯饰品不算）。
+	var has_open := false
+	for slot in Board.SLOT_COUNT:
+		if run.field_unit_id(slot) == "":
+			has_open = true
+			break
+	if not has_open:
+		return false
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) != "":
+			return true
+	return false
+
+
+func refresh_shop_actions() -> void:
+	## 商店主 CTA 动态化（替代旧「去上阵」中间页）：
+	##   场上无棋 → 主按钮=「一键上阵」（备战席也没棋则禁用 + tooltip）；
+	##   场上有棋 → 主按钮=「开始本回合」（事件未处理禁用 + tooltip），次按钮「一键上阵」补位。
+	var run: RunLoop = _demo._run
+	var sheet: ShopSheet = _demo._shop_sheet
+	if sheet == null:
+		return
+	var has_field := has_field_unit(run)
+	var resolved := run.shop_event_resolved()
+	var can_auto := can_auto_place(run)
+	if has_field:
+		sheet.go.text = ShopSheet.CTA_START
+		sheet.go.tooltip_text = "先接受或跳过商店事件再开战" if not resolved else "开始本回合：直接开战"
+		UiArt.set_button_icon(sheet.go, "fight")
+		sheet.go.disabled = not resolved
+		sheet.auto.visible = true
+		sheet.auto.disabled = not can_auto
+		sheet.auto.tooltip_text = ("把备战席战力最高的棋子自动填进空位" if can_auto else "没有可上阵的棋（备战席空着，或棋盘已满）")
+	else:
+		sheet.go.text = ShopSheet.CTA_AUTO
+		sheet.go.tooltip_text = ("把备战席战力最高的棋子自动填进空位" if can_auto else "备战席里没有可上阵的棋子：先买一只")
+		UiArt.set_button_icon(sheet.go, "deploy")
+		sheet.go.disabled = not can_auto
+		sheet.auto.visible = false
+		sheet.auto.disabled = true
+	_demo._copy.refresh_sell_button()
+
+
 func rebuild_shop() -> void:
 	for child in _demo._shop_row.get_children():
 		child.queue_free()

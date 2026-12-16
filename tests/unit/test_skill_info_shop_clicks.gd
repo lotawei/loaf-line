@@ -159,29 +159,28 @@ func test_shop_info_panel_does_not_cover_player_board_bench_or_go() -> void:
 	assert_false(card.intersects(bench), "商店说明面板不要挡住备战席")
 	var sell: Rect2 = (demo._btn_sell as Control).get_global_rect()
 	assert_false(card.intersects(sell), "商店说明面板不要挡住底部出售按钮")
-	var go: Rect2 = (demo._btn_go_lineup as Control).get_global_rect()
-	assert_false(card.intersects(go), "商店说明面板不要挡住底部「去上阵」")
+	var go: Rect2 = (demo._btn_shop_cta as Control).get_global_rect()
+	assert_false(card.intersects(go), "商店说明面板不要挡住底部主按钮")
 
 
 func test_lineup_info_panel_keeps_upper_placement_and_is_modal() -> void:
-	## 上阵面板仍在上半部、不挡我方棋盘；打开时底层点击被遮罩拦住，关掉后先点再点照常。
+	## LINEUP 中断页取消后，商店里点备战席「?」仍是模态只读说明；关掉后先点再点照常。
 	var a := await _setup()
 	var sv: SubViewport = a[0]
 	var demo: Node = a[1]
 	var run: RunLoop = demo._run
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 3})))
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	await _settle()
-	var bench_btn: Button = _live_children(demo._bench_row)[0]
+	var bench_btn: Button = _live_children(demo._shop_bench_row)[0]
 	var chip: Button = bench_btn.get_node("InfoChip")
 	await _click(sv, _center(chip))
 	var panel := _panel(demo)
-	assert_true(panel.is_open(), "上阵点「?」应弹出只读说明")
+	assert_true(panel.is_open(), "点「?」应弹出只读说明")
 	assert_eq(demo._selected_bench, -1, "点「?」不改选中")
 	var card: Rect2 = panel.get_card().get_global_rect()
-	assert_almost_eq(card.position.y, 168.0, 1.0, "上阵面板仍从 y=168 开始")
-	assert_false(card.intersects(_player_board_rect(demo)), "上阵面板不挡我方棋盘")
+	assert_almost_eq(card.position.y, SkillInfoPanel.SHOP_TOP, 1.0, "商店说明面板从 SHOP_TOP 开始")
+	assert_false(card.intersects(_player_board_rect(demo)), "说明面板不挡我方棋盘")
 	## 说明开着时真实点击棋盘：被遮罩拦住，只关面板
 	await _click(sv, _center(_slot_button(demo, Board.Slot.FRONT_LEFT)))
 	assert_false(panel.is_open(), "点遮罩关闭说明")

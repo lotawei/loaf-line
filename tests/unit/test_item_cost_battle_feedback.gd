@@ -26,12 +26,9 @@ func _start_battle_with_item(unit_id: String, item_id: String) -> Node:
 	run.debug("add_bench", {"unit_id": unit_id, "star": 1, "skip_merge": true})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
 	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": item_id})
-	assert_true(run.go_to_lineup())
-	demo._refresh_phase()
+	demo._on_fight()
 	await _settle()
-	assert_true(run.begin_battle())
-	demo._refresh_phase()
-	await _settle()
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "应进入战斗相位")
 	return demo
 
 

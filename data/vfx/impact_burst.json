@@ -67,7 +67,10 @@
     "shake_px": 4.0,
     "shake_ms": 150,
     "hitflash_ms": 90,
-    "jitter_px": 2.5,
-    "jitter_ms": 120
+    "hitflash_alpha": 0.55,
+    "jitter_px": 5.0,
+    "jitter_deg": 2.4,
+    "jitter_ms": 120,
+    "float_delay_ms": 0
   }
 }

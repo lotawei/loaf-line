@@ -108,15 +108,18 @@ func _capture_run(screen: String) -> void:
 	var run: RunLoop = demo._run
 	match screen:
 		"shop":
-			## 商店常规可操作态：事件已处理（去上阵可用=实心焦糖橙主 CTA），而不是卡在禁用态。
+			## 商店常规可操作态：事件已处理 + 空场但有备战棋 → 主 CTA 是「一键上阵」（实心焦糖橙）。
 			_skip_shop_event(run)
+			run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
 			demo._refresh_phase()
 		"lineup":
+			## LINEUP 中间页已取消：这格继续覆盖「已上阵、等待开战」状态 ——
+			## 商店页棋盘有棋子、主 CTA 变成「开始本回合」，而不是删掉这屏视觉覆盖。
 			_skip_shop_event(run)
 			run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})
 			run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 2})
 			run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-			run.go_to_lineup()
+			run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
 			demo._refresh_phase()
 		"battle":
 			_skip_shop_event(run)

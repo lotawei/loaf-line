@@ -43,22 +43,15 @@ func _bandage_overflow_to_shop(demo: Node) -> void:
 func test_bench_rows_are_horizontal_boxes_not_wrapping_grids() -> void:
 	var demo := _demo()
 	await get_tree().process_frame
-	assert_false(demo._shop_bench_row is GridContainer, "商店备战席不要再用会换行的 Grid")
-	assert_false(demo._bench_row is GridContainer, "上阵备战席不要再用会换行的 Grid")
-	assert_true(demo._shop_bench_row is HBoxContainer, "商店备战席应是一排 HBox")
-	assert_true(demo._bench_row is HBoxContainer, "上阵备战席应是一排 HBox")
+	assert_false(demo._shop_bench_row is GridContainer, "备战席不要再用会换行的 Grid")
+	assert_true(demo._shop_bench_row is HBoxContainer, "备战席应是一排 HBox")
 	var shop_scroll: ScrollContainer = demo._shop_bench_row.get_parent() as ScrollContainer
-	var lineup_scroll: ScrollContainer = demo._bench_row.get_parent() as ScrollContainer
-	assert_not_null(shop_scroll, "商店备战席须包在水平 ScrollContainer 里")
-	assert_not_null(lineup_scroll, "上阵备战席须包在水平 ScrollContainer 里")
+	assert_not_null(shop_scroll, "备战席须包在水平 ScrollContainer 里")
 	assert_eq(shop_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
-	assert_eq(lineup_scroll.vertical_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
 	assert_eq(shop_scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
-	assert_eq(lineup_scroll.horizontal_scroll_mode, ScrollContainer.SCROLL_MODE_SHOW_NEVER)
-	assert_false(shop_scroll.get_h_scroll_bar().visible, "商店备战席不显示水平滚动条")
-	assert_false(shop_scroll.get_v_scroll_bar().visible, "商店备战席不显示垂直滚动条")
-	assert_false(lineup_scroll.get_h_scroll_bar().visible, "上阵备战席不显示水平滚动条")
-	assert_false(lineup_scroll.get_v_scroll_bar().visible, "上阵备战席不显示垂直滚动条")
+	assert_false(shop_scroll.get_h_scroll_bar().visible, "备战席不显示水平滚动条")
+	assert_false(shop_scroll.get_v_scroll_bar().visible, "备战席不显示垂直滚动条")
+	assert_null(demo.get_node_or_null("LineupBenchRow"), "LINEUP 中间页的旧备战席已移除")
 
 
 func test_skill_info_scroll_hides_bars_but_keeps_scrolling() -> void:
@@ -80,15 +73,12 @@ func test_bench_title_marks_eight_not_six_or_nine() -> void:
 	await get_tree().process_frame
 	var shop_title: Label = demo.find_child("BenchTitle", true, false) as Label
 	assert_not_null(shop_title)
+	assert_true(shop_title.is_visible_in_tree(), "商店备战席标题可见")
 	assert_true(shop_title.text.find("8") >= 0, "标题可标 8")
 	assert_true(shop_title.text.find("6") < 0, "不要标 6")
 	assert_true(shop_title.text.find("9") < 0, "不要标 9")
-	var lineup_labels := _labels_under(demo._bench_block)
-	var joined := " ".join(lineup_labels)
-	assert_true(joined.find("备战席") >= 0)
-	assert_true(joined.find("8") >= 0)
-	assert_true(joined.find(" · 6") < 0 and not joined.ends_with("6"))
-	assert_true(joined.find("9") < 0)
+	var card: Control = demo._shop_card
+	assert_true(card.get_global_rect().encloses(shop_title.get_global_rect()), "备战席标题在货架内")
 
 
 func test_overflow_ninth_stays_on_same_hbox_row() -> void:

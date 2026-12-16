@@ -103,14 +103,16 @@ func test_overflow_bandage_piece_can_be_sold() -> void:
 
 
 func test_lineup_bench_draws_overflow_slots() -> void:
+	## LINEUP 中间页取消后仍只有一条备战席：旧 go_to_lineup 入口收回商店，溢出第 9 格照画。
 	var demo := _demo()
 	_bandage_overflow_to_shop(demo)
 	var run: RunLoop = demo._run
 	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP, "LINEUP 被收回商店")
 	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT + 1)
-	assert_eq(_live_buttons(demo._bench_row).size(), run.bench_count(), "上阵屏备战席也应画出溢出格")
+	assert_eq(_live_buttons(demo._shop_bench_row).size(), run.bench_count(), "备战席应画出溢出格")
 	demo.queue_free()
 
 

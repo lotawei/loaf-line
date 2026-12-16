@@ -300,44 +300,34 @@ func test_lineup_buttons_visible_unclipped_and_clickable_with_safe_area() -> voi
 	var boot := await _boot(insets, true)
 	var sv: SubViewport = boot[0]
 	var demo: Control = boot[1]
-	await _enter_phase(demo, "lineup", insets)
-	assert_true(demo._bench_dock.is_visible_in_tree(), "布阵深色底 LineupDock 可见")
-	assert_true(demo._bench_block.is_visible_in_tree(), "备战席 BenchBlock 可见")
-	assert_true(demo._lineup_actions.is_visible_in_tree(), "底部操作栏 LineupActions 可见")
-	_assert_in_safe(demo._bench_dock, safe, "LineupDock")
-	_assert_in_safe(demo._bench_block, safe, "BenchBlock")
-	_assert_in_safe(demo._lineup_actions, safe, "LineupActions")
-	var buttons: Array = []
-	for child in demo._lineup_actions.get_children():
-		if child is Button:
-			buttons.append(child)
-	assert_eq(buttons.size(), 3, "布阵底部三个按钮：回商店 / 一键上阵 / 开战")
+	assert_true(demo._shop_card.is_visible_in_tree(), "商店卡可见")
+	_assert_in_safe(demo._shop_card, safe, "ShopCard")
+	assert_true(demo._shop_sheet.action_row.is_visible_in_tree(), "底部动作条可见")
+	assert_true(demo._shop_bench_row.is_visible_in_tree(), "备战席可见")
+	_assert_in_safe(demo._shop_sheet.action_row, safe, "ShopActionRow")
+	_assert_in_safe(demo._shop_bench_row, safe, "ShopBenchRow")
+	## 空场：主 CTA = 一键上阵；出售同排可见；可见按钮都在安全区内
+	var cta: Button = demo._btn_shop_cta
+	assert_eq(cta.text, "一键上阵", "空场主按钮文案")
 	var texts: Array = []
-	for b in buttons:
-		var btn := b as Button
-		texts.append(btn.text)
-		assert_true(btn.is_visible_in_tree(), "按钮「%s」可见" % btn.text)
-		_assert_in_safe(btn, safe, "按钮「%s」" % btn.text)
-		assert_true(
-			btn.get_global_rect().grow(0.5).encloses(
-				Rect2(btn.get_global_rect().position, btn.get_global_rect().size)
-			),
-			"按钮「%s」有可点矩形" % btn.text
-		)
-	assert_true(
-		texts.has("回商店") and texts.has("一键上阵") and texts.has("开战"), "三按钮文案齐全：%s" % str(texts)
-	)
-	## 真实鼠标点击（走 GUI 命中，不直调处理函数）：一键上阵 → 回商店 → 再进布阵 → 开战
-	await _click(sv, demo._lineup_actions.get_child(1).get_global_rect().get_center())
-	assert_true(
-		str(demo._shop_hint.text).find("一键上阵") >= 0, "点「一键上阵」真的生效：%s" % demo._shop_hint.text
-	)
-	assert_eq(demo._run.field_unit_id(Board.Slot.FRONT_LEFT), "corgi_wiggle", "一键上阵把备战席的棋放上场")
-	await _click(sv, demo._lineup_actions.get_child(0).get_global_rect().get_center())
-	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP, "点「回商店」真的回到商店相位")
-	await _enter_phase(demo, "lineup", insets)
-	await _click(sv, demo._btn_fight.get_global_rect().get_center())
-	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "点「开战」真的进入战斗相位")
+	for child in demo._shop_sheet.action_row.get_children():
+		if child is Button and (child as Button).is_visible_in_tree():
+			var btn := child as Button
+			texts.append(btn.text)
+			_assert_in_safe(btn, safe, "按钮「%s」" % btn.text)
+			assert_gt(btn.get_global_rect().size.x, 0.0, "按钮「%s」有可点宽" % btn.text)
+			assert_gt(btn.get_global_rect().size.y, 0.0, "按钮「%s」有可点高" % btn.text)
+	assert_true(texts.has("一键上阵") and texts.has("出售"), "按钮文案齐全：%s" % str(texts))
+	## 真实鼠标点击（走 GUI 命中）：主按钮「一键上阵」上阵后变「开始本回合」
+	await _click(sv, cta.get_global_rect().get_center())
+	assert_eq(demo._run.field_unit_id(Board.Slot.FRONT_LEFT), "corgi_wiggle", "点「一键上阵」把备战席的棋放上场")
+	assert_eq(cta.text, "开始本回合", "有棋后主按钮变「开始本回合」")
+	assert_true(demo._shop_sheet.auto.is_visible_in_tree(), "有棋后一键上阵作为次按钮出现")
+	_assert_in_safe(demo._shop_sheet.auto, safe, "一键上阵")
+	_assert_in_safe(demo._btn_sell, safe, "出售")
+	## 再点主按钮：直接开战（不再进入 LINEUP 中间页）
+	await _click(sv, cta.get_global_rect().get_center())
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "点「开始本回合」直接进入战斗相位")
 	demo.queue_free()
 
 
@@ -349,8 +339,8 @@ func test_battle_bar_and_shop_card_inside_safe_area() -> void:
 	await _enter_phase(demo, "shop", insets)
 	assert_true(demo._shop_card.is_visible_in_tree(), "商店卡可见")
 	_assert_in_safe(demo._shop_card, safe, "ShopCard")
-	assert_true(demo._btn_go_lineup.is_visible_in_tree(), "「去上阵」按钮可见")
-	_assert_in_safe(demo._btn_go_lineup, safe, "「去上阵」")
+	assert_true(demo._btn_shop_cta.is_visible_in_tree(), "商店主 CTA 可见")
+	_assert_in_safe(demo._btn_shop_cta, safe, "商店主 CTA")
 	await _enter_phase(demo, "battle", insets)
 	assert_true(demo._battle_dock.is_visible_in_tree(), "战斗深色底 BattleDock 可见")
 	assert_true(demo._battle_bar.is_visible_in_tree(), "战斗条 BattleBar 可见")
