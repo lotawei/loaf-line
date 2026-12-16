@@ -1,0 +1,10 @@
+{
+  "id": "whale_float",
+  "name": "鲸鱼浮浮",
+  "rarity": "rare",
+  "habits": ["soggy", "tangpingxue"],
+  "preferred_row": "front",
+  "atk": 2,
+  "hp": 9,
+  "skill_id": "lay_flat"
+}

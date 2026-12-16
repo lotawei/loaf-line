@@ -1,0 +1,14 @@
+{
+  "id": "sacrifice_shield",
+  "name": "知行合一",
+  "vfx": "shield_ping",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "sacrifice_shield",
+      "pct": 0.3,
+      "bonus_shield": 1,
+      "fallback_shield": 1
+    }
+  ]
+}

@@ -43,6 +43,7 @@
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 
 - `sim/skill_runtime.gd` 技能
+- `sim/philosophy_runtime.gd` 处世哲学技能线的通用效果 helper（和光同尘 / 无为而治 / 德不配位 / 知行合一 / 习得性无助，见 `docs/design/philosophy-skills.md`；由 `SkillRuntime._apply_effect` 转交，不另开入口）
 - `sim/habit_runtime.gd` 系伤
 - `sim/battle.gd` 战斗推进
 - `sim/run_loop.gd` 冒险环（商店 / 上阵 / 战斗 / 结算）

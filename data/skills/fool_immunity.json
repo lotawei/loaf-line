@@ -1,0 +1,11 @@
+{
+  "id": "fool_immunity",
+  "name": "大智若愚",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "fool_immunity",
+      "immune": ["drowsy", "hesitate", "lured", "miss_prone"]
+    }
+  ]
+}

@@ -9,10 +9,10 @@ func _catalog() -> UnitCatalog:
 	return catalog
 
 
-func test_all_twenty_four_units_can_be_placed_and_battle_runs() -> void:
+func test_all_thirty_units_can_be_placed_and_battle_runs() -> void:
 	var catalog := _catalog()
 	var ids := catalog.unit_ids()
-	assert_eq(ids.size(), 24)
+	assert_eq(ids.size(), 30, "24 MVP + 处世哲学首批 6 只都要能摆上去打完一局")
 	for unit_id in ids:
 		var battle := Battle.new(catalog)
 		battle.place(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, unit_id)

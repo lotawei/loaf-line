@@ -1,0 +1,10 @@
+{
+  "id": "owl_tilt",
+  "name": "猫头鹰歪头",
+  "rarity": "rare",
+  "habits": ["nap", "laoyoutiao"],
+  "preferred_row": "back",
+  "atk": 3,
+  "hp": 5,
+  "skill_id": "fool_immunity"
+}

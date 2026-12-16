@@ -1,0 +1,13 @@
+{
+  "id": "learned_helplessness",
+  "name": "习得性无助",
+  "trigger": "passive",
+  "effects": [
+    {
+      "type": "learned_helplessness",
+      "streak_needed": 3,
+      "hesitate_beats": 1,
+      "cooldown_beats": 2
+    }
+  ]
+}

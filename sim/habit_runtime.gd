@@ -7,6 +7,8 @@ extends RefCounted
 const FUR_BLOCK_CAP := 2
 ## 每侧同时最多存在几个毛团
 const MAX_FUR_BALLS := 4
+## 躺平学「跳过行动」计入的 skip 原因（hide / bath 明确不计，避免白嫖护盾）
+const LAY_FLAT_SKIP_REASONS := ["drowsy", "hesitate", "play_dead", "slipper", "lay_flat"]
 
 var _catalog: UnitCatalog
 var _lines: Array = []
@@ -18,6 +20,8 @@ var _puddles: Array = []
 var _target_hits: Dictionary = {}
 var _tokens: Array = []
 var _shake_dry_done: Array = [false, false]
+var _blessing_used: Array = [false, false]
+var _beat: int = 0
 var _emit: Callable
 
 
@@ -35,6 +39,13 @@ func setup(
 	_tokens.clear()
 	_target_hits.clear()
 	_shake_dry_done = [false, false]
+	_blessing_used = [false, false]
+	_beat = 0
+
+
+func set_beat(beat: int) -> void:
+	## 全局 beat 由 Battle.step 在每次 ++ 后同步过来，供「每 N 拍冷却」类羁绊使用。
+	_beat = beat
 
 
 func recompute() -> void:
@@ -162,12 +173,49 @@ func on_hit_resolved(
 				"status": "miss_prone",
 			}
 		)
+	# 老油条 4 档「甩锅」：老油条单位受击后（实际造成伤害），攻击者下一次行动犹豫 N 拍。
+	# allow_fur_drop=false 是「被减伤/护盾完全挡掉」的分支，不算受击，不触发。
+	if (
+		allow_fur_drop
+		and attacker != null
+		and attacker != target
+		and attacker.is_alive()
+		and target.has_habit("laoyoutiao")
+		and active_tier(target.side, "laoyoutiao") >= 4
+		and has_effect(target.side, "pass_buck_on_hit")
+	):
+		_try_pass_buck(attacker, target)
 
 
 func before_damage(target: Combatant, amount: int, attacker: Combatant) -> int:
 	var remaining := amount
 	if target == null:
 		return remaining
+	# 老油条 2 档「脸皮厚」：每只老油条单位每场前 N 次受伤各 −damage_reduce（在护盾吸收之前）
+	if (
+		remaining > 0
+		and target.has_habit("laoyoutiao")
+		and active_tier(target.side, "laoyoutiao") >= 2
+		and has_effect(target.side, "thick_skin_first_hits")
+		and (
+			target._thick_skin_used
+			< int(effect_param(target.side, "thick_skin_first_hits", "charges", 2))
+		)
+	):
+		var skin_reduce := int(
+			effect_param(target.side, "thick_skin_first_hits", "damage_reduce", 1)
+		)
+		target._thick_skin_used += 1
+		remaining = maxi(0, remaining - skin_reduce)
+		_emit_habit(
+			"thick_skin_first_hits",
+			{
+				"side": target.side,
+				"slot": target.slot,
+				"reduce": skin_reduce,
+				"remaining": remaining,
+			}
+		)
 	# 湿毛垫减伤
 	if (
 		target.has_status("wet")
@@ -194,6 +242,158 @@ func on_faint(_fainted: Combatant) -> void:
 	for side in [0, 1]:
 		if has_effect(side, "share_treat_on_faint"):
 			_share_treat_on_faint(side)
+
+
+func try_cheat_death(target: Combatant) -> bool:
+	## 天命人 2 档「命硬」：每只天命人单位每场第一次受到致命伤害时保留 survive_hp 点生命。
+	## 在 Battle._deal_direct 的 new_hp <= 0 分支之前调用（优先于装死技能/习性消耗）。
+	## 返回 true 表示这次不死，调用方用 target.hp 作为新的血量。
+	if target == null or not target.is_alive():
+		return false
+	if not target.has_habit("tianmingren"):
+		return false
+	if active_tier(target.side, "tianmingren") < 2:
+		return false
+	if not has_effect(target.side, "death_cheat_once"):
+		return false
+	if target._cheat_death_used:
+		return false
+	target._cheat_death_used = true
+	var survive_hp := int(effect_param(target.side, "death_cheat_once", "survive_hp", 1))
+	target.hp = maxi(1, survive_hp)
+	(
+		_emit
+		. call(
+			{
+				"type": "habit",
+				"effect": "death_cheat_once",
+				"side": target.side,
+				"slot": target.slot,
+				"unit_id": target.unit_id,
+				"hp": target.hp,
+			}
+		)
+	)
+	(
+		_emit
+		. call(
+			{
+				"type": "hp_shift",
+				"side": target.side,
+				"slot": target.slot,
+				"amount": target.hp,
+				"hp_after": target.hp,
+				"source": "death_cheat_once",
+				"unit_id": target.unit_id,
+			}
+		)
+	)
+	# 天命人 4 档「大难不死必有后福」：全队每场仅 1 次。
+	if has_effect(target.side, "blessing_after_cheat") and not bool(_blessing_used[target.side]):
+		_blessing_used[target.side] = true
+		var shield := int(effect_param(target.side, "blessing_after_cheat", "shield", 1))
+		var stretch := bool(effect_param(target.side, "blessing_after_cheat", "stretch", false))
+		if stretch:
+			target._mark_stretch_ready()
+		var blessed: Array = []
+		for slot in adjacent_slots(target.slot):
+			var ally: Combatant = _lines[target.side][slot]
+			if ally != null and ally.is_alive() and ally.has_habit("tianmingren"):
+				ally._add_shield(shield)
+				blessed.append(slot)
+		_emit_habit(
+			"blessing_after_cheat",
+			{
+				"side": target.side,
+				"slot": target.slot,
+				"shield": shield,
+				"stretch": stretch,
+				"blessed_slots": blessed,
+			}
+		)
+	return true
+
+
+func on_unit_skipped(actor: Combatant, reason: String) -> void:
+	## 躺平学：每只带 tangpingxue 的单位每次跳过行动（drowsy/hesitate/play_dead/slipper/wuwei_lay）
+	## 触发 2 档护盾与 3 档前排真伤；hide / bath 不计。次数每单位每场封顶。
+	if actor == null or not actor.has_habit("tangpingxue"):
+		return
+	if not LAY_FLAT_SKIP_REASONS.has(reason):
+		return
+	var side := actor.side
+	if active_tier(side, "tangpingxue") < 2:
+		return
+	if has_effect(side, "lay_flat_shield"):
+		var max_shield := int(effect_param(side, "lay_flat_shield", "max_triggers", 3))
+		if actor._lay_flat_shield_used < max_shield:
+			actor._lay_flat_shield_used += 1
+			var shield := int(effect_param(side, "lay_flat_shield", "shield", 1))
+			actor._add_shield(shield)
+			_emit_habit(
+				"lay_flat_shield",
+				{
+					"side": side,
+					"slot": actor.slot,
+					"unit_id": actor.unit_id,
+					"shield": shield,
+					"reason": reason,
+				}
+			)
+	if has_effect(side, "lay_flat_front_damage"):
+		var max_front := int(effect_param(side, "lay_flat_front_damage", "max_triggers", 2))
+		if actor._lay_flat_front_used < max_front:
+			actor._lay_flat_front_used += 1
+			var damage := int(effect_param(side, "lay_flat_front_damage", "damage", 1))
+			var enemy_side := 1 if side == 0 else 0
+			for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
+				var victim: Combatant = _lines[enemy_side][slot]
+				if victim == null or not victim.is_alive() or victim.is_play_dead():
+					continue
+				if _deal_damage.is_valid():
+					# 真伤：不吃护盾/减伤、不触发受击类羁绊；横排可命中 blend（不可选 ≠ 无敌）
+					_deal_damage.call(actor, victim, damage, true, true)
+			_emit_habit(
+				"lay_flat_front_damage",
+				{
+					"side": side,
+					"slot": actor.slot,
+					"unit_id": actor.unit_id,
+					"damage": damage,
+					"reason": reason,
+				}
+			)
+
+
+func _try_pass_buck(attacker: Combatant, target: Combatant) -> void:
+	var cooldown := int(effect_param(target.side, "pass_buck_on_hit", "cooldown_beats", 2))
+	if _beat - attacker._pass_buck_last_beat < cooldown:
+		return
+	attacker._pass_buck_last_beat = _beat
+	var hesitate := int(effect_param(target.side, "pass_buck_on_hit", "hesitate_beats", 1))
+	attacker.apply_status("hesitate", hesitate)
+	(
+		_emit
+		. call(
+			{
+				"type": "status_applied",
+				"status": "hesitate",
+				"side": attacker.side,
+				"slot": attacker.slot,
+				"beats": hesitate,
+				"source": "pass_buck_on_hit",
+			}
+		)
+	)
+	_emit_habit(
+		"pass_buck_on_hit",
+		{
+			"side": attacker.side,
+			"slot": attacker.slot,
+			"from_side": target.side,
+			"from_slot": target.slot,
+		}
+	)
 
 
 func try_join_attack(actor: Combatant, target: Combatant) -> Array:

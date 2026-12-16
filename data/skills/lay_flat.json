@@ -1,0 +1,14 @@
+{
+  "id": "lay_flat",
+  "name": "无为而治",
+  "vfx": "heal_rise",
+  "trigger": "as_action",
+  "effects": [
+    {
+      "type": "lay_flat",
+      "beats": 2,
+      "damage_reduce": 1,
+      "ally_shield": 1
+    }
+  ]
+}

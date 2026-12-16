@@ -19,6 +19,10 @@ var _beat: int = 0
 var _finished: bool = false
 var _winner: StringName = &""
 var _started: bool = false
+## 处世哲学技能 / 羁绊的拍内上下文。
+var _current_actor: Combatant = null  ## 当前正在结算行动的单位（结算被动钩子时用）
+var _turn_attack: bool = false  ## 本拍是否发起了一次攻击行动（普攻 / 伤害技能）
+var _faint_serial: int = 0  ## 本场 faint 次数，用于判断一次行动是否造成阵亡
 
 
 func _init(catalog: UnitCatalog) -> void:
@@ -52,6 +56,7 @@ func place_with_skill(
 		skill_def if not skill_def.is_empty() else _catalog.get_skill(str(def.get("skill_id", "")))
 	)
 	unit.setup(def, side, slot, skill)
+	unit._emit_cb = Callable(self, "_emit")
 	if hp_override > 0:
 		unit.hp = mini(hp_override, unit.max_hp)
 	_lines[side][slot] = unit
@@ -75,6 +80,9 @@ func start() -> void:
 	_winner = &""
 	_queue_index = 0
 	_started = true
+	_current_actor = null
+	_turn_attack = false
+	_faint_serial = 0
 	_rebuild_queue()
 	_focus = [{}, {}]
 	_habits.setup(_catalog, _lines, Callable(self, "_emit"), Callable(self, "_deal_direct"))
@@ -109,6 +117,7 @@ func step() -> bool:
 				return false
 			continue
 		_beat += 1
+		_habits.set_beat(_beat)
 		_emit(
 			{
 				"type": "tick",
@@ -125,42 +134,77 @@ func step() -> bool:
 
 
 func _resolve_actor_turn(actor: Combatant) -> void:
+	_current_actor = actor
+	_turn_attack = false
+	var faints_before := _faint_serial
+	_resolve_actor_turn_inner(actor)
+	_current_actor = null
+	# 攻击行动结算完（无论是否击杀）：喂给习得性无助等「攻击未击杀」光环。
+	if _turn_attack:
+		_skills.note_attack_resolved(actor, _beat, _faint_serial > faints_before)
+	_tick_turn_end_statuses(actor)
+
+
+func _resolve_actor_turn_inner(actor: Combatant) -> void:
 	if actor.is_play_dead():
-		_skip(actor, "play_dead")
-		if actor.tick_play_dead():
-			_emit(
-				{
-					"type": "revive",
-					"side": actor.side,
-					"slot": actor.slot,
-					"hp": actor.hp,
-					"unit_id": actor.unit_id,
-				}
-			)
-			_skills.on_revive(actor)
+		_resolve_play_dead_turn(actor)
 		return
-	if actor._is_hidden():
-		_skip(actor, "hide")
-		if actor._tick_hide():
-			_skills.try_pounce(actor)
-		return
-	if actor._is_slipper():
-		_skip(actor, "slipper")
-		actor._tick_slipper()
-		return
-	if actor._is_bathing() and not actor._bath_skipped:
-		_skip(actor, "bath")
-		actor._mark_bath_skipped()
-		return
-	if actor._is_bathing() and actor._bath_skipped:
-		actor._end_bath()
-	var skip_reason := actor.consume_status_for_action()
-	if skip_reason != "":
-		_skip(actor, skip_reason)
+	# 德不配位：目标每次行动开始先吃 DoT；第 2 次行动被犹豫跳过，第 3 次掉血后清除。
+	# 装死期间不 tick（上面已 return），即「装死期间暂停计数」。
+	if actor._envy_beats > 0:
+		_tick_envy_curse(actor)
+		if not actor.is_alive():
+			return
+	if _resolve_skip_turn(actor):
 		return
 	_perform_action(actor)
 	_habits.after_action(actor)
 	_notify_wets()
+
+
+func _resolve_play_dead_turn(actor: Combatant) -> void:
+	_skip(actor, "play_dead")
+	if actor.tick_play_dead():
+		_emit(
+			{
+				"type": "revive",
+				"side": actor.side,
+				"slot": actor.slot,
+				"hp": actor.hp,
+				"unit_id": actor.unit_id,
+			}
+		)
+		_skills.on_revive(actor)
+
+
+func _resolve_skip_turn(actor: Combatant) -> bool:
+	## 本拍是否「跳过行动」：隐藏 / 拖鞋 / 泡澡 / 无为而治躺平 / drowsy·hesitate。
+	## 返回 true 表示这一拍不行动（原因已通过 _skip 广播，躺平学等羁绊在 _skip 里结算）。
+	if actor._is_hidden():
+		_skip(actor, "hide")
+		if actor._tick_hide():
+			_skills.try_pounce(actor)
+		return true
+	if actor._is_slipper():
+		_skip(actor, "slipper")
+		actor._tick_slipper()
+		return true
+	if actor._is_bathing() and not actor._bath_skipped:
+		_skip(actor, "bath")
+		actor._mark_bath_skipped()
+		return true
+	if actor._is_bathing() and actor._bath_skipped:
+		actor._end_bath()
+	# 无为而治：躺 2 拍，每次轮到自己跳过行动并给相邻友军 +1 护盾；优先于 drowsy/hesitate 消耗。
+	if actor.has_status("wuwei_lay"):
+		_skip(actor, "lay_flat")
+		_skills.on_wuwei_lay_turn(actor)
+		return true
+	var skip_reason := actor.consume_status_for_action()
+	if skip_reason != "":
+		_skip(actor, skip_reason)
+		return true
+	return false
 
 
 func _skip(actor: Combatant, reason: String) -> void:
@@ -173,6 +217,68 @@ func _skip(actor: Combatant, reason: String) -> void:
 			"unit_id": actor.unit_id,
 		}
 	)
+	_habits.on_unit_skipped(actor, reason)
+
+
+func _tick_envy_curse(actor: Combatant) -> void:
+	## 德不配位 DoT：每个目标行动开始掉 max(1, floor(max_hp * pct)) 真伤（不吃护盾/减伤、
+	## 不触发受击类羁绊）；第 2 次行动额外 hesitate 1 拍；第 3 次掉血后清除诅咒。
+	var dmg := maxi(1, int(floor(float(actor.max_hp) * actor._envy_pct)))
+	actor._envy_beats -= 1
+	_deal_direct(null, actor, dmg, true, true)
+	if not actor.is_alive():
+		actor._envy_beats = 0
+		actor.clear_status("envy_curse")
+		return
+	if actor._envy_beats == 0:
+		actor.clear_status("envy_curse")
+		_emit(
+			{
+				"type": "status_cleared",
+				"status": "envy_curse",
+				"side": actor.side,
+				"slot": actor.slot,
+			}
+		)
+		return
+	if actor._envy_beats == 3 - actor._envy_hesitate_on_tick:
+		var hesitate := actor._envy_hesitate_beats
+		actor.apply_status("hesitate", hesitate)
+		_emit(
+			{
+				"type": "status_applied",
+				"status": "hesitate",
+				"side": actor.side,
+				"slot": actor.slot,
+				"beats": hesitate,
+				"source": "envy_curse",
+			}
+		)
+
+
+func _tick_turn_end_statuses(actor: Combatant) -> void:
+	## 和光同尘：blend 按自己的行动拍 tick，2 拍结束后恢复原 atk（施放拍本身不 tick）。
+	if actor == null or not actor.has_status("blend"):
+		return
+	if actor._blend_skip_tick:
+		actor._blend_skip_tick = false
+		return
+	var left := actor._status_beats("blend") - 1
+	if left <= 0:
+		actor.clear_status("blend")
+		if actor.is_alive():
+			actor.atk = maxi(1, actor._blend_orig_atk)
+		_emit(
+			{
+				"type": "blend_end",
+				"side": actor.side,
+				"slot": actor.slot,
+				"unit_id": actor.unit_id,
+				"atk": actor.atk,
+			}
+		)
+	else:
+		actor._statuses["blend"] = left
 
 
 func run_until_end(max_beats: int = 100) -> StringName:
@@ -252,6 +358,8 @@ func _rebuild_queue() -> void:
 func _perform_action(actor: Combatant) -> void:
 	if actor.has_status("miss_prone"):
 		actor.clear_status("miss_prone")
+		## 打空也算一次「攻击未击杀」的行动（习得性无助按攻击行动计数）。
+		_turn_attack = true
 		_emit(
 			{
 				"type": "miss",
@@ -292,6 +400,7 @@ func _perform_basic_attack(actor: Combatant) -> void:
 			}
 		)
 		return
+	_turn_attack = true
 	var damage := actor.atk + actor.consume_stretch_bonus()
 	_emit(
 		{
@@ -455,15 +564,31 @@ func _apply_damage(attacker: Combatant, target: Combatant, amount: int) -> void:
 	_deal_direct(attacker, target, remaining)
 
 
-func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
-	if target == null or amount <= 0 or target.is_untargetable():
+func _deal_direct(
+	attacker: Combatant,
+	target: Combatant,
+	amount: int,
+	no_habit_triggers: bool = false,
+	row_hit: bool = false
+) -> void:
+	## no_habit_triggers=true：真伤/DoT，不触发受击类羁绊（老油条 4 档甩锅等）。
+	## row_hit=true：横排/全体效果可命中 blend（不可被选 ≠ 无敌），仍跳过装死/隐藏/阵亡。
+	if target == null or amount <= 0:
 		return
+	if target.is_fainted():
+		return
+	if target.is_untargetable():
+		if not (row_hit and target.has_status("blend")):
+			return
 	if attacker != null:
 		target._set_last_attacker(attacker.side, attacker.slot)
 	if target._is_bathing() and target._does_bath_spill():
 		_spill_bath(target)
 	var before := target.hp
 	var new_hp := before - amount
+	# 天命人 2 档「命硬」：首次致命伤害保留 1 血、不进装死、不跳过行动（优先于装死消耗）。
+	if new_hp <= 0 and _habits.try_cheat_death(target):
+		new_hp = maxi(1, target.hp)
 	if new_hp > 0 and target._is_hanging():
 		# 先结算本次伤害，再由命中后逻辑装死挂着
 		pass
@@ -488,12 +613,14 @@ func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 			}
 		)
 		_emit({"type": "cancel", "side": target.side, "slot": target.slot, "reason": &"play_dead"})
-		_habits.on_hit_resolved(attacker, target, before)
+		if not no_habit_triggers:
+			_habits.on_hit_resolved(attacker, target, before)
 		_combos.on_play_dead(target)
 		_on_ally_hurt(target.side, target)
 		_notify_wets()
 		return
 	if new_hp <= 0:
+		_faint_serial += 1
 		target.mark_fainted()
 		_emit(
 			{
@@ -513,7 +640,8 @@ func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 				"unit_id": target.unit_id,
 			}
 		)
-		_habits.on_hit_resolved(attacker, target, amount)
+		if not no_habit_triggers:
+			_habits.on_hit_resolved(attacker, target, amount)
 		_habits.on_faint(target)
 		_on_ally_hurt(target.side, target)
 		return
@@ -528,7 +656,8 @@ func _deal_direct(attacker: Combatant, target: Combatant, amount: int) -> void:
 			"unit_id": target.unit_id,
 		}
 	)
-	_habits.on_hit_resolved(attacker, target, amount)
+	if not no_habit_triggers:
+		_habits.on_hit_resolved(attacker, target, amount)
 	if target._is_hanging():
 		_skills.maybe_hang_play_dead(target)
 	_on_ally_hurt(target.side, target)
@@ -568,6 +697,9 @@ func _is_front(slot: int) -> bool:
 
 func _select_attack_target(attacker_side: int, attacker: Combatant = null) -> Combatant:
 	var enemy_side := _other_side(attacker_side)
+	if attacker != null and attacker.has_fool_immunity():
+		## 大智若愚：免集火/诱导，目标池 = 敌方全部可选中存活单位；确定散列 + 不连续同目标。
+		return _select_fool_target(attacker)
 	var focused := _focus_target(attacker_side)
 	if focused != null:
 		return focused
@@ -582,6 +714,23 @@ func _select_attack_target(attacker_side: int, attacker: Combatant = null) -> Co
 		if unit != null and unit.is_alive() and not unit.is_untargetable():
 			return unit
 	return null
+
+
+func _select_fool_target(attacker: Combatant) -> Combatant:
+	var enemy_side := _other_side(attacker.side)
+	var pool: Array = []
+	for slot in _board.turn_order():
+		var unit: Combatant = _lines[enemy_side][slot]
+		if unit != null and unit.is_alive() and not unit.is_untargetable():
+			pool.append(unit)
+	if pool.is_empty():
+		return null
+	var idx := (_beat * 7 + attacker.slot * 3 + attacker._fool_cursor) % pool.size()
+	attacker._fool_cursor += 1
+	if pool.size() > 1 and pool[idx].slot == attacker._fool_last_target_slot:
+		idx = (idx + 1) % pool.size()
+	attacker._fool_last_target_slot = pool[idx].slot
+	return pool[idx]
 
 
 func _select_enemy_front(attacker_side: int, include_play_dead: bool = false) -> Combatant:
@@ -659,6 +808,9 @@ func _emit(event: Dictionary) -> void:
 
 
 func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> void:
+	if actor != null and actor == _current_actor:
+		# 伤害型 as_action 技能也算一次攻击行动（习得性无助按攻击计数）。
+		_turn_attack = true
 	_apply_damage(actor, target, amount)
 	if target != null:
 		_habits.note_target_hit(actor, target, _beat)

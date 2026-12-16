@@ -1,0 +1,10 @@
+{
+  "id": "capybara_drift",
+  "name": "水豚随波",
+  "rarity": "uncommon",
+  "habits": ["nap", "tianmingren"],
+  "preferred_row": "back",
+  "atk": 2,
+  "hp": 6,
+  "skill_id": "blend_in"
+}

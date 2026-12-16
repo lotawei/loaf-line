@@ -1,0 +1,27 @@
+{
+  "id": "tangpingxue",
+  "name": "躺平学",
+  "habit": "tangpingxue",
+  "tiers": [
+    {
+      "count": 2,
+      "effects": [
+        {
+          "type": "lay_flat_shield",
+          "shield": 1,
+          "max_triggers": 3
+        }
+      ]
+    },
+    {
+      "count": 3,
+      "effects": [
+        {
+          "type": "lay_flat_front_damage",
+          "damage": 1,
+          "max_triggers": 2
+        }
+      ]
+    }
+  ]
+}
