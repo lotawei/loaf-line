@@ -18,9 +18,9 @@ const DOCK_UPPER := "upper"
 const DOCK_SHOP := "shop"
 const UPPER_TOP := 168.0
 const UPPER_HEIGHT := 520.0
-## 商店紧凑舞台抬高后，我方后排格底约 760；出售 / 一键上阵仍在货架下半。
+## 商店紧凑舞台再抬高后，我方后排格底随之下移；出售 / 一键上阵仍在货架下半。
 ## 面板落在棋盘下方、操作按钮上方：不遮棋盘 / 出售 / 一键上阵 / 备战席。
-const SHOP_TOP := 772.0
+const SHOP_TOP := 808.0
 const SHOP_BOTTOM := 1194.0
 ## 遮罩压暗：让焦点落在只读说明上，同时明示底层不可点
 const MASK_COLOR := Color(0.10, 0.07, 0.05, 0.38)

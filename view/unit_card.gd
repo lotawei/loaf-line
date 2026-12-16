@@ -19,9 +19,9 @@ const STAR_INSET := Vector2(4.0, 10.0)
 ## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
 const SHOP_CARD_WIDTH := 116.0
 ## 货架五张卡统一高度（价格档只换底色/色带/价格颜色，不再换尺寸——饰品卡与棋子卡一样大）。
-## 176 比旧 232 矮一截：商店区不再抢棋盘，立绘 56 + 名字/价格仍可读。
-const SHOP_CARD_HEIGHTS := [176.0, 176.0, 176.0]
-const SHOP_SPRITE_SIZE := Vector2(56.0, 56.0)
+## 148：再压一截货架卡，整块商店区更矮，棋盘可见区更大；立绘 48 + 名字/价格仍可读。
+const SHOP_CARD_HEIGHTS := [148.0, 148.0, 148.0]
+const SHOP_SPRITE_SIZE := Vector2(48.0, 48.0)
 const SHOP_TIER_BAND := ["C4A06A", "7EC8C4", "F29AA8"]
 const SHOP_TIER_PRICE := ["EE8640", "3A7A8C", "9C3446"]
 
@@ -796,9 +796,9 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	## 卡角羁绊小标（旧习性 + 哲学习性）：读 data/ui/habit_badges.json；鼠标穿透不影响买卡/长按。
 	var habits: Array = offer.get("habits", [])
 	if not habits.is_empty():
-		var badges := HabitBadge.make_row(habits, 18.0)
+		var badges := HabitBadge.make_row(habits, 16.0)
 		btn.add_child(badges)
-		HabitBadge.pin_top_right(badges, HabitBadge.row_width(habits.size(), 18.0), 18.0, 5.0, 8.0)
+		HabitBadge.pin_top_right(badges, HabitBadge.row_width(habits.size(), 16.0), 16.0, 4.0, 6.0)
 	return btn
 
 

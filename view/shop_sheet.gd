@@ -20,9 +20,9 @@ class FenceCard:
 	const SIDE_POST_W := 14.0
 	const SIDE_POST_H := 30.0
 	const SIDE_POST_STEP := 72.0
-	const PAD_X := 20
-	const PAD_TOP := 34
-	const PAD_BOTTOM := 12
+	const PAD_X := 18
+	const PAD_TOP := 28
+	const PAD_BOTTOM := 10
 
 	static var _bar_styles: Dictionary = {}
 
