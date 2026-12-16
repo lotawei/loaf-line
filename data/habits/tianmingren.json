@@ -1,10 +1,13 @@
 {
   "id": "tianmingren",
   "name": "天命人",
+  "blurb": "命硬，大难不死必有后福。",
   "habit": "tianmingren",
   "tiers": [
     {
       "count": 2,
+      "name": "命硬",
+      "desc": "每只天命人单位每场首次受到致命伤害不死，留 1 血",
       "effects": [
         {
           "type": "death_cheat_once",
@@ -14,6 +17,8 @@
     },
     {
       "count": 4,
+      "name": "大难不死",
+      "desc": "首次触发命硬时：该单位伸懒腰（下次攻击 +1），相邻天命人各 +1 护盾（全队每场 1 次）",
       "effects": [
         {
           "type": "blessing_after_cheat",

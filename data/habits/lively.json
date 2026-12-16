@@ -1,10 +1,13 @@
 {
   "id": "lively",
   "name": "爱凑热闹",
+  "blurb": "哪儿热闹往哪儿凑，打架也要成群。",
   "habit": "lively",
   "tiers": [
     {
       "count": 2,
+      "name": "帮打一下",
+      "desc": "凑热闹单位普攻后，相邻一只凑热闹队友跟着补打一下",
       "effects": [
         {
           "type": "join_single_target_action"
@@ -13,6 +16,8 @@
     },
     {
       "count": 4,
+      "name": "围殴",
+      "desc": "3 拍内己方 3 只不同单位打中同一目标，让它犯困 1 拍",
       "effects": [
         {
           "type": "improv_party",

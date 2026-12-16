@@ -1,10 +1,13 @@
 {
   "id": "laoyoutiao",
   "name": "老油条",
+  "blurb": "脸皮够厚，锅也甩得出去。",
   "habit": "laoyoutiao",
   "tiers": [
     {
       "count": 2,
+      "name": "脸皮厚",
+      "desc": "每只老油条单位每场前 2 次受伤各 −1 伤害",
       "effects": [
         {
           "type": "thick_skin_first_hits",
@@ -15,6 +18,8 @@
     },
     {
       "count": 4,
+      "name": "顺手甩锅",
+      "desc": "老油条单位受击后，攻击者下次行动犹豫 1 拍（同一攻击者 2 拍冷却）",
       "effects": [
         {
           "type": "pass_buck_on_hit",

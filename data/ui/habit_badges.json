@@ -1,0 +1,40 @@
+{
+  "habits": {
+    "nap": {
+      "glyph": "睡",
+      "color": "F5D15A"
+    },
+    "fluffy": {
+      "glyph": "毛",
+      "color": "F6C7B0"
+    },
+    "glutton": {
+      "glyph": "吃",
+      "color": "F7B065"
+    },
+    "soggy": {
+      "glyph": "湿",
+      "color": "7EC8C4"
+    },
+    "lively": {
+      "glyph": "闹",
+      "color": "F29AA8"
+    },
+    "playdead": {
+      "glyph": "躺",
+      "color": "D8C7B8"
+    },
+    "laoyoutiao": {
+      "glyph": "油",
+      "color": "E8B889"
+    },
+    "tianmingren": {
+      "glyph": "命",
+      "color": "B6DD88"
+    },
+    "tangpingxue": {
+      "glyph": "平",
+      "color": "9FB8D0"
+    }
+  }
+}

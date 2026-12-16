@@ -791,6 +791,12 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		pref_l.add_theme_color_override("font_color", UiArt.COL_TEAL)
 		pref_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(pref_l)
+	## 卡角羁绊小标（旧习性 + 哲学习性）：读 data/ui/habit_badges.json；鼠标穿透不影响买卡/长按。
+	var habits: Array = offer.get("habits", [])
+	if not habits.is_empty():
+		var badges := HabitBadge.make_row(habits, 20.0)
+		btn.add_child(badges)
+		HabitBadge.pin_top_right(badges, HabitBadge.row_width(habits.size(), 20.0), 20.0, 6.0, 9.0)
 	return btn
 
 

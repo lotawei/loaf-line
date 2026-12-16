@@ -100,7 +100,9 @@ func open_shop_offer(index: int) -> void:
 	var model: Dictionary
 	var tex: Texture2D = null
 	if unit_id != "":
-		model = SkillInfoCopy.build(_demo._catalog, unit_id, 1, {"price": price})
+		model = SkillInfoCopy.build(
+			_demo._catalog, unit_id, 1, {"price": price, "habit_progress": _habit_progress()}
+		)
 		tex = _demo._idle_textures.get(unit_id, null)
 	elif item_id != "":
 		model = SkillInfoCopy.build_item(item_id, price)
@@ -147,6 +149,7 @@ func show_battle_slot(is_player: bool, slot: int) -> void:
 	var opts := {
 		"hp_now": unit.hp,
 		"side_label": "我方" if is_player else "敌方",
+		"habit_progress": _habit_progress(),
 	}
 	var item_id := unit.item_id()
 	if item_id != "":
@@ -176,7 +179,7 @@ func _show_piece(piece: Dictionary, mode: String, side_label: String) -> void:
 	if unit_id == "":
 		return
 	var star := int(piece.get("star", 1))
-	var opts := {"side_label": side_label}
+	var opts := {"side_label": side_label, "habit_progress": _habit_progress()}
 	var item_id := str(piece.get("item_id", ""))
 	if item_id != "":
 		opts["item_id"] = item_id
@@ -207,6 +210,11 @@ func _on_buy_from_panel() -> void:
 	close_panel()
 	if _demo.has_method("_on_buy"):
 		_demo._on_buy(idx)
+
+
+func _habit_progress() -> Dictionary:
+	## 当前玩家场上阵容的羁绊进度（复用 SynergyModel / Battle.habit_count）。
+	return SynergyModel.analyze(_demo._catalog, _demo._run).get("by_habit", {})
 
 
 func _guess_star(unit: Combatant) -> int:

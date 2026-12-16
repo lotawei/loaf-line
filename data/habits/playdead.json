@@ -1,10 +1,13 @@
 {
   "id": "playdead",
   "name": "装死专家",
+  "blurb": "先躺下，等对面放松了再爬起来。",
   "habit": "playdead",
   "tiers": [
     {
       "count": 2,
+      "name": "翻肚皮",
+      "desc": "每只装死专家首次倒下时翻肚皮装死 1 拍（不可被单体选中），然后带 1 血爬起",
       "effects": [
         {
           "type": "grant_play_dead",
@@ -15,6 +18,8 @@
     },
     {
       "count": 3,
+      "name": "装死联动",
+      "desc": "3 只：邻近翻肚皮 / 舔醒反击（效果数据预留，当前版本未生效）",
       "effects": [
         {
           "type": "neighbor_may_flop"

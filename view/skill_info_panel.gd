@@ -192,7 +192,8 @@ func _build() -> void:
 	_body.name = "Body"
 	_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	## xs(4) 而非 sm(8)：9 行内容叠起来省 32px，正文 + 3★ + 两条习性才能在面板里看全。
-	_body.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
+	## 再收紧到 1px：新增两条「当前队伍」进度后，正文 + 3★ + 两条习性仍在 335 高滚动区整段可见。
+	_body.add_theme_constant_override("separation", maxi(1, int(UiThemeConfig.spacing("xs") / 4)))
 	_scroll.add_child(_body)
 
 	_buy_btn = Button.new()
@@ -284,7 +285,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UiArt.flat_style("chip_pink", 12, 8, 12, 8))
+		box.add_theme_stylebox_override("panel", UiArt.flat_style("chip_pink", 12, 6, 12, 6))
 		var s3 := Label.new()
 		s3.text = "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -297,7 +298,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if not habits.is_empty():
 		var h_title := Label.new()
 		h_title.text = "习性（同习性凑够件数才生效）"
-		h_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+		h_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 		h_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(h_title)
 		for h in habits:
@@ -307,9 +308,12 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 			var line := Label.new()
 			line.text = "%s：%s" % [str(hd.get("name", "")), str(hd.get("tier2", ""))]
 			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+			line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 			line.add_theme_color_override("font_color", UiArt.COL_INK)
 			_body.add_child(line)
+			var prog := _habit_progress_label(hd)
+			if prog != null:
+				_body.add_child(prog)
 
 	if str(model.get("item_name", "")) != "" and str(model.get("unit_id", "")) != "":
 		var item_l := Label.new()
@@ -329,6 +333,37 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		summary.add_theme_color_override("font_color", UiArt.COL_INK)
 		_body.add_child(summary)
 		_add_cost_label(str(model.get("item_cost", "")))
+
+
+func _habit_progress_label(hd: Dictionary) -> Label:
+	## 当前队伍进度（由 RunDemoSkillInfo 从 SynergyModel 传入）：只显示 已激活 / 差 1 / 灰。
+	var raw: Variant = hd.get("progress", {})
+	if typeof(raw) != TYPE_DICTIONARY:
+		return null
+	var prog: Dictionary = raw
+	if not prog.has("count"):
+		return null
+	var count := int(prog.get("count", 0))
+	var first_need := int(prog.get("first_need", 2))
+	var active_tier := int(prog.get("active_tier", 0))
+	var is_active := active_tier >= first_need and active_tier > 0
+	var suffix := ""
+	if is_active:
+		suffix = " · 已激活"
+	elif first_need - count == 1:
+		suffix = " · 差1"
+	var label := Label.new()
+	label.name = "HabitProgress_%s" % str(hd.get("id", ""))
+	label.text = "当前队伍：%d/%d%s" % [count, first_need, suffix]
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
+	if is_active:
+		label.add_theme_color_override("font_color", UiArt.COL_LEAF_DK)
+	elif first_need - count == 1:
+		label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.68))
+	else:
+		label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.48))
+	label.set_meta("habit_id", str(hd.get("id", "")))
+	return label
 
 
 func _add_cost_label(cost: String) -> void:
