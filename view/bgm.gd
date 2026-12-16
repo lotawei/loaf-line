@@ -31,7 +31,9 @@ static func shared() -> Bgm:
 	node.name = "Bgm"
 	node.process_mode = Node.PROCESS_MODE_ALWAYS
 	node.bus = "Master"
-	tree.root.add_child(node)
+	## 必须 deferred：外壳 app_shell 在根节点的 _ready 里调 shared()，此刻 root 正在「忙设置子节点」，
+	## 直接 add_child 会失败（Parent node is busy setting up children）→ 节点不入树 → play 报错 → 全程没音乐。
+	tree.root.add_child.call_deferred(node)
 	_shared = node
 	return _shared
 
@@ -95,6 +97,9 @@ func _apply() -> void:
 	if stream == null:
 		stream = load_stream(STREAM_PATH)
 	if stream == null:
+		return
+	if not is_inside_tree():
+		## 已 deferred 入队：等 _ready → reload_settings → _apply 再真正 play。
 		return
 	if not playing:
 		play()
