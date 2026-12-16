@@ -90,6 +90,24 @@ func test_bgm_stream_loads_loops_and_is_quieter_than_sfx() -> void:
 	assert_true(GameSave.new().bgm_enabled())
 
 
+func test_bgm_starts_even_when_shared_is_called_during_root_ready() -> void:
+	## 回归：真实启动时 app_shell 在 root 的 _ready 里调 Bgm.shared()，此时 root 正在忙设置子节点。
+	## 旧实现直接 add_child 会失败（Parent node is busy setting up children）→ 节点不入树 → play 报错 → 全程没音乐。
+	var old: Bgm = Bgm._shared
+	if old != null and is_instance_valid(old):
+		old.free()
+	Bgm._shared = null
+	var shell: Node = APP_SHELL.instantiate()
+	get_tree().root.add_child(shell)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var bgm := Bgm.shared()
+	assert_not_null(bgm, "shared() 应返回常驻 Bgm")
+	assert_true(bgm.is_inside_tree(), "Bgm 必须真正进入场景树（deferred add 生效）")
+	assert_true(bgm.playing, "入树后 BGM 应开始播放")
+	shell.free()
+
+
 func test_bgm_controls_in_settings_screen_and_ring_menu() -> void:
 	## 标题页设置：BGM 开关 + 0~100% 滑条，改动即时生效并落盘
 	var shell: Node = APP_SHELL.instantiate()
