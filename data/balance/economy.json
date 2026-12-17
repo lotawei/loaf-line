@@ -1,5 +1,5 @@
 {
-  "name": "一局经济：发金 / 利息 / 刷新 / 出售 / 爱心 / 胜利",
+  "name": "一局经济：发金 / 利息 / 刷新 / 出售 / 合并 / 爱心 / 胜利",
   "note": "改这里的数字就是改玩法。改完必须跑 scripts/balance_probe.gd 对比胜率曲线，并过 data/balance/README.md 的验收带。",
   "starting_gold": 10,
   "gold_per_round": 6,
@@ -8,6 +8,12 @@
   "interest_cap": 5,
   "reroll_cost": 1,
   "sell_refund_floor": 1,
+  "sell_refund_multiplier": {
+    "1": 1,
+    "2": 1,
+    "3": 2
+  },
+  "merge_copies": 2,
   "starting_hearts": 6,
   "shop_slot_count": 5,
   "bench_slot_count": 8,

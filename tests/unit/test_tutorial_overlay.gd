@@ -57,6 +57,10 @@ func test_tutorial_four_steps_advance_and_persist_done() -> void:
 	await get_tree().process_frame
 	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "「开始本回合」直接开战")
 	assert_eq(overlay.current_step_id(), "explain", "开战后进入第 4 步说明")
+	assert_true(
+		overlay._text.find("撑过 6 回合就通关") >= 0,
+		"说明文案的回合数读关卡 rounds.length（6），不再写死 8：%s" % overlay._text
+	)
 	assert_true(overlay._catcher.visible, "第 4 步点任意处可关")
 	assert_false(GameSave.new().tutorial_done(), "第 4 步未关闭前不写盘")
 

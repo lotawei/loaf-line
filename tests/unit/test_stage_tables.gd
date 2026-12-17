@@ -74,34 +74,44 @@ func _band(run: RunLoop) -> Array:
 
 func test_stage_enemy_plans_come_from_data_table() -> void:
 	var rounds := _table_rounds()
-	assert_eq(rounds.size(), 8, "stage_1 应有 8 回合敌阵")
+	assert_eq(rounds.size(), 6, "stage_1 应有 6 回合敌阵（6 回合 / 6 胜）")
 	var run := _loop()
-	for round_index in [1, 4, 8]:
+	for round_index in [1, 4, 6]:
 		run._round_index = round_index
 		assert_eq(
 			run._enemy_plan_for_round(),
 			rounds.get(round_index, []),
 			"R%d 敌阵条目须逐字来自 stage_1.json" % round_index
 		)
-	run._round_index = 8
-	assert_eq(run._enemy_plan_for_round().size(), 5, "R8 应有 5 只敌人")
+	run._round_index = 6
+	assert_eq(run._enemy_plan_for_round().size(), 5, "R6 应有 5 只敌人")
 
 
 func test_stage_shop_weights_are_explicit_per_round() -> void:
 	assert_eq(_table_band(1), [88, 10, 2], "R1 档权重与数据一致（常见为主，便宜好凑 2★）")
-	assert_eq(_table_band(6), [54, 31, 15], "R6 档权重")
-	assert_eq(_table_band(7), [54, 31, 15], "R7 权重逐回合显式写出，不再 clamp")
-	assert_eq(_table_band(8), [54, 31, 15], "R8 权重逐回合显式写出，不再 clamp")
+	assert_eq(_table_band(2), [80, 16, 4], "R2 权重")
+	assert_eq(_table_band(3), [72, 21, 7], "R3 权重")
+	assert_eq(_table_band(4), [66, 25, 9], "R4 权重")
+	assert_eq(_table_band(5), [60, 28, 12], "R5 权重")
+	assert_eq(_table_band(6), [54, 31, 15], "R6 权重（终点 54/31/15）")
+	var prev := [100, 0, 0]
 	var run := _loop()
-	for round_index in range(1, 9):
+	for round_index in range(1, 7):
 		run._round_index = round_index
-		assert_eq(_band(run), _table_band(round_index), "R%d 权重来自 stage_1.json" % round_index)
+		var band := _table_band(round_index)
+		assert_eq(_band(run), band, "R%d 权重来自 stage_1.json" % round_index)
+		assert_eq(int(band[0]) + int(band[1]) + int(band[2]), 100, "R%d 权重和为 100" % round_index)
+		assert_lt(int(band[0]), int(prev[0]), "R%d 常见权重逐档递减" % round_index)
+		assert_gte(int(band[1]), int(prev[1]), "R%d 少见权重逐档不降" % round_index)
+		assert_gte(int(band[2]), int(prev[2]), "R%d 稀有降权逐档不降" % round_index)
+		prev = band
 
 
 func test_round_cap_comes_from_stage_rounds_length() -> void:
 	var run := _loop()
-	assert_eq(run._round_cap(), 8, "关长度 = stage_1 rounds.length")
-	assert_eq(int(run.snapshot()["wins_to_clear"]), 8, "snapshot 带 wins_to_clear")
+	assert_eq(run._round_cap(), 6, "关长度 = stage_1 rounds.length = 6 胜通关")
+	assert_eq(int(run.snapshot()["wins_to_clear"]), 6, "snapshot 带 wins_to_clear")
+	assert_eq(int(run.snapshot()["max_hearts"]), 5, "snapshot 带本关开局心数（stage_1 覆盖 5）")
 	assert_eq(StageCatalog.new().load_stage_index(), ["stage_1"], "runs/index.json 顺序索引")
 
 
@@ -159,3 +169,21 @@ func test_overshoot_round_clamps_to_final_enemy_and_weights() -> void:
 	run._round_index = cap + 2
 	assert_eq(run._enemy_plan_for_round(), final_plan, "越界敌阵 = 最终回合")
 	assert_eq(_band(run), final_band, "越界权重 = 最终回合")
+
+
+func test_hud_wins_and_hearts_copy_follow_stage_data() -> void:
+	## HUD 显示「胜 0/6」「❤ 5/5」：wins_to_clear 与 max_hearts 都来自关卡数据，不写死 8 回合 / 6 心。
+	var run := _loop()
+	var host := Control.new()
+	add_child_autofree(host)
+	var hud := HudBar.new()
+	hud.build(host)
+	hud.refresh(run.snapshot())
+	var wins_label := hud.find_child("HudWins", true, false) as Label
+	var hearts_label := hud.find_child("HudHearts", true, false) as Label
+	assert_not_null(wins_label, "HUD 有胜场标签")
+	assert_not_null(hearts_label, "HUD 有心数标签")
+	if wins_label != null:
+		assert_eq(wins_label.text, "胜 0/6", "胜场分母 = stage_1 rounds.length（6 胜通关）")
+	if hearts_label != null:
+		assert_eq(hearts_label.text, "❤ 5/5", "心数 = 关卡覆盖的 starting_hearts（5）")

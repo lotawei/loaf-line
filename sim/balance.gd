@@ -92,6 +92,22 @@ static func rarity_price(rarity: String, fallback: int) -> int:
 	return fallback
 
 
+static func sell_refund_multiplier(star: int, fallback: int) -> int:
+	## economy.json → sell_refund_multiplier{"1","2","3"}：该星级卖出回几份本体价。
+	load_tables()
+	var table: Variant = _economy.get("sell_refund_multiplier", null)
+	if typeof(table) == TYPE_DICTIONARY:
+		var mults: Dictionary = table
+		var key := str(clampi(star, 1, MAX_STAR))
+		if mults.has(key):
+			return int(mults[key])
+	_warn_once(
+		"economy.sell_refund_multiplier." + str(star),
+		"economy.json 缺 sell_refund_multiplier.%d，回退 %d" % [star, fallback]
+	)
+	return fallback
+
+
 ## —— 乘区表 ——
 static func _tuning_dict(key: String) -> Dictionary:
 	load_tables()

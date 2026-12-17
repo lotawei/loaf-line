@@ -27,10 +27,10 @@ func _enter_battle(run: RunLoop) -> void:
 func test_forfeit_battle_drops_heart_and_settles_loss() -> void:
 	var run := _loop()
 	_enter_battle(run)
-	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS)
+	assert_eq(int(run.snapshot()["hearts"]), run._starting_hearts())
 	assert_true(run.forfeit_battle())
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
-	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS - 1)
+	assert_eq(int(run.snapshot()["hearts"]), run._starting_hearts() - 1)
 	assert_eq(str(run.settle_info()["title"]), "本场落败")
 	assert_eq(run.settle_actions(), ["回商店"])
 	assert_false(bool(run.settle_info()["can_skip_shop"]))
@@ -41,7 +41,7 @@ func test_forfeit_on_last_heart_ends_run() -> void:
 	var run := _loop()
 	run.debug("set_gold", {"amount": 10})
 	## 先打掉到只剩 1 心
-	for _i in RunEconomy.STARTING_HEARTS - 1:
+	for _i in run._starting_hearts() - 1:
 		_enter_battle(run)
 		assert_true(run.forfeit_battle())
 		assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)

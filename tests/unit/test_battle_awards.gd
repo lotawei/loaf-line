@@ -113,7 +113,7 @@ func test_fixed_battle_stats_snapshot_and_freeze_after_sell() -> void:
 	assert_eq(str(awards[1]["id"]), "healer")
 	assert_eq(int(awards[1]["uid"]), 3)
 	assert_eq(str(awards[1]["line"]), "回血 2 护盾 0")
-	## 快照冻结：回商店卖棋 / 新买棋子 / 三合一 都不改变已出的快照。
+	## 快照冻结：回商店卖棋 / 新买棋子 / 2 合 1 都不改变已出的快照。
 	var frozen := run.last_battle_report
 	assert_true(run.return_to_shop(), "结算后能回商店")
 	assert_true(run.sell_field(0), "卖掉刚参战的水獭")

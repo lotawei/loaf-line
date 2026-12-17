@@ -36,8 +36,13 @@ func test_synergy_counts_unique_unit_ids_and_marks_near() -> void:
 	var run := RunLoop.new(catalog)
 	run.start_run(1)
 	# 两张同名呼噜棉棉只算 1 点 nap（与 HabitRuntime 一致），状态是差 1
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		assert_true(bool(run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})))
+	# 2 合 1 下同名同星会立刻合成 → 第二只带 2★ 上阵（不同星不合并）
+	var snore_stars := [1, 2]
+	for i in 2:
+		var slot: int = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT][i]
+		assert_true(
+			bool(run.debug("add_bench", {"unit_id": "snore_cotton", "star": snore_stars[i]}))
+		)
 		assert_true(run.place_from_bench(run.bench_count() - 1, slot))
 	var analysis := SynergyModel.analyze(catalog, run)
 	var nap := _habit_of(analysis, "nap")

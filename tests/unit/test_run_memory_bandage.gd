@@ -112,7 +112,7 @@ func _has_event(events: Array, type_name: String) -> bool:
 func test_bandage_fainted_stays_off_field_when_bench_full() -> void:
 	var run := _loop()
 	_skip_event(run)
-	## 用 3★ 填满备战席，避免三合一；再上场一只，补满备战，然后阵亡。
+	## 用 3★ 填满备战席，避免 2 合 1；再上场一只，补满备战，然后阵亡。
 	for _i in RunLoop.BENCH_SLOT_COUNT:
 		assert_true(run.debug("add_bench", {"unit_id": "otter_towel", "star": 3}))
 	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT)

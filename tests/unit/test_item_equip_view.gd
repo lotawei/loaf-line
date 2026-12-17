@@ -119,20 +119,19 @@ func test_no_slot_keeps_loose_item_with_waiting_badge_and_hint() -> void:
 func test_existing_loose_item_also_gets_waiting_badge_in_lineup() -> void:
 	var demo := _demo()
 	var run: RunLoop = demo._run
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
+	## 柯基 #1 戴小鱼干站前左；柯基 #2 戴蝴蝶结进备战，再上场触发 2 合 1：
+	## 2★ 柯基继承 1 件，多余 1 件（蝴蝶结）散落备战席。
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
 	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
 	run.debug("equip_bench_item", {"index": 0, "item_id": "bow"})
-	run.place_from_bench(0, Board.Slot.BACK_LEFT)  ## 三合一 → 多余饰品散落备战席
+	run.place_from_bench(0, Board.Slot.BACK_LEFT)  ## 2 合 1 → 多余饰品散落备战席
 	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
 	var loose := _loose_index(run)
-	assert_gte(loose, 0, "三合一会留下纯散件")
+	assert_gte(loose, 0, "2 合 1 会留下纯散件")
 	var btn: Button = null
 	var live: Array = []
 	for child in demo._shop_bench_row.get_children():

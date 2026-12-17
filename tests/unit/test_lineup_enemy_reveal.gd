@@ -46,11 +46,16 @@ func test_enemy_plan_advances_with_round_and_is_read_only() -> void:
 	run.debug("finish_battle", {"won": true})
 	assert_true(run.return_to_shop())
 	assert_eq(int(run.snapshot()["round_index"]), 2)
+	## 6 回合重基线后的 R2：前左 2★ 呼噜棉棉压阵，其余四格 1★（乌鳢、柯基、水豚、仓鼠）
 	assert_eq(str(run.enemy_field_piece(Board.Slot.FRONT_LEFT).get("unit_id", "")), "snore_cotton")
-	assert_eq(str(run.enemy_field_piece(Board.Slot.FRONT_RIGHT).get("unit_id", "")), "possum_flop")
-	## 12 只池探针微调后的 R2：后中空，仓鼠腮帮挪到后右
-	assert_true(run.enemy_field_piece(Board.Slot.BACK_LEFT).is_empty())
-	assert_true(run.enemy_field_piece(Board.Slot.BACK_MIDDLE).is_empty())
+	assert_eq(int(run.enemy_field_piece(Board.Slot.FRONT_LEFT).get("star", 0)), 2, "R2 前左是 2★ 呼噜")
+	assert_eq(
+		str(run.enemy_field_piece(Board.Slot.FRONT_RIGHT).get("unit_id", "")), "snakehead_guard"
+	)
+	assert_eq(str(run.enemy_field_piece(Board.Slot.BACK_LEFT).get("unit_id", "")), "corgi_wiggle")
+	assert_eq(
+		str(run.enemy_field_piece(Board.Slot.BACK_MIDDLE).get("unit_id", "")), "capybara_drift"
+	)
 	assert_eq(str(run.enemy_field_piece(Board.Slot.BACK_RIGHT).get("unit_id", "")), "hamster_cheek")
 	assert_eq(int(run.enemy_field_piece(Board.Slot.BACK_RIGHT).get("star", 0)), 1)
 

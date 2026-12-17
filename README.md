@@ -9,20 +9,20 @@
 
 ```bash
 godot --path .                       # 主场景 view/app_shell.tscn（标题 → 带队人 → 一趟）
-./scripts/run_tests.sh               # GUT headless 全量（当前 612 条）
+./scripts/run_tests.sh               # GUT headless 全量（当前 695 条）
 ./scripts/lint.sh                    # gdformat --check + gdlint
 ./scripts/visual_check.sh --check    # 6 屏 golden 视觉回归（需真渲染）
 ```
 
 环境：Godot 4.7.2；Python 3.10+（lint 用 `pip install "gdtoolkit==4.*"`；视觉回归用 Pillow + numpy）。
 
-## 一局怎么玩（8 回合）
+## 一局怎么玩（6 回合 / 6 胜）
 
 标题 / 继续上一局 → 选带队人（3 位）→ **商店**（货架 5 格、刷新 1 金、回合事件、买入自动穿饰品；棋盘 5 格 + 备战席 8 格同屏，空场主 CTA「一键上阵」→ 有棋后变「开始本回合」直接开战，手动布阵用先点再点）→ **自动战斗**（拍子制，前左→前右→后左→后中→后右）→ **结算**（本场之最 / 胜败）→ 回商店。
 
-- 资源：开局 10 金，每回合 +6 金，利息每 5 金 +1（上限 +5），每胜 +2 金；血量 6 心，**8 胜通关**，心归零结束。数值在 `data/balance/economy.json`。
-- 升星：3 合 1，最高 3★；1★/2★/3★ 有不同徽章与光环表现。
-- 商店池 24 只（旧 6 + 处世哲学三批 18 只，`data/roster/pool_24.json`，稀有度 12/8/4）：稀有度 common/uncommon/rare → 1/2/3 金（`rarity_price`）；关卡 `data/stages/runs/stage_1.json` 逐回合写敌阵与货架权重（R1 88/10/2 爬升到 R6~R8 54/31/15）。
+- 资源：开局 10 金，每回合 +6 金，利息每 5 金 +1（上限 +5），每胜 +2 金；**6 胜通关**（关卡 `rounds.length`），`stage_1` 覆盖为 **5 心**（全局默认 6 心，见 `data/balance/economy.json` 与 `data/stages/runs/stage_1.json`），心归零结束。
+- 升星：**2 合 1**（`economy.json` 的 `merge_copies: 2`：1★×2→2★、2★×2→3★，3★ 共 4 张），最高 3★；1★/2★/3★ 有不同徽章与光环表现。卖价按成本重定（1★ 1× / 2★ 1× / 3★ 2× 本体价，永远低于重攒成本）。
+- 商店池 24 只（旧 6 + 处世哲学三批 18 只，`data/roster/pool_24.json`，稀有度 12/8/4）：稀有度 common/uncommon/rare → 1/2/3 金（`rarity_price`）；关卡 `data/stages/runs/stage_1.json` 逐回合写敌阵与货架权重（6 档：R1 88/10/2 爬升到 R6 54/31/15）。
 - 羁绊（**9 条 `data/habits/*.json`**）：旧 6 条（fluffy / glutton / lively / nap / playdead / soggy）+ 哲学 3 条（老油条 / 天命人 / 躺平学）。**按不重复 `unit_id` 计数**，2 只起效、部分 4 只（或 3 只）升级；每只棋子带 1 旧习性，新 6 只再加 1 哲学羁绊。顶条「我方羁绊」实时显示已激活 / 差 1 只，点开看两档效果与来源棋子；商店卡 / 备战席 / 棋盘棋子带羁绊小标。
 - 饰品：每只棋子最多 1 件（`MAX_ITEMS_PER_UNIT = 1`），「一件就够 —— 每件小东西都有代价」，买入自动穿，benefit/cost 在 `data/items/*.json`。
 - 一局记忆：创可贴（阵亡带创可贴回备战席，下次上场少 1 血但首动直接放技能）；小情绪 / 并肩绒球在 `sim/run_loop.gd`。

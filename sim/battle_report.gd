@@ -2,7 +2,7 @@ class_name BattleReport
 extends RefCounted
 
 ## 战斗结束那一刻对我方参战者做统计快照（绑定棋子实例 uid，不按 unit_id 聚合）。
-## 由 RunLoop 在战斗结束 / 放弃本场 / 调试结算时调用；快照生成后，卖棋、三合一、
+## 由 RunLoop 在战斗结束 / 放弃本场 / 调试结算时调用；快照生成后，卖棋、2 合 1、
 ## 阵亡回席都不影响这份字典；不进存档。
 
 

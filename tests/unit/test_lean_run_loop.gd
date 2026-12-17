@@ -67,18 +67,37 @@ func test_economy_constants_match_design() -> void:
 	assert_eq(RunEconomy.INTEREST_CAP, 5, "利息上限 +5")
 	assert_eq(RunEconomy.REROLL_COST, 1, "刷新 1 金")
 	assert_eq(RunEconomy.GOLD_PER_WIN, 2, "每胜额外 2 金")
+	assert_eq(RunEconomy.merge_copies(), 2, "2 合 1：两张同名同星合成下一星")
+	assert_eq(RunEconomy.SELL_REFUND_MULTIPLIER, {1: 1, 2: 1, 3: 2}, "卖价倍率按成本重定")
 	assert_eq(RunEconomy.sell_refund(1, 1), 1, "1★ 退原价")
-	assert_eq(RunEconomy.sell_refund(1, 2), 2, "2★ 只退 2 本体价（合出用了 3 个）")
-	assert_eq(RunEconomy.sell_refund(2, 3), 8, "3★ 只退 4 本体价（合出用了 9 个）")
-	assert_eq(RunEconomy.STARTING_HEARTS, 6, "开局 6 心")
+	assert_eq(RunEconomy.sell_refund(1, 2), 1, "2★ 只退 1 本体价（合出用了 2 张）")
+	assert_eq(RunEconomy.sell_refund(2, 3), 4, "3★ 只退 2 本体价（合出用了 4 张）")
+	assert_eq(RunEconomy.STARTING_HEARTS, 6, "全局默认 6 心")
 	var run := _loop()
-	assert_eq(run._round_cap(), 8, "满 8 胜通关（关长度 = stage_1 rounds.length）")
-	assert_eq(int(run.snapshot()["wins_to_clear"]), 8, "snapshot 带 wins_to_clear")
+	assert_eq(run._round_cap(), 6, "6 胜通关（关长度 = stage_1 rounds.length）")
+	assert_eq(int(run.snapshot()["wins_to_clear"]), 6, "snapshot 带 wins_to_clear")
+	assert_eq(int(run.snapshot()["max_hearts"]), 5, "stage_1 覆盖 5 心（全局默认仍是 6）")
 	assert_eq(RunEconomy.SHOP_SLOT_COUNT, 5, "货架 5 格")
 	assert_eq(RunEconomy.BENCH_SLOT_COUNT, 8, "备战席 8 格（攒 3★ 要同时放 2 个 2★）")
 	assert_eq(RunEconomy.price_for_rarity("common"), 1)
 	assert_eq(RunEconomy.price_for_rarity("uncommon"), 2)
 	assert_eq(RunEconomy.price_for_rarity("rare"), 3)
+
+
+func test_sell_refund_is_below_rebuild_cost_for_every_rarity() -> void:
+	## 卖价必须低于「重新攒一张」的成本，否则卖 3★ 等于零成本试错。
+	assert_eq(RunEconomy.merge_cost_copies(1), 1, "1★ 成本 1 张")
+	assert_eq(RunEconomy.merge_cost_copies(2), 2, "2★ 成本 2 张（2 合 1）")
+	assert_eq(RunEconomy.merge_cost_copies(3), 4, "3★ 成本 4 张（2 合 1）")
+	for rarity in ["common", "uncommon", "rare"]:
+		var base := RunEconomy.price_for_rarity(rarity)
+		for star in [1, 2, 3]:
+			var cost := base * RunEconomy.merge_cost_copies(star)
+			var refund := RunEconomy.sell_refund(base, star)
+			if star == 1:
+				assert_lte(refund, cost, "%s 1★ 卖价不高于本体价" % rarity)
+				continue
+			assert_lt(refund, cost, "%s %d★ 卖价 %d 必须低于重攒成本 %d" % [rarity, star, refund, cost])
 
 
 func test_interest_formula() -> void:
@@ -95,7 +114,8 @@ func test_start_run_opens_shop_with_starting_gold_and_hearts() -> void:
 	var snap: Dictionary = run.snapshot()
 	assert_eq(int(snap["phase"]), RunLoop.Phase.SHOP)
 	assert_eq(int(snap["gold"]), 10)
-	assert_eq(int(snap["hearts"]), RunEconomy.STARTING_HEARTS)
+	assert_eq(int(snap["hearts"]), run._starting_hearts(), "开局心数走关卡覆盖（stage_1 = 5）")
+	assert_eq(int(snap["hearts"]), int(snap["max_hearts"]), "满心开局")
 	assert_eq(int(snap["wins"]), 0)
 	assert_eq(int(snap["round_index"]), 1)
 	assert_eq(run.shop_offers().size(), 5)
@@ -141,16 +161,69 @@ func test_reroll_costs_one_gold() -> void:
 	assert_eq(run.shop_offers().size(), 5)
 
 
-func test_three_same_merge_to_next_star() -> void:
+func test_two_same_merge_to_next_star() -> void:
 	var run := _loop()
-	## debug add_bench 会自动 try_merge；为测显式合并，先关自动路径：连续加三只后应已合成。
+	## debug add_bench 会自动 try_merge；2 合 1：两张 1★ 同名 → 立刻合成 2★。
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_eq(run.bench_count(), 1, "第一张先留着")
 	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
-	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
-	assert_eq(run.bench_count(), 1)
+	assert_eq(run.bench_count(), 1, "2 合 1 后只剩 1 张")
 	var piece: Dictionary = run.bench_piece(0)
 	assert_eq(str(piece.get("unit_id", "")), "otter_towel")
 	assert_eq(int(piece.get("star", 0)), 2)
+
+
+func test_two_star_twos_merge_to_three_star_and_three_is_capped() -> void:
+	var run := _loop()
+	## 2★×2 → 3★（2 合 1 下 3★ 只要 4 张 1★）。
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 2})))
+	assert_eq(run.bench_count(), 1, "2★ 两张合一张")
+	assert_eq(int(run.bench_piece(0).get("star", 0)), 3, "2★×2 → 3★")
+	## 3★ 封顶：再来两只 3★ 也不再合。
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 3})))
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 3})))
+	assert_eq(run.bench_count(), 3, "3★ 封顶不再合")
+	for i in run.bench_count():
+		assert_eq(int(run.bench_piece(i).get("star", 0)), 3)
+
+
+func test_three_copies_leave_one_after_merge() -> void:
+	var run := _loop()
+	## 3 张 1★：2 合 1 吃掉 2 张 → 1 张 2★ + 余 1 张 1★。
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1, "skip_merge": true})
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1, "skip_merge": true})
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1, "skip_merge": true})
+	assert_eq(run.bench_count(), 3, "skip_merge 时三张都在")
+	## 点一张上场触发 _try_merge：场上 1 张 + 备战 2 张 → 吃掉备战两张合出 2★。
+	assert_true(run.place_from_bench(0, Board.Slot.BACK_LEFT))
+	var ones := 0
+	var twos := 0
+	for i in run.bench_count():
+		var b: Dictionary = run.bench_piece(i)
+		if int(b.get("star", 0)) == 1:
+			ones += 1
+		elif int(b.get("star", 0)) == 2:
+			twos += 1
+	var on_field: Dictionary = run.field_piece(Board.Slot.BACK_LEFT)
+	if int(on_field.get("star", 0)) == 1:
+		ones += 1
+	elif int(on_field.get("star", 0)) == 2:
+		twos += 1
+	assert_eq(ones, 1, "3 张 1★ 合掉 2 张后余 1 张 1★")
+	assert_eq(twos, 1, "合出 1 张 2★")
+
+
+func test_merge_counts_across_bench_and_field() -> void:
+	var run := _loop()
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
+	assert_true(run.place_from_bench(0, Board.Slot.BACK_LEFT))
+	assert_eq(int(run.field_piece(Board.Slot.BACK_LEFT).get("star", 0)), 1)
+	assert_true(bool(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})))
+	assert_eq(run.bench_count(), 0, "场上 1 张 + 备战 1 张凑够 2 张即合")
+	var merged: Dictionary = run.field_piece(Board.Slot.BACK_LEFT)
+	assert_eq(str(merged.get("unit_id", "")), "corgi_wiggle")
+	assert_eq(int(merged.get("star", 0)), 2, "合成体落在原场上格")
 
 
 func test_begin_battle_requires_at_least_one_field_unit() -> void:
@@ -175,7 +248,7 @@ func test_settle_win_increments_wins_and_only_return_to_shop() -> void:
 	_force_win_battle(run)
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
 	assert_eq(int(run.snapshot()["wins"]), 1)
-	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS)
+	assert_eq(int(run.snapshot()["hearts"]), run._starting_hearts())
 	assert_true(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"], "跑刀中本场结算主按钮只有回商店")
 	assert_eq(str(run.settle_info()["title"]), "本场胜利")
@@ -190,7 +263,7 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	var run := _loop()
 	_force_loss_battle(run)
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
-	assert_eq(int(run.snapshot()["hearts"]), RunEconomy.STARTING_HEARTS - 1)
+	assert_eq(int(run.snapshot()["hearts"]), run._starting_hearts() - 1)
 	assert_eq(int(run.snapshot()["wins"]), 0)
 	assert_false(bool(run.settle_info()["won"]))
 	assert_eq(run.settle_actions(), ["回商店"])
@@ -203,16 +276,16 @@ func test_settle_loss_drops_one_heart_and_bandage_copy_when_fainted() -> void:
 	assert_true(bool(run.settle_info()["bandage_rules_applied"]), "落败且有阵亡时应应用创可贴规则")
 
 
-func test_eight_wins_clears_run() -> void:
+func test_six_wins_clears_run() -> void:
 	var run := _loop()
-	for i in 8:
+	for i in 6:
 		_force_win_battle(run)
-		if i < 7:
+		if i < 5:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
 			assert_true(run.return_to_shop())
 		else:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.RUN_CLEAR)
-			assert_eq(int(run.snapshot()["wins"]), 8)
+			assert_eq(int(run.snapshot()["wins"]), 6)
 			assert_eq(str(run.settle_info()["title"]), "本趟通关")
 			assert_eq(run.settle_actions(), ["再来一局"])
 			assert_false(run.return_to_shop(), "通关后不能回商店继续")
@@ -265,9 +338,10 @@ func test_losses_past_round_cap_still_spawn_final_enemies() -> void:
 
 func test_zero_hearts_ends_run() -> void:
 	var run := _loop()
-	for i in RunEconomy.STARTING_HEARTS:
+	var hearts: int = run._starting_hearts()
+	for i in hearts:
 		_force_loss_battle(run)
-		if i < RunEconomy.STARTING_HEARTS - 1:
+		if i < hearts - 1:
 			assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SETTLE)
 			assert_true(run.return_to_shop())
 		else:

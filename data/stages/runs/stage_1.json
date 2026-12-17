@@ -6,7 +6,7 @@
   "unit_pool": "pool_24",
   "economy": {
     "overrides": {
-      "starting_hearts": 6
+      "starting_hearts": 5
     }
   },
   "events": {
@@ -43,101 +43,6 @@
         {
           "slot": 0,
           "unit_id": "snore_cotton",
-          "star": 1
-        },
-        {
-          "slot": 1,
-          "unit_id": "possum_flop",
-          "star": 1
-        },
-        {
-          "slot": 4,
-          "unit_id": "hamster_cheek",
-          "star": 1
-        }
-      ],
-      "shop_weights": [
-        84,
-        13,
-        3
-      ]
-    },
-    {
-      "round": 3,
-      "enemy": [
-        {
-          "slot": 0,
-          "unit_id": "otter_towel",
-          "star": 1
-        },
-        {
-          "slot": 1,
-          "unit_id": "snore_cotton",
-          "star": 1
-        },
-        {
-          "slot": 2,
-          "unit_id": "corgi_wiggle",
-          "star": 1
-        },
-        {
-          "slot": 3,
-          "unit_id": "sparrow_chorus",
-          "star": 2
-        },
-        {
-          "slot": 4,
-          "unit_id": "possum_flop",
-          "star": 1
-        }
-      ],
-      "shop_weights": [
-        78,
-        17,
-        5
-      ]
-    },
-    {
-      "round": 4,
-      "enemy": [
-        {
-          "slot": 0,
-          "unit_id": "snake_extra",
-          "star": 1
-        },
-        {
-          "slot": 1,
-          "unit_id": "otter_towel",
-          "star": 2
-        },
-        {
-          "slot": 2,
-          "unit_id": "capybara_drift",
-          "star": 2
-        },
-        {
-          "slot": 3,
-          "unit_id": "shiba_sigh",
-          "star": 1
-        },
-        {
-          "slot": 4,
-          "unit_id": "snail_wait",
-          "star": 2
-        }
-      ],
-      "shop_weights": [
-        70,
-        22,
-        8
-      ]
-    },
-    {
-      "round": 5,
-      "enemy": [
-        {
-          "slot": 0,
-          "unit_id": "badger_grit",
           "star": 2
         },
         {
@@ -148,22 +53,127 @@
         {
           "slot": 2,
           "unit_id": "corgi_wiggle",
-          "star": 2
+          "star": 1
         },
         {
           "slot": 3,
-          "unit_id": "fox_envy",
+          "unit_id": "capybara_drift",
           "star": 1
         },
         {
           "slot": 4,
-          "unit_id": "pig_fortune",
+          "unit_id": "hamster_cheek",
           "star": 1
         }
       ],
       "shop_weights": [
-        62,
-        26,
+        80,
+        16,
+        4
+      ]
+    },
+    {
+      "round": 3,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "otter_towel",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "snakehead_guard",
+          "star": 2
+        },
+        {
+          "slot": 2,
+          "unit_id": "sparrow_chorus",
+          "star": 2
+        },
+        {
+          "slot": 3,
+          "unit_id": "shiba_sigh",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "fox_envy",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        72,
+        21,
+        7
+      ]
+    },
+    {
+      "round": 4,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "whale_float",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "beaver_grind",
+          "star": 1
+        },
+        {
+          "slot": 2,
+          "unit_id": "owl_tilt",
+          "star": 1
+        },
+        {
+          "slot": 3,
+          "unit_id": "weasel_karma",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "squirrel_hoard",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        66,
+        25,
+        9
+      ]
+    },
+    {
+      "round": 5,
+      "enemy": [
+        {
+          "slot": 0,
+          "unit_id": "pig_fortune",
+          "star": 2
+        },
+        {
+          "slot": 1,
+          "unit_id": "pony_misstep",
+          "star": 2
+        },
+        {
+          "slot": 2,
+          "unit_id": "raccoon_balance",
+          "star": 2
+        },
+        {
+          "slot": 3,
+          "unit_id": "mole_blur",
+          "star": 1
+        },
+        {
+          "slot": 4,
+          "unit_id": "badger_grit",
+          "star": 1
+        }
+      ],
+      "shop_weights": [
+        60,
+        28,
         12
       ]
     },
@@ -172,97 +182,27 @@
       "enemy": [
         {
           "slot": 0,
-          "unit_id": "beaver_grind",
-          "star": 1
-        },
-        {
-          "slot": 1,
-          "unit_id": "snore_cotton",
-          "star": 1
-        },
-        {
-          "slot": 2,
-          "unit_id": "weasel_karma",
-          "star": 1
-        },
-        {
-          "slot": 3,
-          "unit_id": "squirrel_hoard",
-          "star": 1
-        },
-        {
-          "slot": 4,
-          "unit_id": "owl_tilt",
-          "star": 1
-        }
-      ],
-      "shop_weights": [
-        54,
-        31,
-        15
-      ]
-    },
-    {
-      "round": 7,
-      "enemy": [
-        {
-          "slot": 0,
-          "unit_id": "snore_cotton",
+          "unit_id": "snake_extra",
           "star": 2
         },
         {
           "slot": 1,
-          "unit_id": "whale_float",
-          "star": 1
-        },
-        {
-          "slot": 2,
-          "unit_id": "pony_misstep",
-          "star": 1
-        },
-        {
-          "slot": 3,
-          "unit_id": "raccoon_balance",
-          "star": 1
-        },
-        {
-          "slot": 4,
-          "unit_id": "mole_blur",
-          "star": 2
-        }
-      ],
-      "shop_weights": [
-        54,
-        31,
-        15
-      ]
-    },
-    {
-      "round": 8,
-      "enemy": [
-        {
-          "slot": 0,
-          "unit_id": "snore_cotton",
-          "star": 2
-        },
-        {
-          "slot": 1,
-          "unit_id": "possum_flop",
-          "star": 2
-        },
-        {
-          "slot": 2,
-          "unit_id": "corgi_wiggle",
-          "star": 1
-        },
-        {
-          "slot": 3,
           "unit_id": "dolphin_grace",
           "star": 1
         },
         {
-          "slot": 4,
+          "slot": 2,
           "unit_id": "ostrich_cover",
+          "star": 2
+        },
+        {
+          "slot": 3,
+          "unit_id": "snore_cotton",
+          "star": 2
+        },
+        {
+          "slot": 4,
+          "unit_id": "snail_wait",
           "star": 2
         }
       ],

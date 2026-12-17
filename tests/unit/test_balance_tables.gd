@@ -11,6 +11,7 @@ const ECONOMY_KEYS := [
 	"interest_cap",
 	"reroll_cost",
 	"sell_refund_floor",
+	"merge_copies",
 	"starting_hearts",
 	"shop_slot_count",
 	"bench_slot_count",
@@ -33,6 +34,13 @@ func test_economy_json_has_every_field() -> void:
 		assert_ne(Balance.economy_value(key), null, "economy.json 缺 %s" % key)
 	for rarity in RARITIES:
 		assert_gt(Balance.rarity_price(rarity, 0), 0, "economy.json 缺 rarity_price.%s" % rarity)
+	assert_eq(
+		typeof(Balance.economy_value("sell_refund_multiplier")),
+		TYPE_DICTIONARY,
+		"economy.json 缺 sell_refund_multiplier"
+	)
+	for star in [1, 2, 3]:
+		assert_gt(Balance.sell_refund_multiplier(star, 0), 0, "缺 sell_refund_multiplier.%d" % star)
 
 
 func test_tuning_json_has_every_field() -> void:
@@ -53,6 +61,7 @@ func test_economy_values_are_in_sane_range() -> void:
 	assert_between(Balance.economy_int("interest_cap", -1), 0, 20)
 	assert_between(Balance.economy_int("reroll_cost", -1), 1, 5)
 	assert_between(Balance.economy_int("sell_refund_floor", -1), 1, 5)
+	assert_between(Balance.economy_int("merge_copies", -1), 2, 4)
 	assert_between(Balance.economy_int("starting_hearts", -1), 1, 20)
 	assert_between(Balance.economy_int("shop_slot_count", -1), 1, 10)
 	assert_between(Balance.economy_int("bench_slot_count", -1), 1, 12)
@@ -77,6 +86,13 @@ func test_economy_table_matches_fallback_constants() -> void:
 	assert_eq(Balance.economy_int("interest_cap", -1), RunEconomy.INTEREST_CAP)
 	assert_eq(Balance.economy_int("reroll_cost", -1), RunEconomy.REROLL_COST)
 	assert_eq(Balance.economy_int("sell_refund_floor", -1), RunEconomy.SELL_REFUND)
+	assert_eq(Balance.economy_int("merge_copies", -1), RunEconomy.MERGE_COPIES)
+	for star in [1, 2, 3]:
+		assert_eq(
+			Balance.sell_refund_multiplier(star, -1),
+			int(RunEconomy.SELL_REFUND_MULTIPLIER[star]),
+			"sell_refund_multiplier.%d 与常量一致" % star
+		)
 	assert_eq(Balance.economy_int("starting_hearts", -1), RunEconomy.STARTING_HEARTS)
 	assert_eq(Balance.economy_int("shop_slot_count", -1), RunEconomy.SHOP_SLOT_COUNT)
 	assert_eq(Balance.economy_int("bench_slot_count", -1), RunEconomy.BENCH_SLOT_COUNT)
@@ -130,6 +146,9 @@ func test_missing_table_falls_back_to_constants() -> void:
 	## 缺文件 / 缺字段：不崩、不静默改数，退回常量并给出同样的值。
 	Balance.override_tables({}, {})
 	assert_eq(Balance.economy_int("gold_per_round", RunEconomy.GOLD_PER_ROUND), 6)
+	assert_eq(RunEconomy.merge_copies(), RunEconomy.MERGE_COPIES, "缺表回退 2 合 1")
+	assert_eq(RunEconomy.sell_refund_multiplier(3), 2, "缺表回退 3★ 回收 2 份")
+	assert_lt(RunEconomy.sell_refund(3, 3), 3 * RunEconomy.merge_cost_copies(3), "卖价低于成本")
 	assert_eq(Balance.economy_int("bench_slot_count", RunEconomy.BENCH_SLOT_COUNT), 8)
 	assert_almost_eq(Balance.star_multiplier(2), 1.9, 0.0001)
 	assert_almost_eq(Balance.rarity_multiplier("rare"), 1.0, 0.0001)

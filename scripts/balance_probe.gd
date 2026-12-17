@@ -1,7 +1,7 @@
 extends SceneTree
 
-## 平衡探针：跑 N 局 × 8 回合的固定策略，打印 / 落盘两张表，用来证明「改系数前后
-## 没有数值漂移」。
+## 平衡探针：跑 N 局 × 关卡回合数的固定策略，打印 / 落盘两张表，用来证明「改系数前后
+## 没有数值漂移」。默认回合数跟关卡 rounds.length（--rounds= 可显式覆盖）。
 ##
 ## 用法：
 ##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd
@@ -21,7 +21,8 @@ extends SceneTree
 const Runner := preload("res://scripts/balance_probe_runner.gd")
 const DEFAULT_OUT := "/Users/work/loaf-line-artifacts/balance/probe.csv"
 const DEFAULT_LIMIT := 40
-const DEFAULT_ROUNDS := 8
+## 0 = 跟关卡 rounds.length 走（stage_1 当前 6 回合）
+const DEFAULT_ROUNDS := 0
 
 var _limit := DEFAULT_LIMIT
 var _rounds := DEFAULT_ROUNDS
@@ -51,11 +52,21 @@ func _run() -> void:
 		elif arg.begins_with("--leader="):
 			_leader = arg.substr("--leader=".length())
 
+	if _rounds <= 0:
+		_rounds = _stage_round_cap(_stage)
+
 	var rows: Array = Runner.run_seeds(_stage, _limit, _rounds, _seed_start, _leader)
 	var summary: Array = Runner.summarize(rows, _rounds)
 	Runner.print_table(rows, summary)
 	_write_files(rows, summary)
 	quit(0)
+
+
+func _stage_round_cap(stage_id: String) -> int:
+	## 不写死回合数：关长度 = 关卡数据 rounds.length。
+	var tables := StageTables.new()
+	tables.load_stage(StageCatalog.new().load_run_stage(stage_id))
+	return maxi(1, tables.round_cap())
 
 
 func _write_files(rows: Array, summary: Array) -> void:

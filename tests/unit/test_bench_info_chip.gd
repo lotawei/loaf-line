@@ -115,19 +115,16 @@ func _to_lineup(demo: Node) -> void:
 
 
 func _merge_overflow_items(demo: Node) -> void:
-	## 与 test_bench_overflow_view 相同的造数：三合一后多余饰品回备战席，得到纯饰品格。
+	## 与 test_bench_overflow_view 相同的造数：2 合 1 后多余饰品回备战席，得到纯饰品格。
 	var run: RunLoop = demo._run
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
 	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
 	for _i in RunLoop.BENCH_SLOT_COUNT - 1:
 		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
-	run.debug("equip_bench_item", {"index": run.bench_count() - 1, "item_id": "dried_fish"})
-	run.place_from_bench(run.bench_count() - 1, Board.Slot.BACK_LEFT)
+	run._field[Board.Slot.FRONT_RIGHT] = run._make_piece("corgi_wiggle", 1)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
+	run._try_merge()
 	demo._refresh_phase()
 
 

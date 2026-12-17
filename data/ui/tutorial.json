@@ -34,7 +34,7 @@
     {
       "id": "explain",
       "kicker": "第 4 步 / 共 4 步",
-      "text": "赢了挣金币，输了掉 1 心\n撑过 8 回合就通关！",
+      "text": "赢了挣金币，输了掉 1 心\n撑过 {rounds} 回合就通关！",
       "hint": "点任意处继续",
       "placement": "below"
     }

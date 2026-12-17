@@ -1,7 +1,7 @@
 extends GutTest
 
 ## 备战席软溢出：超出 8 格的棋子 / 纯饰品也要画出来，且玩家能选中、上阵、装备、出售。
-## 备战席上限仍是 8（购买、撤回照旧受限），只是创可贴回席与三合一多余饰品可暂时超出。
+## 备战席上限仍是 8（购买、撤回照旧受限），只是创可贴回席与 2 合 1 多余饰品可暂时超出。
 
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 
@@ -117,21 +117,19 @@ func test_lineup_bench_draws_overflow_slots() -> void:
 
 
 func _merge_overflow_items(demo: Node) -> void:
-	## 两只 1★ 柯基上场各挂饰品；3★ 仓鼠把备战填到 7；第三只柯基挂饰品进备战（跳过合成）→ 8。
-	## 第三只柯基上场触发三合一，两件多余饰品回备战 → 备战 7 + 2 = 9。
+	## 两只 1★ 柯基各戴一件饰品站前左/前右；备战席填满 8 只 3★ 仓鼠（跳过合成摆好）。
+	## 2 合 1：2★ 柯基站前左、继承 1 件，多余 1 件回备战席 → 备战 8 + 1 = 9（软溢出）。
 	var run: RunLoop = demo._run
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
-	for _i in RunLoop.BENCH_SLOT_COUNT - 1:
-		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
-	run.debug("equip_bench_item", {"index": run.bench_count() - 1, "item_id": "dried_fish"})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
+	for _i in RunLoop.BENCH_SLOT_COUNT:
+		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
 	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT)
-	run.place_from_bench(run.bench_count() - 1, Board.Slot.BACK_LEFT)
+	## 第二只柯基戴旧纸箱直接摆到前右（跳过自动合并），再手动合成 → 备战 8 + 1 = 9。
+	run._field[Board.Slot.FRONT_RIGHT] = run._make_piece("corgi_wiggle", 1)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
+	run._try_merge()
 	demo._refresh_phase()
 
 
@@ -150,7 +148,10 @@ func test_shop_bench_draws_overflow_loose_items_with_item_name() -> void:
 	var run: RunLoop = demo._run
 	assert_eq(run.bench_count(), RunLoop.BENCH_SLOT_COUNT + 1, "前提：多余饰品软溢出到 9")
 	var loose := _loose_item_indices(run)
-	assert_eq(loose.size(), 2)
+	assert_eq(loose.size(), 1, "2 合 1 只多出 1 件饰品")
+	assert_eq(
+		str(run.bench_piece(int(loose[0])).get("item_id", "")), "old_box", "多余的那件是后收的 old_box"
+	)
 	var buttons := _live_buttons(demo._shop_bench_row)
 	assert_eq(buttons.size(), run.bench_count(), "溢出的纯饰品格也要画出来")
 	for i in loose:

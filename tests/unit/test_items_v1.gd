@@ -236,7 +236,8 @@ func test_bell_collar_allows_second_lively_joiner() -> void:
 	## 三只爱凑热闹：柯基 + 麻雀 + 水獭不够 lively；用两只 lively 邻格
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
 	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
+	## 2 合 1 下第二只柯基用 2★（不同星不合成），才能同时站两只柯基
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 2})
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
 	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
 	run.place_from_bench(0, Board.Slot.BACK_MIDDLE)

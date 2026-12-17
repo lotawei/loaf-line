@@ -18,9 +18,14 @@ const INTEREST_CAP := 5
 const REROLL_COST := 1
 ## 出售 refund 的下限：一件东西至少能卖 1 金，不然卖棋子等于纯亏动作
 const SELL_REFUND := 1
+## 合出 N 星要几张 1★：merge_copies^(N-1)。2 合 1 = 1★×2→2★、2★×2→3★（3★ 共 4 张）。
+const MERGE_COPIES := 2
+## 卖出回几份本体价（按星级）：必须严格低于合成成本，否则卖 3★ 等于零成本试错。
+## 2 合 1 成本：1★=1 张、2★=2 张、3★=4 张 → 回收 1 / 1 / 2 份。
+const SELL_REFUND_MULTIPLIER := {1: 1, 2: 1, 3: 2}
 const STARTING_HEARTS := 6
 const SHOP_SLOT_COUNT := 5
-## 备战席 8 格：攒 3★ 要同时持有 2 个 2★ + 第三只，6 格必爆
+## 备战席 8 格：攒 3★ 要同时持有 2 个 2★（2 合 1），少于 4 格会卡住合成
 const BENCH_SLOT_COUNT := 8
 
 const _RARITY_PRICE := {"common": 1, "uncommon": 2, "rare": 3}
@@ -54,6 +59,27 @@ static func sell_refund_floor() -> int:
 	return Balance.economy_int("sell_refund_floor", SELL_REFUND)
 
 
+static func merge_copies() -> int:
+	## 合一只需要几张同名同星：data/balance/economy.json → merge_copies（至少 2）。
+	return maxi(2, Balance.economy_int("merge_copies", MERGE_COPIES))
+
+
+static func merge_cost_copies(star: int) -> int:
+	## 合出一张 star 星共要几张 1★ 本体：merge_copies^(star-1)（2 合 1 → 1 / 2 / 4）。
+	var copies_per := merge_copies()
+	var total := 1
+	for _i in clampi(star, 1, 3) - 1:
+		total *= copies_per
+	return total
+
+
+static func sell_refund_multiplier(star: int) -> int:
+	## 卖出回收几份本体价：economy.json → sell_refund_multiplier（缺表回退常量）。
+	var clamped := clampi(star, 1, 3)
+	var fallback := int(SELL_REFUND_MULTIPLIER.get(clamped, 1))
+	return maxi(0, Balance.sell_refund_multiplier(clamped, fallback))
+
+
 static func starting_hearts() -> int:
 	return Balance.economy_int("starting_hearts", STARTING_HEARTS)
 
@@ -71,14 +97,9 @@ static func price_for_rarity(rarity: String) -> int:
 
 
 ## 出售退款：卖价必须低于「重新攒一张」的成本，否则就是零成本试错。
-## 1★ 原价回收、2★ 只回 2 个本体价、3★ 回 4 个本体价（合出用 3/9 个）。
+## 2 合 1 成本 1/2/4 张，回收 1/1/2 份本体价（倍率在 economy.json，可用 override 校验卖 < 成本）。
 static func sell_refund(base_price: int, star: int, floor_override: int = -1) -> int:
-	var copies := 1
-	match clampi(star, 1, 3):
-		2:
-			copies = 2
-		3:
-			copies = 4
+	var copies := sell_refund_multiplier(star)
 	var floor_value := sell_refund_floor() if floor_override < 0 else floor_override
 	return maxi(floor_value, base_price * copies)
 

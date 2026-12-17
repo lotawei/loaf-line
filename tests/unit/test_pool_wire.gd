@@ -147,7 +147,7 @@ func test_pool_is_twentyfour_and_prices_follow_rarity() -> void:
 		bool(run.debug("add_bench", {"unit_id": "meerkat_sentry", "star": 1})), "池外棋子不得进备战席"
 	)
 	assert_false(bool(run.debug("add_bench", {"unit_id": "mouse_steal", "star": 1})), "未进池名单不得进备战席")
-	## 新棋能买入、三合一、穿饰品
+	## 新棋能买入、2 合 1、穿饰品
 	run.debug("set_gold", {"amount": 20})
 	run._shop[0] = {
 		"unit_id": "owl_tilt",
@@ -162,13 +162,13 @@ func test_pool_is_twentyfour_and_prices_follow_rarity() -> void:
 	assert_eq(int(run.snapshot()["gold"]), 17, "稀有 3 金")
 	assert_eq(run.bench_count(), 1)
 	assert_true(bool(run.debug("add_bench", {"unit_id": "owl_tilt", "star": 1})))
-	assert_true(bool(run.debug("add_bench", {"unit_id": "owl_tilt", "star": 1})))
+	assert_eq(run.bench_count(), 1, "2 合 1：两张 1★ 合成 1 张 2★")
 	var merged := false
 	for i in run.bench_count():
 		var piece: Dictionary = run.bench_piece(i)
 		if str(piece.get("unit_id", "")) == "owl_tilt" and int(piece.get("star", 0)) == 2:
 			merged = true
-	assert_true(merged, "新棋 3 只 1★ 应三合一成 2★")
+	assert_true(merged, "新棋 2 只 1★ 应 2 合 1 成 2★")
 	var target_idx := -1
 	for i in run.bench_count():
 		if str(run.bench_piece(i).get("unit_id", "")) == "owl_tilt":
@@ -227,7 +227,7 @@ func test_enemy_plans_showcase_all_new_units_and_keep_early_rounds_old() -> void
 	)
 	assert_true(typeof(parsed) == TYPE_DICTIONARY, "stage_1.json 应是对象")
 	var rounds: Array = (parsed as Dictionary).get("rounds", [])
-	assert_eq(rounds.size(), 8, "R1~R8 八档敌阵")
+	assert_eq(rounds.size(), 6, "R1~R6 六档敌阵（6 回合 / 6 胜）")
 	var new_seen := {}
 	var seen := {}
 	for raw_round in rounds:
@@ -247,11 +247,20 @@ func test_enemy_plans_showcase_all_new_units_and_keep_early_rounds_old() -> void
 			seen[unit_id] = true
 			if unit_id in NEW_IDS:
 				new_seen[unit_id] = true
-			if round_index <= 3:
-				assert_true(unit_id in OLD_IDS, "R%d 只用旧 6 只，保住新手节奏" % round_index)
+			if round_index == 1:
+				assert_true(unit_id in OLD_IDS, "R1 只用旧 6 只，保住新手节奏")
+			elif round_index <= 3:
+				assert_true(
+					unit_id in OLD_IDS or unit_id in B1_IDS,
+					"R%d 只用旧 6 + 首批 6 只（B2/B3 从 R4 才混入）：%s" % [round_index, unit_id]
+				)
+				assert_false(
+					unit_id in B2_IDS or unit_id in B3_IDS,
+					"R%d 不得出现 B2/B3 棋子：%s" % [round_index, unit_id]
+				)
 	for unit_id in NEW_IDS:
 		assert_true(new_seen.has(unit_id), "新棋 %s 至少要出现在一个敌阵计划里" % unit_id)
-	assert_eq(new_seen.size(), 18, "三批 18 只新棋都要在 8 回合敌阵里露面")
+	assert_eq(new_seen.size(), 18, "三批 18 只新棋都要在 6 回合敌阵里露面")
 	assert_eq(seen.size(), 24, "24 只池内棋子都在敌阵里出现至少一次")
 	## 表现层别把新状态 / 新光环的原始 id 播到玩家眼前（状态签 / 战斗日志）
 	var code_word := RegEx.new()

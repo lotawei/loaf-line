@@ -1,6 +1,6 @@
 extends GutTest
 
-## 一局记忆 · 小鱼干 / 旧纸箱开场效果，以及每只最多 1 件、三合一继承。
+## 一局记忆 · 小鱼干 / 旧纸箱开场效果，以及每只最多 1 件、2 合 1 继承。
 
 
 func _loop() -> RunLoop:
@@ -75,22 +75,20 @@ func test_receive_item_skips_occupied_piece_max_one_each() -> void:
 
 
 func test_merge_inherits_one_item_and_extras_return_to_bench() -> void:
+	## 2 合 1：两只 1★ 柯基各挂 1 件饰品（小鱼干在前左、旧纸箱在备战），
+	## 第二只上场即合成 → 2★ 只继承 1 件（收割按格位顺序先收前左的小鱼干），旧纸箱回备战席成纯饰品。
 	var run := _loop()
 	_skip(run)
-	## 先只加两只并上场挂饰品，避免 add_bench 第三次时就地三合一
-	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1}))
-	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1}))
+	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true}))
 	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
 	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"}))
-	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"}))
 	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true}))
 	assert_eq(run.bench_count(), 1)
-	assert_true(run.debug("equip_bench_item", {"index": 0, "item_id": "dried_fish"}))
-	## 第三只上场触发三合一（三件饰品都已挂好）
+	assert_true(run.debug("equip_bench_item", {"index": 0, "item_id": "old_box"}))
+	## 第二只上场触发 2 合 1（两件饰品都已挂好）
 	run.place_from_bench(0, Board.Slot.BACK_LEFT)
 	var merged_star := 0
-	var merged_items := 0
+	var merged_item := ""
 	var loose_items := 0
 	for slot in Board.SLOT_COUNT:
 		var p: Dictionary = run.field_piece(slot)
@@ -98,18 +96,20 @@ func test_merge_inherits_one_item_and_extras_return_to_bench() -> void:
 			continue
 		if str(p.get("unit_id", "")) == "corgi_wiggle":
 			merged_star = int(p.get("star", 1))
-			if str(p.get("item_id", "")) != "":
-				merged_items += 1
-		elif str(p.get("item_id", "")) != "":
-			loose_items += 1
+			merged_item = str(p.get("item_id", ""))
 	for i in run.bench_count():
 		var b := run.bench_piece(i)
 		if str(b.get("unit_id", "")) == "corgi_wiggle":
 			merged_star = maxi(merged_star, int(b.get("star", 1)))
-			if str(b.get("item_id", "")) != "":
-				merged_items += 1
+			merged_item = str(b.get("item_id", ""))
 		elif str(b.get("item_id", "")) != "":
 			loose_items += 1
-	assert_eq(merged_star, 2, "三合一应升到 2 星")
-	assert_eq(merged_items, 1, "合成体只继承 1 件饰品")
-	assert_eq(loose_items, 2, "多余饰品回备战席（纯饰品位或其他棋）")
+	assert_eq(merged_star, 2, "2 合 1 应升到 2 星")
+	assert_eq(merged_item, "dried_fish", "合成体只继承 1 件饰品（先收前左那只的）")
+	assert_eq(loose_items, 1, "多余 1 件饰品回备战席成纯饰品")
+	var loose_id := ""
+	for i in run.bench_count():
+		var b2 := run.bench_piece(i)
+		if str(b2.get("unit_id", "")) == "":
+			loose_id = str(b2.get("item_id", ""))
+	assert_eq(loose_id, "old_box", "被挤下的那件回备战席")

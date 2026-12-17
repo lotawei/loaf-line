@@ -37,6 +37,8 @@ var _round: Label
 var _gold: Label
 ## —— 生命衰减动画（只动 HUD 显示，不碰 RunLoop 数字）——
 var _hearts_value: int = -1
+## 本关开局心数（快照 max_hearts；-1 时回退全局默认）——关卡可覆盖 starting_hearts
+var _max_hearts: int = -1
 var _decay_target: int = -1
 var _decay_total: int = 0
 var _decay_step: int = 0
@@ -191,6 +193,7 @@ func refresh(snap: Dictionary) -> void:
 	var hearts := int(snap["hearts"])
 	var wins := int(snap["wins"])
 	var interest := int(snap.get("interest", 0))
+	_max_hearts = int(snap.get("max_hearts", RunEconomy.starting_hearts()))
 	_apply_hearts(hearts)
 	_wins.text = "胜 %d/%d" % [wins, int(snap.get("wins_to_clear", 0))]
 	_interest.text = "+%d" % interest
@@ -214,7 +217,8 @@ func _apply_hearts(hearts: int) -> void:
 
 func _set_hearts_value(value: int) -> void:
 	_hearts_value = value
-	_hearts.text = "❤ %d/%d" % [value, RunEconomy.starting_hearts()]
+	var max_hearts := _max_hearts if _max_hearts > 0 else RunEconomy.starting_hearts()
+	_hearts.text = "❤ %d/%d" % [value, max_hearts]
 	var min_size := _hearts.get_combined_minimum_size()
 	var box_size := Vector2(ceilf(min_size.x) + 4.0, ceilf(min_size.y) + 2.0)
 	_hearts_box.custom_minimum_size = box_size

@@ -1,6 +1,7 @@
 extends GutTest
 
 ## M2-C 带队人局内 3 阶段：阶段数据 schema、效果精确断言、回合边界顺序、snapshot 续玩、视图提示。
+## 6 回合关（stage_1 rounds.length = 6）下阶段落在 at_round 1 / 3 / 5：开局 / 中期 / 后期。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
@@ -114,7 +115,8 @@ func test_leader_schema_and_stage_validation() -> void:
 			assert_eq(int(st.get("index", 0)), i + 1)
 		assert_eq(int((list[0] as Dictionary).get("at_round", 0)), 1)
 		assert_eq(int((list[1] as Dictionary).get("at_round", 0)), 3)
-		assert_eq(int((list[2] as Dictionary).get("at_round", 0)), 6)
+		assert_eq(int((list[2] as Dictionary).get("at_round", 0)), 5)
+		assert_lte(int((list[2] as Dictionary).get("at_round", 0)), max_round, "阶段 3 必须 ≤ 关长")
 		var first_effects: Array = (list[0] as Dictionary).get("effects", [])
 		assert_eq(
 			str(def.get("passive_id", "")), str((first_effects[0] as Dictionary).get("type", ""))
@@ -160,19 +162,21 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 		assert_eq(LeaderRuntime.active_stages(def, 1).size(), 1, leader_id)
 		assert_eq(LeaderRuntime.active_stages(def, 2).size(), 1, leader_id)
 		assert_eq(LeaderRuntime.active_stages(def, 3).size(), 2, leader_id)
-		assert_eq(LeaderRuntime.active_stages(def, 5).size(), 2, leader_id)
+		assert_eq(LeaderRuntime.active_stages(def, 4).size(), 2, leader_id)
+		assert_eq(LeaderRuntime.active_stages(def, 5).size(), 3, leader_id)
 		assert_eq(LeaderRuntime.active_stages(def, 6).size(), 3, leader_id)
 		assert_eq(LeaderRuntime.active_stages(def, 8).size(), 3, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 1), 1, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 2), 1, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 3), 2, leader_id)
-		assert_eq(LeaderRuntime.stage_index_for_round(def, 5), 2, leader_id)
+		assert_eq(LeaderRuntime.stage_index_for_round(def, 4), 2, leader_id)
+		assert_eq(LeaderRuntime.stage_index_for_round(def, 5), 3, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 6), 3, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 8), 3, leader_id)
 		assert_eq(LeaderRuntime.stage_index_for_round(def, 1, 3), 3, "阶段只增不减")
 		assert_eq(LeaderRuntime.effects_for_round(def, 0).size(), 0, "第 0 回合无效果")
 
-	## 浴场救生员：1 后中；3 后中+后左；6 后排三格 + 全队 +1 护盾。
+	## 浴场救生员：R1~R2 后中；R3~R4 后中+后左；R5 起后排三格 + 全队 +1 护盾。
 	var puddle1 := {
 		"type": "opening_puddle_back_middle",
 		"params": {"slots": ["back_middle"]},
@@ -189,11 +193,12 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("bath_lifeguard", 1, [puddle1])
 	_assert_effects("bath_lifeguard", 2, [puddle1])
 	_assert_effects("bath_lifeguard", 3, [puddle2])
-	_assert_effects("bath_lifeguard", 5, [puddle2])
+	_assert_effects("bath_lifeguard", 4, [puddle2])
+	_assert_effects("bath_lifeguard", 5, [puddle3, shield])
 	_assert_effects("bath_lifeguard", 6, [puddle3, shield])
 	_assert_effects("bath_lifeguard", 8, [puddle3, shield])
 
-	## 公园巡查员：1 后排辅助三技能；3 后排辅助 + 后中一格；6 全场五格。
+	## 公园巡查员：R1~R2 后排辅助三技能；R3~R4 后排辅助 + 后中一格；R5 起全场五格。
 	var ready1 := {
 		"type": "back_support_ready",
 		"params":
@@ -215,11 +220,12 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("park_ranger", 1, [ready1])
 	_assert_effects("park_ranger", 2, [ready1])
 	_assert_effects("park_ranger", 3, [ready2])
-	_assert_effects("park_ranger", 5, [ready2])
+	_assert_effects("park_ranger", 4, [ready2])
+	_assert_effects("park_ranger", 5, [ready3])
 	_assert_effects("park_ranger", 6, [ready3])
 	_assert_effects("park_ranger", 8, [ready3])
 
-	## 暖垫店长：1 一件任意；3 一件零食保底 + 一件随机；6 一件零食 + 一件饰品。
+	## 暖垫店长：R1~R2 一件任意；R3~R4 一件零食保底 + 一件随机；R5 起一件零食 + 一件饰品。
 	var shop1 := {"type": "shop_guaranteed_item", "params": {"count": 1.0, "kinds": "any"}}
 	var shop2 := {"type": "shop_guaranteed_item", "params": {"count": 2.0, "kinds": ["snack"]}}
 	var shop3 := {
@@ -229,10 +235,11 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("warm_pad_keeper", 1, [shop1])
 	_assert_effects("warm_pad_keeper", 2, [shop1])
 	_assert_effects("warm_pad_keeper", 3, [shop2])
-	_assert_effects("warm_pad_keeper", 5, [shop2])
+	_assert_effects("warm_pad_keeper", 4, [shop2])
+	_assert_effects("warm_pad_keeper", 5, [shop3])
 	_assert_effects("warm_pad_keeper", 6, [shop3])
 	_assert_effects("warm_pad_keeper", 8, [shop3])
-	assert_eq(_effect_keys("bath_lifeguard", 6).size(), 2)
+	assert_eq(_effect_keys("bath_lifeguard", 5).size(), 2)
 
 
 func test_bath_lifeguard_battle_stage_effects_exact() -> void:
@@ -262,7 +269,7 @@ func test_bath_lifeguard_battle_stage_effects_exact() -> void:
 	var enemy_shield_before := (
 		b3.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)._shield_value()
 	)
-	LeaderRuntime.apply_battle_effects(b3, def, 6)
+	LeaderRuntime.apply_battle_effects(b3, def, 5)
 	for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
 		assert_true(b3._habits._cell_has_puddle(Battle.Side.PLAYER, slot), "阶段 3 后排水洼")
 	assert_false(b3._habits._cell_has_puddle(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT))
@@ -299,7 +306,7 @@ func test_park_ranger_battle_stage_effects_exact() -> void:
 
 	## 阶段 3：全场五格技能全部预充能。
 	var b3 := _battle_with_team()
-	LeaderRuntime.apply_battle_effects(b3, def, 6)
+	LeaderRuntime.apply_battle_effects(b3, def, 5)
 	for slot in Board.SLOT_COUNT:
 		_assert_charged(b3, slot, true, "阶段 3 全场第 %d 格" % slot)
 	_assert_no_bandage_first_skill(b3)
@@ -369,7 +376,7 @@ func test_warm_pad_keeper_shop_effects_exact() -> void:
 
 	## 阶段 3：至少 1 件零食 + 1 件饰品。
 	run._shop.clear()
-	LeaderRuntime.apply_shop_effects(run, def, 6)
+	LeaderRuntime.apply_shop_effects(run, def, 5)
 	var ids3 := _offer_item_ids(run)
 	assert_eq(ids3.size(), 2, "阶段 3 保底 2 件")
 	var snacks := 0
@@ -383,7 +390,7 @@ func test_warm_pad_keeper_shop_effects_exact() -> void:
 	assert_eq(trinkets, 1, "阶段 3 至少 1 件饰品")
 
 
-func test_round_boundary_order_warm_pad_keeper_r2_to_r3_and_r6() -> void:
+func test_round_boundary_order_warm_pad_keeper_r2_to_r3_and_r5() -> void:
 	var run := _loop()
 	run.start_run(11)
 	assert_true(run.apply_leader("warm_pad_keeper"))
@@ -412,31 +419,28 @@ func test_round_boundary_order_warm_pad_keeper_r2_to_r3_and_r6() -> void:
 	assert_eq(str(notice.get("text", "")), "每回合商店至少出现一件零食，再加一件随机货（两件不同，零食或小饰品）。")
 	assert_true(LeaderRuntime.take_stage_notice(run).is_empty(), "通知消费后清空")
 
-	## R3 → R4 → R5：阶段 2 稳定两件；R5 → R6 切阶段 3（1 零食 + 1 饰品）。
+	## R3 → R4：阶段 2 仍两件；R4 → R5 切阶段 3（1 零食 + 1 饰品）。
 	_win_round(run)
 	assert_eq(int(run.snapshot()["round_index"]), 4)
 	assert_eq(int(run._leader_stage_index), 2)
 	assert_eq(_offer_item_ids(run).size(), 2, "R4 仍阶段 2 两件")
 	_win_round(run)
 	assert_eq(int(run.snapshot()["round_index"]), 5)
-	assert_eq(int(run._leader_stage_index), 2)
-	_win_round(run)
-	assert_eq(int(run.snapshot()["round_index"]), 6)
-	assert_eq(int(run._leader_stage_index), 3, "R5→R6 切到阶段 3")
-	var ids6 := _offer_item_ids(run)
-	assert_eq(ids6.size(), 2, "R6 商店阶段 3 两件")
+	assert_eq(int(run._leader_stage_index), 3, "R4→R5 切到阶段 3")
+	var ids5 := _offer_item_ids(run)
+	assert_eq(ids5.size(), 2, "R5 商店阶段 3 两件")
 	var has_snack := false
 	var has_trinket := false
-	for item_id in ids6:
+	for item_id in ids5:
 		if run._item_catalog.is_snack(str(item_id)):
 			has_snack = true
 		if run._item_catalog.is_trinket(str(item_id)):
 			has_trinket = true
-	assert_true(has_snack, "R6 商店有零食")
-	assert_true(has_trinket, "R6 商店有饰品")
-	var notice6 := LeaderRuntime.take_stage_notice(run)
-	assert_eq(int(notice6.get("index", 0)), 3, "R6 发出阶段 3 通知")
-	assert_eq(str(notice6.get("name", "")), "零食配饰品")
+	assert_true(has_snack, "R5 商店有零食")
+	assert_true(has_trinket, "R5 商店有饰品")
+	var notice5 := LeaderRuntime.take_stage_notice(run)
+	assert_eq(int(notice5.get("index", 0)), 3, "R5 发出阶段 3 通知")
+	assert_eq(str(notice5.get("name", "")), "零食配饰品")
 
 
 func test_bath_lifeguard_run_round_boundaries_battle_effects() -> void:
@@ -472,19 +476,20 @@ func test_bath_lifeguard_run_round_boundaries_battle_effects() -> void:
 	run.debug("finish_battle", {"won": true})
 	assert_true(run.return_to_shop())
 
-	## R4 → R5 → R6：阶段 3 → 后排三格水洼 + 开场我方 +1 护盾。
+	## R4：仍阶段 2；R4 → R5 切阶段 3 → 后排三格水洼 + 开场我方 +1 护盾。
+	assert_eq(int(run.snapshot()["round_index"]), 4)
+	assert_eq(int(run._leader_stage_index), 2, "R4 仍阶段 2")
 	_win_round(run)
-	_win_round(run)
-	assert_eq(int(run.snapshot()["round_index"]), 6)
-	assert_eq(int(run._leader_stage_index), 3)
+	assert_eq(int(run.snapshot()["round_index"]), 5)
+	assert_eq(int(run._leader_stage_index), 3, "R4→R5 切到阶段 3")
 	assert_eq(int(LeaderRuntime.take_stage_notice(run).get("index", 0)), 3)
 	assert_true(_begin_round_battle(run))
 	var battle := run.battle()
 	for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
-		assert_true(battle._habits._cell_has_puddle(Battle.Side.PLAYER, slot), "R6 后排三格水洼")
+		assert_true(battle._habits._cell_has_puddle(Battle.Side.PLAYER, slot), "R5 后排三格水洼")
 	var otter := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
 	assert_not_null(otter)
-	assert_gte(otter._shield_value(), 1, "R6 开场我方每只 +1 护盾")
+	assert_gte(otter._shield_value(), 1, "R5 开场我方每只 +1 护盾")
 
 
 func test_snapshot_roundtrip_keeps_leader_stage_index() -> void:

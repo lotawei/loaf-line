@@ -181,19 +181,16 @@ func test_shop_shelf_unit_offer_keeps_unit_sprite() -> void:
 func test_bench_loose_items_show_item_icon() -> void:
 	var demo := _demo()
 	var run: RunLoop = demo._run
-	## 两只 1★ 柯基上场各挂饰品；3★ 仓鼠把备战填到 7；第三只柯基挂饰品进备战（跳过合成）→ 8。
-	## 第三只柯基上场触发三合一，两件多余饰品回备战 → 备战 7 + 2 = 9（软溢出）。
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1})
-	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
-	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
-	for _i in RunLoop.BENCH_SLOT_COUNT - 1:
-		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
+	## 两只 1★ 柯基各戴一件饰品站前左/前右（跳过自动合并摆好）；备战席填满 8 只 3★ 仓鼠。
+	## 2 合 1：2★ 柯基继承 1 件，多余 1 件回备战席 → 备战 8 + 1 = 9（软溢出）。
 	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
-	run.debug("equip_bench_item", {"index": run.bench_count() - 1, "item_id": "dried_fish"})
-	run.place_from_bench(run.bench_count() - 1, Board.Slot.BACK_LEFT)
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "dried_fish"})
+	for _i in RunLoop.BENCH_SLOT_COUNT:
+		run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 3})
+	run._field[Board.Slot.FRONT_RIGHT] = run._make_piece("corgi_wiggle", 1)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_RIGHT, "item_id": "old_box"})
+	run._try_merge()
 	demo._refresh_phase()
 	await get_tree().process_frame
 	var loose := 0
@@ -216,5 +213,5 @@ func test_bench_loose_items_show_item_icon() -> void:
 					expected.get_image().get_data(),
 					"备战席纯饰品 %s 应显示它自己的图标" % item_id
 				)
-		assert_eq(loose, 2, "前提：备战席有两件纯饰品")
+		assert_eq(loose, 1, "前提：备战席有 1 件纯饰品（2 合 1 多余的那件）")
 	demo.queue_free()

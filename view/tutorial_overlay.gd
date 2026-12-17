@@ -263,12 +263,27 @@ func _default_data() -> Dictionary:
 			{
 				"id": "explain",
 				"kicker": "第 4 步 / 共 4 步",
-				"text": "赢了挣金币，输了掉 1 心\n撑过 8 回合就通关！",
+				"text": "赢了挣金币，输了掉 1 心\n撑过 {rounds} 回合就通关！",
 				"hint": "点任意处继续",
 				"placement": "below",
 			},
 		],
 	}
+
+
+func _format_copy(text: String) -> String:
+	## 文案占位符 {rounds} = 本关通关所需胜场（关卡 rounds.length），引导不写死回合数。
+	if text.find("{rounds}") < 0:
+		return text
+	var round_cap := 0
+	if _demo != null and _demo._run != null:
+		round_cap = int(_demo._run.snapshot().get("wins_to_clear", 0))
+	if round_cap <= 0:
+		var stage: Dictionary = StageCatalog.new().load_run_stage(StageTables.DEFAULT_STAGE_ID)
+		var rounds: Variant = stage.get("rounds", [])
+		if typeof(rounds) == TYPE_ARRAY:
+			round_cap = (rounds as Array).size()
+	return text.replace("{rounds}", str(maxi(round_cap, 1)))
 
 
 func _index_of(step_id: String) -> int:
@@ -410,7 +425,7 @@ func _apply_step(step: Dictionary) -> void:
 		_target_rect = _resolve_target_rect(step)
 	_has_target = _target_rect.size.x > 0.0 and _target_rect.size.y > 0.0
 	_kicker = str(copy.get("kicker", ""))
-	_text = str(copy.get("text", ""))
+	_text = _format_copy(str(copy.get("text", "")))
 	_hint = str(copy.get("hint", ""))
 	_placement = str(copy.get("placement", "above"))
 	_bubble_y = float(copy.get("bubble_y", -1.0))
@@ -444,7 +459,7 @@ func _sync() -> void:
 		else:
 			target_rect = _resolve_target_rect(step)
 	var kicker := str(copy.get("kicker", ""))
-	var text := str(copy.get("text", ""))
+	var text := _format_copy(str(copy.get("text", "")))
 	var hint := str(copy.get("hint", ""))
 	var placement := str(copy.get("placement", "above"))
 	var bubble_y := float(copy.get("bubble_y", -1.0))

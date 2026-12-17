@@ -36,7 +36,7 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	assert_true(demo._run.return_to_shop())
 	_skip_if_pending(demo)
 	demo._refresh_phase()
-	## 第 2 回合敌阵（12 只池的探针微调后）：前左呼噜棉棉、前右负鼠翻车、后右仓鼠腮帮；后左/后中空。
+	## 第 2 回合敌阵（6 回合重基线后）：前左 2★ 呼噜棉棉 + 前右乌鳢 + 后左柯基 + 后中水豚 + 后右仓鼠。
 	## 敌阵只在战斗相位亮出：棋盘不显示名字（Name 一律隐藏/清空），只保留星级 Star。
 	demo._on_fight()
 	demo._playing = false
@@ -44,10 +44,10 @@ func test_enemy_deploying_cards_have_no_overlay_leak_after_battle() -> void:
 	await get_tree().process_frame
 	assert_eq(int(demo._run.snapshot()["round_index"]), 2, "进入第 2 回合战斗")
 	var expected_star := {
-		Board.Slot.FRONT_LEFT: "★1",
+		Board.Slot.FRONT_LEFT: "★2",
 		Board.Slot.FRONT_RIGHT: "★1",
-		Board.Slot.BACK_LEFT: "",
-		Board.Slot.BACK_MIDDLE: "",
+		Board.Slot.BACK_LEFT: "★1",
+		Board.Slot.BACK_MIDDLE: "★1",
 		Board.Slot.BACK_RIGHT: "★1",
 	}
 	for slot in Board.SLOT_COUNT:

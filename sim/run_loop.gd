@@ -187,6 +187,7 @@ func snapshot() -> Dictionary:
 		"phase": _phase,
 		"gold": _gold,
 		"hearts": _hearts,
+		"max_hearts": _starting_hearts(),
 		"wins": _wins,
 		"round_index": _round_index,
 		"wins_to_clear": _round_cap(),
@@ -528,7 +529,7 @@ func sell_field(slot: int) -> bool:
 
 
 func sell_bench(index: int) -> bool:
-	## 备战席出售：退款按本体重数算（1★ 1×、2★ 2×、3★ 4×），低于重攒成本。
+	## 备战席出售：退款按本体重数算（1★ 1×、2★ 1×、3★ 2×，低于重攒成本）。
 	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
 		return false
 	if index < 0 or index >= _bench.size():
@@ -1000,6 +1001,9 @@ func _has_any_field_unit() -> bool:
 
 
 func _merge_once() -> bool:
+	## 升星合并：同名同星凑够 RunEconomy.merge_copies() 张（2 合 1）→ 合出一张高一星。
+	## 跨备战/场上一起数；3★ 封顶；合成体继承 1 件饰品，多余饰品回备战席。
+	var copies := RunEconomy.merge_copies()
 	var groups: Dictionary = {}
 	for i in _bench.size():
 		var piece: Dictionary = _bench[i]
@@ -1022,7 +1026,7 @@ func _merge_once() -> bool:
 		var g: Dictionary = groups[key]
 		var bench_idxs: Array = g["bench"]
 		var field_slots: Array = g["field"]
-		if bench_idxs.size() + field_slots.size() < 3:
+		if bench_idxs.size() + field_slots.size() < copies:
 			continue
 		var parts := str(key).split("#")
 		var unit_id := parts[0]
@@ -1032,14 +1036,14 @@ func _merge_once() -> bool:
 		var take_bench: Array = []
 		var take_field: Array = []
 		for idx in bench_idxs:
-			if take_bench.size() + take_field.size() >= 3:
+			if take_bench.size() + take_field.size() >= copies:
 				break
 			take_bench.append(idx)
 		for slot in field_slots:
-			if take_bench.size() + take_field.size() >= 3:
+			if take_bench.size() + take_field.size() >= copies:
 				break
 			take_field.append(slot)
-		if take_bench.size() + take_field.size() < 3:
+		if take_bench.size() + take_field.size() < copies:
 			continue
 		take_bench.sort()
 		var inherited_items: Array = []
@@ -1089,7 +1093,7 @@ func _merge_once() -> bool:
 
 func _star_multiplier(star: int) -> float:
 	## 数值只有一份：data/balance/tuning.json（兜底 Balance.FALLBACK_STAR_MULT）；3★ = 4.2×：
-	## 9 张换 4.2× + 腾出 2 格再放 2 只 1.9× ⇒ 8.0×，攒大件才划算。
+	## 2 合 1 下 4 张换 4.2× + 腾出 3 格再放 3 只 1.0× ⇒ 7.2×，攒大件仍然划算但不再遥不可及。
 	return Balance.star_multiplier(star)
 
 
