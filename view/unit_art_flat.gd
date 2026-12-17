@@ -22,6 +22,7 @@ const FILTER_FLAT := CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 const FILTER_PIXEL := CanvasItem.TEXTURE_FILTER_NEAREST
 
 static var _textures: Dictionary = {}
+static var _part_textures: Dictionary = {}
 static var _parts_doc: Dictionary = {}
 
 
@@ -54,9 +55,16 @@ static func load_composite(unit_id: String) -> Texture2D:
 
 
 static func load_part(unit_id: String, part: String) -> Texture2D:
+	## 拆件 @2x 贴图：按 (unit_id, part) 缓存 + 运行时生成 mipmap（跨单位/跨重画共享同一张 Texture2D）。
 	if not has_part(unit_id, part):
 		return null
-	return load(part_path(unit_id, part)) as Texture2D
+	var key := "%s/%s" % [unit_id, part]
+	if _part_textures.has(key):
+		return _part_textures[key]
+	var tex := _with_mipmaps(load(part_path(unit_id, part)) as Texture2D)
+	if tex != null:
+		_part_textures[key] = tex
+	return tex
 
 
 static func _with_mipmaps(raw: Texture2D) -> Texture2D:

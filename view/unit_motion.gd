@@ -32,6 +32,7 @@ var _state: StringName = STATE_IDLE
 var _t := 0.0
 var _pose_rot := 0.0
 var _settled := false
+var _suspended := false
 
 
 static func config() -> Dictionary:
@@ -138,12 +139,28 @@ func set_pose(pose: String) -> void:
 	_pose_rot = deg
 
 
+func set_suspended(value: bool) -> void:
+	## 有分件 rig 接管时挂起旧 UnitMotion：状态机还在（兼容旧测试），但不再写 Sprite 的 scale/rotation/modulate。
+	_suspended = value
+
+
+func _is_suspended_now() -> bool:
+	return (
+		_suspended
+		or (_sprite != null and is_instance_valid(_sprite) and UnitRig.of(_sprite) != null)
+	)
+
+
 func _process(delta: float) -> void:
+	if _is_suspended_now():
+		return
 	advance(delta * maxf(speed_scale, 0.0))
 
 
 func advance(delta: float) -> void:
 	## 推进一帧（单测直接调，不依赖节点 _process）。没有立绘的空槽保持原值不动。
+	if _is_suspended_now():
+		return
 	if not _has_art():
 		if _sprite != null and is_instance_valid(_sprite):
 			_write_neutral()

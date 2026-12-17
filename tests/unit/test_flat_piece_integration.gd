@@ -95,20 +95,39 @@ func test_battle_uses_motion_instead_of_frame_players() -> void:
 	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "进入战斗相位")
 	assert_true(demo._fx.slot_anims.is_empty(), "扁平矢量棋子不建 64×64 逐帧播放器（五态改代码动效）")
 	var key := "%d:%d" % [Battle.Side.PLAYER, Board.Slot.FRONT_LEFT]
-	var motion: UnitMotion = demo._fx.motions.get(key, null)
-	assert_not_null(motion, "战斗卡片的 Motion 已登记到 BattleFx（%s）" % key)
-	if motion == null:
-		demo.queue_free()
-		return
 	var panel: PanelContainer = demo._player_slots[Board.Slot.FRONT_LEFT]
 	var sprite := panel.get_node("VBoxContainer/Sprite") as TextureRect
-	demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, &"attack")
-	assert_eq(motion.state(), UnitMotion.STATE_ATTACK, "basic_attack → 攻击动效")
-	assert_eq(sprite.texture.get_width(), UnitArtFlat.SIZE, "战斗里仍是 512 合成图（不是像素帧）")
-	demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, &"faint")
-	motion.set_process(false)
-	motion.advance(1.0)
-	assert_almost_eq(sprite.rotation_degrees, 90.0, 0.01, "faint → 旋转摊平")
-	demo._fx.cancel(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
-	assert_eq(motion.state(), UnitMotion.STATE_IDLE, "cancel 回待机")
+	var rig: UnitRig = demo._fx.rigs.get(key, null)
+	assert_not_null(rig, "水獭毛巾战斗卡片走分件 rig（%s）" % key)
+	if rig != null:
+		demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, &"attack")
+		assert_eq(rig.state(), UnitRig.STATE_ATTACK, "basic_attack → rig 攻击")
+		assert_eq(sprite.texture.get_width(), UnitArtFlat.SIZE, "战斗里仍是 512 合成图")
+		demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT, &"faint")
+		rig.advance(1000.0)
+		assert_true(rig.is_holding(), "faint → rig 末帧保持")
+		var root: Dictionary = (rig.snapshot()["parts"] as Dictionary)["root"]
+		assert_almost_eq(float(root["alpha"]), 0.58, 0.001, "faint 末帧淡出 0.58")
+		demo._fx.cancel(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+		assert_eq(rig.state(), UnitRig.STATE_IDLE, "cancel 回待机")
+	## 其余扁平棋子（无 anim 数据）继续走 UnitMotion 旧路径
+	var key2 := "%d:%d" % [Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT]
+	var motion: UnitMotion = demo._fx.motions.get(key2, null)
+	assert_null(demo._fx.rigs.get(key2, null), "无 anim 的扁平棋子不挂 rig")
+	assert_not_null(motion, "战斗卡片的 Motion 已登记到 BattleFx（%s）" % key2)
+	if motion != null:
+		demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, &"attack")
+		assert_eq(motion.state(), UnitMotion.STATE_ATTACK, "basic_attack → 旧 UnitMotion 攻击")
+		demo._fx.play(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT, &"faint")
+		motion.set_process(false)
+		motion.advance(1.0)
+		var sprite2 := (
+			(demo._player_slots[Board.Slot.FRONT_RIGHT] as PanelContainer).get_node(
+				"VBoxContainer/Sprite"
+			)
+			as TextureRect
+		)
+		assert_almost_eq(sprite2.rotation_degrees, 90.0, 0.01, "faint → 旧路径旋转摊平")
+		demo._fx.cancel(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT)
+		assert_eq(motion.state(), UnitMotion.STATE_IDLE, "cancel 回待机")
 	demo.queue_free()

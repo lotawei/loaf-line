@@ -10,6 +10,8 @@ const SQUASH_SCALE := Vector2(1.12, 0.82)
 var slot_anims: Dictionary = {}
 ## 扁平矢量棋子的五态代码动效：key → UnitMotion（逐帧表缺席时由它接手）
 var motions: Dictionary = {}
+## 分件签名动作 rig：key → UnitRig（4 只有 data/anim 数据；其余 20 只走 UnitMotion）
+var rigs: Dictionary = {}
 var squash_left: Dictionary = {}
 var flash_left: Dictionary = {}
 var flash_kind: Dictionary = {}
@@ -35,6 +37,7 @@ func flush_transients() -> void:
 func clear() -> void:
 	slot_anims.clear()
 	motions.clear()
+	rigs.clear()
 	squash_left.clear()
 	flash_left.clear()
 	flash_kind.clear()
@@ -83,6 +86,7 @@ static func reset_card(panel: PanelContainer) -> void:
 func bind_battle(battle: Battle) -> void:
 	slot_anims.clear()
 	motions.clear()
+	rigs.clear()
 	if battle == null:
 		return
 	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
@@ -108,6 +112,10 @@ func advance(delta: float, speed: float) -> bool:
 		player.advance(dt)
 		if player.frame_index != before or String(player.state) != before_state:
 			stepped = true
+	for key in rigs.keys():
+		var rig: UnitRig = rigs[key]
+		if rig != null and is_instance_valid(rig):
+			rig.advance(dt * 1000.0)
 	var squash_changed := _tick_squash(dt)
 	var flash_changed := _tick_flash(dt)
 	var spark_changed := _tick_spark(dt)
@@ -121,6 +129,10 @@ func play(side: int, slot: int, anim_state: StringName) -> void:
 	if slot_anims.has(key):
 		var player: UnitAnimPlayer = slot_anims[key]
 		player.play(anim_state)
+	var rig: UnitRig = rigs.get(key, null)
+	if rig != null and is_instance_valid(rig):
+		rig.play(anim_state)
+		return
 	var motion: UnitMotion = motions.get(key, null)
 	if motion != null:
 		motion.play(anim_state)
@@ -131,6 +143,10 @@ func play_skill(side: int, slot: int) -> void:
 	var key := "%d:%d" % [side, slot]
 	if slot_anims.has(key):
 		(slot_anims[key] as UnitAnimPlayer).play(&"skill", true)
+	var rig: UnitRig = rigs.get(key, null)
+	if rig != null and is_instance_valid(rig):
+		rig.play(&"skill", true)
+		return
 	var motion: UnitMotion = motions.get(key, null)
 	if motion != null:
 		motion.play(UnitMotion.STATE_SKILL, true)
@@ -237,6 +253,10 @@ func cancel(side: int, slot: int) -> void:
 	if slot_anims.has(key):
 		var player: UnitAnimPlayer = slot_anims[key]
 		player.cancel_to_idle()
+	var rig: UnitRig = rigs.get(key, null)
+	if rig != null and is_instance_valid(rig):
+		rig.play(&"idle", true)
+		return
 	var motion: UnitMotion = motions.get(key, null)
 	if motion != null:
 		motion.play(UnitMotion.STATE_IDLE, true)
@@ -278,6 +298,13 @@ func texture_for(key: String, fallback: Texture2D) -> Texture2D:
 
 
 func apply_sprite_fx(sprite: TextureRect, key: String) -> void:
+	var rig := UnitRig.of(sprite)
+	if rig != null:
+		## 分件 rig：受击/姿势走 rig 自己，绝不直接写 Sprite 的 scale/rotation
+		if squash_left.has(key) and float(squash_left[key]) > 0.0:
+			rig.play(UnitRig.STATE_HIT)
+		rig.set_pose(str(pose_tag.get(key, "")))
+		return
 	var motion := UnitMotion.of(sprite)
 	if motion != null:
 		## 扁平矢量：挤压/姿态交给代码动效（每帧都会重画，直接写 scale/rotation 会把动效拍回原形）
@@ -331,6 +358,10 @@ static func reset_sprite(sprite: TextureRect) -> void:
 	## 代码动效一起收（姿态 / 缩放 / 透明度写回原值），否则摊平姿态会残留到回商店之后
 	if sprite == null or not is_instance_valid(sprite):
 		return
+	UnitRig.release(sprite)
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		motion.set_suspended(false)
 	UnitMotion.release(sprite)
 	sprite.scale = Vector2.ONE
 	sprite.rotation_degrees = 0.0
@@ -381,10 +412,20 @@ func paint_battle_card(
 	var motion := UnitMotion.of(sprite)
 	if motion != null:
 		motions[key] = motion
+	var rig := UnitCard.bind_rig(sprite, unit.unit_id)
+	if rig != null:
+		rigs[key] = rig
+	else:
+		rigs.erase(key)
 	apply_sprite_fx(sprite, key)
-	## 精灵只在倒地时压暗；其余时刻保持完全不透明、不染色、不加滤镜
+	## 精灵只在倒地时压暗；有分件 rig 时合成图底图隐藏（素材仍留在 sprite.texture 供回退/测试），
+	## 压暗改由 rig 的 RGB tint 承担，各件 alpha 在 rig 内沿链相乘。
 	var base_tint := Color(0.55, 0.55, 0.55) if unit.is_fainted() else Color(1, 1, 1, 1)
-	sprite.self_modulate = base_tint
+	if rig != null:
+		sprite.self_modulate = Color(base_tint.r, base_tint.g, base_tint.b, 0.0)
+		rig.set_tint(base_tint)
+	else:
+		sprite.self_modulate = base_tint
 	var arena := UnitCard.is_arena(panel)
 	if arena:
 		## 棋盘不显示棋子名：Name 收起，星级写在极小 Star 标签上
@@ -506,6 +547,7 @@ func clear_card_fx(panel: PanelContainer) -> void:
 	var key := str(panel.get_meta("battle_key", ""))
 	if key != "":
 		hp_states.erase(key)
+		rigs.erase(key)
 	reset_hp_card(panel)
 	var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 	reset_sprite(sprite)
