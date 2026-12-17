@@ -5,5 +5,7 @@
   "accept_cost": 1,
   "effect": "both_stretch",
   "battle_notice": "双方开场先伸懒腰（下一击 +1 伤，晚半拍）",
+  "flavor_accept": "铃声一响，整座公园都打了个盹。",
+  "flavor_skip": "铃响了三声，大家揉揉眼，还是散了。",
   "enabled": true
 }

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "note": "9 条习性各 1 张感悟卡：标题 <=8 字、处世感悟 <=24 字；color 沿用 data/ui/habit_badges.json 的现有色板（不新增图）。",
+  "cards": {
+    "fluffy": {
+      "title": "掉毛也是温柔",
+      "line": "挡住的那一下，是我替你扛的。",
+      "color": "F6C7B0"
+    },
+    "glutton": {
+      "title": "分你一口",
+      "line": "嘴里有吃的，心里才装得下人。",
+      "color": "F7B065"
+    },
+    "laoyoutiao": {
+      "title": "脸皮厚一点",
+      "line": "锅甩得出去，心才装得下事。",
+      "color": "E8B889"
+    },
+    "lively": {
+      "title": "热闹有回响",
+      "line": "一个人喊不算数，一群人应才叫热闹。",
+      "color": "F29AA8"
+    },
+    "nap": {
+      "title": "困也要整整齐齐",
+      "line": "哈欠会传染，慢下来才走得远。",
+      "color": "F5D15A"
+    },
+    "playdead": {
+      "title": "躺下也是招",
+      "line": "翻过肚皮，才看得清天上的云。",
+      "color": "D8C7B8"
+    },
+    "soggy": {
+      "title": "湿了也稳",
+      "line": "水洼照得出天，也照得出自己。",
+      "color": "7EC8C4"
+    },
+    "tangpingxue": {
+      "title": "躺平有讲究",
+      "line": "不是不起身，是攒够力气再起。",
+      "color": "9FB8D0"
+    },
+    "tianmingren": {
+      "title": "命硬不如心定",
+      "line": "大难不死，是把每一次都当最好的安排。",
+      "color": "B6DD88"
+    }
+  }
+}

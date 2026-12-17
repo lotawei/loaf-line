@@ -4,5 +4,7 @@
   "summary": "本场午睡哈欠必触发，但开场晚半拍。",
   "accept_cost": 1,
   "effect": "nap_yawn_guaranteed_late",
+  "flavor_accept": "一杯猫薄荷茶下肚，哈欠来得慢，却一定会来。",
+  "flavor_skip": "茶凉在桌上，哈欠还没排上队。",
   "enabled": false
 }

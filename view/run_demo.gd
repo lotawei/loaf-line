@@ -425,6 +425,7 @@ func _build_ui() -> void:
 	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
 	_settle_panel.add_child(_settle_note)
 	RunBattleAwards.build(_settle_panel)
+	StorySettlePanel.build(_settle_panel)
 	_settle_btn = Button.new()
 	_settle_btn.name = "SettlePrimaryBtn"
 	_settle_btn.custom_minimum_size = Vector2(220, 54)
@@ -547,6 +548,7 @@ func _on_accept_event() -> void:
 		_append_log(
 			RunDemoCopy.accept_event_log(str(ev.get("name", "?")), str(ev.get("summary", "")))
 		)
+		_story_echo(ev, true)
 		_refresh_phase()
 	else:
 		_append_log("[color=#B3465C]无法接受事件[/color]")
@@ -555,6 +557,7 @@ func _on_accept_event() -> void:
 func _on_skip_event() -> void:
 	if _run.skip_shop_event():
 		_append_log("跳过商店事件")
+		_story_echo(_run.shop_event(), false)
 		_refresh_phase()
 	else:
 		_append_log("[color=#B3465C]无法跳过[/color]")
@@ -899,3 +902,13 @@ func _append_log(line: String) -> void:
 	while _log_lines.size() > 3:
 		_log_lines.pop_front()
 	_log.text = "\n".join(_log_lines)
+
+
+func _story_echo(ev: Dictionary, accepted: bool) -> void:
+	## 事件风味旁白（data/events 的 flavor_accept / flavor_skip）：只出一条 toast + 日志，
+	## 不改按钮、机制与事件条；没有 flavor 就什么都不做。
+	var flavor := StoryCopy.event_flavor(str(ev.get("id", "")), accepted)
+	if flavor == "":
+		return
+	_toast_show(flavor)
+	_append_log("[color=#2F7E7A]%s[/color]" % flavor)

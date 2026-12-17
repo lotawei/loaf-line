@@ -4,5 +4,7 @@
   "summary": "贪吃单位本回合购买省 1 金。",
   "accept_cost": 1,
   "effect": "glutton_discount_1",
+  "flavor_accept": "小鱼干香气一飘，贪吃的都凑了过来。",
+  "flavor_skip": "打折牌挂了一天，小鱼干没卖出去几条。",
   "enabled": false
 }
