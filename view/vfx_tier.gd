@@ -161,6 +161,10 @@ static func _scale_layer(
 	)
 	for key in ["radius_from", "radius_to", "width_from", "width_to", "rise_px", "spread_px"]:
 		layer[key] = maxf(float(entry.get(key, 0.0)) * size, 0.0)
+	if entry.has("drift_x"):
+		layer["drift_x"] = clampf(
+			float(entry.get("drift_x", 0.0)) * size, -VfxRecipe.DRIFT_X_MAX, VfxRecipe.DRIFT_X_MAX
+		)
 	for key in ["alpha_from", "alpha_to"]:
 		layer[key] = clampf(float(entry.get(key, 0.0)) * alpha, 0.0, VfxRecipe.MAX_PEAK_ALPHA)
 	for key in ["glow_alpha", "core_alpha", "ring_alpha"]:
@@ -171,6 +175,12 @@ static func _scale_layer(
 	layer["motes"] = clampi(
 		int(round(float(entry.get("motes", 6)) * count)), VfxRecipe.MOTES_MIN, VfxRecipe.MOTES_MAX
 	)
+	if entry.has("lobes"):
+		layer["lobes"] = clampi(
+			int(round(float(entry.get("lobes", 3)) * count)),
+			VfxRecipe.LOBES_MIN,
+			VfxRecipe.LOBES_MAX
+		)
 	var offset: Variant = entry.get("offset", Vector2.ZERO)
 	if offset is Vector2:
 		layer["offset"] = (offset as Vector2) * size

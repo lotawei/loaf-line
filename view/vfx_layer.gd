@@ -35,6 +35,29 @@ const KIND_BOLT := "bolt"
 const KIND_DOME := "dome"
 ## 厚楔：受击重击（粗扇形，区别于细星芒射线）
 const KIND_WEDGE := "wedge"
+## —— 元素系语义图元（画法在 view/vfx_shapes.gd，参数仍全部来自配方）——
+## 火舌：向上升腾的多层叶形火焰
+const KIND_FLAME := "flame"
+## 火星 / 星屑：错拍上飘的闪烁亮点
+const KIND_EMBER := "ember"
+## 冰晶：两色切面的多面体碎片飞散
+const KIND_SHARD := "shard"
+## 霜环：贴地压扁的冷色扩散环 + 冰尘
+const KIND_FROST_RING := "frost_ring"
+## 水波纹：多圈同心椭圆环错拍外扩
+const KIND_RIPPLE := "ripple"
+## 水花：沿抛物弧飞溅的小水滴
+const KIND_SPLASH := "splash"
+## 烟团：多瓣不规则软团上升扩散
+const KIND_SMOKE := "smoke"
+## 毒雾：贴地漫开的不规则暗雾
+const KIND_MIASMA := "miasma"
+## 气泡：上升膨胀后炸成圆环
+const KIND_BUBBLE := "bubble"
+## 眩晕：绕头顶椭圆轨道转的五角星
+const KIND_DIZZY := "dizzy"
+## 薄雾：横向飘移的扁平半透明软团
+const KIND_MIST := "mist"
 
 var kind: String = KIND_BLADE
 var color := Color.WHITE
@@ -69,6 +92,11 @@ var _rise_px := 36.0
 var _spread_px := 16.0
 var _stagger := 0.6
 var _span_deg := 180.0
+## 元素系新增参数字段（旧配方缺省时走与 VfxRecipe 相同的默认值）
+var _lobes := 3
+var _flatten := 0.45
+var _turns := 1.5
+var _drift_x := 0.0
 var _arc := PackedVector2Array()
 var _origin := Vector2.ZERO
 ## link 层两端（局部坐标）；未设置时退回 origin→origin+facing*40
@@ -112,6 +140,10 @@ func setup(
 	_spread_px = float(def.get("spread_px", 16.0))
 	_stagger = float(def.get("stagger", 0.6))
 	_span_deg = float(def.get("span_deg", 180.0))
+	_lobes = clampi(int(def.get("lobes", 3)), VfxRecipe.LOBES_MIN, VfxRecipe.LOBES_MAX)
+	_flatten = clampf(float(def.get("flatten", 0.45)), VfxRecipe.FLATTEN_MIN, VfxRecipe.FLATTEN_MAX)
+	_turns = clampf(float(def.get("turns", 1.5)), VfxRecipe.TURNS_MIN, VfxRecipe.TURNS_MAX)
+	_drift_x = clampf(float(def.get("drift_x", 0.0)), -VfxRecipe.DRIFT_X_MAX, VfxRecipe.DRIFT_X_MAX)
 	facing = p_facing.normalized() if p_facing.length() > 0.001 else Vector2.RIGHT
 	_phase = float(start_ms) * 0.017
 	_arc = arc
@@ -182,7 +214,41 @@ func _draw() -> void:
 		KIND_RESIDUE:
 			_draw_sweep(true)
 		_:
-			_draw_sweep(false)
+			if VfxShapes.is_element_kind(kind):
+				VfxShapes.draw_kind(kind, self, _shape_params())
+			else:
+				_draw_sweep(false)
+
+
+## 把这一层的配方参数打包给 VfxShapes：形状函数只认字典，不碰节点状态。
+func _shape_params() -> Dictionary:
+	var t := clampf(progress, 0.0, 1.0)
+	return {
+		"t": t,
+		"alpha": lerpf(_alpha_from, _alpha_to, t),
+		"origin": _origin,
+		"color": color,
+		"core_color": core_color,
+		"radius_from": _radius_from,
+		"radius_to": _radius_to,
+		"rise_px": _rise_px,
+		"spread_px": _spread_px,
+		"width_from": _width_from,
+		"width_to": _width_to,
+		"stagger": _stagger,
+		"motes": _motes,
+		"rays": _rays,
+		"lobes": _lobes,
+		"flatten": _flatten,
+		"turns": _turns,
+		"drift_x": _drift_x,
+		"glow_alpha": _glow_alpha,
+		"core_alpha": _core_alpha,
+		"core_scale": _core_scale,
+		"ring_alpha": _ring_alpha,
+		"ease": _ease,
+		"phase": _phase,
+	}
 
 
 ## 刀身：从 len_from 扫到 len_to，尾部留 trail 那么长的一条；加色三层叠出「芯亮边软」。
