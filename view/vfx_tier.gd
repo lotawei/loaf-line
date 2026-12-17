@@ -99,14 +99,21 @@ static func spec_for(star: int) -> Dictionary:
 
 
 ## 显式给表用（单测 / 缺表回退都走这里，不摸磁盘）。
-static func spec_in(tbl: Dictionary, star: int) -> Dictionary:
+## recipe_tier_scale 非空时按档位覆盖/补充表里的乘区字段（配方级轻量增强）。
+static func spec_in(tbl: Dictionary, star: int, recipe_tier_scale: Dictionary = {}) -> Dictionary:
 	var key := tier_key(star)
+	var merged := {}
 	var tiers: Variant = tbl.get("tiers", {})
 	if typeof(tiers) == TYPE_DICTIONARY:
 		var entry: Variant = (tiers as Dictionary).get(key, null)
 		if typeof(entry) == TYPE_DICTIONARY and is_valid_spec(entry):
-			return _normalize_spec(key, entry)
-	return _normalize_spec(key, {})
+			merged = (entry as Dictionary).duplicate(true)
+	if typeof(recipe_tier_scale) == TYPE_DICTIONARY:
+		var override: Variant = (recipe_tier_scale as Dictionary).get(key, null)
+		if typeof(override) == TYPE_DICTIONARY:
+			for field in (override as Dictionary).keys():
+				merged[field] = (override as Dictionary)[field]
+	return _normalize_spec(key, merged)
 
 
 ## 把配方按星级乘一遍：层数不变（tier3 追加额外冲击层），返回新字典，原配方不动。
@@ -117,7 +124,8 @@ static func scaled_recipe(recipe: Dictionary, star: int) -> Dictionary:
 static func scaled_recipe_in(recipe: Dictionary, star: int, tbl: Dictionary) -> Dictionary:
 	if recipe.is_empty():
 		return recipe
-	var spec := spec_in(tbl, star)
+	var recipe_scale: Variant = recipe.get("tier_scale", {})
+	var spec := spec_in(tbl, star, recipe_scale if typeof(recipe_scale) == TYPE_DICTIONARY else {})
 	var count := float(spec["count_mult"])
 	var size := float(spec["size_mult"])
 	var duration := float(spec["duration_mult"])

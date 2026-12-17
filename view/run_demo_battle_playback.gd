@@ -200,7 +200,8 @@ func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
 		return
 	var names := RunNames.for_battle(_demo._catalog)
 	_demo._skill_banner.show_cast(
-		"%s · %s" % [RunNames.unit(_demo._catalog, unit.unit_id), RunNames.skill(names, skill_id)]
+		"%s · %s" % [RunNames.unit(_demo._catalog, unit.unit_id), RunNames.skill(names, skill_id)],
+		star_of(side, slot)
 	)
 	_demo._fx.push_flash("%d:%d" % [side, slot], _demo.SKILL_HOLD_SEC)
 

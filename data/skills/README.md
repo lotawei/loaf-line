@@ -11,7 +11,53 @@
 - `start_effects`：开战时的场上物或准备效果（毛线球出场）。
 - `revive_effects`：装死爬起时的效果（狸猫饱嗝）。
 
-未写进数据、而由草案补齐的定性数值（策划未给精确数字时）：治疗 / 护盾 1、推迟 1 拍、雨衣减伤与溅湿 2 拍、泡澡减伤 2、舔醒反击伤害为攻击 +1、送信短暂效果暂用 1 点护盾（饰品系统后置）。兔兔拖鞋「装死半拍」按 1 拍实现。三星改模用技能 JSON 的 by_star 字段合并效果（整排/两次/护盾/减伤一拍/犹豫/分给两只/回弹等），不为单只角色写死 sim 分支。
+未写进数据、而由草案补齐的定性数值（策划未给精确数字时）：治疗 / 护盾 1、推迟 1 拍、雨衣减伤与溅湿 2 拍、泡澡减伤 2、舔醒反击伤害为攻击 +1、送信短暂效果暂用 1 点护盾（饰品系统后置）。兔兔拖鞋「装死半拍」按 1 拍实现。
+
+## 技能星阶 schema（by_star）
+
+技能 JSON 顶层字段描述 **1★** 效果（也是 2★ 的机制：2★ 只升级表现，不改机制）。
+需要机制升级的档位写 `by_star`，键为星级字符串 `"2"` / `"3"`，值为**字段覆盖字典**：
+
+```json
+{
+  "id": "yawn",
+  "trigger": "after_basic_attack",
+  "effects": [{"type": "delay_action", "target": "enemy_front_same_column", "beats": 1}],
+  "by_star": {
+    "3": {
+      "effects": [
+        {"type": "delay_action", "target": "enemy_front_row", "beats": 1},
+        {"type": "grant_self_shield", "amount": 1}
+      ]
+    }
+  }
+}
+```
+
+- 合并入口：`UnitCatalog.get_skill_for_star(skill_id, star)`。先复制顶层定义，再用
+  `by_star[clamp(star,1,3)]` 里的**每个字段整字段覆盖**（`effects` 是整表替换，不是追加；
+  也可覆盖 `trigger` / `vfx` / `act_interval` 等任何顶层字段），结果移除 `by_star`。
+  该档没有条目（例如 2★ / 1★）时机制 = 顶层原样；未知星级按 1★ 处理。
+  返回的技能字典额外带 `"star"`（1..3），`Combatant.setup` 用它记录 `Combatant.star`（不碰 RunLoop）。
+- 运行时：`RunLoop._place_starred` 用 `get_skill_for_star(skill_id, star)` 拿该档技能并
+  写入 `Combatant.skill`，同时把棋子星级记录在 `Combatant.star`（1..3），
+  `sim` 只按通用 effect 原语解释，不写 `if unit_id ==` 分支。
+- 1★：顶层效果。2★：不写 `by_star["2"]`，只走表现升级（`SkillBanner` 银徽章 +
+  `VfxTier` / 配方 `tier_scale` / `SkillVfxTells` 仅 3★ 机制告诉）。3★：写
+  `by_star["3"]` 机制升级，并同时吃表现升级（金徽章 + 更高 VFX 档）。
+- 未实装 3★ 的文案：`view/skill_info_copy.gd` 会在 `by_star["3"].effects` 为空/缺失时
+  自动给 `LEAN_SKILL[*].star3` 加「（3★ 升级待实装）」前缀，避免说明面板放空炮。
+  目前旧 6（`yawn` / `play_dead` / `share_treat` / `tail_guard` / `wet_towel` /
+  `chorus_distract`）已写 `by_star["3"]`；处世哲学 18 只暂未实装（待实装工作单见
+  `docs/design/` 与批次测试），补数据时只需要加 `by_star["3"]` 即可自动摘掉前缀。
+
+## 行为细节备注（旧 6 的 3★）
+
+- `tail_guard` 基础版已经会替己方任意前排承伤（两个前排格都管）；3★ 的实质新增是
+  `reflect_ratio: 0.25` 把吸来伤害的 25% 甩回攻击者，`front_allies: 2` 是与之对齐的
+  声明字段（方便后续通用解释器读取「照顾几只前排」）。
+- `wet_towel` 3★ 的 `grant_self_damage_reduce` 盖巾从施放后持续到水獭下一次行动开始
+  （`Combatant._tick_towel_cover`），中间敌方出手都减伤 1。
 
 ## 处世哲学首批 6 个技能（`docs/design/philosophy-skills.md` 第 3 节）
 

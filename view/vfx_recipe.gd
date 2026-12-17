@@ -137,7 +137,7 @@ static func is_valid_recipe(raw: Dictionary) -> bool:
 
 ## 补齐缺省值并把越界数字夹回安全区间；下游拿到的每层字段都是齐的。
 static func normalize(raw: Dictionary) -> Dictionary:
-	var out := {"id": str(raw.get("id", "")), "layers": [], "impact": {}}
+	var out := {"id": str(raw.get("id", "")), "layers": [], "impact": {}, "tier_scale": {}}
 	var last_end := 0
 	for entry in raw.get("layers", []):
 		var layer := _normalize_layer(entry)
@@ -148,7 +148,53 @@ static func normalize(raw: Dictionary) -> Dictionary:
 	var impact: Variant = raw.get("impact", {})
 	if typeof(impact) == TYPE_DICTIONARY:
 		out["impact"] = _normalize_impact(impact)
+	out["tier_scale"] = _normalize_tier_scale(raw.get("tier_scale", {}))
 	return out
+
+
+## 配方级星阶缩放（可选）：{"2": {"size_mult": 1.06, ...}, "3": {...}}。
+## 键可以是 "1"/"2"/"3" 或 "tier1"/"tier2"/"tier3"；数值字段与 data/vfx/tiers.json
+## 的档位规格同名，缺的字段回落到全局 tiers.json；缺省/写坏一律空表（= 用全局档）。
+static func _normalize_tier_scale(value: Variant) -> Dictionary:
+	if typeof(value) != TYPE_DICTIONARY:
+		return {}
+	var out := {}
+	for raw_key in (value as Dictionary).keys():
+		var key := _tier_scale_key(str(raw_key))
+		if key == "":
+			continue
+		var entry: Variant = (value as Dictionary)[raw_key]
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var spec := {}
+		for field in [
+			"count_mult",
+			"size_mult",
+			"duration_mult",
+			"alpha_mult",
+			"extra_layers",
+			"extra_delay_ms",
+			"extra_life_mult",
+		]:
+			if not (entry as Dictionary).has(field):
+				continue
+			var raw_value: Variant = (entry as Dictionary)[field]
+			if typeof(raw_value) == TYPE_INT or typeof(raw_value) == TYPE_FLOAT:
+				spec[str(field)] = raw_value
+		if not spec.is_empty():
+			out[key] = spec
+	return out
+
+
+static func _tier_scale_key(raw: String) -> String:
+	var key := raw.strip_edges().to_lower()
+	if key == "1" or key == "tier1":
+		return "tier1"
+	if key == "2" or key == "tier2":
+		return "tier2"
+	if key == "3" or key == "tier3":
+		return "tier3"
+	return ""
 
 
 ## 总时长至少覆盖最后一层的结束时间，配方写短了也不截断画面。
