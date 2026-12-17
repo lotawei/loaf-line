@@ -1,0 +1,148 @@
+# 页面路由与调试页约定（GameRouter + BaseScene）
+
+> 起因：龙伟要求「专门写个测试页面先集成我看效果，24 个棋子就放在那个新页面播，仅用于 debug 各种页面；需要有路由管理器，后续新写页面也按路由方式做，好维护：`GameRouter.toScene`，然后页面基本都继承这个 `BaseScene`，以后方便做一些统一的行为」。
+> GDScript 函数命名规范用 snake_case（`gdlint function-name` 会查），所以代码里叫 **`GameRouter.to_scene(route, args)`**，即设计稿里说的 `GameRouter.toScene`。
+
+## 1. 路由架构
+
+```
+                 ┌──────────────────────────────┐
+  --route=<id>   │  view/app_shell.tscn         │   (main_scene, 默认)
+  ──────────────▶│  AppShell extends BaseScene  │
+                 │  title / settings / leader /  │
+                 │  run_demo 仍为壳内相位        │
+                 └──────────────┬───────────────┘
+                                │ GameRouter.to_scene("debug_vfx")
+                                ▼
+                 ┌──────────────────────────────┐
+                 │  view/debug/debug_vfx_lab.tscn│
+                 │  DebugVfxLab extends BaseScene│
+                 │  24 只技能元素特效循环播放     │
+                 │  「返回」→ GameRouter.back()  │
+                 └──────────────────────────────┘
+        GameRouter（static，无节点，view/game_router.gd）
+        - ROUTES：路由 id → { scene, title, debug }
+        - current_route / pending_args / history
+        - to_scene(route, args) / back(args) / routes() / has_route()
+          scene_path() / route_for_scene_path() / route_args_for()
+          take_route_args() / consume_args() / cli_route()
+        - 实际切换：SceneTree.change_scene_to_packed.call_deferred(packed)
+```
+
+### 路由表（`GameRouter.ROUTES`）
+
+| 路由 id | 场景 | title | debug | 说明 |
+| --- | --- | --- | --- | --- |
+| `main` | `res://view/app_shell.tscn` | 主流程外壳 | false | 官方启动外壳（`project.godot` 的 `main_scene` 未改） |
+| `debug_vfx` | `res://view/debug/debug_vfx_lab.tscn` | 技能特效调试台 · 24 只 | true | 调试页：24 只池内棋子的技能元素特效同页循环播放 |
+
+### API 语义
+
+- `GameRouter.to_scene(route, args = {}) -> Error`：校验路由存在、场景资源存在且是 `PackedScene`；未知路由 / 场景缺失 `push_error` 并返回错误（`ERR_DOES_NOT_EXIST` / `ERR_FILE_NOT_FOUND`），**不改** `current_route` / `pending_args` / `history`。成功时把旧路由压入 `history`（同路由重进不重复压）、记 `current_route` 与 `pending_args`，并把 `change_scene_to_packed` 用 `call_deferred` 排到本帧末（在 `_ready` 里调也安全；main loop 不是 `SceneTree` 时只记状态不崩）。
+- `GameRouter.back(args = {}) -> Error`：弹 `history` 回上一路由；历史为空（或只剩当前路由）回 `main`；**不把当前路由再压回历史**，所以反复 `back()` 不会在 main ↔ debug 之间弹跳。
+- 参数传递：`route_args_for(scene_path或route)` 读而不消费；`take_route_args(route)`（别名 `consume_args`）页面进入时取一次即清空，第二次取只会得到 `{}`。
+- `GameRouter.cli_route(argv = null)`：解析 `--route=<id>` / `--route <id>`；不传 argv 读 `OS.get_cmdline_user_args()`。
+- `scene_switch_enabled`：默认 `true`；单测置 `false` 只验证状态机不真的切场景（避免把 GUT runner 换掉）；另外在 GUT runner 环境下（`SceneTree.current_scene` 为空且 root 下挂着 `res://addons/gut/` 节点）即使开关为 `true` 也只记状态、不换场景。`reset_for_tests()` 清空状态并恢复开关为 `true`。
+- 命名对照：`to_scene` = 设计稿 `toScene`；`BaseScene.route_id()` / `goto()` / `back()` / `is_debug_page()`。
+
+## 2. BaseScene 统一行为（`view/base_scene.gd`）
+
+子类 `extends BaseScene`，并在自己的 `_ready()` 顶部调用 `super._ready()`。
+
+基类 `_ready()` 统一做：
+
+1. `set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)`（满铺锚点，与 app_shell 一致）
+2. `UiArt.use_flat_filter(self)`（扁平 UI 统一线性采样）
+3. `UiArt.apply_theme_config(self)`（应用 `data/ui/theme.json` 主题；子类重复调无妨）
+4. 解析本页路由 id（`scene_file_path` 反查路由表，查不到退回 `GameRouter.current_route`；直接 F6 跑场景时补记 `current_route`）
+5. `route_args = GameRouter.take_route_args(rid)`（取一次即清空）→ 调用虚钩子 `_on_route_enter(args)`
+
+离开场景树时 `_exit_tree()` 调用虚钩子 `_on_route_exit()`（释放特效 / 停计时器）。
+
+统一 helper：
+
+| 方法 | 作用 |
+| --- | --- |
+| `route_id() -> String` | 当前页面路由 id（按 `scene_file_path` 反查或 `GameRouter.current_route`） |
+| `goto(route, args = {}) -> Error` | 等价 `GameRouter.to_scene` |
+| `back(args = {}) -> Error` | 等价 `GameRouter.back` |
+| `is_debug_page() -> bool` | 路由表 `debug` 标记（调试页专用样式/入口可据此隐藏） |
+| `on_pause()` / `on_resume()` | 预留暂停/恢复钩子，默认空实现（后续全局面包屑 / 弹层暂停时由路由层统一调用） |
+
+现有继承关系：
+
+- `view/app_shell.gd`：`extends BaseScene`，`_ready` 顶部 `super._ready()`，去掉与基类重复的 anchors/filter/theme 三行；标题 / 设置 / 带队人 / run_demo 行为与视觉不变。
+  - 启动时读 `GameRouter.cli_route()`：`--route=<id>`（且不是 `main`）→ 跳过重资产预热，`call_deferred` 调 `GameRouter.to_scene(id)`；未知路由只 `push_warning` 并保持主流程；无参数时流程保持原样。
+- `view/debug/debug_vfx_lab.gd`：`extends BaseScene`（调试页）。
+
+## 3. 新增一个页面（步骤）
+
+1. **新建场景 + 脚本**：放在 `view/<name>.tscn` / `view/<name>.gd`（调试页放 `view/debug/`）；脚本 `extends BaseScene`，`_ready()` 顶部 `super._ready()`，需要路由参数就实现 `_on_route_enter(args)`，离开要清理就实现 `_on_route_exit()`。
+2. **注册路由**：在 `view/game_router.gd` 的 `ROUTES` 加一条：
+   ```gdscript
+   "my_page": {
+       "scene": "res://view/my_page.tscn",
+       "title": "页面标题",
+       "debug": false,
+   },
+   ```
+   （场景根节点脚本是 `BaseScene` 子类，`route_id()` 才能按 `scene_file_path` 反查；表格外的代码不需要改。）
+3. **跳转**：任意 BaseScene 子类里 `goto("my_page", {"foo": 1})`，或非页面代码 `GameRouter.to_scene("my_page", {"foo": 1})`；返回 `back()`。
+4. **命令行进入**：`godot --path . -- --route=my_page`（`OS.get_cmdline_user_args()`）；也可直接 F6 / `godot --path . res://view/my_page.tscn` 跑场景，BaseScene 会补记 `current_route`，`back()` 回 `main`。
+5. **测试**：`tests/unit/test_game_router.gd` 覆盖路由表与状态机；新页面在 `tests/unit/test_<name>.gd` 用 `add_child_autofree` 实例化并验证 `extends BaseScene`、`_on_route_enter(args)`、`_on_route_exit()`、`back()` 意图。路由状态用 `GameRouter.reset_for_tests()` 隔离、`scene_switch_enabled = false` 避免真换场景拆掉 GUT runner。
+
+## 4. 调试页约定
+
+- 统一放 `view/debug/`，路由表 `debug: true`，**不进正式主流程**、不改变主流程视觉（golden 6 屏不覆盖调试页）。
+- 不引新美术：特效只用 `VfxEffect` + `data/vfx/*.json` 配方，棋子用 `UnitArtFlat.load_composite`，草地垫/底色按 `UiArt` 色板与扁平圆角无描边风格代码绘制。
+- 页面自管时间轴（`effect.set_process(false)` + 页面 `step_ms` / `_process` 手动 `_age` / `_tick_recipe`），不碰 `Engine.time_scale`，暂停 / 倍速 / 星级只在本页生效、不影响单测与主流程。
+- 暴露可同步驱动的调试接口（不依赖真实时间）：`cell_count()`、`cell_unit_ids()`、`visible_cells()`、`effect_count()`、`cell_info(unit)`、`effect_for(unit)`、`set_star()`、`star()`、`set_family()`、`family()`、`replay_all()`、`set_paused()`、`is_paused()`、`set_speed()`、`speed()`、`step_ms(ms)`。
+- 返回按钮统一 `back()`（从 app_shell 进来回 app_shell；直接 F6 启动时回 `main`）。
+
+### 现有调试页：技能特效调试台 · 24 只（`debug_vfx`）
+
+- 布局（720×1560 逻辑画布，窗口缩放由项目 `canvas_items` stretch 处理）：
+  - 顶栏：`返回` 按钮、标题「技能特效调试台 · 24 只」、状态 `★ · 家族 · 倍速`。
+  - 控制行：`重播全部`、`暂停/继续`、`速度 1×/2×`、`星级 1★/2★/3★`。
+  - 家族筛选行：`全部 / 水 / 火 / 冰 / 烟 / 雾 / 毒 / 眩晕 / 混合`（按 `data/vfx/<vfx>.json` 的 `family`：水 5 / 火 3 / 冰 2 / 烟 3 / 雾 2 / 毒 3 / 眩晕 2 / 混合 4）。
+  - 4 列 × 6 行共 24 格（168×220）：圆形草地垫 + 104px 棋子合成图 + 家族色条 + 棋子名 / 技能名 / 家族标签。
+- 数据链路：`data/roster/pool_24.json` → `data/units/<unit>.json` 的 `skill_id` → `data/skills/<skill>.json` 的 `vfx` → `data/vfx/<vfx>.json`（与战斗同一份数据 / `VfxRecipe` / `VfxTier`）。
+- 循环：每格独立计时，播完（配方 `total_ms`）停 450ms 再重播；定向技能（`wet_towel` / `yawn` / `chorus_distract`）出手点放棋子左侧 96px，其余从棋子中心起播；overlay 在页面坐标画，24 格同时最多 24 个 `VfxEffect`。
+- 星级：切星立刻按新 `star` 重设 `VfxEffect`（`VfxTier.scaled_recipe`：3★ 多一层余韵 + 时长 ×1.15/配方级 1.16，1★ 更短更小）。
+- 路由参数可选：`GameRouter.to_scene("debug_vfx", {"family": "water", "star": 3, "speed": 2})` 可指定初始家族 / 星级 / 倍速。
+- 控制按钮：`返回`(BtnBack) / `重播全部`(BtnReplayAll) / `暂停`(BtnPause) / `速度 1×`(BtnSpeed) / `BtnStar1..3` / `BtnFamily_<family>`。
+
+## 5. 怎么打开
+
+```bash
+# 1) 窗口化真渲染直接跑调试页场景（不经过主壳；返回会回 main）
+godot --path /Users/work/game/loaf-line-wt-router res://view/debug/debug_vfx_lab.tscn
+
+# 2) 从主壳进（走路由 + 命令行参数；app_shell 会 call_deferred 切到 debug_vfx）
+godot --path /Users/work/game/loaf-line-wt-router -- --route=debug_vfx
+#    注意：命令行目前只解析 --route=<id>；初始 family / star / speed 请在代码里用
+#    GameRouter.to_scene("debug_vfx", {"family": "water", "star": 3}) 传入
+
+# 3) 编辑器：打开 view/debug/debug_vfx_lab.tscn 按 F6；或跑 project 后在控制台/路由里切
+
+# 4) 真渲染抽图（720×1560，输出 lab_full / lab_peak_all / lab_peak_water / lab_peak_fire）
+godot --path /Users/work/game/loaf-line-wt-router -s scripts/capture_debug_vfx_lab.gd
+#    默认输出 /Users/work/loaf-line-artifacts/debug-vfx-page/，可加 -- --out=DIR
+```
+
+> 注意：`--route=debug_vfx` 是 **app_shell 的 `_ready`** 在 `OS.get_cmdline_user_args()` 里解析的，只对走主场景启动生效；`-s scripts/...` 的独立脚本模式不跑 `app_shell`。
+
+## 6. 测试与验收入口
+
+- `tests/unit/test_game_router.gd`：路由表（main / debug_vfx 场景存在、debug 标记）、未知路由报错且不污染状态、`to_scene` 记录 `pending_args` / `current_route` / `history`、`route_args_for` / `take_route_args` / `consume_args` 取一次即清、`back` 不弹跳、空历史回 main、`reset_for_tests`、`cli_route`。
+- `tests/unit/test_base_scene.gd`：BaseScene 子类 `_ready` 满铺锚点 / 线性过滤 / 主题、路由参数进 `_on_route_enter`、`_exit_tree` 调 `_on_route_exit`、`route_id` / `goto` / `back` / `is_debug_page`、app_shell 与调试页确实继承 BaseScene。
+- `tests/unit/test_debug_vfx_lab.gd`：24 格且 unit 集合 == pool_24、每格 vfx_id / 名字 / 家族 / 定向标记与 data 一致且有配方、家族筛选可见数与特效数正确（水 5 / 火 3 / …）、切换星级重播后 recipe 套上 tier1 / tier3、`step_ms` 推进 / 超时回收 / 450ms 后自动重播、暂停冻结、按钮与状态刷新、路由参数初始家族与星级、返回按钮回 main、直接启动回退 main、离开场景树释放全部特效无孤儿。
+- 真渲染截图：`/Users/work/loaf-line-artifacts/debug-vfx-page/`（`lab_full.png`、`lab_peak_all.png`、`lab_peak_water.png`、`lab_peak_fire.png`）。
+
+## 7. 已知局限 / 后续可做
+
+- app_shell 内部的 `title / settings / leader / run_demo` 仍是壳内相位，没有拆成独立路由（这次只迁基类，行为与视觉保持不变）；后续若要拆，每个相位建独立场景继承 BaseScene 并在 ROUTES 注册即可。
+- 调试页的家族 / 星级也能从命令行带？目前命令行只解析 `--route=<id>`；初始 `family` / `star` / `speed` 通过 `GameRouter.to_scene("debug_vfx", {...})` 传入（页面 `_apply_route_params` 支持）。
+- 24 格共用一页坐标 overlay（不是每格独立 SubViewport/裁剪节点）：目前 2★/3★ 各配方峰值都落在各自卡内不串格（详见截图复核）；若未来新配方横向/纵向扩散更大，可考虑给 overlay 增加按格裁剪或缩放。
+- 调试页是 `debug: true` 路由，不属于 golden 6 屏主流程；改主流程外观仍以 golden 为准。
+- `GameRouter` 的 `ROUTES` 是编译期常量表，新增/删除路由需改 `view/game_router.gd` 一处（故意不做运行时注册，避免页面各自散落注册逻辑）。

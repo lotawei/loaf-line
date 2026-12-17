@@ -1,7 +1,8 @@
-extends Control
+extends BaseScene
 
 ## 官方启动外壳：标题 → 选带队人 → 一趟 run_demo → 可回标题。
 ## 设置接 Sfx（音效）与常驻单例 Bgm（背景音乐）；不另做选关地图。
+## 继承 BaseScene：满铺锚点 / 扁平过滤 / UI 主题 / 路由参数由基类 _ready 统一处理。
 
 const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 
@@ -19,9 +20,7 @@ var _pending_resume_snapshot: Dictionary = {}
 
 
 func _ready() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UiArt.use_flat_filter(self)
-	UiArt.apply_theme_config(self)
+	super._ready()
 	_load_saved_settings()
 	_run_host = Control.new()
 	_run_host.name = "RunHost"
@@ -63,7 +62,26 @@ func _ready() -> void:
 	)
 	_leader = get_node("LeaderScreen") as Control
 	_show_title()
+	## 命令行 `-- --route=<id>`：显式要求进调试页时不预热主流程重资产，直接切路由。
+	var cli_route := GameRouter.cli_route()
+	if cli_route != "" and cli_route != GameRouter.ROUTE_MAIN:
+		_handle_cli_route(cli_route)
+		return
 	_prewarm_run_assets()
+
+
+func _handle_cli_route(route: String) -> void:
+	## 未知路由（写错）只提示并保持主流程，不让游戏卡在空白外壳。
+	if not GameRouter.has_route(route):
+		push_warning("app_shell: 未知路由 --route=%s，保持主流程" % route)
+		_prewarm_run_assets()
+		return
+	prewarm_done = true
+	call_deferred("_apply_cli_route", route)
+
+
+func _apply_cli_route(route: String) -> void:
+	GameRouter.to_scene(route)
 
 
 func _load_saved_settings() -> void:
