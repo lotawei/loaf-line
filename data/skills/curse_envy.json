@@ -1,7 +1,7 @@
 {
   "id": "curse_envy",
   "name": "德不配位",
-  "vfx": "curse_mark",
+  "vfx": "skill_curse_envy",
   "trigger": "as_action",
   "effects": [
     {

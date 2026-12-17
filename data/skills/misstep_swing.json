@@ -1,7 +1,7 @@
 {
   "id": "misstep_swing",
   "name": "塞翁失马",
-  "vfx": "misstep_arc",
+  "vfx": "skill_misstep_swing",
   "trigger": "passive",
   "effects": [
     {

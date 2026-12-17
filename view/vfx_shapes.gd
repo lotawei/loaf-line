@@ -164,8 +164,8 @@ static func draw_shard(canvas, p: Dictionary) -> void:
 	var phase: float = float(p.get("phase", 0.0))
 	var ease_name := str(p.get("ease", "out_quad"))
 	var core_alpha: float = float(p.get("core_alpha", 0.9))
-	var light := color.lerp(core, 0.55)
-	var dark := color.darkened(0.08)
+	var light := color.lerp(core, 0.62)
+	var dark := color.darkened(0.2)
 	for i in count:
 		var lag := stagger * float(i) / float(count)
 		if t < lag:
@@ -473,13 +473,21 @@ static func draw_bubble(canvas, p: Dictionary) -> void:
 		radius *= 0.75 + 0.5 * minf(own / 0.3, 1.0)
 		var a := alpha * (1.0 - own * 0.35)
 		if own < 0.78:
-			## 中空泡泡：暗一些的内胆 + 亮色圆环 + 左上高光（mix 混色下也读得出泡泡）
-			var dark := color.darkened(0.32)
-			canvas.draw_circle(pos, radius, Color(dark, a * 0.34))
+			## 中空泡泡：更暗的内胆 + 亮色圆环 + 上缘高光边 + 左上高光（mix 混色下也读得出泡泡）
+			var dark := color.darkened(0.42)
+			canvas.draw_circle(pos, radius, Color(dark, a * 0.44))
 			var rim := _ellipse_points(pos, radius, radius, 18)
 			rim.append(rim[0])
 			canvas.draw_polyline(rim, Color(color, a * 0.9), maxf(radius * 0.18, 1.0), true)
 			if core_alpha > 0.01:
+				## 上缘高光边：沿左上弧的一道亮边，让泡泡在亮底上也有轮廓
+				var edge := PackedVector2Array()
+				for k in 9:
+					var ea := PI + PI * 0.5 * float(k) / 8.0
+					edge.append(pos + Vector2(cos(ea), sin(ea)) * radius * 0.93)
+				canvas.draw_polyline(
+					edge, Color(core, a * core_alpha * 0.8), maxf(radius * 0.13, 0.8), true
+				)
 				var hi := pos + Vector2(-radius * 0.34, -radius * 0.34)
 				var hi_pts := _ellipse_points(hi, radius * 0.3, radius * 0.2, 10)
 				canvas.draw_colored_polygon(hi_pts, Color(core, a * core_alpha * 0.95))
@@ -537,15 +545,18 @@ static func draw_dizzy(canvas, p: Dictionary) -> void:
 				var halo_r := maxf(size * (0.44 - float(k) * 0.07), 0.8)
 				canvas.draw_circle(tpos, halo_r, Color(color, ta * glow))
 		canvas.draw_circle(pos, size * 1.7, Color(color, a * glow * 0.7))
+		## 深金边 + 金黄星面 + 琥珀芯：靠明度层次读星形，不靠过曝白芯
+		var rim_star := _star_points(pos, size * 1.18, size * 0.5, 5, ang + t * 2.0)
+		canvas.draw_colored_polygon(rim_star, Color(color.darkened(0.34), a * 0.92))
 		var star := _star_points(pos, size, size * 0.45, 5, ang + t * 2.0)
 		canvas.draw_colored_polygon(star, Color(color, a))
 		if core_alpha > 0.01:
-			var inner := _star_points(pos, size * 0.62, size * 0.27, 5, ang + t * 2.0)
+			var inner := _star_points(pos, size * 0.56, size * 0.24, 5, ang + t * 2.0)
 			canvas.draw_colored_polygon(inner, Color(core, a * core_alpha))
-			var g := size * 1.5
-			var glint := Color(core, a * core_alpha * 0.45)
-			canvas.draw_line(pos + Vector2(-g, 0.0), pos + Vector2(g, 0.0), glint, 1.2, true)
-			canvas.draw_line(pos + Vector2(0.0, -g), pos + Vector2(0.0, g), glint, 1.2, true)
+			var g := size * 1.35
+			var glint := Color(core, a * core_alpha * 0.3)
+			canvas.draw_line(pos + Vector2(-g, 0.0), pos + Vector2(g, 0.0), glint, 1.0, true)
+			canvas.draw_line(pos + Vector2(0.0, -g), pos + Vector2(0.0, g), glint, 1.0, true)
 
 
 ## 薄雾：横向飘移的扁平半透明软团（比烟更宽、更淡、更慢）。
@@ -643,12 +654,12 @@ static func _puff(
 	var core: Color = p.get("core_color", Color.WHITE)
 	var lobes: int = clampi(int(p.get("lobes", 4)), 1, 8)
 	var core_alpha: float = float(p.get("core_alpha", 0.9))
-	## 底部暗一档的底团：给烟团体积感（上亮下暗），不靠描边
-	var shade := color.darkened(0.16)
+	## 底部暗两档的底团：给烟团体积感（上亮下暗拉大对比），不靠描边
+	var shade := color.darkened(0.26)
 	var under := _blob_points(
-		center + Vector2(0.0, radius * 0.16), radius * 0.82, radius * 0.82 * 0.85, 0.1, phase + 1.3
+		center + Vector2(0.0, radius * 0.2), radius * 0.84, radius * 0.84 * 0.85, 0.1, phase + 1.3
 	)
-	canvas.draw_colored_polygon(under, Color(shade, a * 0.34))
+	canvas.draw_colored_polygon(under, Color(shade, a * 0.46))
 	for k in lobes:
 		var hk := _fpos(k + 1, phase)
 		var hk2 := _fpos(k + 5, phase)
@@ -667,7 +678,7 @@ static func _puff(
 			var hi := _blob_points(
 				c + Vector2(-r * 0.16, -r * 0.22), r * 0.54, r * 0.48, 0.07, phase + float(k)
 			)
-			canvas.draw_colored_polygon(hi, Color(core.lerp(color, 0.12), a * core_alpha * 0.55))
+			canvas.draw_colored_polygon(hi, Color(core.lerp(color, 0.06), a * core_alpha * 0.68))
 
 
 ## 抛物线上一帧的位置：起点附近起飞、中点到顶、末端回落到地面略偏外。

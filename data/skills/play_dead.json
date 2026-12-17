@@ -1,7 +1,7 @@
 {
   "id": "play_dead",
   "name": "翻肚皮装死",
-  "vfx": "belly_flop",
+  "vfx": "skill_play_dead",
   "trigger": "on_lethal",
   "effects": [
     {

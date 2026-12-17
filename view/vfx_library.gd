@@ -9,33 +9,11 @@ const SLASH_ARC := "slash_arc"
 const IMPACT_BURST := "impact_burst"
 const HEAL_RISE := "heal_rise"
 const SHIELD_PING := "shield_ping"
-const YAWN_PUFF := "yawn_puff"
 const BELLY_FLOP := "belly_flop"
-## 池内技能家族签名（一眼分语义，不只是 size_mult）
-const WET_SLASH := "wet_slash"
+## 3★ 机制告诉（范围池 / 二段弧 / 邻格连线 / 护盾层叠），独立 id，不靠放大同一套
 const DUAL_SLASH := "dual_slash"
-const HEAL_SHARE := "heal_share"
 const SHIELD_STACK := "shield_stack"
-const CHORUS_NOTES := "chorus_notes"
-const YAWN_WAVE := "yawn_wave"
-const BLEND_HAZE := "blend_haze"
-const CURSE_MARK := "curse_mark"
 const LINK_BEAM := "link_beam"
-const SAND_COVER := "sand_cover"
-const SIGH_CLOUD := "sigh_cloud"
-const FOOL_AURA := "fool_aura"
-const OVERWORK_SPARK := "overwork_spark"
-const KARMA_SPARK := "karma_spark"
-const FORTUNE_GLOW := "fortune_glow"
-const ENLIGHTEN_RIPPLE := "enlighten_ripple"
-const BLUR_MIST := "blur_mist"
-const HOARD_PULSE := "hoard_pulse"
-const MISSTEP_ARC := "misstep_arc"
-const GRIT_BURST := "grit_burst"
-const COIL_SLASH := "coil_slash"
-const STILL_PULSE := "still_pulse"
-const LAY_GLOW := "lay_glow"
-## 3★ 机制告诉（范围池 / 邻格连线），独立 id，不靠放大同一套
 const TELL_ROW_POOL := "tell_row_pool"
 const TELL_ADJ_LINK := "tell_adj_link"
 
@@ -47,38 +25,43 @@ const EVENT_DEFAULTS := {
 	"hit": IMPACT_BURST,
 	"play_dead": BELLY_FLOP,
 }
+## 24 只池内技能各自的元素家族签名配方（data/vfx/skill_<skill_id>.json）：
+## 水 5 / 火 3 / 冰 2 / 烟 3 / 雾 2 / 毒 3 / 眩晕 2 / 非元素混合 4，见 docs/design/skill-vfx-matrix.md。
 const IDS := [
 	SLASH_ARC,
 	IMPACT_BURST,
 	HEAL_RISE,
 	SHIELD_PING,
-	YAWN_PUFF,
 	BELLY_FLOP,
-	WET_SLASH,
 	DUAL_SLASH,
-	HEAL_SHARE,
 	SHIELD_STACK,
-	CHORUS_NOTES,
-	YAWN_WAVE,
-	BLEND_HAZE,
-	CURSE_MARK,
 	LINK_BEAM,
-	SAND_COVER,
-	SIGH_CLOUD,
-	FOOL_AURA,
-	OVERWORK_SPARK,
-	KARMA_SPARK,
-	FORTUNE_GLOW,
-	ENLIGHTEN_RIPPLE,
-	BLUR_MIST,
-	HOARD_PULSE,
-	MISSTEP_ARC,
-	GRIT_BURST,
-	COIL_SLASH,
-	STILL_PULSE,
-	LAY_GLOW,
 	TELL_ROW_POOL,
 	TELL_ADJ_LINK,
+	"skill_wet_towel",
+	"skill_link_water",
+	"skill_enlighten",
+	"skill_lay_flat",
+	"skill_still_counter",
+	"skill_over_work",
+	"skill_fortune",
+	"skill_last_man",
+	"skill_fool_immunity",
+	"skill_sacrifice_shield",
+	"skill_learned_helplessness",
+	"skill_misstep_swing",
+	"skill_blur_counter",
+	"skill_blend_in",
+	"skill_head_in_sand",
+	"skill_chorus_distract",
+	"skill_yawn",
+	"skill_curse_envy",
+	"skill_karma_debt",
+	"skill_extra_step",
+	"skill_play_dead",
+	"skill_tail_guard",
+	"skill_share_treat",
+	"skill_hoard_charge",
 ]
 
 

@@ -1,7 +1,7 @@
 {
   "id": "lay_flat",
   "name": "无为而治",
-  "vfx": "lay_glow",
+  "vfx": "skill_lay_flat",
   "trigger": "as_action",
   "effects": [
     {

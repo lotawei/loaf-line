@@ -1,7 +1,7 @@
 {
   "id": "karma_debt",
   "name": "天道好轮回",
-  "vfx": "karma_spark",
+  "vfx": "skill_karma_debt",
   "trigger": "passive",
   "effects": [
     {

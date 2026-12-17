@@ -9,7 +9,8 @@ const STAR3 := 3
 
 ## skill_id → 告诉规格
 ## kind: dual_arc | row_pool | adj_link | shield_stack
-## dual_arc 不另播一层：由 override_vfx() 把主特效换成 dual_slash，避免与湿毛巾底弧叠三刀。
+## dual_arc 不换主特效：在各自的新元素主特效（湿毛巾=斜向水弧）之外再叠一道 dual_slash 当第二刀，
+## 这样 3★ 既保留 1/2★ 的主特效家族，又读得出「来回甩两次」。
 const TELLS := {
 	"wet_towel": {"kind": "dual_arc", "vfx": "dual_slash"},
 	"yawn": {"kind": "row_pool", "vfx": "tell_row_pool", "row": "enemy_front"},
@@ -26,18 +27,11 @@ static func has_tell(skill_id: String) -> bool:
 	return TELLS.has(skill_id.strip_edges())
 
 
-## 3★ 时若该技能用「换主特效」表达机制（如二段弧），返回覆盖 id；否则空串。
-static func override_vfx(skill_id: String, star: int) -> String:
-	if star < STAR3:
-		return ""
-	var key := skill_id.strip_edges()
-	if not TELLS.has(key):
-		return ""
-	var spec: Dictionary = TELLS[key]
-	if str(spec.get("kind", "")) != "dual_arc":
-		return ""
-	var vfx_id := str(spec.get("vfx", "")).strip_edges()
-	return vfx_id if VfxLibrary.has_vfx(vfx_id) else ""
+## 3★ 时若该技能用「换主特效」表达机制（覆盖 id），返回覆盖 id；否则空串。
+## 现状：没有任何技能再走「换主特效」——wet_towel 3★ 改为追加第二刀（append_cmds 的 dual_arc），
+## 主特效仍是 data/skills 里声明的新元素配方。保留接口给 VfxPlayer 调用。
+static func override_vfx(_skill_id: String, _star: int) -> String:
+	return ""
 
 
 static func append_cmds(cmds: Array, ev: Dictionary, skill_id: String, star: int) -> void:
@@ -52,8 +46,36 @@ static func append_cmds(cmds: Array, ev: Dictionary, skill_id: String, star: int
 	var tell_kind := str(spec.get("kind", ""))
 	match tell_kind:
 		"dual_arc":
-			## 主特效已由 override_vfx 换成 dual_slash；这里只给目标一闪提示二段。
-			cmds.append({"kind": "target_glow", "side": side, "slot": slot, "frames": 2})
+			## 主特效照旧（新元素配方），这里额外叠一道 dual_slash 当第二刀 + 目标闪一下。
+			var target := _front_target(side, slot)
+			var target_side := int(target[0])
+			var target_slot := int(target[1])
+			(
+				cmds
+				. append(
+					{
+						"kind": "vfx_tell",
+						"vfx": str(spec.get("vfx", "dual_slash")),
+						"side": side,
+						"slot": slot,
+						"target_side": target_side,
+						"target_slot": target_slot,
+						"star": star,
+						"tell": "dual_arc",
+					}
+				)
+			)
+			(
+				cmds
+				. append(
+					{
+						"kind": "target_glow",
+						"side": target_side,
+						"slot": target_slot,
+						"frames": 2,
+					}
+				)
+			)
 		"row_pool":
 			for cell in _front_row_cells(side):
 				(
@@ -127,6 +149,14 @@ static func append_cmds(cmds: Array, ev: Dictionary, skill_id: String, star: int
 static func _front_row_cells(actor_side: int) -> Array:
 	var enemy := _other_side(actor_side)
 	return [[enemy, Board.Slot.FRONT_LEFT], [enemy, Board.Slot.FRONT_RIGHT]]
+
+
+## 二段弧第二刀打哪：按「敌方前排」偏好顺序取首选格（与湿毛巾的 enemy_front 对齐）。
+static func _front_target(actor_side: int, actor_slot: int) -> Array:
+	var order := VfxTargeting.preference_order(actor_side, actor_slot, "enemy_front")
+	if order.is_empty():
+		return [_other_side(actor_side), Board.Slot.FRONT_LEFT]
+	return order[0]
 
 
 static func _other_side(side: int) -> int:

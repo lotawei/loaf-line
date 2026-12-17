@@ -143,8 +143,8 @@ func test_missing_recipe_falls_back_without_crash() -> void:
 	for missing in ["", "impact_burst/../../etc/passwd"]:
 		assert_false(VfxRecipe.has_recipe(missing), "%s 不该被当成有配方" % missing)
 		assert_true(VfxRecipe.load_recipe(missing).is_empty(), "缺配方返回空字典而不是崩")
-	assert_true(VfxRecipe.has_recipe("yawn_puff"), "哈欠已有配方文件")
-	var yawn := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(80, 0))
+	assert_true(VfxRecipe.has_recipe("skill_yawn"), "哈欠已有配方文件")
+	var yawn := VfxLibrary.make("skill_yawn", Vector2.ZERO, Vector2(80, 0))
 	assert_false(yawn.recipe.is_empty(), "哈欠走配方层")
 	assert_gt(yawn.layers().size(), 0)
 	assert_gt(yawn.life_sec(), 0.0)

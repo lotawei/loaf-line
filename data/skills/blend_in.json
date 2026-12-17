@@ -1,7 +1,7 @@
 {
   "id": "blend_in",
   "name": "和光同尘",
-  "vfx": "blend_haze",
+  "vfx": "skill_blend_in",
   "trigger": "as_action",
   "effects": [
     {
