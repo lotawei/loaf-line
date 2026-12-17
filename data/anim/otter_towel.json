@@ -80,36 +80,37 @@
     },
     "attack": {
       "duration_ms": 460,
-      "note": "顺手一毛巾：90ms 向右收（体 −6°、臂 −28°、毛巾右移 8 + 逆时针 6°）→ 80ms 向左甩开（体 +8°、臂 −86° 水平外展、毛巾左甩 10 + 顺时针 8° + 纵向 1.06、根跳 −4）→ 余震回中。",
+      "note": "顺手一毛巾：90ms 向右收（根左后 9 / 沉 4、体 −8°、臂 −34°、毛巾右移 8 + 逆时针 6°）→ 80ms 向左甩开（根前推 9 / 跳 6、体 +11°、臂 −90° 水平外展、毛巾左甩 10 + 顺时针 8° + 纵向 1.06）→ 余震 −3° → 回中。Phase 1.5：根位 dx ±9 / dy 4~6、体倾 −8→+11、臂弧 −34→−90→−40 更张扬。",
       "cues": [
         {"t_ms": 150, "id": "swing"}
       ],
       "tracks": {
         "root": [
-          {"t": 0, "dy": 0},
-          {"t": 90, "dy": 2, "ease": "out_quad"},
-          {"t": 170, "dy": -4, "ease": "out_cubic"},
-          {"t": 310, "dy": 0, "ease": "in_out_sine"}
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 90, "dx": -9, "dy": 4, "ease": "out_quad"},
+          {"t": 170, "dx": 9, "dy": -6, "ease": "out_cubic"},
+          {"t": 310, "dx": 0, "dy": 0, "ease": "in_out_sine"},
+          {"t": 460, "dx": 0, "dy": 0}
         ],
         "body": [
           {"t": 0, "rot": 0},
-          {"t": 90, "rot": -6, "ease": "out_quad"},
-          {"t": 170, "rot": 8, "ease": "out_cubic"},
-          {"t": 310, "rot": -2, "ease": "in_out_sine"},
+          {"t": 90, "rot": -8, "ease": "out_quad"},
+          {"t": 170, "rot": 11, "ease": "out_cubic"},
+          {"t": 310, "rot": -3, "ease": "in_out_sine"},
           {"t": 460, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 90, "rot": -28, "ease": "out_quad"},
-          {"t": 170, "rot": -86, "ease": "out_cubic"},
-          {"t": 300, "rot": -46, "ease": "in_out_sine"},
+          {"t": 90, "rot": -34, "ease": "out_quad"},
+          {"t": 170, "rot": -90, "ease": "out_cubic"},
+          {"t": 300, "rot": -40, "ease": "in_out_sine"},
           {"t": 460, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 90, "rot": 6, "ease": "out_quad"},
-          {"t": 170, "rot": 26, "ease": "out_cubic"},
-          {"t": 300, "rot": 8, "ease": "in_out_sine"},
+          {"t": 90, "rot": 8, "ease": "out_quad"},
+          {"t": 170, "rot": 34, "ease": "out_cubic"},
+          {"t": 300, "rot": 10, "ease": "in_out_sine"},
           {"t": 460, "rot": 0, "ease": "in_out_sine"}
         ],
         "prop": [
@@ -121,27 +122,27 @@
         ],
         "head": [
           {"t": 0, "rot": 0},
-          {"t": 90, "rot": 6, "ease": "out_quad"},
-          {"t": 170, "rot": -7, "ease": "out_cubic"},
-          {"t": 310, "rot": 1, "ease": "in_out_sine"},
+          {"t": 90, "rot": 8, "ease": "out_quad"},
+          {"t": 170, "rot": -10, "ease": "out_cubic"},
+          {"t": 310, "rot": 2, "ease": "in_out_sine"},
           {"t": 460, "rot": 0, "ease": "in_out_sine"}
         ],
         "tail": [
           {"t": 0, "rot": 0},
-          {"t": 90, "rot": -10, "ease": "out_quad"},
-          {"t": 170, "rot": 16, "ease": "out_cubic"},
+          {"t": 90, "rot": -14, "ease": "out_quad"},
+          {"t": 170, "rot": 22, "ease": "out_cubic"},
           {"t": 460, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "dy": 0},
-          {"t": 90, "dy": 2, "ease": "out_quad"},
-          {"t": 170, "dy": -4, "ease": "out_cubic"},
+          {"t": 90, "dy": 3, "ease": "out_quad"},
+          {"t": 170, "dy": -6, "ease": "out_cubic"},
           {"t": 460, "dy": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "dy": 0},
-          {"t": 90, "dy": 2, "ease": "out_quad"},
-          {"t": 170, "dy": -4, "ease": "out_cubic"},
+          {"t": 90, "dy": 3, "ease": "out_quad"},
+          {"t": 170, "dy": -6, "ease": "out_cubic"},
           {"t": 460, "dy": 0, "ease": "in_out_sine"}
         ]
       }
@@ -236,56 +237,62 @@
     },
     "hit": {
       "duration_ms": 380,
-      "note": "受击缩一下：体压 1.10×0.88 + 偏 6°；头偏 −14°；双臂外甩（左 +40 / 右 −52，都在绿底上有剪影）；毛巾左甩 8 + 偏 8° → 回弹；尾 +20°；耳下沉 5。白闪/卡片抖动仍归 VfxHitFeedback。",
+      "note": "受击缩一下：根后挫 dx+10 / dy+3；体压 1.18×0.84 + 偏 7°；头偏 −20°；双臂外甩（左 +56 / 右 −68，都在绿底上有剪影）；毛巾左飞 12 + 偏 10° + 上抬 4 → 回弹；尾 +20°；耳下沉 8。白闪/卡片抖动仍归 VfxHitFeedback。Phase 1.5：squash 1.10×.88→1.18×.84，头/臂/尾/毛巾全加大。",
       "tracks": {
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 70, "rot": 6, "scale": [1.1, 0.88], "ease": "out_quad"},
-          {"t": 190, "rot": -3, "scale": [0.97, 1.03], "ease": "in_out_sine"},
-          {"t": 280, "rot": 1, "scale": [1.01, 0.995], "ease": "in_out_sine"},
+          {"t": 70, "rot": 7, "scale": [1.18, 0.84], "ease": "out_quad"},
+          {"t": 190, "rot": -3, "scale": [0.94, 1.05], "ease": "in_out_sine"},
+          {"t": 280, "rot": 1, "scale": [1.02, 0.99], "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "head": [
           {"t": 0, "rot": 0},
-          {"t": 70, "rot": -14, "ease": "out_quad"},
-          {"t": 200, "rot": 4, "ease": "in_out_sine"},
+          {"t": 70, "rot": -20, "ease": "out_quad"},
+          {"t": 200, "rot": 6, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "dy": 0},
-          {"t": 70, "dy": 5, "ease": "out_quad"},
-          {"t": 200, "dy": -2, "ease": "in_out_sine"},
+          {"t": 70, "dy": 8, "ease": "out_quad"},
+          {"t": 200, "dy": -3, "ease": "in_out_sine"},
           {"t": 380, "dy": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "dy": 0},
-          {"t": 70, "dy": 5, "ease": "out_quad"},
-          {"t": 200, "dy": -2, "ease": "in_out_sine"},
+          {"t": 70, "dy": 8, "ease": "out_quad"},
+          {"t": 200, "dy": -3, "ease": "in_out_sine"},
           {"t": 380, "dy": 0, "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 70, "rot": 40, "ease": "out_quad"},
-          {"t": 220, "rot": -8, "ease": "in_out_sine"},
+          {"t": 70, "rot": 56, "ease": "out_quad"},
+          {"t": 220, "rot": -12, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 70, "rot": -52, "ease": "out_quad"},
-          {"t": 220, "rot": 8, "ease": "in_out_sine"},
+          {"t": 70, "rot": -68, "ease": "out_quad"},
+          {"t": 220, "rot": 10, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "prop": [
-          {"t": 0, "rot": 0, "dx": 0},
-          {"t": 70, "rot": 8, "dx": -8, "ease": "out_quad"},
-          {"t": 200, "rot": -5, "dx": 4, "ease": "in_out_sine"},
-          {"t": 380, "rot": 0, "dx": 0, "ease": "in_out_sine"}
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 70, "rot": 10, "dx": -12, "dy": -4, "ease": "out_quad"},
+          {"t": 200, "rot": -5, "dx": 5, "dy": 0, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "dx": 0, "dy": 0, "ease": "in_out_sine"}
         ],
         "tail": [
           {"t": 0, "rot": 0},
           {"t": 70, "rot": 20, "ease": "out_quad"},
-          {"t": 220, "rot": -5, "ease": "in_out_sine"},
+          {"t": 220, "rot": -6, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "root": [
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 70, "dx": 10, "dy": 3, "ease": "out_quad"},
+          {"t": 220, "dx": 0, "dy": 0, "ease": "in_out_sine"},
+          {"t": 380, "dx": 0, "dy": 0}
         ]
       }
     },

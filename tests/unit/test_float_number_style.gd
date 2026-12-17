@@ -6,7 +6,8 @@ extends GutTest
 
 const DATA_PATH := "res://data/vfx/float_number.json"
 const MIN_PX := 12
-const MAX_PX := 20
+## Phase 1.5 打击感：font_size_min 13→16 / font_size_max 20→26 / heal 16→20（104px 立绘上 13px 跳字太小）
+const MAX_PX := 26
 
 
 func test_float_number_config_lives_in_data_with_sane_bounds() -> void:
@@ -17,7 +18,10 @@ func test_float_number_config_lives_in_data_with_sane_bounds() -> void:
 	var lo := int(cfg.get("font_size_min", -1))
 	var hi := int(cfg.get("font_size_max", -1))
 	assert_gte(lo, MIN_PX, "最小字号不许小于 12px")
-	assert_lte(hi, MAX_PX, "最大字号不许大于 20px（现在固定 24px 就是太抢眼）")
+	assert_lte(hi, MAX_PX, "最大字号不许大于 26px（Phase 1.5 的上限；再大就糊住立绘）")
+	assert_gte(lo, 16, "最小字号至少 16px：13px 的跳字在 104px 立绘上几乎读不出来")
+	assert_gte(hi, 26, "最大字号至少 26px：满血伤害要一眼看得见")
+	assert_gte(int(cfg.get("heal_font_size", 0)), 20, "治疗字号 20px（Phase 1.5：16→20）")
 	assert_lte(lo, hi, "下限不许大于上限")
 	assert_lt(float(cfg.get("ratio_min", -1.0)), float(cfg.get("ratio_max", -1.0)), "比例区间要递增")
 	assert_gte(int(cfg.get("heal_font_size", 0)), lo, "治疗字号不许低于下限")

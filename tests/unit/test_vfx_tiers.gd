@@ -81,7 +81,7 @@ func test_missing_table_falls_back_to_tier2() -> void:
 		assert_eq(int(spec["extra_layers"]), 0)
 		var scaled := VfxTier.scaled_recipe_in(base, star, {})
 		assert_eq(scaled.get("layers", []).size(), base.get("layers", []).size(), "回退不许改层数")
-		assert_eq(int(_count_layer(scaled).get("rays", 0)), 6, "回退就是配方原样 6 瓣厚楔")
+		assert_eq(int(_count_layer(scaled).get("rays", 0)), 8, "回退就是配方原样 8 瓣厚楔（Phase 1.5）")
 		assert_almost_eq(
 			float(VfxRecipe.total_ms(scaled)), float(VfxRecipe.total_ms(base)), 0.001, "回退不改时长"
 		)
@@ -114,11 +114,11 @@ func test_strength_grows_monotonically_with_star() -> void:
 	assert_lt(int(durations[1]), int(durations[2]))
 
 
-func test_tier1_is_six_rays_and_tier3_is_eighteen() -> void:
-	## 厚楔配方 6 瓣 × 0.5 / 1.0 / 1.5 = 3 / 6 / 9。
-	assert_eq(int(_count_layer(_scaled(1)).get("rays", 0)), 3, "1★ 三瓣厚楔")
-	assert_eq(int(_count_layer(_scaled(2)).get("rays", 0)), 6, "2★ 六瓣厚楔")
-	assert_eq(int(_count_layer(_scaled(3)).get("rays", 0)), 9, "3★ 九瓣厚楔")
+func test_tier1_is_four_rays_and_tier3_is_twelve() -> void:
+	## 厚楔配方 8 瓣（Phase 1.5：6→8）× 0.5 / 1.0 / 1.5 = 4 / 8 / 12。
+	assert_eq(int(_count_layer(_scaled(1)).get("rays", 0)), 4, "1★ 四瓣厚楔")
+	assert_eq(int(_count_layer(_scaled(2)).get("rays", 0)), 8, "2★ 八瓣厚楔")
+	assert_eq(int(_count_layer(_scaled(3)).get("rays", 0)), 12, "3★ 十二瓣厚楔")
 
 
 func test_tier3_adds_one_extra_impact_layer() -> void:
@@ -148,7 +148,7 @@ func test_effects_built_with_star_follow_the_tier() -> void:
 	for layer in one.layers():
 		if layer.kind == VfxLayer.KIND_WEDGE or layer.kind == VfxLayer.KIND_BURST:
 			one_rays = maxi(one_rays, layer._rays)
-	assert_eq(one_rays, 3, "1★ 厚楔真的按 3 瓣演")
+	assert_eq(one_rays, 4, "1★ 厚楔真的按 4 瓣演（8 瓣 × 0.5）")
 	for effect in [one, two, three]:
 		effect.free()
 

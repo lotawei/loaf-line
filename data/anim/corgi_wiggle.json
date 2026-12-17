@@ -99,62 +99,63 @@
     },
     "attack": {
       "duration_ms": 440,
-      "note": "扑咬：80ms 深蹲（根 +4、体 1.09×0.86、耳竖、尾 +10）→ 80ms 弹起（根 −3、体收窄 0.93、头前顶 dy−5 转 −8、耳后压 −25/+25、臂外展 26→内收 16、尾 −34、张嘴）→ 落地回弹。",
+      "note": "扑咬：80ms 深蹲（根左后 4 / 沉 5、体 1.10×0.82、耳竖、尾 +12）→ 80ms 弹起（根前推 6 / 跳 4、体收窄弹展 0.90×1.04、头前顶 dy−7 转 −11、耳后压 −18/+18、臂外展 30→内收 20、尾 −34、张嘴）→ 落地回弹。Phase 1.5：蹲 1.09×.86→1.10×.82、弹 0.93×1.0→0.90×1.04，根加 dx 前推。",
       "cues": [
         {"t_ms": 160, "id": "bite"}
       ],
       "tracks": {
         "root": [
-          {"t": 0, "dy": 0},
-          {"t": 80, "dy": 4, "ease": "out_quad"},
-          {"t": 160, "dy": -3, "ease": "out_cubic"},
-          {"t": 300, "dy": 0, "ease": "in_out_sine"}
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 80, "dx": -4, "dy": 5, "ease": "out_quad"},
+          {"t": 160, "dx": 6, "dy": -4, "ease": "out_cubic"},
+          {"t": 300, "dx": 0, "dy": 0, "ease": "in_out_sine"},
+          {"t": 440, "dx": 0, "dy": 0}
         ],
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 80, "rot": -4, "scale": [1.09, 0.86], "ease": "out_quad"},
-          {"t": 160, "rot": 6, "scale": [0.93, 1.0], "ease": "out_cubic"},
+          {"t": 80, "rot": -5, "scale": [1.1, 0.82], "ease": "out_quad"},
+          {"t": 160, "rot": 8, "scale": [0.9, 1.04], "ease": "out_cubic"},
           {"t": 300, "rot": 2, "scale": [1.03, 0.97], "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "head": [
           {"t": 0, "rot": 0, "dy": 0},
-          {"t": 80, "rot": 7, "dy": 3, "ease": "out_quad"},
-          {"t": 160, "rot": -8, "dy": -5, "ease": "out_cubic"},
+          {"t": 80, "rot": 9, "dy": 4, "ease": "out_quad"},
+          {"t": 160, "rot": -11, "dy": -7, "ease": "out_cubic"},
           {"t": 300, "rot": 2, "dy": 0, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "dy": 0, "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": 26, "ease": "out_quad"},
-          {"t": 160, "rot": -16, "ease": "out_cubic"},
+          {"t": 80, "rot": 30, "ease": "out_quad"},
+          {"t": 160, "rot": -20, "ease": "out_cubic"},
           {"t": 300, "rot": 4, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": -26, "ease": "out_quad"},
-          {"t": 160, "rot": 16, "ease": "out_cubic"},
+          {"t": 80, "rot": -30, "ease": "out_quad"},
+          {"t": 160, "rot": 20, "ease": "out_cubic"},
           {"t": 300, "rot": -4, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
           {"t": 80, "rot": 6, "ease": "out_quad"},
-          {"t": 160, "rot": -25, "ease": "out_cubic"},
+          {"t": 160, "rot": -18, "ease": "out_cubic"},
           {"t": 320, "rot": 8, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
           {"t": 80, "rot": -6, "ease": "out_quad"},
-          {"t": 160, "rot": 25, "ease": "out_cubic"},
+          {"t": 160, "rot": 18, "ease": "out_cubic"},
           {"t": 320, "rot": -8, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "ease": "in_out_sine"}
         ],
         "tail": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": 10, "ease": "out_quad"},
+          {"t": 80, "rot": 12, "ease": "out_quad"},
           {"t": 160, "rot": -34, "ease": "out_cubic"},
           {"t": 300, "rot": 14, "ease": "in_out_sine"},
           {"t": 440, "rot": 0, "ease": "in_out_sine"}
@@ -250,49 +251,49 @@
     },
     "hit": {
       "duration_ms": 380,
-      "note": "受击：体压 1.08×0.92 + 4°；头偏 8°；耳外翻 10°；张嘴叫（mouth_open 0→0.9）；尾 +16°；双臂外甩 ±30°。",
+      "note": "受击：根后挫 dx−10 / dy+2（向左后方挫，避开右耳 bleed）；体压 1.18×0.84 + 4°；头偏 12°；耳外翻 14°；张嘴叫（mouth_open 0→0.9）；尾 +24°；双臂外甩 ±44°。Phase 1.5：squash 1.08×.92→1.18×.84，头/耳/尾/臂全加大。",
       "tracks": {
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 60, "rot": 4, "scale": [1.08, 0.92], "ease": "out_quad"},
-          {"t": 170, "rot": -3, "scale": [0.97, 1.03], "ease": "in_out_sine"},
-          {"t": 260, "rot": 1, "scale": [1.01, 0.995], "ease": "in_out_sine"},
+          {"t": 60, "rot": 4, "scale": [1.18, 0.84], "ease": "out_quad"},
+          {"t": 170, "rot": -3, "scale": [0.94, 1.05], "ease": "in_out_sine"},
+          {"t": 260, "rot": 1, "scale": [1.02, 0.99], "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "head": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": 8, "ease": "out_quad"},
-          {"t": 180, "rot": -4, "ease": "in_out_sine"},
+          {"t": 60, "rot": 12, "ease": "out_quad"},
+          {"t": 180, "rot": -5, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": -10, "ease": "out_quad"},
+          {"t": 60, "rot": -14, "ease": "out_quad"},
           {"t": 200, "rot": 5, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": 10, "ease": "out_quad"},
+          {"t": 60, "rot": 14, "ease": "out_quad"},
           {"t": 200, "rot": -5, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "tail": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": 16, "ease": "out_quad"},
-          {"t": 200, "rot": -5, "ease": "in_out_sine"},
+          {"t": 60, "rot": 24, "ease": "out_quad"},
+          {"t": 200, "rot": -7, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": 30, "ease": "out_quad"},
-          {"t": 200, "rot": -5, "ease": "in_out_sine"},
+          {"t": 60, "rot": 44, "ease": "out_quad"},
+          {"t": 200, "rot": -7, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 60, "rot": -30, "ease": "out_quad"},
-          {"t": 200, "rot": 5, "ease": "in_out_sine"},
+          {"t": 60, "rot": -44, "ease": "out_quad"},
+          {"t": 200, "rot": 7, "ease": "in_out_sine"},
           {"t": 380, "rot": 0, "ease": "in_out_sine"}
         ],
         "mouth_open": [
@@ -301,6 +302,12 @@
           {"t": 190, "alpha": 0.9, "ease": "hold"},
           {"t": 240, "alpha": 0, "ease": "in_quad"},
           {"t": 380, "alpha": 0}
+        ],
+        "root": [
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 60, "dx": -10, "dy": 2, "ease": "out_quad"},
+          {"t": 200, "dx": 0, "dy": 0, "ease": "in_out_sine"},
+          {"t": 380, "dx": 0, "dy": 0}
         ]
       }
     },

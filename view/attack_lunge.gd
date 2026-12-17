@@ -10,27 +10,29 @@ const STYLE_SKILL := "skill"
 const STYLE_RECOIL := "recoil"
 
 ## 冲出去的距离 = 双方间距 × 比例，上下限夹住：贴脸别看不出来，隔排也别越界。
-const DIST_RATIO := 0.30
-const DIST_RATIO_SKILL := 0.18
-const DIST_RATIO_RECOIL := 0.12
+## Phase 1.5 打击感：普攻的上限 64px、受击后仰 34px，两者加起来 98px 仍小于后排一格
+## 161px（arena_layout 后排 u=0.27/0.50/0.73 × 702）——冲得再猛也不许盖住对面棋子。
+const DIST_RATIO := 0.42
+const DIST_RATIO_SKILL := 0.26
+const DIST_RATIO_RECOIL := 0.20
 const DIST_MIN := 14.0
-const DIST_MAX := 46.0
+const DIST_MAX := 64.0
 const DIST_MIN_SKILL := 10.0
-const DIST_MAX_SKILL := 32.0
+const DIST_MAX_SKILL := 46.0
 const DIST_MIN_RECOIL := 8.0
-const DIST_MAX_RECOIL := 22.0
+const DIST_MAX_RECOIL := 34.0
 ## 时序（秒，实际时长再除以速度倍率）
-const WIND_SEC := 0.10
-const DASH_SEC := 0.10
-const HOLD_SEC := 0.06
-const BACK_SEC := 0.16
+const WIND_SEC := 0.09
+const DASH_SEC := 0.07
+const HOLD_SEC := 0.07
+const BACK_SEC := 0.18
 const SKILL_WIND_SEC := 0.07
 const SKILL_DASH_SEC := 0.09
 const SKILL_HOLD_SEC := 0.05
 const SKILL_BACK_SEC := 0.14
-const RECOIL_OUT_SEC := 0.07
-const RECOIL_HOLD_SEC := 0.04
-const RECOIL_BACK_SEC := 0.12
+const RECOIL_OUT_SEC := 0.06
+const RECOIL_HOLD_SEC := 0.06
+const RECOIL_BACK_SEC := 0.16
 ## 蓄力时反方向缩回的比例（相对冲出距离）；后仰无蓄力
 const WIND_BACK := 0.25
 const WIND_BACK_SKILL := 0.18
@@ -79,10 +81,15 @@ func play_skill(sprite: TextureRect, target_global: Vector2, speed: float, key :
 
 
 ## 受击后仰：沿「攻击者→自己」方向再退一小段，无蓄力。
+## 基准取「攻击者→自己」的真实间距：以前固定按 40px 当基准（40×0.12=4.8 → 永远被夹到
+## DIST_MIN_RECOIL 8px），后仰形同没动；真实间距下 20% 才会落在 8~34px 的脚本区间里。
 func play_recoil(sprite: TextureRect, attacker_global: Vector2, speed: float, key := "") -> void:
 	if sprite == null or not is_instance_valid(sprite):
 		return
-	var away := sprite.global_position + lunge_dir(attacker_global, sprite.global_position) * 40.0
+	var gap := sprite.global_position.distance_to(attacker_global)
+	if gap < MIN_GAP_PX:
+		return
+	var away := sprite.global_position + lunge_dir(attacker_global, sprite.global_position) * gap
 	_play_style(sprite, away, speed, key, STYLE_RECOIL)
 
 

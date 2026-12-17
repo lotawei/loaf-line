@@ -1,6 +1,6 @@
 {
   "id": "dual_slash",
-  "note": "3★ 湿毛巾二段弧：双刀光 + 水滴。",
+  "note": "3★ 湿毛巾二段弧：双刀光 + 水滴。 Phase 1.5：impact.offset_y 14→16 / squash 0.93→.86，与 impact_burst 对齐（同一张受击卡同一拍不打架）。",
   "total_ms": 480,
   "layers": [
     {
@@ -81,10 +81,10 @@
     }
   ],
   "impact": {
-    "offset_y": 14,
+    "offset_y": 16,
     "at_ms": 100,
     "hitstop_ms": 45,
-    "squash": 0.93,
+    "squash": 0.86,
     "squash_back_ms": 130,
     "shake_px": 4.0,
     "shake_ms": 170

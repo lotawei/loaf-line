@@ -445,7 +445,7 @@ func test_recipe_tier_scale_boosts_2_and_3_star_and_missing_scale_falls_back() -
 	for layer in fallback.get("layers", []):
 		if str((layer as Dictionary).get("kind", "")) == "wedge":
 			wedge_rays = int((layer as Dictionary).get("rays", 0))
-	assert_eq(wedge_rays, 6, "缺 tier_scale 回退全局 tier2")
+	assert_eq(wedge_rays, 8, "缺 tier_scale 回退全局 tier2（厚楔 8 瓣原样）")
 	var e1 := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(60, 0), Vector2(60, 0), 1)
 	var e2 := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(60, 0), Vector2(60, 0), 2)
 	var e3 := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(60, 0), Vector2(60, 0), 3)

@@ -263,7 +263,7 @@ func test_peak_alpha_stays_under_the_cap() -> void:
 		if layer.kind == "blade":
 			blade = layer
 	assert_not_null(blade, "配方必须有刀身层")
-	assert_lte(blade._width_from, 7.0, "刀宽不许回到 10（会把角色盖住）")
+	assert_lte(blade._width_from, 11.0, "刀宽上限 11（Phase 1.5：7→11；再加宽会把角色盖住）")
 	effect.free()
 
 
@@ -293,3 +293,40 @@ func test_impact_fires_in_recipe_mode_only() -> void:
 	assert_eq(int(yawn.recipe.get("impact", {}).get("hitstop_ms", -1)), 0, "哈欠不许顿帧")
 	effect.free()
 	yawn.free()
+
+
+## 战斗打击感 Phase 1.5：普攻刀弧更宽更长 + 出手→命中速度线 + 暴揍眼的光晕（数据契约，改观感只动 JSON）。
+func test_slash_arc_phase15_bolder_blade_speed_line_and_bigger_hit_flash() -> void:
+	var recipe := VfxRecipe.load_recipe(SLASH_ID)
+	var blade_layer: Dictionary = {}
+	var hit_flash: Dictionary = {}
+	var speed_line: Dictionary = {}
+	for layer in recipe.get("layers", []):
+		var kind := str(layer.get("kind", ""))
+		if kind == "blade" and blade_layer.is_empty():
+			blade_layer = layer
+		elif kind == "link":
+			speed_line = layer
+		elif kind == "flash" and hit_flash.is_empty():
+			hit_flash = layer
+	assert_false(blade_layer.is_empty(), "刀身层必须在")
+	assert_almost_eq(float(blade_layer.get("width_from", 0.0)), 11.0, 0.01, "刀宽 7→11")
+	assert_almost_eq(float(blade_layer.get("alpha_from", 0.0)), 0.78, 0.01, "刀身 alpha .6→.78")
+	assert_almost_eq(float(blade_layer.get("trail", 0.0)), 0.7, 0.01, "拖尾 .5→.7")
+	assert_eq(int(blade_layer.get("life_ms", 0)), 160, "刀身寿命 130→160ms")
+	assert_false(speed_line.is_empty(), "必须有一层从出手者到命中点的速度线（link 语义层）")
+	assert_eq(str(speed_line.get("anchor", "")), "start", "速度线从出手者画到命中点")
+	assert_false(hit_flash.is_empty(), "命中光晕层必须在")
+	assert_almost_eq(float(hit_flash.get("radius_to", 0.0)), 32.0, 0.01, "命中光晕半径 20→32")
+	assert_almost_eq(float(hit_flash.get("alpha_from", 0.0)), 0.55, 0.01, "命中光晕 alpha .3→.55")
+	var impact: Dictionary = recipe.get("impact", {})
+	var burst: Dictionary = VfxRecipe.load_recipe("impact_burst").get("impact", {})
+	assert_almost_eq(
+		float(impact.get("offset_y", 0.0)), 16.0, 0.01, "offset_y 与 impact_burst 对齐（16）"
+	)
+	assert_almost_eq(
+		float(impact.get("squash", 1.0)),
+		float(burst.get("squash", 0.0)),
+		0.001,
+		"同一张受击卡两次 squash 必须同值，不互相打架"
+	)
