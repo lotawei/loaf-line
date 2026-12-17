@@ -81,55 +81,55 @@
     },
     "attack": {
       "duration_ms": 520,
-      "note": "慵懒抓一下：160ms 后仰（体 −5°、1.04×0.95）→ 右爪抬起到右上（arm_r dx+14 dy−16 rot−30，放大 1.1）停在 250ms → 340ms 挥下：爪横过肚皮（dx−12 dy+4 rot+30，放大 1.15）+ 身体 +6° + 脸 7°；Zz 被挥歪。",
+      "note": "慵懒抓一下（Phase 1.5 放大版）：160ms 后仰（体 −7°、1.05×0.94）→ 右爪抬起到右上（arm_r dx+20 dy−24 rot−32，放大 1.14）停在 250ms（dx+22 dy−26 rot−36）→ 340ms 挥下：爪横过肚皮（dx−16 dy+6 rot+34，放大 1.25）+ 身体 +8° + 脸 10°；Zz 被挥歪。",
       "cues": [
         {"t_ms": 340, "id": "swipe"}
       ],
       "tracks": {
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 160, "rot": -5, "scale": [1.04, 0.95], "ease": "out_quad"},
-          {"t": 360, "rot": 6, "scale": [0.97, 1.02], "ease": "out_cubic"},
+          {"t": 160, "rot": -7, "scale": [1.05, 0.94], "ease": "out_quad"},
+          {"t": 360, "rot": 8, "scale": [0.95, 1.04], "ease": "out_cubic"},
           {"t": 460, "rot": 1, "scale": [1.01, 0.995], "ease": "in_out_sine"},
           {"t": 520, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
-          {"t": 170, "rot": -30, "dx": 14, "dy": -16, "scale": [1.1, 1.1], "ease": "out_cubic"},
-          {"t": 250, "rot": -34, "dx": 16, "dy": -18, "scale": [1.1, 1.1], "ease": "in_out_sine"},
-          {"t": 340, "rot": 30, "dx": -12, "dy": 4, "scale": [1.15, 1.15], "ease": "out_cubic"},
-          {"t": 430, "rot": 6, "dx": -2, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"},
+          {"t": 170, "rot": -32, "dx": 20, "dy": -24, "scale": [1.14, 1.14], "ease": "out_cubic"},
+          {"t": 250, "rot": -36, "dx": 22, "dy": -26, "scale": [1.14, 1.14], "ease": "in_out_sine"},
+          {"t": 340, "rot": 34, "dx": -16, "dy": 6, "scale": [1.25, 1.25], "ease": "out_cubic"},
+          {"t": 430, "rot": 6, "dx": -3, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"},
           {"t": 520, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 160, "rot": 8, "ease": "out_quad"},
-          {"t": 340, "rot": -8, "ease": "out_cubic"},
+          {"t": 160, "rot": 10, "ease": "out_quad"},
+          {"t": 340, "rot": -10, "ease": "out_cubic"},
           {"t": 520, "rot": 0, "ease": "in_out_sine"}
         ],
         "face": [
           {"t": 0, "rot": 0},
-          {"t": 160, "rot": -6, "ease": "out_quad"},
-          {"t": 340, "rot": 7, "ease": "out_cubic"},
+          {"t": 160, "rot": -8, "ease": "out_quad"},
+          {"t": 340, "rot": 10, "ease": "out_cubic"},
           {"t": 520, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
           {"t": 200, "rot": 0},
-          {"t": 260, "rot": -16, "ease": "out_quad"},
-          {"t": 320, "rot": 5, "ease": "in_out_sine"},
+          {"t": 260, "rot": -20, "ease": "out_quad"},
+          {"t": 320, "rot": 6, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
-          {"t": 160, "rot": 4, "ease": "out_quad"},
-          {"t": 340, "rot": -6, "ease": "out_cubic"},
+          {"t": 160, "rot": 5, "ease": "out_quad"},
+          {"t": 340, "rot": -8, "ease": "out_cubic"},
           {"t": 520, "rot": 0, "ease": "in_out_sine"}
         ],
         "fx_zz": [
           {"t": 0, "rot": 0, "dx": 0},
           {"t": 180, "rot": 0, "dx": 0},
-          {"t": 300, "rot": 5, "dx": 2, "ease": "out_cubic"},
+          {"t": 300, "rot": 7, "dx": 3, "ease": "out_cubic"},
           {"t": 520, "rot": 0, "dx": 0, "ease": "in_out_sine"}
         ]
       }
@@ -216,62 +216,68 @@
     },
     "hit": {
       "duration_ms": 420,
-      "note": "被吵醒：体压 1.11×0.87 + 6°，回弹晃 −5→+2°；脸惊偏 12°；耳外翻 ±20°；双臂扬 ±32°；脚弹起 4；Zz 抖一下（−6°、缩 0.94）。",
+      "note": "被吵醒：根后挫 dx+11 / dy+2；体压 1.18×0.84 + 7°，回弹晃 −5→+2°；脸惊偏 16°；耳外翻 ±26°；双臂扬 ±44°；脚弹起 6；Zz 抖一下（−8°、缩 0.90）。Phase 1.5：squash 1.11×.87→1.18×.84，全件加大。",
       "tracks": {
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 70, "rot": 6, "scale": [1.11, 0.87], "ease": "out_quad"},
-          {"t": 190, "rot": -5, "scale": [0.96, 1.03], "ease": "in_out_sine"},
-          {"t": 280, "rot": 2, "scale": [1.01, 0.99], "ease": "in_out_sine"},
+          {"t": 70, "rot": 7, "scale": [1.18, 0.84], "ease": "out_quad"},
+          {"t": 190, "rot": -5, "scale": [0.94, 1.05], "ease": "in_out_sine"},
+          {"t": 280, "rot": 2, "scale": [1.02, 0.99], "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "face": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": 12, "ease": "out_quad"},
-          {"t": 200, "rot": -4, "ease": "in_out_sine"},
+          {"t": 80, "rot": 16, "ease": "out_quad"},
+          {"t": 200, "rot": -5, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": -20, "ease": "out_quad"},
-          {"t": 220, "rot": 5, "ease": "in_out_sine"},
+          {"t": 80, "rot": -26, "ease": "out_quad"},
+          {"t": 220, "rot": 6, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": 20, "ease": "out_quad"},
-          {"t": 220, "rot": -5, "ease": "in_out_sine"},
+          {"t": 80, "rot": 26, "ease": "out_quad"},
+          {"t": 220, "rot": -6, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": 32, "ease": "out_quad"},
-          {"t": 220, "rot": -6, "ease": "in_out_sine"},
+          {"t": 80, "rot": 44, "ease": "out_quad"},
+          {"t": 220, "rot": -8, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 80, "rot": -32, "ease": "out_quad"},
-          {"t": 220, "rot": 6, "ease": "in_out_sine"},
+          {"t": 80, "rot": -44, "ease": "out_quad"},
+          {"t": 220, "rot": 8, "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "ease": "in_out_sine"}
         ],
         "fx_zz": [
           {"t": 0, "rot": 0, "dx": 0, "scale": [1, 1]},
-          {"t": 80, "rot": -6, "dx": -3, "scale": [0.94, 0.94], "ease": "out_quad"},
-          {"t": 200, "rot": 3, "dx": 0, "scale": [1.04, 1.04], "ease": "in_out_sine"},
+          {"t": 80, "rot": -8, "dx": -4, "scale": [0.9, 0.9], "ease": "out_quad"},
+          {"t": 200, "rot": 4, "dx": 0, "scale": [1.05, 1.05], "ease": "in_out_sine"},
           {"t": 420, "rot": 0, "dx": 0, "scale": [1, 1], "ease": "in_out_sine"}
         ],
         "foot_l": [
           {"t": 0, "dy": 0},
-          {"t": 80, "dy": -4, "ease": "out_quad"},
+          {"t": 80, "dy": -6, "ease": "out_quad"},
           {"t": 200, "dy": 0, "ease": "in_out_sine"},
           {"t": 420, "dy": 0}
         ],
         "foot_r": [
           {"t": 0, "dy": 0},
-          {"t": 80, "dy": -4, "ease": "out_quad"},
+          {"t": 80, "dy": -6, "ease": "out_quad"},
           {"t": 200, "dy": 0, "ease": "in_out_sine"},
           {"t": 420, "dy": 0}
+        ],
+        "root": [
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 70, "dx": 11, "dy": 2, "ease": "out_quad"},
+          {"t": 220, "dx": 0, "dy": 0, "ease": "in_out_sine"},
+          {"t": 420, "dx": 0, "dy": 0}
         ]
       }
     },

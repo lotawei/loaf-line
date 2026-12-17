@@ -8,11 +8,11 @@ extends RefCounted
 ## 参数全在 data/vfx/float_number.json，代码只负责插值 + 夹紧。
 
 const DATA_PATH := "res://data/vfx/float_number.json"
-const DEFAULT_MIN := 13
-const DEFAULT_MAX := 20
+const DEFAULT_MIN := 16
+const DEFAULT_MAX := 26
 const DEFAULT_RATIO_MIN := 0.05
 const DEFAULT_RATIO_MAX := 0.5
-const DEFAULT_HEAL := 16
+const DEFAULT_HEAL := 20
 const MIN_SPAN := 0.01
 
 static var _config: Dictionary = {}

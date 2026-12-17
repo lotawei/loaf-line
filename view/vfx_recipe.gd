@@ -11,12 +11,13 @@ const LAYER_LIFE_MAX_MS := 800
 const MAX_TOTAL_MS := 1200
 const MAX_HITSTOP_MS := 80
 const MAX_SHAKE_PX := 24.0
-## 受击反馈的边界：白闪超过 200ms 会盖住下一拍，抖动超过 6px 像卡片错位，
-## 歪斜超过 2.5° 会脱出格子像排版坏了，抖动超过 200ms 像卡住，
+## 受击反馈的边界：白闪超过 200ms 会盖住下一拍，抖动超过 9px 会冲出卡片热区，
+## 歪斜超过 3.6° 会脱出格子像排版坏了，抖动超过 200ms 像卡住，
 ## 伤害数字晚于 60ms 就与 impact 脱钩成两个事件。
+## （Phase 1.5 打击感：抖动 6→9px、歪斜 2.5→3.6°——旧值在 104px 立绘上几乎看不出来。）
 const MAX_HITFLASH_MS := 200
-const MAX_JITTER_PX := 6.0
-const MAX_JITTER_DEG := 2.5
+const MAX_JITTER_PX := 9.0
+const MAX_JITTER_DEG := 3.6
 const MAX_JITTER_MS := 200
 const MAX_FLOAT_DELAY_MS := 60
 ## 命中圆心的上下偏移上限：够把光圈挪到脸下方，又不至于跑到卡片外
@@ -49,8 +50,10 @@ const KINDS := [
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
 const SQUASH_MIN := 0.7
-## 单层峰值 alpha 上限：加色层叠在浅色纸底上超过这个值就会把像素角色糊成白块
-const MAX_PEAK_ALPHA := 0.62
+## 单层峰值 alpha 上限：加色层叠在浅色纸底上超过这个值就会把像素角色糊成白块。
+## Phase 1.5 打击感：0.62→0.78——impact_burst 厚楔 .75 与 slash_arc 刀身 .78 正好落在上限内；
+## 再高会把整只棋子糊白，再低在 104px 立绘上读不出「打到」。
+const MAX_PEAK_ALPHA := 0.78
 ## 星芒射线数量 / 上浮颗粒数量的上限：再多就不是「一眼看清」而是噪点
 const RAYS_MIN := 3
 const RAYS_MAX := 24

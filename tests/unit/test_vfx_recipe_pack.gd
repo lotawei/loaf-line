@@ -106,7 +106,7 @@ func test_each_pack_carries_its_own_semantics() -> void:
 	var shield := _kinds("shield_ping")
 	assert_true(shield.has("dome"), "护盾要有穹顶泡")
 	assert_true(shield.has("ring"), "护盾仍保留朝向半环")
-	assert_eq(int(_layers("impact_burst")[1].get("rays", 0)), 6, "厚楔扇形固定 6 瓣")
+	assert_eq(int(_layers("impact_burst")[1].get("rays", 0)), 8, "厚楔扇形 Phase 1.5 起 8 瓣")
 	assert_eq(int(_layers("heal_rise")[1].get("motes", 0)), 6, "治疗固定 6 个十字")
 
 
@@ -165,3 +165,32 @@ func test_packs_never_bloom_past_the_alpha_cap() -> void:
 				"%s 的 %s 层峰值 alpha 会把角色糊白" % [id, layer.name]
 			)
 		effect.free()
+
+
+## 战斗打击感 Phase 1.5：impact_burst 是「一眼看得见的命中冲击」——大芯闪 + 8 瓣厚楔 + 扩张大光环 + 整块 impact。
+func test_impact_burst_phase15_is_a_visible_punch() -> void:
+	var layers := _layers("impact_burst")
+	assert_gte(layers.size(), 3, "至少三层：芯闪 / 厚楔 / 扩张环")
+	var flash0: Dictionary = layers[0]
+	var wedge: Dictionary = layers[1]
+	var ring: Dictionary = layers[2]
+	assert_eq(str(flash0.get("kind", "")), "flash")
+	assert_almost_eq(float(flash0.get("radius_to", 0.0)), 40.0, 0.01, "芯闪半径 18→40")
+	assert_almost_eq(float(flash0.get("alpha_from", 0.0)), 0.65, 0.01, "芯闪 alpha .4→.65")
+	assert_eq(str(wedge.get("kind", "")), "wedge")
+	assert_almost_eq(float(wedge.get("radius_to", 0.0)), 44.0, 0.01, "厚楔半径 28→44")
+	assert_almost_eq(float(wedge.get("alpha_from", 0.0)), 0.75, 0.01, "厚楔 alpha .5→.75")
+	assert_eq(int(wedge.get("rays", 0)), 8, "厚楔 6→8 瓣")
+	assert_eq(str(ring.get("kind", "")), "flash")
+	assert_almost_eq(float(ring.get("radius_to", 0.0)), 58.0, 0.01, "第三层扩张大光环 24→58")
+	assert_almost_eq(float(ring.get("ring_alpha", 0.0)), 1.0, 0.001, "第三层画扩张环")
+	var impact: Dictionary = _recipe("impact_burst").get("impact", {})
+	assert_eq(int(impact.get("hitstop_ms", 0)), 80, "hitstop 45→80（顶到 MAX_HITSTOP_MS）")
+	assert_almost_eq(float(impact.get("shake_px", 0.0)), 8.0, 0.01, "shake 4→8px")
+	assert_eq(int(impact.get("shake_ms", 0)), 220, "shake 150→220ms")
+	assert_eq(int(impact.get("hitflash_ms", 0)), 150, "hitflash 90→150ms")
+	assert_almost_eq(float(impact.get("hitflash_alpha", 0.0)), 0.85, 0.01, "hitflash alpha .55→.85")
+	assert_almost_eq(float(impact.get("jitter_px", 0.0)), 9.0, 0.01, "jitter 5→9px")
+	assert_almost_eq(float(impact.get("jitter_deg", 0.0)), 3.6, 0.01, "jitter 2.4→3.6°")
+	assert_almost_eq(float(impact.get("squash", 1.0)), 0.86, 0.001, "squash .92→.86")
+	assert_almost_eq(float(impact.get("offset_y", 0.0)), 16.0, 0.01, "offset_y 12→16")

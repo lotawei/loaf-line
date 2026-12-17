@@ -69,10 +69,17 @@ func test_recipe_declares_the_whole_hit_feedback_chain() -> void:
 		assert_true(impact.has(key), "impact_burst 的 impact 块缺少 %s" % key)
 	assert_gt(int(impact.get("hitflash_ms", 0)), 0, "受击白闪必须有正时长")
 	assert_lte(int(impact.get("hitflash_ms", 0)), 200, "白闪超过 200ms 会盖住下一拍")
-	assert_between(float(impact.get("hitflash_alpha", 0.0)), 0.5, 0.8, "白闪峰值要看得见又不糊成白块")
-	assert_between(float(impact.get("jitter_px", 0.0)), 4.0, 6.0, "受击位移要 4~6px，少到 3px 在静态对比里看不出来")
+	assert_between(
+		float(impact.get("hitflash_alpha", 0.0)), 0.5, 0.9, "白闪峰值要看得见又不糊成白块（Phase 1.5：.55→.85）"
+	)
+	assert_between(
+		float(impact.get("jitter_px", 0.0)),
+		4.0,
+		9.0,
+		"受击位移要 4~9px，少到 3px 在静态对比里看不出来（Phase 1.5：5→9）"
+	)
 	assert_gt(float(impact.get("jitter_deg", 0.0)), 0.0, "受击卡要歪一下，纯平移读不出「被撞歪」")
-	assert_lte(float(impact.get("jitter_deg", 0.0)), 2.5, "歪斜超过 2.5° 会脱出格子像排版坏了")
+	assert_lte(float(impact.get("jitter_deg", 0.0)), 3.6, "歪斜超过 3.6° 会脱出格子像排版坏了（Phase 1.5：2.4→3.6）")
 	assert_gt(int(impact.get("jitter_ms", 0)), 0, "抖动要有时长")
 	assert_lte(int(impact.get("jitter_ms", 0)), 200, "抖动超过 200ms 会像卡住")
 	assert_lte(int(impact.get("float_delay_ms", 0)), 60, "伤害数字最多比 impact 晚 60ms")
@@ -98,6 +105,18 @@ func test_recipe_fields_are_normalized_with_the_same_ranges() -> void:
 		0.0001,
 		"合法的歪斜度数不许被 normalize 改掉"
 	)
+	assert_almost_eq(
+		float(_impact().get("jitter_px", -1.0)),
+		float(raw_impact.get("jitter_px", 0.0)),
+		0.0001,
+		"合法的抖动幅度不许被 MAX_JITTER_PX 夹掉（Phase 1.5：5→9px 要原样进画面）"
+	)
+	assert_almost_eq(
+		float(_impact().get("hitstop_ms", -1.0)),
+		float(raw_impact.get("hitstop_ms", 0.0)),
+		0.0001,
+		"hitstop 80ms 正好顶到 MAX_HITSTOP_MS，不许被夹小"
+	)
 	var wild := (
 		VfxRecipe
 		. normalize(
@@ -118,7 +137,7 @@ func test_recipe_fields_are_normalized_with_the_same_ranges() -> void:
 	var impact: Dictionary = wild.get("impact", {})
 	assert_lte(int(impact.get("hitflash_ms", 0)), 200, "越界白闪时长要被夹住")
 	assert_lte(float(impact.get("hitflash_alpha", 0.0)), 1.0, "alpha 不能超过 1")
-	assert_lte(float(impact.get("jitter_px", 0.0)), 6.0, "越界抖动幅度要被夹住")
+	assert_lte(float(impact.get("jitter_px", 0.0)), VfxRecipe.MAX_JITTER_PX, "越界抖动幅度要被夹住")
 	assert_almost_eq(
 		float(impact.get("jitter_deg", 0.0)),
 		VfxRecipe.MAX_JITTER_DEG,
