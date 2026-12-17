@@ -1,0 +1,321 @@
+{
+  "schema": "unit_anim/1",
+  "id": "ostrich_cover",
+  "name": "鸵鸟埋头",
+  "family": "tuck",
+  "signature": "埋头进沙",
+  "note": "把头埋进沙堆的鸵鸟：脖子（neck）是唯一露在沙堆边的头，平时藏在沙后面；待机偶尔抬头张望（脖子升 14、歪 −8° 再埋回）；攻击脖子从沙里弹出来啄（−14°→+20°）；技能掩耳盗铃：先抬头看 → 整只往下一蹲（body 沉 14、1.06×0.90）、脖子再往沙里沉 12、双翅收拢、尾巴垂、沙堆被挤大 1.14×；藏住 260ms 再抬起来。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [128.7, 248]},
+    "parts": {
+      "tail": {"parent": "body", "pivot": [160, 124], "z": 0},
+      "body": {"parent": "root", "pivot": [140, 150], "z": 1},
+      "wing_l": {"parent": "body", "pivot": [84, 158], "z": 2},
+      "wing_r": {"parent": "body", "pivot": [198, 160], "z": 3},
+      "neck": {"parent": "body", "pivot": [96, 182], "z": 4},
+      "sand": {"parent": "root", "pivot": [84, 230], "z": 5},
+      "leg_l": {"parent": "root", "pivot": [150, 202], "z": 6},
+      "foot_l": {"parent": "root", "pivot": [158, 242], "z": 7},
+      "leg_r": {"parent": "root", "pivot": [194, 202], "z": 8},
+      "foot_r": {"parent": "root", "pivot": [202, 242], "z": 9}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true, "period_ms": 3200,
+      "note": "body 1.03×1.04 呼吸；尾羽 ±6°；双翅 ±4°；1.1s 抬头张望（脖子升 14 + 歪 −8°，停到 1.75s 再埋回）。",
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1600, "ease": "in_out_sine", "scale": [1.03, 1.04]},
+          {"t": 3200, "ease": "in_out_sine", "scale": [1, 1]}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 800, "ease": "in_out_sine", "rot": -6},
+          {"t": 1600, "ease": "in_out_sine", "rot": 0},
+          {"t": 2400, "ease": "in_out_sine", "rot": 6},
+          {"t": 3200, "ease": "in_out_sine", "rot": 0}
+        ],
+        "wing_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1600, "ease": "in_out_sine", "rot": 4},
+          {"t": 3200, "ease": "in_out_sine", "rot": 0}
+        ],
+        "wing_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1600, "ease": "in_out_sine", "rot": -4},
+          {"t": 3200, "ease": "in_out_sine", "rot": 0}
+        ],
+        "neck": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 1400, "ease": "out_cubic", "rot": -8, "dy": -14},
+          {"t": 1750, "ease": "in_out_sine", "rot": -6, "dy": -13},
+          {"t": 1950, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 3200, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 520,
+      "note": "探头一啄：130ms 先抬头（根后 5 / 沉 2、体 1.07×0.91 −4°、脖子升 16 仰 −14°、双翅后收 ±20、尾 +12）→ 210ms 探头啄下（根前 8 / 跳 2、体 0.94×1.06 +7°、脖子压下去 +20° 沉 6、双翅外张、尾 −18°、沙堆被带起 1.06）→ 回弹。",
+      "cues": [
+        {"t_ms": 210, "id": "peck"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 130, "ease": "out_quad", "dx": -6.75, "dy": 2.7},
+          {"t": 210, "ease": "out_cubic", "dx": 10.8, "dy": -2.7},
+          {"t": 370, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 130, "ease": "out_quad", "rot": -5.4, "scale": [1.0945, 0.8785]},
+          {"t": 210, "ease": "out_cubic", "rot": 9.45, "scale": [0.919, 1.081]},
+          {"t": 370, "ease": "in_out_sine", "rot": 2.7, "scale": [1.027, 0.973]},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "neck": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": -18.9, "dy": -21.6},
+          {"t": 210, "ease": "out_cubic", "rot": 27.0, "dy": 8.1},
+          {"t": 370, "ease": "in_out_sine", "rot": 2.7, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "wing_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": 27.0},
+          {"t": 210, "ease": "out_cubic", "rot": -18.9},
+          {"t": 370, "ease": "in_out_sine", "rot": 2.7},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "wing_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": -27.0},
+          {"t": 210, "ease": "out_cubic", "rot": 18.9},
+          {"t": 370, "ease": "in_out_sine", "rot": -2.7},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": 16.2},
+          {"t": 210, "ease": "out_cubic", "rot": -24.3},
+          {"t": 370, "ease": "in_out_sine", "rot": 5.4},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "sand": [
+          {"t": 0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 130, "ease": "out_quad", "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 210, "ease": "out_cubic", "dy": -2.7, "scale": [1.081, 1.054]},
+          {"t": 370, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 520, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "leg_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": 5.4},
+          {"t": 210, "ease": "out_cubic", "rot": -5.4},
+          {"t": 370, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "leg_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 130, "ease": "out_quad", "rot": -5.4},
+          {"t": 210, "ease": "out_cubic", "rot": 5.4},
+          {"t": 370, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 1040,
+      "note": "掩耳盗铃（head_in_sand）：260ms 先抬头看（脖子升 10 偏 −10°、体 1.03×0.98、翅 ±14）→ 560ms 整只蹲下往沙里埋（根沉 3、body 沉 14 + 1.06×0.90、脖子往沙里沉 12 并歪 +14°、双翅收拢 −22/+22、尾巴垂 +14 沉 6、沙堆被挤大 1.14×1.12、腿微屈）→ 820ms 藏住不动（沙堆 1.16×1.14 抖一下）→ 抬头收。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 260},
+        {"name": "strike", "from_ms": 260, "to_ms": 560},
+        {"name": "follow", "from_ms": 560, "to_ms": 820},
+        {"name": "recover", "from_ms": 820, "to_ms": 1040}
+      ],
+      "cues": [
+        {"t_ms": 280, "id": "bury"},
+        {"t_ms": 580, "id": "hide"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 260, "ease": "out_cubic", "dx": -3.75, "dy": 0.0},
+          {"t": 560, "ease": "out_cubic", "dx": 0.0, "dy": 3.75},
+          {"t": 820, "ease": "in_out_sine", "dx": 0.0, "dy": 3.75},
+          {"t": 1040, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 260, "ease": "out_cubic", "dy": 0.0, "scale": [1.0375, 0.975]},
+          {"t": 560, "ease": "out_cubic", "dy": 8.0, "scale": [1.075, 0.875]},
+          {"t": 820, "ease": "in_out_sine", "dy": 8.0, "scale": [1.075, 0.875]},
+          {"t": 1040, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "neck": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": -12.5, "dy": -12.5},
+          {"t": 560, "ease": "out_cubic", "rot": 17.5, "dy": 15.0},
+          {"t": 820, "ease": "in_out_sine", "rot": 17.5, "dy": 15.0},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "wing_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": 17.5},
+          {"t": 560, "ease": "out_cubic", "rot": -27.5},
+          {"t": 820, "ease": "in_out_sine", "rot": -25.0},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "wing_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": -17.5},
+          {"t": 560, "ease": "out_cubic", "rot": 27.5},
+          {"t": 820, "ease": "in_out_sine", "rot": 25.0},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": 10.0, "dy": 0.0},
+          {"t": 560, "ease": "out_cubic", "rot": 17.5, "dy": 7.5},
+          {"t": 820, "ease": "in_out_sine", "rot": 17.5, "dy": 7.5},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "sand": [
+          {"t": 0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 260, "ease": "out_cubic", "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 560, "ease": "out_cubic", "dx": 2.5, "dy": -2.5, "scale": [1.175, 1.15]},
+          {"t": 720, "ease": "out_quad", "dx": 2.5, "dy": -2.5, "scale": [1.2, 1.175]},
+          {"t": 820, "ease": "in_out_sine", "dx": 2.5, "dy": -2.5, "scale": [1.175, 1.15]},
+          {"t": 1040, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "leg_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": 0.0},
+          {"t": 560, "ease": "out_cubic", "rot": 3.75},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "leg_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 260, "ease": "out_cubic", "rot": 0.0},
+          {"t": 560, "ease": "out_cubic", "rot": -3.75},
+          {"t": 1040, "ease": "in_out_sine", "rot": 0.0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 420,
+      "note": "被撞：根后挫 dx+10 / 沉 3；体压 1.18×0.84 歪 +5°；脖子被甩出来 −18° 抬 6；双翅外弹 ±36；尾 +18；沙堆被撞扁 1.08×0.92；腿晃 ∓5°。",
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 11.0, "dy": 3.36},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": 5.6, "scale": [1.15, 0.8208]},
+          {"t": 190, "ease": "in_out_sine", "rot": -3.36, "scale": [0.9328, 1.056]},
+          {"t": 280, "ease": "in_out_sine", "rot": 1.12, "scale": [1.0224, 0.9888]},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "neck": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -20.16, "dy": 6.72},
+          {"t": 200, "ease": "in_out_sine", "rot": 5.6, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "wing_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 40.32},
+          {"t": 220, "ease": "in_out_sine", "rot": -8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "wing_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -40.32},
+          {"t": 220, "ease": "in_out_sine", "rot": 8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 8.96, "dx": -11.2},
+          {"t": 220, "ease": "in_out_sine", "rot": -6.72, "dx": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0}
+        ],
+        "sand": [
+          {"t": 0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "dy": 0.0, "scale": [1.0896, 0.9104]},
+          {"t": 200, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 420, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "leg_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 5.6},
+          {"t": 220, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "leg_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -5.6},
+          {"t": 220, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": -4.48},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 4.48},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "faint": {
+      "hold": true, "duration_ms": 720,
+      "note": "栽进沙里：整只顺时针 5° + 沉 4 + 压扁 1.09×0.83 淡到 0.58；体摊 1.10×0.80 沉 8 +3°；脖子软进沙里 +18° 沉 16；双翅垂 ±26；尾 +16 沉 6；沙堆鼓起 1.10；腿不动。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 720, "ease": "out_cubic", "rot": 5, "dy": 4, "scale": [1.09, 0.83], "alpha": 0.58}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 520, "ease": "out_cubic", "rot": 3, "dy": 8, "scale": [1.1, 0.8]}
+        ],
+        "neck": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 520, "ease": "out_cubic", "rot": 18, "dy": 16}
+        ],
+        "wing_l": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "ease": "out_cubic", "rot": 26}
+        ],
+        "wing_r": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "ease": "out_cubic", "rot": -26}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 520, "ease": "out_cubic", "rot": 6, "dx": -12, "dy": 4}
+        ],
+        "sand": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 520, "ease": "out_cubic", "scale": [1.1, 1.1]}
+        ]
+      }
+    }
+  }
+}

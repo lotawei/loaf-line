@@ -1,0 +1,371 @@
+{
+  "schema": "unit_anim/1",
+  "id": "weasel_karma",
+  "name": "黄鼠狼讨债",
+  "family": "whip",
+  "signature": "转轮回账",
+  "note": "背着手讨债的黄鼠狼：身后一轮紫色轮回盘（待机慢慢 ±32° 转）、右边一把算盘；待机尾巴扫、算盘左右晃、灰烬飘淡、轮回盘 ±32°；攻击抬右臂 −78° 把算盘甩出去；技能天道好轮回：先把算盘往回一翻（−28°）、轮回盘倒转 −40°，再整把算盘甩出（+34°×1.12 前移 12）、轮回盘正转 +80°×1.10、尾巴扫地、灰烬飞起。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [128.5, 248]},
+    "parts": {
+      "wheel": {"parent": "root", "pivot": [42, 96], "z": 0},
+      "abacus": {"parent": "root", "pivot": [204, 108], "z": 1},
+      "tail": {"parent": "root", "pivot": [174, 208], "z": 2},
+      "foot_l": {"parent": "root", "pivot": [84, 228], "z": 3},
+      "foot_r": {"parent": "root", "pivot": [172, 228], "z": 4},
+      "body": {"parent": "root", "pivot": [128, 178], "z": 5},
+      "arm_l": {"parent": "body", "pivot": [86, 186], "z": 6},
+      "arm_r": {"parent": "body", "pivot": [172, 190], "z": 7},
+      "head": {"parent": "body", "pivot": [128, 138], "z": 8},
+      "ash": {"parent": "tail", "pivot": [220, 196], "z": 9}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true, "period_ms": 3400,
+      "note": "轮回盘 0→+32°→0→−32°→0 慢转；算盘 ±5° 左右轻晃；尾巴 ±10°；灰烬随尾漂 ±4 并 1→0.55→1 淡；body 呼吸 1.04；头 ±3°；双臂 ±5°。",
+      "tracks": {
+        "body": [
+          {"t": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 1700, "ease": "in_out_sine", "dy": -1, "scale": [1.025, 1.04]},
+          {"t": 3400, "ease": "in_out_sine", "dy": 0, "scale": [1, 1]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 850, "ease": "in_out_sine", "rot": 3, "dy": 1},
+          {"t": 1700, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 2550, "ease": "in_out_sine", "rot": -3, "dy": 1},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 850, "ease": "in_out_sine", "rot": -10},
+          {"t": 1700, "ease": "in_out_sine", "rot": 0},
+          {"t": 2550, "ease": "in_out_sine", "rot": 9},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1700, "ease": "in_out_sine", "rot": 5},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1700, "ease": "in_out_sine", "rot": -5},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0}
+        ],
+        "wheel": [
+          {"t": 0, "rot": 0},
+          {"t": 850, "ease": "in_out_sine", "rot": 32},
+          {"t": 1700, "ease": "in_out_sine", "rot": 0},
+          {"t": 2550, "ease": "in_out_sine", "rot": -32},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0}
+        ],
+        "abacus": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 700, "ease": "in_out_sine", "rot": 5, "dx": -2, "dy": 0},
+          {"t": 1400, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0},
+          {"t": 2100, "ease": "in_out_sine", "rot": -5, "dx": 2, "dy": 0},
+          {"t": 2800, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0}
+        ],
+        "ash": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "alpha": 1},
+          {"t": 850, "ease": "in_out_sine", "rot": 5, "dx": 4, "dy": -2, "alpha": 0.55},
+          {"t": 1700, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0, "alpha": 1},
+          {"t": 2550, "ease": "in_out_sine", "rot": -5, "dx": -2, "dy": 2, "alpha": 0.65},
+          {"t": 3400, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0, "alpha": 1}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 480,
+      "note": "算盘拍人：100ms 收（根后 5 / 沉 2、体 1.06×0.92 −6°、头 +6、右臂 −40° 后举、算盘 −16° 后拉 6、轮回盘 −16°、尾 +14、灰烬上飘）→ 180ms 甩出（根前 7 / 跳 3、体 0.94×1.06 +9°、头 −8、右臂 −78° 外展、算盘 +22°×1.06 前甩 10、轮回盘 +24°、尾 −22°）→ 回弹。",
+      "cues": [
+        {"t_ms": 180, "id": "strike"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "dx": -6.75, "dy": 2.7},
+          {"t": 180, "ease": "out_cubic", "dx": 9.45, "dy": -4.0},
+          {"t": 330, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 480, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 100, "ease": "out_quad", "rot": -8.1, "scale": [1.081, 0.892]},
+          {"t": 180, "ease": "out_cubic", "rot": 12.15, "scale": [0.919, 1.081]},
+          {"t": 330, "ease": "in_out_sine", "rot": 2.7, "scale": [1.027, 0.973]},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 8.1},
+          {"t": 180, "ease": "out_cubic", "rot": -10.8},
+          {"t": 330, "ease": "in_out_sine", "rot": 2.7},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": -54.0, "dy": -5.4},
+          {"t": 180, "ease": "out_cubic", "rot": -86.0, "dy": -8.1},
+          {"t": 330, "ease": "in_out_sine", "rot": -21.6, "dy": 0.0},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 27.0},
+          {"t": 180, "ease": "out_cubic", "rot": 40.5},
+          {"t": 330, "ease": "in_out_sine", "rot": 5.4},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "abacus": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 100, "ease": "out_quad", "rot": -21.6, "dx": -8.1, "dy": -5.4, "scale": [1.0, 1.0]},
+          {"t": 180, "ease": "out_cubic", "rot": 29.7, "dx": 13.5, "dy": 2.7, "scale": [1.081, 1.081]},
+          {"t": 330, "ease": "in_out_sine", "rot": -5.4, "dx": 2.7, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 18.9},
+          {"t": 180, "ease": "out_cubic", "rot": -29.7},
+          {"t": 330, "ease": "in_out_sine", "rot": 5.4},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "wheel": [
+          {"t": 0, "rot": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": -21.6},
+          {"t": 180, "ease": "out_cubic", "rot": 32.4},
+          {"t": 330, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "ash": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "alpha": 1.0},
+          {"t": 100, "ease": "out_quad", "rot": -5.4, "dx": 0.0, "dy": -2.7, "alpha": 0.865},
+          {"t": 180, "ease": "out_cubic", "rot": 16.2, "dx": 8.1, "dy": -5.4, "alpha": 0.595},
+          {"t": 330, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "alpha": 1.0},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "alpha": 1.0}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 1080,
+      "note": "天道好轮回（karma_debt）：340ms 翻账蓄力（根后 6 / 沉 2、体 1.05×0.93 −7°、头 −10、右臂后举 −52°、算盘往回翻 −28° 左移 10 上抬 6、轮回盘倒转 −40°、尾 +18、灰烬上飘）→ 620ms 甩账讨债（根前 7 / 跳 4、体 0.94×1.06 +9°、头 +10、右臂 −82° 甩出、算盘 +34°×1.12 前甩 12、轮回盘 +80°×1.10 正转、尾 −28° 扫地、灰烬飞起淡 0.6）→ 820ms 结账（算盘回落 +12°、轮回盘 +40°、头 +6 点头）→ 收。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 340},
+        {"name": "strike", "from_ms": 340, "to_ms": 620},
+        {"name": "follow", "from_ms": 620, "to_ms": 820},
+        {"name": "recover", "from_ms": 820, "to_ms": 1080}
+      ],
+      "cues": [
+        {"t_ms": 380, "id": "flip"},
+        {"t_ms": 640, "id": "settle"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 340, "ease": "out_cubic", "dx": -6.3, "dy": 2.1},
+          {"t": 620, "ease": "out_cubic", "dx": 7.35, "dy": -4.0},
+          {"t": 820, "ease": "in_out_sine", "dx": 4.2, "dy": -2.1},
+          {"t": 1080, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 340, "ease": "out_cubic", "rot": -7.35, "scale": [1.0525, 0.9265]},
+          {"t": 620, "ease": "out_cubic", "rot": 9.45, "scale": [0.937, 1.063]},
+          {"t": 820, "ease": "in_out_sine", "rot": 6.3, "scale": [0.9685, 1.0315]},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 340, "ease": "out_cubic", "rot": -10.5, "dy": 2.1},
+          {"t": 620, "ease": "out_cubic", "rot": 10.5, "dy": 2.1},
+          {"t": 820, "ease": "in_out_sine", "rot": 6.3, "dy": 1.05},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 340, "ease": "out_cubic", "rot": -54.6, "dy": -4.2},
+          {"t": 620, "ease": "out_cubic", "rot": -86.0, "dy": -6.3},
+          {"t": 820, "ease": "in_out_sine", "rot": -73.5, "dy": -4.2},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 340, "ease": "out_cubic", "rot": 25.2},
+          {"t": 620, "ease": "out_cubic", "rot": 31.5},
+          {"t": 820, "ease": "in_out_sine", "rot": 25.2},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "abacus": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 340, "ease": "out_cubic", "rot": -29.4, "dx": -10.5, "dy": -6.3, "scale": [1.063, 1.063]},
+          {"t": 620, "ease": "out_cubic", "rot": 35.7, "dx": 12.6, "dy": -2.1, "scale": [1.126, 1.126]},
+          {"t": 820, "ease": "out_quad", "rot": 12.6, "dx": 8.4, "dy": -2.1, "scale": [1.084, 1.084]},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 340, "ease": "out_cubic", "rot": 18.9},
+          {"t": 620, "ease": "out_cubic", "rot": -29.4},
+          {"t": 820, "ease": "in_out_sine", "rot": -10.5},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "wheel": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 340, "ease": "out_cubic", "rot": -42.0, "scale": [1.042, 1.042]},
+          {"t": 620, "ease": "out_cubic", "rot": 84.0, "scale": [1.105, 1.105]},
+          {"t": 820, "ease": "out_quad", "rot": 42.0, "scale": [1.063, 1.063]},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "ash": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "alpha": 1.0},
+          {"t": 340, "ease": "out_cubic", "rot": -10.5, "dx": 0.0, "dy": -6.3, "alpha": 0.895},
+          {"t": 620, "ease": "out_cubic", "rot": 18.9, "dx": 8.4, "dy": -8.4, "alpha": 0.58},
+          {"t": 820, "ease": "out_cubic", "rot": 8.4, "dx": 8.4, "dy": -2.1, "alpha": 0.79},
+          {"t": 1080, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "alpha": 1.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 340, "ease": "out_cubic", "dx": -4.2},
+          {"t": 620, "ease": "out_cubic", "dx": 0.0},
+          {"t": 1080, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 340, "ease": "out_cubic", "dx": 4.2},
+          {"t": 620, "ease": "out_cubic", "dx": 0.0},
+          {"t": 1080, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 400,
+      "note": "被撞：根后挫 dx+10 / 沉 3；体压 1.18×0.84 歪 +6°；头甩 −14；算盘震歪 −14° 左移 8 上抬 4；轮回盘倒转 −20°；左臂 +40 右臂 −44；尾 +18；灰烬震飞；脚外撇。",
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 11.0, "dy": 3.36},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": 6.72, "scale": [1.15, 0.8208]},
+          {"t": 190, "ease": "in_out_sine", "rot": -3.36, "scale": [0.9328, 1.056]},
+          {"t": 280, "ease": "in_out_sine", "rot": 1.12, "scale": [1.0224, 0.9888]},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -15.68},
+          {"t": 200, "ease": "in_out_sine", "rot": 5.6},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 44.8},
+          {"t": 220, "ease": "in_out_sine", "rot": -8.96},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -49.28},
+          {"t": 220, "ease": "in_out_sine", "rot": 8.96},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 20.16},
+          {"t": 220, "ease": "in_out_sine", "rot": -6.72},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "abacus": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -15.68, "dx": -8.96, "dy": -4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": 4.48, "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "wheel": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -22.4, "dy": -3.36},
+          {"t": 200, "ease": "in_out_sine", "rot": 6.72, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "ash": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 17.92, "dx": 8.96, "dy": -8.96},
+          {"t": 200, "ease": "in_out_sine", "rot": -4.48, "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": -5.6},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 400, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 5.6},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 400, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "faint": {
+      "hold": true, "duration_ms": 680,
+      "note": "账烂了：整只逆时针 6° + 沉 4 + 压扁 1.07×0.85 淡到 0.58；体摊 1.10×0.82 +4°；头垂 +14 沉 4；双臂垂 ±26；尾 +14 沉 6；算盘掉下（+16° 右 4 沉 10）；轮回盘倒垂 −24° 沉 4；灰烬落定淡到 0.4。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 680, "ease": "out_cubic", "rot": -6, "dy": 4, "scale": [1.07, 0.85], "alpha": 0.58}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 460, "ease": "out_cubic", "rot": 4, "scale": [1.1, 0.82]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 460, "ease": "out_cubic", "rot": 14, "dy": 4}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 460, "ease": "out_cubic", "rot": 26}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 460, "ease": "out_cubic", "rot": -26}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 460, "ease": "out_cubic", "rot": 14, "dy": 6}
+        ],
+        "abacus": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 460, "ease": "out_cubic", "rot": 16, "dx": 4, "dy": 10}
+        ],
+        "wheel": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 460, "ease": "out_cubic", "rot": -24, "dy": 4}
+        ],
+        "ash": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "alpha": 1},
+          {"t": 460, "ease": "out_cubic", "rot": 6, "dx": 0, "dy": 6, "alpha": 0.4}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0},
+          {"t": 460, "ease": "out_cubic", "dx": -6}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0},
+          {"t": 460, "ease": "out_cubic", "dx": 6}
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,346 @@
+{
+  "schema": "unit_anim/1",
+  "id": "badger_grit",
+  "name": "獾獾硬撑",
+  "family": "press",
+  "signature": "举盾硬撑",
+  "note": "咬牙硬撑的獾：左手一面蓝盾（黄十字）、右臂贴创可贴；待机咬着牙（mouth 1.04×0.96 抖动）、盾牌轻颤 ±3°、呼吸 1.04；攻击盾牌后收 6 再撞出去 14；技能破罐破摔：先举盾到头顶（上抬 16 歪 −14°×1.06、咬牙 1.08×、身体 1.07×0.90 沉 3）→ 整只顶着盾冲锋（体 0.93×1.07 +8°、盾 +14°×1.08 前撞 14、右臂 −40°）→ 收。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [119.5, 248]},
+    "parts": {
+      "foot_l": {"parent": "root", "pivot": [80, 228], "z": 0},
+      "foot_r": {"parent": "root", "pivot": [178, 228], "z": 1},
+      "body": {"parent": "root", "pivot": [128, 178], "z": 2},
+      "shield": {"parent": "body", "pivot": [58, 196], "z": 3},
+      "arm_l": {"parent": "body", "pivot": [94, 198], "z": 4},
+      "arm_r": {"parent": "body", "pivot": [178, 178], "z": 5},
+      "bandaid": {"parent": "body", "pivot": [184, 172], "z": 6},
+      "head": {"parent": "body", "pivot": [128, 134], "z": 7},
+      "mouth": {"parent": "head", "pivot": [128, 124], "z": 8}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true, "period_ms": 3000,
+      "note": "硬撑：body 1.04 呼吸；头 ±2°；mouth 咬牙两下（1.04×0.96 反相抖）；盾牌 ±3° 上抬 2；双臂 ±4°；创可贴 ±2°。",
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1500, "ease": "in_out_sine", "scale": [1.03, 1.04]},
+          {"t": 3000, "ease": "in_out_sine", "scale": [1, 1]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 1500, "ease": "in_out_sine", "rot": 2, "dy": 1},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 700, "ease": "in_out_sine", "rot": -2, "dy": 1, "scale": [1.04, 0.96]},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 2200, "ease": "in_out_sine", "rot": 2, "dy": 1, "scale": [1.04, 0.96]},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dy": 0, "scale": [1, 1]}
+        ],
+        "shield": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": -3, "dy": -2},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": 3, "dy": -2},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "ease": "in_out_sine", "rot": 4},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "ease": "in_out_sine", "rot": -4},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "bandaid": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "ease": "in_out_sine", "rot": -2},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 500,
+      "note": "盾撞：120ms 盾后收（根后 5 / 沉 2、体 1.08×0.90 −6°、头 +6、盾 −8° 收 6 上抬 2、双臂内收 +18/−22、咬牙 1.05×）→ 200ms 盾撞出去（根前 8 / 跳 2、体 0.94×1.06 +8°、头 −9、盾 +12°×1.06 前撞 14 上抬 4、左臂 +34 右臂 −36、咬牙收 0.95×）→ 回弹。",
+      "cues": [
+        {"t_ms": 200, "id": "bash"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "dx": -7.25, "dy": 2.9},
+          {"t": 200, "ease": "out_cubic", "dx": 11.0, "dy": -2.9},
+          {"t": 360, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 120, "ease": "out_quad", "rot": -8.7, "scale": [1.116, 0.855]},
+          {"t": 200, "ease": "out_cubic", "rot": 11.6, "scale": [0.913, 1.087]},
+          {"t": 360, "ease": "in_out_sine", "rot": 2.9, "scale": [1.029, 0.971]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": 8.7, "dy": 2.9},
+          {"t": 200, "ease": "out_cubic", "rot": -13.05, "dy": -4.35},
+          {"t": 360, "ease": "in_out_sine", "rot": 2.9, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "shield": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 120, "ease": "out_quad", "rot": -11.6, "dx": -8.7, "dy": -2.9, "scale": [1.0, 1.0]},
+          {"t": 200, "ease": "out_cubic", "rot": 17.4, "dx": 20.3, "dy": -5.8, "scale": [1.087, 1.087]},
+          {"t": 360, "ease": "in_out_sine", "rot": -2.9, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": 26.1},
+          {"t": 200, "ease": "out_cubic", "rot": 49.3},
+          {"t": 360, "ease": "in_out_sine", "rot": 5.8},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -31.9},
+          {"t": 200, "ease": "out_cubic", "rot": -52.2},
+          {"t": 360, "ease": "in_out_sine", "rot": -5.8},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 120, "ease": "out_quad", "rot": 0.0, "scale": [1.0725, 1.0725]},
+          {"t": 200, "ease": "out_cubic", "rot": 0.0, "scale": [0.9275, 0.9275]},
+          {"t": 360, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "bandaid": [
+          {"t": 0, "rot": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -5.8},
+          {"t": 200, "ease": "out_cubic", "rot": 11.6},
+          {"t": 360, "ease": "in_out_sine", "rot": 0.0},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 120, "ease": "out_quad", "dx": -5.8},
+          {"t": 200, "ease": "out_cubic", "dx": 0.0},
+          {"t": 500, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 120, "ease": "out_quad", "dx": 5.8},
+          {"t": 200, "ease": "out_cubic", "dx": 0.0},
+          {"t": 500, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 1000,
+      "note": "破罐破摔（last_man）：300ms 举盾硬撑（根后 4 / 沉 2、体 1.07×0.90 −4° 沉 3、头 +8 沉 4、盾举到头顶 16 歪 −14°×1.06、左臂 +36°、右臂 −20°、咬牙 1.08×）→ 620ms 顶盾冲锋（根前 8 / 跳 3、体 0.93×1.07 +8°、头 −10° 沉 2、盾 +14°×1.08 前撞 14 上抬 6、左臂 +20°、右臂 −40°、咬牙收 0.90×）→ 780ms 顶住 → 收。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 300},
+        {"name": "strike", "from_ms": 300, "to_ms": 620},
+        {"name": "follow", "from_ms": 620, "to_ms": 780},
+        {"name": "recover", "from_ms": 780, "to_ms": 1000}
+      ],
+      "cues": [
+        {"t_ms": 300, "id": "brace"},
+        {"t_ms": 340, "id": "charge"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "dx": -5.8, "dy": 2.9},
+          {"t": 620, "ease": "out_cubic", "dx": 11.0, "dy": -4.0},
+          {"t": 780, "ease": "in_out_sine", "dx": 5.8, "dy": -2.9},
+          {"t": 1000, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": -5.8, "dy": 4.35, "scale": [1.1015, 0.855]},
+          {"t": 620, "ease": "out_cubic", "rot": 11.6, "dy": 0.0, "scale": [0.8985, 1.1015]},
+          {"t": 780, "ease": "in_out_sine", "rot": 7.25, "dy": 0.0, "scale": [0.9565, 1.0435]},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": 11.6, "dy": 5.8},
+          {"t": 620, "ease": "out_cubic", "rot": -14.5, "dy": -2.9},
+          {"t": 780, "ease": "in_out_sine", "rot": -8.7, "dy": -1.45},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "shield": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": -20.3, "dx": -5.8, "dy": -23.2, "scale": [1.087, 1.087]},
+          {"t": 620, "ease": "out_cubic", "rot": 20.3, "dx": 20.3, "dy": -8.7, "scale": [1.116, 1.116]},
+          {"t": 780, "ease": "in_out_sine", "rot": 14.5, "dx": 14.5, "dy": -5.8, "scale": [1.058, 1.058]},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": 52.2},
+          {"t": 620, "ease": "out_cubic", "rot": 29.0},
+          {"t": 780, "ease": "in_out_sine", "rot": 23.2},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": -29.0},
+          {"t": 620, "ease": "out_cubic", "rot": -58.0},
+          {"t": 780, "ease": "in_out_sine", "rot": -46.4},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": 0.0, "scale": [1.116, 1.116]},
+          {"t": 620, "ease": "out_cubic", "rot": -5.8, "scale": [0.855, 0.855]},
+          {"t": 780, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "bandaid": [
+          {"t": 0, "rot": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": -11.6},
+          {"t": 620, "ease": "out_cubic", "rot": 14.5},
+          {"t": 780, "ease": "in_out_sine", "rot": 5.8},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 300, "ease": "out_cubic", "dx": -7.25},
+          {"t": 620, "ease": "out_cubic", "dx": 2.9},
+          {"t": 1000, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 300, "ease": "out_cubic", "dx": 7.25},
+          {"t": 620, "ease": "out_cubic", "dx": -2.9},
+          {"t": 1000, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 420,
+      "note": "被砸：根后挫 dx+10 / 沉 3；体压 1.18×0.84 歪 +5°；头甩 −12；咬牙更紧 1.1×；盾被撞歪 +10° 左 10 沉 4；左臂 +38 右臂 −42；创可贴甩起；脚外撇。",
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 11.0, "dy": 3.36},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": 5.6, "scale": [1.15, 0.8208]},
+          {"t": 190, "ease": "in_out_sine", "rot": -3.36, "scale": [0.9328, 1.056]},
+          {"t": 280, "ease": "in_out_sine", "rot": 1.12, "scale": [1.0224, 0.9888]},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -13.44},
+          {"t": 200, "ease": "in_out_sine", "rot": 5.6},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": -3.36, "dy": -2.24, "scale": [1.112, 1.112]},
+          {"t": 200, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "shield": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 11.2, "dx": -11.2, "dy": 4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": -4.48, "dx": 0.0, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 42.56},
+          {"t": 220, "ease": "in_out_sine", "rot": -8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -47.04},
+          {"t": 220, "ease": "in_out_sine", "rot": 8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "bandaid": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 13.44, "dy": -2.24},
+          {"t": 200, "ease": "in_out_sine", "rot": -3.36, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": -5.6},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 5.6},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0}
+        ]
+      }
+    },
+    "faint": {
+      "hold": true, "duration_ms": 700,
+      "note": "撑不住了：整只顺时针 5° + 沉 5 + 压扁 1.10×0.82 淡到 0.58；体摊 1.12×0.80 +4°；头垂 +12 沉 6；咬牙松开 0.9×；盾倒地 +20° 左 6 沉 14；双臂垂 ±24/∓26；创可贴甩起；脚外撇 7。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 700, "ease": "out_cubic", "rot": 5, "dy": 5, "scale": [1.1, 0.82], "alpha": 0.58}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 480, "ease": "out_cubic", "rot": 4, "scale": [1.12, 0.8]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 12, "dy": 6}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 480, "ease": "out_cubic", "rot": 0, "scale": [0.9, 0.9]}
+        ],
+        "shield": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 20, "dx": -6, "dy": 14}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 24}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 480, "ease": "out_cubic", "rot": -26}
+        ],
+        "bandaid": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": -12, "dy": 4}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0},
+          {"t": 480, "ease": "out_cubic", "dx": -7}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0},
+          {"t": 480, "ease": "out_cubic", "dx": 7}
+        ]
+      }
+    }
+  }
+}

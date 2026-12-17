@@ -65,8 +65,8 @@ func test_four_anim_files_load_and_bad_or_missing_data_falls_back() -> void:
 			assert_false(rig.is_processing(), "rig 不走 _process（由 BattleFx.advance 推进）")
 			assert_true(UnitRig.attach(sprite, unit_id) == rig, "重复挂载幂等复用")
 	# 缺失 / 未知 / schema 不对 / 未知部件 → 回退（不报错）
-	assert_false(UnitRig.has_anim("hamster_cheek"), "没有 anim 数据的单位回退 UnitMotion")
-	assert_null(UnitRig.attach(_sprite("hamster_cheek"), "hamster_cheek"))
+	assert_false(UnitRig.has_anim("alpaca_scarf"), "没有 anim 数据的单位回退 UnitMotion")
+	assert_null(UnitRig.attach(_sprite("alpaca_scarf"), "alpaca_scarf"))
 	assert_null(UnitRig.attach(null, "otter_towel"))
 	assert_false(UnitRig.is_valid_anim("otter_towel", {}), "空数据拒收")
 	var bad_schema: Dictionary = UnitRig.anim_data("otter_towel")
@@ -555,7 +555,11 @@ func test_battle_fx_routes_four_to_rig_and_keeps_motion_for_others() -> void:
 	var demo := _boot_battle()
 	await get_tree().process_frame
 	var slots := [
-		Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT, Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE
+		Board.Slot.FRONT_LEFT,
+		Board.Slot.FRONT_RIGHT,
+		Board.Slot.BACK_LEFT,
+		Board.Slot.BACK_MIDDLE,
+		Board.Slot.BACK_RIGHT,
 	]
 	for slot in slots:
 		var panel: PanelContainer = demo._player_slots[slot]
@@ -571,17 +575,16 @@ func test_battle_fx_routes_four_to_rig_and_keeps_motion_for_others() -> void:
 		assert_almost_eq(sprite.self_modulate.a, 0.0, 0.001, "底图合成图隐藏，由 rig 分件自绘")
 		assert_eq(sprite.scale, Vector2.ONE, "rig 不写 Sprite 缩放")
 		assert_eq(sprite.rotation_degrees, 0.0, "rig 不写 Sprite 旋转")
-	# 非 rig 单位继续走 UnitMotion
+	# pool_24 全量接入后：第五格（hamster_cheek）也走 rig；无 anim 单位的 UnitMotion 回退
+	# 路径由 test_four_anim_files_load_and_bad_or_missing_data_falls_back 用 alpaca_scarf 覆盖。
 	var plain_slot: int = Board.Slot.BACK_RIGHT
 	var plain_panel: PanelContainer = demo._player_slots[plain_slot]
 	var plain_sprite := plain_panel.get_node("VBoxContainer/Sprite") as TextureRect
 	var plain_key := "%d:%d" % [Battle.Side.PLAYER, plain_slot]
-	assert_null(demo._fx.rigs.get(plain_key, null), "hamster_cheek 不挂 rig")
-	assert_null(UnitRig.of(plain_sprite))
-	assert_not_null(demo._fx.motions.get(plain_key, null), "hamster_cheek 仍登记 UnitMotion")
-	demo._fx.play(Battle.Side.PLAYER, plain_slot, &"attack")
-	assert_eq((demo._fx.motions[plain_key] as UnitMotion).state(), UnitMotion.STATE_ATTACK)
-	assert_almost_eq(plain_sprite.self_modulate.a, 1.0, 0.001, "回退单位合成图正常显示")
+	assert_not_null(demo._fx.rigs.get(plain_key, null), "hamster_cheek 有 anim 后也挂 rig")
+	assert_almost_eq(plain_sprite.self_modulate.a, 0.0, 0.001, "rig 单位底图隐藏")
+	assert_false(UnitRig.has_anim("alpaca_scarf"), "reserve 单位仍走 UnitMotion")
+	assert_null(UnitRig.attach(_sprite("alpaca_scarf"), "alpaca_scarf"))
 	# rig 单位：play / play_skill / advance / pause
 	var otter_slot: int = Board.Slot.FRONT_LEFT
 	var otter_panel: PanelContainer = demo._player_slots[otter_slot]

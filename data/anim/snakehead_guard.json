@@ -1,0 +1,362 @@
+{
+  "schema": "unit_anim/1",
+  "id": "snakehead_guard",
+  "name": "乌鳢护崽",
+  "family": "tuck",
+  "signature": "护崽罩盾",
+  "note": "带两条小鱼苗的乌鳢：待机鱼鳍摆尾、两条鱼苗在右上绕游；攻击鱼苗先躲到身后、身体弹出顶一下；技能知行合一：鱼苗缩到背后，身体拔高立起当盾（0.90×1.10）、背鳍竖 +26°、胸鳍张开。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [129.5, 248]},
+    "parts": {
+      "fry_l": {"parent": "root", "pivot": [203, 84], "z": 0},
+      "fry_r": {"parent": "root", "pivot": [225, 138], "z": 1},
+      "fin_top": {"parent": "body", "pivot": [124, 100], "z": 2},
+      "tail": {"parent": "root", "pivot": [84, 190], "z": 3},
+      "body": {"parent": "root", "pivot": [128, 170], "z": 4},
+      "belly": {"parent": "body", "pivot": [130, 210], "z": 5},
+      "arm_r": {"parent": "body", "pivot": [182, 192], "z": 6},
+      "face": {"parent": "body", "pivot": [134, 150], "z": 7},
+      "mouth": {"parent": "face", "pivot": [134, 174], "z": 8}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true, "period_ms": 3000,
+      "note": "呼吸 1.04；belly 1.03；背鳍 ±6°；尾 ±10°（左摆 10 / 右 8）；胸鳍 ±8°；脸 ±2°；嘴 ±4°；两条鱼苗一上一下绕游 ±8°（右鱼苗只往左靠一点，不探边）。",
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1500, "ease": "in_out_sine", "scale": [1.028, 1.04]},
+          {"t": 3000, "ease": "in_out_sine", "scale": [1, 1]}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1500, "ease": "in_out_sine", "scale": [1.02, 1.03]},
+          {"t": 3000, "ease": "in_out_sine", "scale": [1, 1]}
+        ],
+        "fin_top": [
+          {"t": 0, "rot": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": -6},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": 6},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": 10},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": -8},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": -8},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": 8},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "face": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 1500, "ease": "in_out_sine", "rot": 2, "dy": 1},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": 4},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": -4},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0}
+        ],
+        "fry_l": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": -8, "dx": -4, "dy": 3},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": 8, "dx": 4, "dy": -3},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0}
+        ],
+        "fry_r": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0},
+          {"t": 750, "ease": "in_out_sine", "rot": 7, "dx": -2, "dy": -4},
+          {"t": 1500, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0},
+          {"t": 2250, "ease": "in_out_sine", "rot": -7, "dx": -2, "dy": 4},
+          {"t": 3000, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 500,
+      "note": "护崽一顶：110ms 缩身（根后 6 / 沉 2、体 1.09×0.86 −4°、脸 +6、鳍收 −18、尾 +16、胸鳍 +26、两条鱼苗躲到身后）→ 190ms 弹出（根前 8 / 跳 4、体 0.94×1.06 +8°、脸 −10 顶上去、背鳍竖 +14、尾 −24、胸鳍 −40、嘴张 1.15 倍）→ 回弹。",
+      "cues": [
+        {"t_ms": 190, "id": "bite"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 110, "ease": "out_quad", "dx": -8.7, "dy": 2.9},
+          {"t": 190, "ease": "out_cubic", "dx": 11.0, "dy": -4.0},
+          {"t": 350, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 110, "ease": "out_quad", "rot": -5.8, "scale": [1.1305, 0.8]},
+          {"t": 190, "ease": "out_cubic", "rot": 11.6, "scale": [0.913, 1.087]},
+          {"t": 350, "ease": "in_out_sine", "rot": 2.9, "scale": [1.029, 0.971]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1.0, 1.0]},
+          {"t": 110, "ease": "out_quad", "scale": [0.942, 0.913]},
+          {"t": 190, "ease": "out_cubic", "scale": [1.087, 1.116]},
+          {"t": 350, "ease": "in_out_sine", "scale": [1.0, 1.0]},
+          {"t": 500, "ease": "in_out_sine", "scale": [1.0, 1.0]}
+        ],
+        "face": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 110, "ease": "out_quad", "rot": 8.7, "dy": 4.35},
+          {"t": 190, "ease": "out_cubic", "rot": -14.5, "dy": -5.8},
+          {"t": 350, "ease": "in_out_sine", "rot": 2.9, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "fin_top": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 110, "ease": "out_quad", "rot": -26.1, "scale": [1.0, 1.0]},
+          {"t": 190, "ease": "out_cubic", "rot": 20.3, "scale": [1.087, 1.087]},
+          {"t": 350, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 110, "ease": "out_quad", "rot": 23.2},
+          {"t": 190, "ease": "out_cubic", "rot": -20.3},
+          {"t": 350, "ease": "in_out_sine", "rot": 7.25},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 110, "ease": "out_quad", "rot": 37.7},
+          {"t": 190, "ease": "out_cubic", "rot": -58.0},
+          {"t": 350, "ease": "in_out_sine", "rot": -11.6},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 110, "ease": "out_quad", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 190, "ease": "out_cubic", "rot": -8.7, "dy": -2.9, "scale": [1.2175, 1.2175]},
+          {"t": 350, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "fry_l": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 110, "ease": "out_quad", "rot": 11.6, "dx": -14.5, "dy": 11.6},
+          {"t": 190, "ease": "out_cubic", "rot": -8.7, "dx": 5.8, "dy": -2.9},
+          {"t": 350, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "fry_r": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 110, "ease": "out_quad", "rot": -11.6, "dx": -17.4, "dy": 8.7},
+          {"t": 190, "ease": "out_cubic", "rot": 8.7, "dx": -2.9, "dy": -5.8},
+          {"t": 350, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 500, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 1020,
+      "note": "知行合一（sacrifice_shield）：320ms 收拢护崽（根后 3 / 沉 2、体 1.07×0.90 −3°、两条鱼苗抽到身后、背鳍 −20、尾 +18、胸鳍 +34 搂）→ 620ms 立起当盾（根上 4、体 0.90×1.10 拔高、belly 鼓 1.10×1.06、背鳍竖 +26 放大 1.10、尾 −20、胸鳍张开 −48、脸 −8）→ 800ms 撑住 → 收。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 320},
+        {"name": "strike", "from_ms": 320, "to_ms": 620},
+        {"name": "follow", "from_ms": 620, "to_ms": 800},
+        {"name": "recover", "from_ms": 800, "to_ms": 1020}
+      ],
+      "cues": [
+        {"t_ms": 340, "id": "shield"},
+        {"t_ms": 800, "id": "release"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 320, "ease": "out_cubic", "dx": -3.45, "dy": 2.3},
+          {"t": 620, "ease": "out_cubic", "dx": 0.0, "dy": -4.0},
+          {"t": 800, "ease": "in_out_sine", "dx": 0.0, "dy": -3.45},
+          {"t": 1020, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 320, "ease": "out_cubic", "rot": -3.45, "scale": [1.0805, 0.885]},
+          {"t": 620, "ease": "out_cubic", "rot": 0.0, "scale": [0.885, 1.115]},
+          {"t": 800, "ease": "in_out_sine", "rot": 0.0, "scale": [0.908, 1.092]},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1.0, 1.0]},
+          {"t": 320, "ease": "out_cubic", "scale": [1.046, 0.954]},
+          {"t": 620, "ease": "out_cubic", "scale": [1.115, 1.069]},
+          {"t": 800, "ease": "in_out_sine", "scale": [1.092, 1.069]},
+          {"t": 1020, "ease": "in_out_sine", "scale": [1.0, 1.0]}
+        ],
+        "fin_top": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 320, "ease": "out_cubic", "rot": -23.0, "scale": [1.0, 1.0]},
+          {"t": 620, "ease": "out_cubic", "rot": 29.9, "scale": [1.115, 1.115]},
+          {"t": 800, "ease": "in_out_sine", "rot": 27.6, "scale": [1.092, 1.092]},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 320, "ease": "out_cubic", "rot": 20.7, "dy": 0.0},
+          {"t": 620, "ease": "out_cubic", "rot": -23.0, "dy": -2.3},
+          {"t": 800, "ease": "in_out_sine", "rot": -20.7, "dy": -2.3},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 320, "ease": "out_cubic", "rot": 39.1},
+          {"t": 620, "ease": "out_cubic", "rot": -55.2},
+          {"t": 800, "ease": "in_out_sine", "rot": -50.6},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "face": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 320, "ease": "out_cubic", "rot": 6.9, "dy": 2.3},
+          {"t": 620, "ease": "out_cubic", "rot": -9.2, "dy": -2.3},
+          {"t": 800, "ease": "in_out_sine", "rot": -8.05, "dy": -2.3},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "scale": [1.0, 1.0]},
+          {"t": 320, "ease": "out_cubic", "scale": [1.0, 1.0]},
+          {"t": 620, "ease": "out_cubic", "scale": [1.138, 1.138]},
+          {"t": 800, "ease": "in_out_sine", "scale": [1.115, 1.115]},
+          {"t": 1020, "ease": "in_out_sine", "scale": [1.0, 1.0]}
+        ],
+        "fry_l": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 320, "ease": "out_cubic", "rot": 11.5, "dx": -25.3, "dy": 18.4},
+          {"t": 620, "ease": "out_cubic", "rot": 4.6, "dx": -32.0, "dy": 25.3},
+          {"t": 800, "ease": "in_out_sine", "rot": 4.6, "dx": -32.0, "dy": 25.3},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "fry_r": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 320, "ease": "out_cubic", "rot": -13.8, "dx": -32.0, "dy": 6.9},
+          {"t": 620, "ease": "out_cubic", "rot": -6.9, "dx": -32.0, "dy": 4.6},
+          {"t": 800, "ease": "in_out_sine", "rot": -6.9, "dx": -32.0, "dy": 4.6},
+          {"t": 1020, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 400,
+      "note": "被撞：根后挫 dx+10 / 沉 3；体压 1.18×0.84 歪 +5°；脸歪 −14；背鳍倒 −22；尾 +18；胸鳍 −36；两条鱼苗四散；嘴张 1.1。",
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 11.0, "dy": 3.36},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": 5.6, "scale": [1.15, 0.8208]},
+          {"t": 190, "ease": "in_out_sine", "rot": -3.36, "scale": [0.9328, 1.056]},
+          {"t": 280, "ease": "in_out_sine", "rot": 1.12, "scale": [1.0224, 0.9888]},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "face": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -15.68},
+          {"t": 200, "ease": "in_out_sine", "rot": 5.6},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "fin_top": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -24.64},
+          {"t": 200, "ease": "in_out_sine", "rot": 6.72},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 20.16},
+          {"t": 220, "ease": "in_out_sine", "rot": -6.72},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -40.32},
+          {"t": 220, "ease": "in_out_sine", "rot": 8.96},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "mouth": [
+          {"t": 0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "scale": [1.112, 1.112]},
+          {"t": 200, "ease": "in_out_sine", "scale": [1.0, 1.0]},
+          {"t": 400, "ease": "in_out_sine", "scale": [1.0, 1.0]}
+        ],
+        "fry_l": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -15.68, "dx": -6.72, "dy": -8.96},
+          {"t": 220, "ease": "in_out_sine", "rot": 4.48, "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "fry_r": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 8.96, "dx": -6.72, "dy": -6.72},
+          {"t": 220, "ease": "in_out_sine", "rot": -4.48, "dx": 0.0, "dy": 0.0},
+          {"t": 400, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "faint": {
+      "hold": true, "duration_ms": 700,
+      "note": "沉下去：整只顺时针 5° + 沉 4 + 压扁 1.08×0.84 淡到 0.58；体摊 1.12×0.80 +3°；belly 1.06×0.86；背鳍倒 +30 下沉 4；尾 +24 沉 6；胸鳍垂 −30；脸 +10；两条鱼苗掉下去淡到 0.5。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 700, "ease": "out_cubic", "rot": 5, "dy": 4, "scale": [1.08, 0.84], "alpha": 0.58}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 480, "ease": "out_cubic", "rot": 3, "scale": [1.12, 0.8]}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 480, "ease": "out_cubic", "scale": [1.06, 0.86]}
+        ],
+        "fin_top": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 30, "dy": 4}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 24, "dy": 6}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": -30, "dy": 4}
+        ],
+        "face": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 480, "ease": "out_cubic", "rot": 10, "dy": 4}
+        ],
+        "mouth": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 480, "ease": "out_cubic", "scale": [0.9, 0.9]}
+        ],
+        "fry_l": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "alpha": 1},
+          {"t": 480, "ease": "out_cubic", "rot": 6, "dx": 6, "dy": 14, "alpha": 0.5}
+        ],
+        "fry_r": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "alpha": 1},
+          {"t": 480, "ease": "out_cubic", "rot": -6, "dx": -4, "dy": 10, "alpha": 0.5}
+        ]
+      }
+    }
+  }
+}

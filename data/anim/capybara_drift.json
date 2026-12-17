@@ -1,0 +1,348 @@
+{
+  "schema": "unit_anim/1",
+  "id": "capybara_drift",
+  "name": "水豚随波",
+  "family": "doze",
+  "signature": "泡水沉肩",
+  "note": "泡在水盆里的水豚：头顶荷叶、半闭眼；待机慢呼吸 + 水面起伏 + 荷叶歪；攻击整只往前一摊泼水；技能和光同尘：连头带身沉进水里（body 1.10×0.86 下沉 12）、荷叶滑下来盖脸、水面漫上来。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [128.0, 248]},
+    "parts": {
+      "basin": {"parent": "root", "pivot": [128, 206], "z": 0},
+      "body": {"parent": "root", "pivot": [128, 146], "z": 1},
+      "water": {"parent": "basin", "pivot": [128, 196], "z": 2},
+      "arm_l": {"parent": "body", "pivot": [76, 204], "z": 3},
+      "arm_r": {"parent": "body", "pivot": [180, 204], "z": 4},
+      "head": {"parent": "body", "pivot": [128, 142], "z": 5},
+      "ear_l": {"parent": "head", "pivot": [62, 60], "z": 6},
+      "ear_r": {"parent": "head", "pivot": [194, 60], "z": 7},
+      "leaf": {"parent": "head", "pivot": [128, 38], "z": 8}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true, "period_ms": 3600,
+      "note": "慢呼吸（body 1.028×1.02 不抬顶、head 轻点 ±2° 沉 1）；水面 1.03×1.07 起伏；荷叶 ±5° 歪；耳 ±5°；双臂 ±6° 划水。",
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1800, "ease": "in_out_sine", "scale": [1.028, 1.02]},
+          {"t": 3600, "ease": "in_out_sine", "scale": [1, 1]}
+        ],
+        "water": [
+          {"t": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 1800, "ease": "in_out_sine", "dy": -1, "scale": [1.03, 1.07]},
+          {"t": 3600, "ease": "in_out_sine", "dy": 0, "scale": [1, 1]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 900, "ease": "in_out_sine", "rot": 2, "dy": 1},
+          {"t": 1800, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 2700, "ease": "in_out_sine", "rot": -2, "dy": 1},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 900, "ease": "in_out_sine", "rot": -5},
+          {"t": 1800, "ease": "in_out_sine", "rot": 0},
+          {"t": 2700, "ease": "in_out_sine", "rot": 4},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 900, "ease": "in_out_sine", "rot": 5},
+          {"t": 1800, "ease": "in_out_sine", "rot": 0},
+          {"t": 2700, "ease": "in_out_sine", "rot": -4},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0}
+        ],
+        "leaf": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 900, "ease": "in_out_sine", "rot": -5, "dy": 0},
+          {"t": 1800, "ease": "in_out_sine", "rot": 0, "dy": 0},
+          {"t": 2700, "ease": "in_out_sine", "rot": 5, "dy": 0},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0, "dy": 0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1800, "ease": "in_out_sine", "rot": 6},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1800, "ease": "in_out_sine", "rot": -6},
+          {"t": 3600, "ease": "in_out_sine", "rot": 0}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 520,
+      "note": "往前一摊泼水：120ms 抬身（根后 5 / 沉 2、体 0.95×1.07 −5°、头 −10 上抬、臂举 ±28）→ 200ms 整只摊下砸水（根前 7 / 跳 3、体 1.10×0.88 +8°、头 +14 下砸 7、臂拍下 ∓12、尾荷叶 +14、水面被拍开 1.16×0.86）→ 回弹。",
+      "cues": [
+        {"t_ms": 200, "id": "bump"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "dx": -5.7, "dy": 2.28},
+          {"t": 200, "ease": "out_cubic", "dx": 7.98, "dy": -3.42},
+          {"t": 360, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 120, "ease": "out_quad", "rot": -5.7, "scale": [0.943, 1.0798]},
+          {"t": 200, "ease": "out_cubic", "rot": 9.12, "scale": [1.114, 0.8632]},
+          {"t": 360, "ease": "in_out_sine", "rot": 2.28, "scale": [1.0228, 0.9772]},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -11.4, "dy": -5.7},
+          {"t": 200, "ease": "out_cubic", "rot": 15.96, "dy": 7.98},
+          {"t": 360, "ease": "in_out_sine", "rot": 2.28, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": 31.92},
+          {"t": 200, "ease": "out_cubic", "rot": -13.68},
+          {"t": 360, "ease": "in_out_sine", "rot": 2.28},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -31.92},
+          {"t": 200, "ease": "out_cubic", "rot": 13.68},
+          {"t": 360, "ease": "in_out_sine", "rot": -2.28},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "leaf": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -11.4, "dy": -2.28},
+          {"t": 200, "ease": "out_cubic", "rot": 15.96, "dy": 2.28},
+          {"t": 360, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "water": [
+          {"t": 0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 120, "ease": "out_quad", "dy": 0.0, "scale": [0.9772, 1.0]},
+          {"t": 200, "ease": "out_cubic", "dy": 2.28, "scale": [1.1824, 0.8404]},
+          {"t": 360, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0228, 1.0228]},
+          {"t": 520, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": -4.56, "dy": -2.28},
+          {"t": 200, "ease": "out_cubic", "rot": 4.56, "dy": 5.7},
+          {"t": 360, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 120, "ease": "out_quad", "rot": 4.56, "dy": -2.28},
+          {"t": 200, "ease": "out_cubic", "rot": -4.56, "dy": 5.7},
+          {"t": 360, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 1100,
+      "note": "和光同尘（blend_in）：300ms 仰头吸气（体 0.97×1.05 −3°、头 −8 上仰、水面 1.02、荷叶 −8）→ 620ms 整只沉进水里（根沉 3、体 1.10×0.86 下沉 12 +3°、头 +8 沉 12、荷叶滑下盖脸 +22° 放大 1.14 左移 6、水面漫上来 1.10×1.16 上抬 4、双臂外漂 ±30、耳后压 ∓14）→ 860ms 藏住 → 收。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 300},
+        {"name": "strike", "from_ms": 300, "to_ms": 620},
+        {"name": "follow", "from_ms": 620, "to_ms": 860},
+        {"name": "recover", "from_ms": 860, "to_ms": 1100}
+      ],
+      "cues": [
+        {"t_ms": 320, "id": "sink"},
+        {"t_ms": 640, "id": "blend"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "dx": -2.34, "dy": -2.34},
+          {"t": 620, "ease": "out_cubic", "dx": 0.0, "dy": 3.51},
+          {"t": 860, "ease": "in_out_sine", "dx": 0.0, "dy": 2.34},
+          {"t": 1100, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": -3.51, "dy": -1.17, "scale": [0.9649, 1.0585]},
+          {"t": 620, "ease": "out_cubic", "rot": 3.51, "dy": 8.0, "scale": [1.117, 0.8362]},
+          {"t": 860, "ease": "in_out_sine", "rot": 2.34, "dy": 8.0, "scale": [1.1053, 0.8596]},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": -9.36, "dy": -3.51},
+          {"t": 620, "ease": "out_cubic", "rot": 9.36, "dy": 12.0},
+          {"t": 860, "ease": "in_out_sine", "rot": 8.19, "dy": 12.0},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "leaf": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": -9.36, "dx": 0.0, "dy": -2.34, "scale": [1.0, 1.0]},
+          {"t": 620, "ease": "out_cubic", "rot": 25.74, "dx": -7.02, "dy": 11.7, "scale": [1.1638, 1.1638]},
+          {"t": 860, "ease": "in_out_sine", "rot": 28.08, "dx": -7.02, "dy": 14.04, "scale": [1.1872, 1.1872]},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "water": [
+          {"t": 0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "dy": 0.0, "scale": [1.0234, 1.0234]},
+          {"t": 620, "ease": "out_cubic", "dy": -4.68, "scale": [1.117, 1.1872]},
+          {"t": 860, "ease": "in_out_sine", "dy": -5.85, "scale": [1.1287, 1.1989]},
+          {"t": 1100, "ease": "in_out_sine", "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "basin": [
+          {"t": 0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "scale": [1.0, 1.0]},
+          {"t": 620, "ease": "out_cubic", "scale": [1.0234, 0.9532]},
+          {"t": 860, "ease": "in_out_sine", "scale": [1.0234, 0.9532]},
+          {"t": 1100, "ease": "in_out_sine", "scale": [1.0, 1.0]}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": 11.7, "dx": 0.0, "dy": 0.0},
+          {"t": 620, "ease": "out_cubic", "rot": 35.1, "dx": -4.68, "dy": -4.68},
+          {"t": 860, "ease": "in_out_sine", "rot": 32.76, "dx": -4.68, "dy": -4.68},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": -11.7, "dx": 0.0, "dy": 0.0},
+          {"t": 620, "ease": "out_cubic", "rot": -35.1, "dx": 4.68, "dy": -4.68},
+          {"t": 860, "ease": "in_out_sine", "rot": -32.76, "dx": 4.68, "dy": -4.68},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": 4.68, "dy": 0.0},
+          {"t": 620, "ease": "out_cubic", "rot": -14.0, "dy": 4.68},
+          {"t": 860, "ease": "in_out_sine", "rot": -14.0, "dy": 4.68},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 300, "ease": "out_cubic", "rot": -4.68, "dy": 0.0},
+          {"t": 620, "ease": "out_cubic", "rot": 14.0, "dy": 4.68},
+          {"t": 860, "ease": "in_out_sine", "rot": 14.0, "dy": 4.68},
+          {"t": 1100, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 420,
+      "note": "水盆被撞：根后挫 dx+10 / 沉 3；体压 1.18×0.84 歪 +5°；头甩 −14；水面泼起来 1.14×0.86 歪 −3°；水盆晃 3°；荷叶飞 +16；双臂外弹 ±38；耳 ∓12。",
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "dx": 11.0, "dy": 3.36},
+          {"t": 220, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
+        ],
+        "body": [
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": 5.6, "dy": 3.36, "scale": [1.15, 0.8208]},
+          {"t": 190, "ease": "in_out_sine", "rot": -3.36, "dy": 0.0, "scale": [0.9328, 1.056]},
+          {"t": 280, "ease": "in_out_sine", "rot": 1.12, "dy": 0.0, "scale": [1.0224, 0.9888]},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -15.68, "dy": 4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": 5.6, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "water": [
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 70, "ease": "out_quad", "rot": -3.36, "scale": [1.1568, 0.8432]},
+          {"t": 200, "ease": "in_out_sine", "rot": 2.24, "scale": [0.9776, 1.0448]},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+        ],
+        "basin": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 3.36},
+          {"t": 200, "ease": "in_out_sine", "rot": -1.12},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "leaf": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 17.92, "dy": 4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": -6.72, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 42.56},
+          {"t": 220, "ease": "in_out_sine", "rot": -8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -42.56},
+          {"t": 220, "ease": "in_out_sine", "rot": 8.96},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": -13.44, "dy": 4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": 4.48, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 70, "ease": "out_quad", "rot": 13.44, "dy": 4.48},
+          {"t": 200, "ease": "in_out_sine", "rot": -4.48, "dy": 0.0},
+          {"t": 420, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
+        ]
+      }
+    },
+    "faint": {
+      "hold": true, "duration_ms": 720,
+      "note": "沉到底：整只顺时针 4° + 沉 4 + 压扁 1.08×0.84 淡到 0.58；体再摊 1.12×0.80 +3° 且下沉 8；头 +12 沉 10；荷叶盖下来（歪 18、左移 10、沉 10）；水面 1.10×0.96；双臂漂开 ±26；耳垂 ∓14。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 720, "ease": "out_cubic", "rot": 4, "dy": 4, "scale": [1.08, 0.84], "alpha": 0.58}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 500, "ease": "out_cubic", "rot": 3, "dy": 8, "scale": [1.12, 0.8]}
+        ],
+        "head": [
+          {"t": 0, "rot": 0, "dy": 0},
+          {"t": 500, "ease": "out_cubic", "rot": 12, "dy": 10}
+        ],
+        "leaf": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 500, "ease": "out_cubic", "rot": 18, "dx": -10, "dy": 10, "scale": [1.08, 1.08]}
+        ],
+        "water": [
+          {"t": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 500, "ease": "out_cubic", "dy": -2, "scale": [1.1, 0.96]}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 500, "ease": "out_cubic", "rot": 26}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 500, "ease": "out_cubic", "rot": -26}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 500, "ease": "out_cubic", "rot": -14}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 500, "ease": "out_cubic", "rot": 14}
+        ]
+      }
+    }
+  }
+}
