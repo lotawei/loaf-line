@@ -9,14 +9,14 @@
 
 | 家族 | 数量 | 技能（unit_id） | 家族共同语言 | 家族内靠什么分开 |
 | --- | --- | --- | --- | --- |
-| 水 WATER | 5 | wet_towel / link_water / enlighten / lay_flat / still_counter | 压扁椭圆水波、水滴/水珠、蓝青配色 | 刀弧+水花（无环） / 双宽波平摊 / 荷粉光点 / 鲸蓝下陷池+大泡 / 黏液亮绿大泡+紧密四环 |
-| 火 FIRE | 3 | over_work / fortune / last_man | 向上升腾的叶形火舌（lobes≤2，分股不糊成火幕）+ 火星 | 两股对称炉火 / 金福火+朱红副舌+福符 / 楔形火刺爆裂+矮砖红舌 |
-| 冰 ICE | 2 | fool_immunity / sacrifice_shield | 青白硬切面冰晶 + 贴地霜环 + 冷光 | 飞散冰晶为主（青白 #45CFEA） / 玉青冰穹盾为主（#6FD8C0，更绿更沉） |
-| 烟 SMOKE | 3 | learned_helplessness / misstep_swing / blur_counter | 暖灰/中灰多瓣软烟团（mix，上亮下暗），不遮脸 | 冷灰叹气烟柱（drift -18 上升） / 暖沙贴地扬尘（rise 18 + 尘环 + 尘云） / 褐烟贴头 + 横过眼镜的薄雾 |
-| 雾 MIST | 2 | blend_in / head_in_sand | 冷青白/暖沙宽扁薄雾横带（flatten ≤0.28，drift ±60） | 冷青水汽双带 + 随波水纹 + 暖光尘 / 暖沙尘雾 + 沙团 + 沙堆云 |
-| 毒 POISON | 3 | curse_envy / karma_debt / extra_step | 亮黄绿毒雾 + 亮气泡 + 深绿/深紫暗底池 | 洋红+酸绿双雾+紫红折线 / 酸绿雾+紫色轮回菱形标 / 柠檬大泡为主 + 毒液滴（无雾） |
+| 水 WATER | 5 | wet_towel / link_water / enlighten / lay_flat / still_counter | 压扁椭圆水波、水滴/水珠、蓝青配色 | 刀弧只扫到 56% + 水花 + 低涟漪 / 双宽波平摊 / 荷粉光点 / 鲸蓝下陷池+大泡 / 黏液亮绿大泡+紧密四环 |
+| 火 FIRE | 3 | over_work / fortune / last_man | 向上升腾的叶形火舌（lobes≤2，分股不糊成火幕，0ms 起跑）+ 火星 | 两股左右分开炉火 / 金福火+朱红副舌+福符 / 楔形火刺爆裂（提橙）+矮砖红舌 |
+| 冰 ICE | 2 | fool_immunity / sacrifice_shield | 硬切面冰晶 + 贴地霜环 + 冷光 | 飞散冰晶为主（深青蓝 #2E8FA8 轮廓 + 亮芯） / 玉青冰穹盾为主（#6FD8C0，更绿更沉） |
+| 烟 SMOKE | 3 | learned_helplessness / misstep_swing / blur_counter | 多瓣软烟团（mix，上亮下暗），不遮脸 | 冷灰叹气烟柱（drift -16 上升） / 暖深棕贴地扬尘 + 云团 + 尘环 + 斜向绊倒弧 / 冷灰蓝烟团 + 下巴墨雾 + 绕头迷糊环 |
+| 雾 MIST | 2 | blend_in / head_in_sand | 冷青白/暖沙宽扁薄雾横带（flatten ≤0.28，drift ±22 收进格子） | 冷青水汽双带 + 随波水纹 + 暖光尘 / 亮沙带 + 深沙底 + 沙堆云（压到脚下/身后） |
+| 毒 POISON | 3 | curse_envy / karma_debt / extra_step | 亮黄绿毒雾 + 亮气泡 + 深绿/深紫暗底池 | 洋红+酸绿双雾+紫红折线 / 酸绿雾+紫色轮回菱形标 / 深紫底柠黄高光大泡 + 毒液滴 + 深紫/墨绿双池（无雾） |
 | 眩晕 STUN | 2 | chorus_distract / yawn | 金黄五角星（深金边 + 琥珀芯，无白芯）绕头顶椭圆轨道 | 音符在出手者头顶 + 两圈快星 / 暖棉气云在出手者 + 奶油薄雾 + 单圈慢星 1.9 圈 |
-| 混合 MIXED | 4 | play_dead / tail_guard / share_treat / hoard_charge | 非元素语义图元（池 / 穹顶+半环 / 加号 / 金币环） | 粉橘地面池 + 倒地烟尘 / 珊瑚橙盾穹 + 两道摇尾半环 / 鱼金加号 + 水光滴 / 四圈金币环 + 金池 + 硬币光屑 |
+| 混合 MIXED | 4 | play_dead / tail_guard / share_treat / hoard_charge | 非元素语义图元（池 / 穹顶+半环 / 加号 / 金币环） | 脚下粉橘池 + 躺平烟尘 + 小星星 / 珊瑚橙盾穹 + 两道摇尾半环 / 鱼金加号 + 水光滴 / 四圈金币环 + 金池 + 硬币光屑 |
 
 ## 2. 24 只技能矩阵
 
@@ -24,27 +24,27 @@
 
 | # | skill_id | 单位 / 技能名 | 家族 | 配色（主 / 芯） | 组成层（kind） | 锚点 | 时长 | 为什么和别只不像 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | wet_towel | 水獭毛巾 / 湿毛巾 | 水 | 毛巾青 `#5FBEB2`→水花 `#2FA6C2` / `#EAFBF6` | blade, splash, droplet | start+hit | 720 | 唯一有水弧刀身（毛巾甩出，扫到 78% 不糊脸）+ 斜向水花的水；水家族里唯一「无涟漪」 |
+| 1 | wet_towel | 水獭毛巾 / 湿毛巾 | 水 | 毛巾青 `#5FBEB2`→水花 `#2FA6C2` / `#EAFBF6` | blade, splash, droplet, ripple | start+hit | 720 | 唯一有水弧刀身（毛巾甩出，只扫到 56% 不压脸）+ 低位水花/水滴 + 贴地小涟漪 |
 | 2 | link_water | 浣熊端水 / 端水大师 | 水 | 盆蓝 `#2588C8` + 水青 `#4F9ED6` / `#E0F8FF` | ripple, ripple, droplet | hit | 780 | 两条宽幅平摊水波错拍外扩（无池、无泡），水珠向两侧平摊 = 端平一碗水 |
 | 3 | enlighten | 海豚渡水 / 上善若水 | 水 | 水青 `#2A96CC` + 荷粉 `#F58AAE` / `#E8FAFF` | ripple, pool, mote, droplet | hit | 720 | 水家族唯一带荷粉光点上浮（光玲）与柔光池的「荷池」组合 |
 | 4 | lay_flat | 鲸鱼浮浮 / 无为而治 | 水 | 鲸蓝 `#5F8CC8` / `#2F72B4` / `#EAF4FF` | pool, ripple, bubble | hit | 720 | 光池压底 + flatten 0.24 超扁低速波纹 + 大颗慢水泡（鲸喷气）；最「沉」的一只 |
 | 5 | still_counter | 蜗牛慢慢 / 以静制动 | 水 | 黏液绿 `#B8EE5C` + 青 `#3FA894` / `#FBFFE0` | bubble, ripple, droplet | hit | 700 | 黏液亮绿大泡为主 + flatten 0.44 四圈紧密同心环；唯一偏黄绿的水 |
-| 6 | over_work | 河狸卷王 / 过犹不及 | 火 | 砖橙 `#E2562A` + 炉橙 `#F28A2E` / `#FFD98A` | flame, flame, ember, flash | hit | 740 | 两股对称分开的炉火（lobes 2，±22 偏移）+ 侧面小舌；9 颗密集火星，最「旺」 |
-| 7 | fortune | 福气猪 / 福祸相依 | 火 | 福金 `#FFA83C` + 朱红 `#E8623A` / `#FFF2B0` | flash, flame, flame, ember, mark | hit | 740 | 金 / 朱双色火（左金右朱不对称）+ 头顶「福」字菱形 mark + 金色光环闪；唯一带 mark 的火 |
-| 8 | last_man | 獾獾硬撑 / 破罐破摔 | 火 | 砖红 `#FF5A22` / `#FFD08A` | wedge, flash, flame, ember | hit | 700 | 楔形火刺爆裂（wedge 6 瓣）打头 + 矮壮单舌火（rise 68）；最「炸」的一只 |
-| 9 | fool_immunity | 猫头鹰歪头 / 大智若愚 | 冰 | 青白 `#45CFEA` / `#F4FEFF` | flash, shard, frost_ring, ember | hit | 720 | 飞散冰晶为主（10 块硬切面、spread 62）+ 小霜环；冰家族最亮最白 |
+| 6 | over_work | 河狸卷王 / 过犹不及 | 火 | 砖橙 `#E2562A` + 炉橙 `#F28A2E` / `#FFD98A` | flame, flame, ember, flash | hit | 740 | 两股左右分开的炉火（左 [-30,28]、右 [30,30]，lobes 1，0ms 起，不压脸）+ 9 颗密集火星，最「旺」 |
+| 7 | fortune | 福气猪 / 福祸相依 | 火 | 福金 `#FFA83C` + 朱红 `#E8623A` / `#FFF2B0` | flash, flame, flame, ember, mark | hit | 740 | 金 / 朱双色火（金火 [0,28] 居胸、朱红副舌 [22,32]，均 0ms 起）+ 头顶「福」字菱形 mark + 金色光环闪；唯一带 mark 的火 |
+| 8 | last_man | 獾獾硬撑 / 破罐破摔 | 火 | 砖红 `#FF5A22` / `#FFB45E` | wedge, flash, flame, ember | hit | 700 | 楔形火刺爆裂（wedge 6 瓣，提橙加厚）打头 + 矮壮单舌火（rise 70，0ms 起）；最「炸」的一只 |
+| 9 | fool_immunity | 猫头鹰歪头 / 大智若愚 | 冰 | 深青蓝 `#2E8FA8` / `#E8FBFF` | flash, shard, frost_ring, ember | hit | 720 | 飞散冰晶为主（10 块深青蓝硬切面 + 亮芯，spread 44）+ 深青蓝霜环 + 低白中心闪；冰家族最「冷硬」 |
 | 10 | sacrifice_shield | 乌鳢护崽 / 知行合一 | 冰 | 玉青 `#6FD8C0` / `#EAFEF8` | dome, frost_ring, shard, flash | hit | 700 | 玉青冰穹盾为主（罩住）+ 宽霜环 + 少量大鳞片；比歪头更绿更沉，唯一有 dome 的冰 |
 | 11 | learned_helplessness | 柴犬叹气 / 习得性无助 | 烟 | 暖灰 `#A2958A` + 深灰 `#8E8378` / `#E8DCCB` | smoke, smoke, ember | hit | 820 | 两层冷灰叹气烟柱（drift -18 上升，rise 88）+ 灰色灰烬；最「高」的烟 |
-| 12 | misstep_swing | 小马失蹄 / 塞翁失马 | 烟 | 暖沙 `#C6A070` + 沙团 `#D9B888` / `#F0DAB4` | smoke, cloud, ripple | hit | 660 | 贴地横向扬尘（rise 仅 18、drift 30）+ 沙色尘团 + 地面尘环；烟家族唯一有云团与尘环 |
-| 13 | blur_counter | 鼹鼠迷糊 / 难得糊涂 | 烟 | 褐 `#A89684` + 米褐雾 `#C2B09E` / `#E6D8C8` | smoke, mist, ember | hit | 720 | 贴头小烟团 + 横过眼镜的浅褐薄雾（drift 46）+ 尘屑；烟里唯一带横向雾带 |
-| 14 | blend_in | 水豚随波 / 和光同尘 | 雾 | 冷青 `#7FD6D6` + `#6AC8CE` / `#E8FCFB` | mist, mist, ripple, mote | hit | 850 | 两层冷青白宽扁薄雾对向飘移（flatten 0.28）+ 低位随波水纹 + 暖光尘 |
-| 15 | head_in_sand | 鸵鸟埋头 / 掩耳盗铃 | 雾 | 暖沙 `#DCB05E` + 沙团 `#C99E58` / `#F6E2B0` | mist, smoke, cloud | hit | 760 | 暖沙尘雾横带（贴地 rise 6）+ 沙色小烟团 + 沙堆云团；雾家族里唯一暖沙色 |
+| 12 | misstep_swing | 小马失蹄 / 塞翁失马 | 烟 | 暖深棕 `#8A5E2E` + 金尘 `#DFAE66` / `#F0D296` | smoke, cloud, ripple, ring | hit | 660 | 暖深棕贴地扬尘 + 右后腾空金尘团 + 深棕尘环 + 斜向绊倒弧（ring）；烟家族唯一有三层尘 + 弧 |
+| 13 | blur_counter | 鼹鼠迷糊 / 难得糊涂 | 烟 | 冷灰蓝 `#A8BAC8` + 浅墨雾 `#B4C9D8` / `#EAF3FA` | smoke, mist, ring, ember | hit | 720 | 冷灰蓝贴肩烟团（不盖眼镜）+ 下巴墨雾带 + 绕头冷色迷糊环 + 头顶星点；烟里唯一带环 |
+| 14 | blend_in | 水豚随波 / 和光同尘 | 雾 | 冷青 `#7FD6D6` + `#6AC8CE` / `#E8FCFB` | mist, mist, ripple, mote | hit | 850 | 两层冷青白宽扁薄雾对向飘移（flatten 0.28，drift ±22、半径 34/32 收进格子）+ 低位随波水纹 + 暖光尘 |
+| 15 | head_in_sand | 鸵鸟埋头 / 掩耳盗铃 | 雾 | 亮沙 `#D9AE5A` + 深沙 `#A67B3A` / `#FCE9BC` | mist, smoke, cloud | hit | 760 | 亮沙尘雾带 + 深沙底烟团 + 沙堆云团（整体 y ≥ 40 压到脚下/身后，留出头/颈轮廓）；雾家族里唯一暖沙色 |
 | 16 | chorus_distract | 麻雀合唱 / 合唱干扰 | 眩晕 | 麻雀橙 `#F0913F` + 金 `#FFC42E` / `#FFE066` | note, dizzy, dizzy, ember | start+hit | 840 | 出手者头顶音符 + 两圈快转金星（1.6/1.3 圈）+ 金屑；星圈更密、更小 |
 | 17 | yawn | 呼噜棉棉 / 打哈欠 | 眩晕 | 奶油 `#F7D9A8` + 金 `#FFC93E` / `#FFE58A` | cloud, mist, dizzy, ember | start+hit | 820 | 出手者暖棉气云 + 目标头顶奶油薄雾 + 单圈慢转大金星（1.9 圈）+ 困倦金屑 |
 | 18 | curse_envy | 狐狸眼红 / 德不配位 | 毒 | 洋红 `#B93F8E` + 酸绿 `#CFF52A` / `#EAFF3A` | miasma, miasma, bolt, bubble, pool | hit | 780 | 洋红 + 酸绿双毒雾 + 紫红折线诅咒 + 亮气泡 + 深紫暗底池；毒家族唯一有 bolt |
 | 19 | karma_debt | 黄鼠狼讨债 / 天道好轮回 | 毒 | 酸绿 `#D8F52A` + 紫标 `#9A6CC8` / `#F8FF9A` | miasma, mark, bubble, pool | hit | 720 | 酸黄绿毒雾 + 头顶紫色轮回菱形 mark + 气泡 + 墨绿暗池；唯一带 mark 的毒 |
-| 20 | extra_step | 画蛇添足 / 画蛇添足 | 毒 | 柠檬 `#E4FF3A` + 毒液 `#C8F24A` / `#23421C` | bubble, droplet, pool | hit | 680 | 柠檬大泡打头 + 毒液滴 + 深绿暗池（**不带 miasma**），和蛇身绿拉开 |
-| 21 | play_dead | 负鼠翻车 / 翻肚皮装死 | 混合 | 粉橘 `#E89A88` + 灰褐 `#B3A48C` / `#F6DFD6` | pool, smoke, ember | hit | 680 | 地面摊平的粉橘软光池（offset 40 贴地）+ 倒地烟尘 + 桃粉小气点；唯一以 pool 打头 |
+| 20 | extra_step | 画蛇添足 / 画蛇添足 | 毒 | 深紫 `#6A2F8E` + 柠黄 `#ECFF5A` / `#3A1F52` | bubble, droplet, pool, pool | hit | 680 | 深紫底 + 柠黄高光大泡（从头顶升起不盖眼）+ 毒液滴 + 深紫/墨绿双池（**不带 miasma**），和蛇身绿拉开 |
+| 21 | play_dead | 负鼠翻车 / 翻肚皮装死 | 混合 | 粉橘 `#EE8C6E` + 深暖褐 `#9A866C` / `#FFD8BE` | pool, smoke, ember | hit | 680 | 脚下粉橘光池（中心芯 alpha 0.10 不发白）+ 贴地躺平烟尘 + 上方桃橘小星星；唯一以 pool 打头 |
 | 22 | tail_guard | 柯基摇摇 / 摇尾巴吸伤 | 混合 | 珊瑚橙 `#FF9A4A` + 摇尾环 `#FFB050` / `#FFE0B0` | dome, ring, ring, ember, flash | hit | 640 | 珊瑚橙盾穹 + 两道错拍半环（260°/220° = 尾扫两次）+ 星屑 |
 | 23 | share_treat | 仓鼠腮帮 / 分小鱼干 | 混合 | 鱼金 `#FFC24E` + 奶油 `#FFD88A` / `#FFF6D0` | plus, plus, flash, droplet | hit | 720 | 两层暖黄加号上浮（半径 12→8.5，比旧加号大一倍）+ 暖光晕 + 鱼干金屑水光滴 |
 | 24 | hoard_charge | 松鼠攒攒 / 厚积薄发 | 混合 | 硬币金 `#F2C44A` / `#FFF6C8` | ripple, pool, ember | hit | 700 | 四圈金币环（flatten 0.38）+ 金币金池 + 12 颗硬币光屑；和水的区别是没有一滴水、纯金 |
@@ -57,7 +57,7 @@
 | 呼噜棉棉 `yawn` ↔ 麻雀合唱 `chorus_distract` | 都是一圈金星绕头顶 | 合唱在**出手者头顶加音符**、两圈小快星（1.6/1.3 圈 + 4 星）；哈欠是**单圈大慢星 1.9 圈** + 出手者暖棉气云 + 目标奶油薄雾（星心更偏琥珀） |
 | 鲸鱼浮浮 `lay_flat` ↔ 海豚渡水 `enlighten` | 都是蓝色海兽 + 水波 + 泡/光点 | 浮浮是**鲸蓝光池 + flatten 0.24 超扁波 + 大颗慢气泡**（无水珠、无粉）；渡水是**荷粉光点上浮 + 水珠 + 柔光池**，唯一带粉色 |
 
-其次接近：柴犬叹气 ↔ 鼹鼠迷糊（烟，冷灰高升 vs 褐烟贴头 + 横雾带）、黄鼠狼讨债 ↔ 画蛇添足（毒，酸绿雾+紫标 vs 柠檬大泡+毒液滴不带雾）、河狸卷王 ↔ 福气猪（火，两股对称砖橙炉火 vs 金朱双色火 + 福符 + 金环闪）。
+其次接近：柴犬叹气 ↔ 鼹鼠迷糊（烟，冷灰高升 vs 冷灰蓝贴肩烟 + 下巴墨雾 + 迷糊环）、黄鼠狼讨债 ↔ 画蛇添足（毒，酸绿雾+紫标 vs 深紫柠黄大泡 + 双池不带雾）、河狸卷王 ↔ 福气猪（火，左右两股砖橙炉火 vs 金朱双色火 + 福符 + 金环闪）。
 
 ## 4. 调色微调（`elem_*.json` + `vfx_shapes.gd`）
 
@@ -98,4 +98,36 @@ python3 scripts/vfx_elements_sheet.py --dir=/Users/work/loaf-line-artifacts/vfx-
 
 产物：`grid_24_peak.png`、`grid_24_two_frames.png`、`family_{water,fire,ice,smoke,mist,poison,stun,mixed}.png`、`skill_vfx_preview.gif`、`metrics.json`（每只 180/450ms 相对基线的 changed_px / white_frac）。
 
-24 格 180ms 改动像素 1972~5753 px（占 280² 的 2.5%~7.3%），450ms 1190~8796 px，没有空白格；white_frac 最高 0.31（柯基 0.31 / 獾獾 0.26，白毛棋子本身接近白、加色后会过阈值；其余 ≤0.12）。
+24 格 180ms 改动像素 1634~5571 px（占 280² 的 2.1%~7.1%），450ms 1190~6095 px，没有空白格；white_frac 最高 0.31（柯基 0.31 / 獾獾 0.24，白毛棋子本身接近白、加色后会过阈值；其余 ≤0.13）。
+（v2 弱项精修后重测；旧值 1972~5753 / 1190~8796 见 git 历史。）
+
+## 8. 弱项精修（v2：8 项反馈 + 调试页越界 + 火家族早显）
+
+首轮 24 格峰值图（`skill-vfx-elements/grid_24_peak.png`）vision + 反馈确认的弱项，全部只改配方 JSON（`data/vfx/skill_*.json`），kind 骨架不变（新增 `ring` 复用 = 绊倒弧 / 迷糊环；`wet_towel` 补回 `ripple`；`extra_step` 补第二层 `pool`）：
+
+| # | 技能 | 弱项 | 改法（数据） |
+| --- | --- | --- | --- |
+| 1 | play_dead | 角色小 + 灰粉白亮团融在一起，翻肚姿态读不出 | pool `[0,46]`（r 18→40，alpha .46，core_alpha .10，色 `#EE8C6E`）；smoke 降成贴地躺平烟尘 `[0,48]`（深暖褐 `#9A866C`，rise 10，spread 20）；ember 改成上方 5 枚小星星 `[-6,-14]`（`#FF9E78`，rise 22）。中心不再发白 |
+| 2 | head_in_sand | 沙雾把整只埋没像土堆 | 三层整体下压到脚下/身后：mist `[4,46]`（r 18→30，drift 16，亮沙 `#D9AE5A`）、smoke `[8,40]`（深沙底 `#A67B3A`，r 12→24）、cloud `[18,46]`（沙堆 `#C99C50`，r 12→24）；头/颈区（y +6~+30）留空 |
+| 3 | blur_counter | 灰褐鼹鼠 + 灰烟低对比、脸糊 | smoke/mist/ring 全改冷灰蓝（`#A8BAC8 / #B4C9D8 / #9FC8E8`，蓝 > 红）；smoke 挪到肩 `[0,12]`、mist 压到下巴 `[4,14]`（drift 22）；新增 `ring` 绕头迷糊环（span 300，offset `[0,-18]`，r 24→30）；ember 冷星点 `[0,-14]` |
+| 4 | misstep_swing | 米色小马 + 浅烟整体淡软 | 尘土改暖深棕（smoke `#8A5E2E` / core 金尘 `#DFAE66`，r 12→28，drift 14），cloud 变右后腾空金尘团 `[24,6]`（`#B5823E`），ripple 深棕尘环 `[0,44]`（`#6F4A22`），新增 `ring` 斜向绊倒弧 `[4,14]`（span 150，r 26→38，`#7A4A1E` + 亮芯 `#FFD98E`） |
+| 5 | fool_immunity | 浅蓝白角色 + 冰效同色糊白 | shard 轮廓色改深青蓝 `#2E8FA8`（core `#E8FBFF`，r 15→6，spread 44，core_alpha .95）；frost_ring `#2F8FA8`（r 46，core_alpha .38）；flash alpha .28→.18、glow .3→.2、core_alpha .25→.10；ember `#9FD8E8` alpha .42 |
+| 6 | extra_step | 绿蛇 + 绿泡 + 绿草融合 | bubble 改深紫底 `#6A2F8E` + 柠黄高光 `#ECFF5A`，且整体抬到头顶上方升起（offset `[0,-22]`、rise 30、motes 5、r 7→14）不盖眼；pool 深紫 `#3A1F52`/`#8E4AB8` + 第二层墨绿池 `#1E3A22`/`#4E8A3A`，两层改 `mix` 才在浅绿垫上读得出；droplet 略收（spread 24） |
+| 7 | wet_towel | 峰值帧水弧压脸胸 | blade `len_to .78→.56`、`trail .44`、width 7.5（只扫到目标左缘前，不压脸）；splash 下移 `[0,30]`、rise 50→32、spread 46；droplet `[0,28]`、spread 26；补 `ripple` 贴地涟漪 `[0,42]`（r 14→40） |
+| 8 | 调试页宽雾贴边 | blend_in / head_in_sand / link_water 等横向层顶到 168 宽格边 | blend_in 双雾带 R 70/58→34/32、drift 64/-54→±22、spread 8/6→4；head_in_sand mist R 58→30、drift 60→16；blur_counter mist R 56→32、drift 46→22；karma_debt miasma S 56→38、R 32→26；misstep_swing 同 #4；fool_immunity shard spread 62→44；另把 24 份里超预算的（yawn/learned_helplessness/enlighten/link_water/lay_flat/hoard_charge/curse_envy/sacrifice_shield）统一收窄一档 |
+| 9 | 火家族 180ms 偏淡 | over_work / fortune / last_man 在调试页峰值帧不明显 | 三只的全部 `flame`/`ember` 层 `start_ms = 0`、`alpha_from` 顶到 0.78、寿命拉到 680~740ms（明显可见 ≥ 350ms）；over_work 改两股 `lobes 1` 左右炉火（`[-30,28]` / `[30,30]`，r 18→28 / 16→22）不再压脸；fortune 金火 r 28→34、rise 98，朱红副舌 0ms 起；last_man wedge core 改 `#FFB45E` / glow .64 / core .60 / r 50 / life 700，flame r 18→24、rise 70、offset `[4,32]`（不顶到嘴） |
+
+### 8.1 调试页格子边界规则（`test_skill_vfx_matrix.test_every_recipe_layer_fits_debug_lab_cell`）
+
+- 格子：`view/debug/debug_vfx_lab.gd` `CELL_SIZE = 168×220`，棋子中心在格内 `(84,56)` → 中心到左右边 84px，要留 ≥12px 边 → **横向包络上限 75px**（比 84-12=72 留 3px 余量）。
+- 每层横向包络 = `|offset.x| + |drift_x| + spread_px + radius_to × 系数`（各 kind 按 `vfx_shapes.gd` 几何取：mist 1.2 / smoke 1.0 / miasma 1.4 / cloud 1.1 / flash 有环 ×1.5 / ripple·pool·dome·wedge·frost_ring·ring ×1.0 / bubble 1.2 / ember 1.35·spread+2.2R / droplet .87·spread+.7R / splash .9·spread+1.6R / shard .8·spread+1.5R / flame 单瓣 0.5R、双瓣 1.18R + 0.16·rise / dizzy 1.18R / mark .72R / bolt 1.18R）。
+- 上下放宽：格顶在中心上方 56px、格底 164px，测试用 130 / 150 只挡「飞出页面」。
+- 定向技能（wet_towel / yawn / chorus_distract）锚在**出手者**（棋子左侧 96px，调试页与抽图同源）的层不按受击格中心算；这些层是设计的「谁在施法」，在调试页里仍会贴到上一格/页边（合 12px，属既有设计，不改调试页代码）。
+- 实测（`debug-vfx-page-v2/lab_peak_all.png` 减去 `lab_full.png` 的改动像素，按最近格心归属）：24 只的受击锚层横向最大 **±63px**（改装前 blend_in 128 / head_in_sand 110 / blur_counter 87 / karma_debt 80 / misstep 73）；28 格图 metrics 里 180/450ms 最大 `|x|` 由 128 降到 58（不含定向出手层）。
+
+### 8.2 测试与抽帧
+
+- 新增：`test_every_recipe_layer_fits_debug_lab_cell`（24 份逐层包络）、`test_fire_family_flame_and_ember_show_early_and_hold`（火家族 flame/ember：0ms 起、200ms α≥0.45、α≥0.30 持续 ≥350ms）、`test_weak_point_polish_locks`（8 项数值锁）。
+- 抽帧：`godot --path . -s scripts/capture_skill_vfx_grid.gd -- --out=/Users/work/loaf-line-artifacts/skill-vfx-elements-v2` + `python3 scripts/skill_vfx_grid_sheet.py --dir=...`；调试页 `godot --path . -s scripts/capture_debug_vfx_lab.gd -- --out=/Users/work/loaf-line-artifacts/debug-vfx-page-v2`。
+- 火家族实测（调试页 180ms，改前 → 改后）：over_work 饱和色像素 1053 → 1258（均色 210,175,124 → 200,152,93）、fortune 561 → 1276、last_man 暖色 311 → 2616（r-b>100 的 0 → 107）；24 格 metrics over_work 180ms 改动像素 1972 → 2675、last_man 3525 → 3792。
+- 仍最弱（vision 复核）：① 画蛇添足仍是「绿蛇 + 绿垫 + 墨绿池」的轻微同色（已用深紫泡/柠黄高光/深紫池拉开，但同族绿无法完全消除）；② blur_counter 的冷灰蓝与灰褐鼹鼠仍属低饱和，靠冷暖和环绕头读；③ blend_in 的雾带收进格子后偏柔（比改前轻）。head_in_sand 的「看不到脸」是埋头动作语义，不是特效错误。
