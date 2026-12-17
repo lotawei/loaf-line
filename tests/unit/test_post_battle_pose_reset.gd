@@ -130,17 +130,24 @@ func test_post_battle_settle_shop_lineup_reset_dead_and_hit_cards() -> void:
 	var dead_slot := int(PLAYER_SLOTS[0])
 	var alive_slot := int(PLAYER_SLOTS[1])
 	var dead_unit := str(run.field_unit_id(dead_slot))
-	## 阵亡一只并真的播到摊平终值（90° / 0.84 / alpha 0.55）
+	## 阵亡一只并真的播到终值（有 rig 的走分件 faint hold；其余走旧 UnitMotion 90° 摊平）
 	battle.get_combatant(Battle.Side.PLAYER, dead_slot).mark_fainted()
 	demo._refresh_battle_cards()
 	demo._fx.play(Battle.Side.PLAYER, dead_slot, &"faint")
 	var dead_panel: PanelContainer = demo._player_slots[dead_slot]
-	var dead_sprite: TextureRect = dead_panel.get_node("VBoxContainer/Sprite")
+	var dead_sprite: TextureRect = dead_panel.get_node("VBoxContainer/Sprite") as TextureRect
 	var dead_motion := UnitMotion.of(dead_sprite)
-	dead_motion.advance(1.0)
-	assert_almost_eq(dead_sprite.rotation_degrees, 90.0, 0.01, "前提：阵亡卡已摊平 90°")
-	assert_almost_eq(dead_sprite.modulate.a, 0.55, 0.001, "前提：阵亡卡已淡出")
-	assert_true(dead_motion.is_settled(), "前提：阵亡卡停在终值")
+	var dead_rig := UnitRig.of(dead_sprite)
+	if dead_rig != null:
+		dead_rig.advance(2000.0)
+		assert_true(dead_rig.is_holding(), "前提：阵亡卡分件 rig 停在 faint 终值")
+		var dead_root: Dictionary = (dead_rig.snapshot()["parts"] as Dictionary)["root"]
+		assert_almost_eq(float(dead_root["alpha"]), 0.58, 0.001, "前提：阵亡卡已淡出")
+	else:
+		dead_motion.advance(1.0)
+		assert_almost_eq(dead_sprite.rotation_degrees, 90.0, 0.01, "前提：阵亡卡已摊平 90°")
+		assert_almost_eq(dead_sprite.modulate.a, 0.55, 0.001, "前提：阵亡卡已淡出")
+		assert_true(dead_motion.is_settled(), "前提：阵亡卡停在终值")
 
 	## 存活我方 + 敌方各挂一条活跃受击链（抖动/歪斜/压扁都在半路）
 	var hit_player_panel: PanelContainer = demo._player_slots[alive_slot]

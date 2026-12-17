@@ -57,6 +57,17 @@ static func is_arena(panel: Control) -> bool:
 	return panel != null and bool(panel.get_meta(ARENA_META, false))
 
 
+static func bind_rig(sprite: TextureRect, unit_id: String) -> UnitRig:
+	## 给棋盘立绘挂分件签名动作 rig；有 rig 时挂起旧 UnitMotion（同一属性只有一个写入者）。
+	if sprite == null or not is_instance_valid(sprite):
+		return null
+	var rig := UnitRig.attach(sprite, unit_id)
+	var motion := UnitMotion.of(sprite)
+	if motion != null:
+		motion.set_suspended(rig != null)
+	return rig
+
+
 static func empty_panel_style() -> StyleBox:
 	## 竞技场面板：透明、无描边、无投影（棋盘格位不再是卡片）。
 	return StyleBoxEmpty.new()
