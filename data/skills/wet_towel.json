@@ -1,7 +1,7 @@
 {
   "id": "wet_towel",
   "name": "湿毛巾",
-  "vfx": "wet_slash",
+  "vfx": "skill_wet_towel",
   "trigger": "as_action",
   "effects": [
     {

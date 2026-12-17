@@ -1,7 +1,7 @@
 {
   "id": "sacrifice_shield",
   "name": "知行合一",
-  "vfx": "shield_stack",
+  "vfx": "skill_sacrifice_shield",
   "trigger": "as_action",
   "effects": [
     {

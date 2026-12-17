@@ -1,7 +1,7 @@
 {
   "id": "yawn",
   "name": "打哈欠",
-  "vfx": "yawn_puff",
+  "vfx": "skill_yawn",
   "trigger": "after_basic_attack",
   "effects": [
     {

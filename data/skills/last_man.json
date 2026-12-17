@@ -1,7 +1,7 @@
 {
   "id": "last_man",
   "name": "破罐破摔",
-  "vfx": "grit_burst",
+  "vfx": "skill_last_man",
   "trigger": "passive",
   "effects": [
     {

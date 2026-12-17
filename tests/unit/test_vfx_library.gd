@@ -5,9 +5,9 @@ extends GutTest
 ## 像素长什么样不在这里断言（headless 无渲染），留给手玩。
 
 const CORE_VFX := ["slash_arc", "impact_burst", "heal_rise", "shield_ping"]
-const EXTRA_VFX := ["yawn_puff", "belly_flop"]
+const EXTRA_VFX := ["belly_flop"]
 ## 由 SkillVfxTells / override 使用、不必出现在 skills/*.json 的 vfx 字段
-const TELL_OR_OVERRIDE_VFX := ["dual_slash", "tell_row_pool", "tell_adj_link", "yawn_wave"]
+const TELL_OR_OVERRIDE_VFX := ["dual_slash", "tell_row_pool", "tell_adj_link"]
 
 
 func _catalog() -> UnitCatalog:
@@ -84,9 +84,9 @@ func test_catalog_exposes_skill_vfx_field() -> void:
 
 func test_lean_skills_that_needed_placeholders_declare_vfx() -> void:
 	var defs := _skill_defs()
-	assert_eq(str(defs["yawn"].get("vfx", "")), "yawn_puff", "打哈欠应对齐侧旁哈欠气点")
-	assert_eq(str(defs["play_dead"].get("vfx", "")), "belly_flop", "装死应对齐自身状态特效")
-	assert_eq(str(defs["belly_burp"].get("vfx", "")), "belly_flop", "装死饱嗝同属自身装死形态")
+	assert_eq(str(defs["yawn"].get("vfx", "")), "skill_yawn", "打哈欠应指向自己的元素家族配方")
+	assert_eq(str(defs["play_dead"].get("vfx", "")), "skill_play_dead", "装死应指向自身状态配方")
+	assert_eq(str(defs["belly_burp"].get("vfx", "")), "belly_flop", "装死饱嗝仍属旧翻肚形态")
 
 
 func test_every_declared_skill_vfx_id_exists_in_library() -> void:
@@ -161,7 +161,7 @@ func test_skill_endpoints_follow_effect_target_without_sim_fields() -> void:
 	## 技能事件没有 target_side；表现层按 effects.target + 出手者推落点。
 	var wet := {
 		"id": "wet_towel",
-		"vfx": "wet_slash",
+		"vfx": "skill_wet_towel",
 		"effects":
 		[
 			{"type": "damage_enemy_front", "amount_from": "atk"},
@@ -170,12 +170,12 @@ func test_skill_endpoints_follow_effect_target_without_sim_fields() -> void:
 	}
 	var yawn := {
 		"id": "yawn",
-		"vfx": "yawn_puff",
+		"vfx": "skill_yawn",
 		"effects": [{"type": "delay_action", "target": "enemy_front_same_column", "beats": 1}]
 	}
 	var play_dead := {
 		"id": "play_dead",
-		"vfx": "belly_flop",
+		"vfx": "skill_play_dead",
 		"effects": [{"type": "play_dead", "beats": 1, "revive_hp": 1, "once": true}]
 	}
 	var pos_of := func(side: int, slot: int) -> Vector2:
@@ -219,6 +219,6 @@ func test_play_event_resolves_play_dead_via_unit_skill_vfx() -> void:
 		"play_dead", {"type": "play_dead", "side": 0, "slot": 1, "unit_id": "possum_flop"}, catalog
 	)
 	assert_not_null(effect, "装死独立事件也必须播特效")
-	assert_eq(effect.kind, "belly_flop", "应按棋子技能数据的 vfx，而不是按角色名分支")
+	assert_eq(effect.kind, "skill_play_dead", "应按棋子技能数据的 vfx，而不是按角色名分支")
 	for panel in panels:
 		panel.free()

@@ -102,10 +102,10 @@ func test_layers_are_staggered_in_time() -> void:
 
 func test_yawn_and_belly_now_use_recipe_layers() -> void:
 	## 哈欠 / 翻肚已升到 data/vfx 配方；缺配方的非法路径仍安全回退。
-	assert_true(VfxRecipe.has_recipe("yawn_puff"), "哈欠应有配方")
+	assert_true(VfxRecipe.has_recipe("skill_yawn"), "哈欠应有元素家族配方")
 	assert_true(VfxRecipe.has_recipe("belly_flop"), "翻肚应有配方")
 	assert_true(VfxRecipe.load_recipe("not_a_real_vfx_id_xxx").is_empty(), "缺文件返回空字典而不是崩")
-	var effect := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(80, 0))
+	var effect := VfxLibrary.make("skill_yawn", Vector2.ZERO, Vector2(80, 0))
 	assert_not_null(effect, "有配方要出画面")
 	assert_false(effect.recipe.is_empty(), "哈欠走配方")
 	assert_gt(effect.layers().size(), 0, "配方模式应有层节点")
@@ -288,7 +288,7 @@ func test_impact_fires_in_recipe_mode_only() -> void:
 	var effect := _make_recipe_effect()
 	assert_true(effect.recipe.has("impact"), "配方模式带冲击块")
 	## 哈欠已升配方；软光类 impact 仍应存在（hitstop=0），与斩击冲击链区分
-	var yawn := VfxLibrary.make("yawn_puff", Vector2.ZERO, Vector2(40, 0))
+	var yawn := VfxLibrary.make("skill_yawn", Vector2.ZERO, Vector2(40, 0))
 	assert_false(yawn.recipe.is_empty(), "哈欠已走配方")
 	assert_eq(int(yawn.recipe.get("impact", {}).get("hitstop_ms", -1)), 0, "哈欠不许顿帧")
 	effect.free()

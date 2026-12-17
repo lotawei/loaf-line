@@ -1,7 +1,7 @@
 {
   "id": "extra_step",
   "name": "画蛇添足",
-  "vfx": "coil_slash",
+  "vfx": "skill_extra_step",
   "trigger": "as_action",
   "effects": [
     {

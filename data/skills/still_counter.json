@@ -1,7 +1,7 @@
 {
   "id": "still_counter",
   "name": "以静制动",
-  "vfx": "still_pulse",
+  "vfx": "skill_still_counter",
   "trigger": "passive",
   "effects": [
     {

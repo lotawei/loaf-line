@@ -173,7 +173,7 @@ func test_player_skill_event_lands_on_occupied_enemy_slot() -> void:
 	var want := (
 		VfxPlayer.center_of(front_right)
 		- vfx.global_position
-		+ Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("slash_arc")))
+		+ Vector2(0.0, VfxRecipe.impact_offset_y(VfxRecipe.load_recipe("skill_wet_towel")))
 	)
 	var avoid := VfxPlayer.center_of(front_left) - vfx.global_position
 	assert_ne(want, avoid, "两格中心应不同")

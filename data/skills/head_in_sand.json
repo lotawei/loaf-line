@@ -1,7 +1,7 @@
 {
   "id": "head_in_sand",
   "name": "掩耳盗铃",
-  "vfx": "sand_cover",
+  "vfx": "skill_head_in_sand",
   "trigger": "as_action",
   "effects": [
     {

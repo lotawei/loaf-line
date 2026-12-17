@@ -1,7 +1,7 @@
 {
   "id": "blur_counter",
   "name": "难得糊涂",
-  "vfx": "blur_mist",
+  "vfx": "skill_blur_counter",
   "trigger": "passive",
   "effects": [
     {

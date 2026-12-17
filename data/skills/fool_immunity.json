@@ -1,7 +1,7 @@
 {
   "id": "fool_immunity",
   "name": "大智若愚",
-  "vfx": "fool_aura",
+  "vfx": "skill_fool_immunity",
   "trigger": "passive",
   "effects": [
     {

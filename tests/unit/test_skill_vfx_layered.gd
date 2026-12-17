@@ -81,10 +81,22 @@ func test_star1_yawn_has_no_tell() -> void:
 	assert_eq(_find(cmds, "vfx_tell").size(), 0, "1★ 不该有机制告诉")
 
 
-func test_star3_wet_towel_overrides_to_dual_slash() -> void:
-	assert_eq(SkillVfxTells.override_vfx("wet_towel", 3), "dual_slash")
+func test_star3_wet_towel_adds_second_swing_tell_without_replacing_main() -> void:
+	## 新主特效（skill_wet_towel 斜向水弧）不被旧 dual_slash 整体顶掉：
+	## 3★ 改成在主特效之外再叠一道 dual_slash 当第二刀。
+	assert_eq(SkillVfxTells.override_vfx("wet_towel", 3), "", "不再换主特效")
 	assert_eq(SkillVfxTells.override_vfx("wet_towel", 2), "")
 	assert_eq(SkillVfxTells.override_vfx("yawn", 3), "", "哈欠用附加 tell，不换主特效")
+	var cmds := _sched().schedule(
+		[{"type": "skill", "side": 0, "slot": 0, "skill_id": "wet_towel", "star": 3}],
+		{"skill_names": {"wet_towel": "湿毛巾"}, "speed": 1.0, "caster_stars": {"0:0": 3}}
+	)
+	var tells := _find(cmds, "vfx_tell")
+	assert_gte(tells.size(), 1, "3★ 湿毛巾要叠第二刀")
+	assert_eq(str(tells[0].get("vfx", "")), "dual_slash", "第二刀用旧 dual_slash 配方")
+	assert_eq(str(tells[0].get("tell", "")), "dual_arc")
+	assert_eq(int(tells[0].get("target_side", -1)), 1, "第二刀仍打敌方前排")
+	assert_gte(_find(cmds, "target_glow").size(), 1, "目标格要闪一下")
 
 
 func test_star3_lay_flat_emits_adj_link_tells() -> void:
@@ -100,7 +112,12 @@ func test_star3_lay_flat_emits_adj_link_tells() -> void:
 func test_family_recipes_load_for_new_layer_kinds() -> void:
 	VfxRecipe.clear_cache()
 	for vfx_id in [
-		"wet_slash", "dual_slash", "link_beam", "curse_mark", "tell_row_pool", "lay_glow"
+		"skill_wet_towel",
+		"skill_curse_envy",
+		"skill_lay_flat",
+		"dual_slash",
+		"link_beam",
+		"tell_row_pool"
 	]:
 		assert_true(VfxRecipe.has_recipe(vfx_id), "%s 应有配方文件" % vfx_id)
 		var recipe := VfxRecipe.load_recipe(vfx_id)
@@ -112,14 +129,14 @@ func test_family_recipes_load_for_new_layer_kinds() -> void:
 
 
 func test_combat_families_use_semantic_shapes_not_generic_rays() -> void:
-	## 各大类主导图元必须可辨：治疗=十字、合唱=音符、哈欠=云、湿斩=水滴、诅咒=折线、重击=厚楔。
+	## 各大类主导图元必须可辨：治疗=十字、合唱=音符、哈欠=云、湿毛巾=水滴、诅咒=折线、重击=厚楔。
 	VfxRecipe.clear_cache()
 	var expect := {
 		"heal_rise": "plus",
-		"chorus_notes": "note",
-		"yawn_puff": "cloud",
-		"wet_slash": "droplet",
-		"curse_mark": "bolt",
+		"skill_chorus_distract": "note",
+		"skill_yawn": "cloud",
+		"skill_wet_towel": "droplet",
+		"skill_curse_envy": "bolt",
 		"impact_burst": "wedge",
 		"shield_ping": "dome",
 		"link_beam": "link",

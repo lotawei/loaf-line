@@ -1,7 +1,7 @@
 {
   "id": "enlighten",
   "name": "上善若水",
-  "vfx": "enlighten_ripple",
+  "vfx": "skill_enlighten",
   "trigger": "passive",
   "effects": [
     {
