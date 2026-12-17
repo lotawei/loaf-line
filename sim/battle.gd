@@ -181,6 +181,8 @@ func _resolve_actor_turn(actor: Combatant) -> void:
 
 
 func _resolve_actor_turn_inner(actor: Combatant) -> void:
+	## 湿毛巾 3★ 盖巾：持续 1 拍，到自己下一次行动开始才收掉。
+	actor._tick_towel_cover()
 	if actor.is_play_dead():
 		_resolve_play_dead_turn(actor)
 		return

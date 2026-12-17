@@ -279,17 +279,45 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		trig.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		trig.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(trig)
+		var one_star := Label.new()
+		one_star.name = "Star1Label"
+		one_star.text = "1★ 基础效果"
+		one_star.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+		one_star.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
+		_body.add_child(one_star)
 		_body.add_child(_rich_skill_body(str(model.get("skill_body", ""))))
+
+	var star2 := str(model.get("star2", ""))
+	if star2 != "":
+		var box2 := PanelContainer.new()
+		box2.name = "Star2Box"
+		box2.add_theme_stylebox_override("panel", UiArt.flat_style("chip_paper", 12, 5, 12, 5))
+		var s2 := Label.new()
+		s2.name = "Star2Label"
+		s2.text = "2★ %s" % star2
+		s2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s2.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+		s2.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
+		box2.add_child(s2)
+		_body.add_child(box2)
 
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
+		var star3_pending := bool(model.get("star3_pending", false))
 		var box := PanelContainer.new()
-		box.add_theme_stylebox_override("panel", UiArt.flat_style("chip_pink", 12, 6, 12, 6))
+		box.name = "Star3Box"
+		box.add_theme_stylebox_override(
+			"panel", UiArt.flat_style("chip_paper" if star3_pending else "chip_pink", 12, 6, 12, 6)
+		)
 		var s3 := Label.new()
-		s3.text = "3★ %s" % star3
+		s3.name = "Star3Label"
+		## 未实装的 3★ 文案自带「（3★ 升级待实装）」前缀，不再重复「3★」。
+		s3.text = star3 if star3_pending else "3★ %s" % star3
 		s3.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		s3.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-		s3.add_theme_color_override("font_color", UiArt.COL_INK)
+		s3.add_theme_color_override(
+			"font_color", Color(UiArt.COL_INK, 0.68) if star3_pending else UiArt.COL_INK
+		)
 		box.add_child(s3)
 		_body.add_child(box)
 

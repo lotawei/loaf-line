@@ -47,20 +47,23 @@ func get_skill(skill_id: String) -> Dictionary:
 
 func get_skill_for_star(skill_id: String, star: int) -> Dictionary:
 	## 按星级合并 by_star 改模；不为单只角色写死分支。
+	## 顶层 = 1★（也是未改动档）；by_star["2"] / by_star["3"] 逐字段覆盖，缺档原样返回。
 	var base := get_skill(skill_id)
 	if base.is_empty():
 		return {}
 	var by_star: Variant = base.get("by_star", {})
-	if typeof(by_star) != TYPE_DICTIONARY:
-		return base
-	var key := str(clampi(star, 1, 3))
-	if not (by_star as Dictionary).has(key):
-		return base
-	var morph: Dictionary = (by_star as Dictionary)[key]
 	var out := base.duplicate(true)
-	for field in morph.keys():
-		out[field] = morph[field]
+	if typeof(by_star) == TYPE_DICTIONARY:
+		var key := str(clampi(star, 1, 3))
+		var morph: Variant = (by_star as Dictionary).get(key, null)
+		if typeof(morph) == TYPE_DICTIONARY:
+			for field in (morph as Dictionary).keys():
+				if str(field) == "by_star":
+					continue
+				out[field] = (morph as Dictionary)[field]
 	out.erase("by_star")
+	## 运行时星级随合并后的技能定义走：Combatant.setup 读它记录 star，不碰 RunLoop。
+	out["star"] = clampi(star, 1, 3)
 	return out
 
 

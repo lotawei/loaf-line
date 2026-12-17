@@ -1,6 +1,14 @@
 {
   "id": "shield_ping",
   "note": "护盾大类：穹顶泡 + 朝向半环。读成「罩住」。",
+  "tier_scale": {
+    "3": {
+      "count_mult": 1.55,
+      "size_mult": 1.34,
+      "duration_mult": 1.18,
+      "alpha_mult": 1.12
+    }
+  },
   "total_ms": 520,
   "layers": [
     {

@@ -4,7 +4,14 @@ extends RefCounted
 ## 角色技能说明文案：数值与模拟层同一套星级倍率；六只瘦循环对齐文案底稿。
 ## 纯数据，不碰节点、不改规则。
 
+## 2★ 只升级演出（横幅星阶徽章 + 技能特效配方档位），不改机制；全角色共用一句。
+const STAR2_COPY := "技能演出升级：施放横幅与技能特效更醒目。"
+## 3★ 文案对应 data/skills/*.json 的 by_star["3"] 未实装时自动加此前缀，避免放空炮。
+const PENDING_STAR3_PREFIX := "（3★ 升级待实装）"
+
 ## 六只商店棋子技能正文（对齐 prototype 04-six-units-copy-sheet，麻雀按代码写必定打空）
+## 旧 6 的 3★ 改模已落 data/skills/*.json 的 by_star；处世哲学 18 只 star3 文案尚未实装，
+## build() 会按 by_star 有无自动补「（3★ 升级待实装）」前缀。
 const LEAN_SKILL := {
 	"snore_cotton":
 	{
@@ -231,6 +238,7 @@ static func build(
 	var trigger := str(lean.get("trigger", ""))
 	var body := str(lean.get("body", ""))
 	var star3 := str(lean.get("star3", ""))
+	var star3_impl := _has_star3_morph(skill)
 	if lean.is_empty():
 		trigger = str(
 			TRIGGER_LABEL.get(str(skill.get("trigger", "")), str(skill.get("trigger", "")))
@@ -239,6 +247,9 @@ static func build(
 		star3 = _generic_star3(skill)
 	else:
 		body = body.replace("{atk}", str(atk))
+		if star3 != "" and not star3_impl:
+			star3 = PENDING_STAR3_PREFIX + star3
+	var star3_pending := star3 != "" and not star3_impl
 	var habits_out: Array = []
 	var raw_progress: Variant = opts.get("habit_progress", {})
 	for hid in def.get("habits", []):
@@ -269,7 +280,9 @@ static func build(
 		"skill_name": str(skill.get("name", skill_id)),
 		"skill_trigger": trigger,
 		"skill_body": body,
+		"star2": STAR2_COPY,
 		"star3": star3,
+		"star3_pending": star3_pending,
 		"habits": habits_out,
 	}
 	if opts.has("hp_now"):
@@ -335,7 +348,9 @@ static func build_item(item_id: String, price: int = -1) -> Dictionary:
 		"skill_name": "",
 		"skill_trigger": "",
 		"skill_body": item_summary_text(item_id, str(item.get("summary", ""))),
+		"star2": "",
 		"star3": "",
+		"star3_pending": false,
 		"habits": [],
 		"item_name": str(item.get("name", item_id)),
 		"item_summary": item_summary_text(item_id, str(item.get("summary", ""))),
@@ -359,6 +374,18 @@ static func _generic_skill_body(skill: Dictionary, atk: int) -> String:
 	if parts.is_empty():
 		return "触发后发动技能效果。"
 	return "、".join(parts) + "。"
+
+
+static func _has_star3_morph(skill: Dictionary) -> bool:
+	## 3★ 是否真的实装：by_star["3"] 存在且带非空 effects（只改 vfx 不算机制落地）。
+	var by_star: Variant = skill.get("by_star", {})
+	if typeof(by_star) != TYPE_DICTIONARY:
+		return false
+	var morph: Variant = (by_star as Dictionary).get("3", null)
+	if typeof(morph) != TYPE_DICTIONARY:
+		return false
+	var effects: Variant = (morph as Dictionary).get("effects", [])
+	return typeof(effects) == TYPE_ARRAY and not (effects as Array).is_empty()
 
 
 static func _generic_star3(skill: Dictionary) -> String:

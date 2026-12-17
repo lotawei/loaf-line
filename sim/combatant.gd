@@ -6,6 +6,8 @@ extends RefCounted
 var unit_id: String = ""
 var side: int = 0
 var slot: int = 0
+## 棋子星级 1..3（0/未知按 1）：只用于表现层分档与数据查表，不参与数值计算。
+var star: int = 1
 var atk: int = 0
 var max_hp: int = 0
 var hp: int = 0
@@ -75,6 +77,7 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	unit_id = str(def.get("id", ""))
 	side = p_side
 	slot = p_slot
+	star = clampi(int(skill_def.get("star", def.get("star", 1))), 1, 3)
 	atk = int(def.get("atk", 0))
 	max_hp = int(def.get("hp", 0))
 	hp = max_hp
@@ -372,6 +375,11 @@ func consume_attack_bonus() -> int:
 func _mark_acted() -> void:
 	_acted = true
 	_just_yawned = false
+
+
+func _tick_towel_cover() -> void:
+	## 湿毛巾盖巾减伤按「自己的下一拍开始」消耗：施放当拍不 tick，
+	## 中间敌方出手都吃到减伤，下一次轮到自己时清零。
 	if has_status("towel_cover"):
 		clear_status("towel_cover")
 		_temp_damage_reduce = 0
