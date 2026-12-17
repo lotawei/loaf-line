@@ -105,7 +105,7 @@ func test_changing_spacing_tokens_reflows_ui() -> void:
 	add_child_autofree(demo)
 	await get_tree().process_frame
 	var body_sep: int = (demo._shop_panel as Control).get_theme_constant("separation")
-	assert_eq(body_sep, 20, "商店面板块间距跟 md token 走")
+	assert_eq(body_sep, 9, "商店面板块间距跟 sm token 走（压矮货架）")
 	var offers_sep: int = (demo._shop_row as Control).get_theme_constant("separation")
 	assert_eq(offers_sep, 9, "商店 5 张卡间距跟 sm token 走")
 	var hud: HBoxContainer = demo._hud_bar as HBoxContainer
@@ -154,7 +154,7 @@ func test_main_buttons_carry_icons_and_short_labels() -> void:
 		demo._shop_sheet.reroll,
 		demo._shop_sheet.auto,
 		demo._btn_sell,
-		demo._btn_go_lineup,
+		demo._btn_shop_cta,
 		demo._shop_sheet.accept,
 		demo._shop_sheet.skip,
 	]:

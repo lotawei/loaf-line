@@ -56,7 +56,7 @@ func test_shop_is_unified_frost_container_over_forest_background() -> void:
 	assert_gt(ev.bg_color.get_luminance(), flat.bg_color.get_luminance(), "事件条比容器亮一档，小字有对比")
 	assert_null(demo.find_child("ShopGrabber", true, false), "去掉 sheet grabber 条")
 	## 主 CTA 在商店内容底部
-	var go: Button = demo._btn_go_lineup
+	var go: Button = demo._btn_shop_cta
 	assert_not_null(go)
 	assert_true(go.is_visible_in_tree())
 	var bench: Control = demo._shop_bench_row as Control
@@ -71,7 +71,7 @@ func test_shop_keeps_single_accent_cta_and_text_buttons() -> void:
 	await get_tree().process_frame
 	demo._refresh_phase()
 	await get_tree().process_frame
-	var primary: Button = demo._btn_go_lineup
+	var primary: Button = demo._btn_shop_cta
 	var style := primary.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_not_null(style)
 	if style != null:
@@ -106,56 +106,65 @@ func test_shop_keeps_single_accent_cta_and_text_buttons() -> void:
 		assert_lt(disabled_style.bg_color.get_luminance(), 0.3, "禁用主 CTA 不是米色块")
 
 
-func test_lineup_main_actions_sit_below_bench() -> void:
+func test_shop_action_bar_sits_below_bench_and_is_centered() -> void:
 	var demo: Node = RUN_DEMO.instantiate()
 	add_child_autofree(demo)
 	await get_tree().process_frame
 	if str(demo._run.shop_event().get("state", "")) == "pending":
 		demo._run.skip_shop_event()
 	demo._run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
-	demo._run.place_from_bench(0, Board.Slot.FRONT_LEFT)
-	assert_true(demo._run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
-	assert_true(demo._lineup_actions.is_visible_in_tree())
-	assert_true(demo._bench_row.is_visible_in_tree())
-	assert_gt(
-		demo._lineup_actions.global_position.y,
-		demo._bench_row.global_position.y,
-		"回商店/开战须在备战席下方底部，不要留在屏幕上方"
+	## 空场：主 CTA 就是一键上阵（次按钮 auto 隐藏），出售同排靠左
+	var row: HBoxContainer = demo._shop_sheet.action_row
+	var bench: Control = demo._shop_bench_row as Control
+	assert_true(row.is_visible_in_tree())
+	assert_eq(row.alignment, BoxContainer.ALIGNMENT_CENTER, "底部动作条水平居中")
+	assert_gt(row.global_position.y, bench.global_position.y, "动作条在备战席下方底部")
+	assert_true(
+		(demo._shop_card as Control).get_global_rect().encloses(row.get_global_rect()), "动作条在货架内底部"
 	)
-	var texts: PackedStringArray = PackedStringArray()
-	for child in demo._lineup_actions.get_children():
-		if child is Button:
-			texts.append((child as Button).text)
-	var joined := " ".join(texts)
-	assert_true(joined.find("回商店") >= 0)
-	assert_true(joined.find("开战") >= 0)
-	## 下半部深色磨砂底座：与商店浮层同一套；只有「开战」实心焦糖橙，其余是浅纸字按钮
-	assert_true(demo._bench_dock.is_visible_in_tree(), "上阵底部磨砂底座须显示")
-	var dock_sb := demo._bench_dock.get_theme_stylebox("panel") as StyleBoxFlat
-	assert_not_null(dock_sb)
-	if dock_sb != null:
-		assert_lt(dock_sb.bg_color.get_luminance(), 0.2, "底座是暖墨深色")
-		assert_almost_eq(dock_sb.bg_color.a, 0.92, 0.02, "底座与商店磨砂同档")
-	var primary := demo._btn_fight as Button
+	var primary: Button = demo._btn_shop_cta
+	assert_eq(primary.text, "一键上阵", "空场主按钮=一键上阵")
+	assert_true(primary.is_visible_in_tree())
+	assert_false(demo._shop_sheet.auto.is_visible_in_tree(), "主按钮已是一键上阵时不再重复第二个")
+	assert_true(demo._btn_sell.is_visible_in_tree(), "出售按钮可见")
+	## 焦糖橙唯一主 CTA + 出售无底浅纸字
 	var p_sb := primary.get_theme_stylebox("normal") as StyleBoxFlat
 	assert_not_null(p_sb)
 	if p_sb != null:
-		assert_eq(str(p_sb.get_meta("flat", "")), "btn_primary_normal", "开战是唯一实心主 CTA")
+		assert_eq(str(p_sb.get_meta("flat", "")), "btn_primary_normal", "主按钮是唯一实心焦糖橙")
+	var sell_sb := demo._btn_sell.get_theme_stylebox("normal") as StyleBoxFlat
+	assert_not_null(sell_sb)
+	if sell_sb != null:
+		assert_almost_eq(sell_sb.bg_color.a, 0.0, 0.001, "出售是无底文字按钮")
+	## 一键上阵后：主按钮变「开始本回合」，次按钮「一键上阵」出现；同组居中
+	primary.pressed.emit()
+	await get_tree().process_frame
+	assert_eq(demo._run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "点主按钮真的上阵")
+	assert_eq(primary.text, "开始本回合", "有棋后主按钮变开始本回合")
+	assert_true(demo._shop_sheet.auto.is_visible_in_tree(), "有棋后一键上阵作为次按钮保留（补位）")
+	assert_true(demo._shop_sheet.auto.disabled, "备战席空时一键上阵置灰")
+	var texts: PackedStringArray = PackedStringArray()
 	var accent_count := 0
-	for child in demo._lineup_actions.get_children():
-		if not (child is Button) or child == primary:
+	var group := Rect2()
+	var has_group := false
+	for child in row.get_children():
+		if not (child is Button) or not (child as Button).is_visible_in_tree():
 			continue
 		var b := child as Button
+		texts.append(b.text)
+		var gr := b.get_global_rect()
+		group = gr if not has_group else group.merge(gr)
+		has_group = true
 		var sb := b.get_theme_stylebox("normal") as StyleBoxFlat
-		assert_not_null(sb)
-		if sb != null:
-			assert_almost_eq(sb.bg_color.a, 0.0, 0.001, "%s 应为无底文字按钮" % b.text)
-			if sb.bg_color.r > 0.8 and sb.bg_color.a > 0.5:
-				accent_count += 1
-		assert_gt(b.get_theme_color("font_color").get_luminance(), 0.6, "%s 用浅纸字" % b.text)
-	assert_eq(accent_count, 0, "底部只有开战一个强调色块")
+		if sb != null and sb.bg_color.a > 0.5 and sb.bg_color.r > 0.8 and b != primary:
+			accent_count += 1
+		if b != primary:
+			assert_gt(b.get_theme_color("font_color").get_luminance(), 0.6, "%s 用浅纸字" % b.text)
+	assert_true("出售" in texts and "一键上阵" in texts and "开始本回合" in texts, "三按钮文案齐全：%s" % str(texts))
+	assert_eq(accent_count, 0, "底部只有主按钮一个强调色块")
+	assert_almost_eq(group.get_center().x, row.get_global_rect().get_center().x, 1.0, "按钮组整体水平居中")
 
 
 func test_board_slots_are_transparent_arena_hotspots_not_card_shells() -> void:

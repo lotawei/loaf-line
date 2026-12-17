@@ -10,8 +10,9 @@ const SIDES := ["enemy", "player"]
 const HOT_PAD := 0.06
 const DEFAULT_CANVAS := {"width": 720, "height": 1560}
 const DEFAULT_STAGE := {"x": 9, "y": 351, "width": 702, "height": 806}
-## 商店紧凑舞台：货架再压矮后可更高更宽，棋盘在商店相位仍是主角
-const DEFAULT_COMPACT := {"x": 48, "y": 120, "width": 624, "height": 776}
+## 商店紧凑舞台：货架压到 504 高（上沿 1048）后，棋盘用满设计尺度 702×806 且与底图裁切带
+## 同长宽比（0.871），不再拉伸；x=9、y=230 落位，底边 1036 距货架上沿 12px。
+const DEFAULT_COMPACT := {"x": 9, "y": 230, "width": 702, "height": 806}
 const DEFAULT_BAND := [0, 559, 1080, 1240]
 const DEFAULT_IMAGE := [1080, 2340]
 const DEFAULT_BG := "res://art/ui/arena_bg.png"

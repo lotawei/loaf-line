@@ -217,15 +217,12 @@ func test_lineup_page_after_settle_press_is_full_and_ghost_free() -> void:
 		var sprite: TextureRect = panel.get_node("VBoxContainer/Sprite")
 		assert_not_null(sprite.texture, "槽 %d 要画出真棋子立绘" % slot)
 		assert_almost_eq(sprite.self_modulate.a, 1.0, 0.001, "真棋子立绘不许是淡影")
-	assert_eq(filled, DEAD_IDS.size(), "上阵页一打开就该是满的")
+	assert_eq(filled, DEAD_IDS.size(), "商店棋盘一回来就该是满的")
 
-	var notice: Control = demo._lineup_notice
-	assert_not_null(notice, "顶部要有那句提示条")
-	assert_true(notice.visible, "自动补位后提示条要出现")
-	var label: Label = notice.find_child("NoticeText", true, false)
-	assert_not_null(label)
-	assert_string_contains(label.text, "阵亡 3 只已回备战席并自动补位", "提示条文案要完整")
-	## 可点击关闭
-	notice.dismiss()
-	assert_false(notice.visible, "点一下就收起来")
+	var toast: ItemEquipToast = demo._toast
+	assert_not_null(toast, "应有自动补位的提示条")
+	assert_true(toast.is_active(), "自动补位后提示条要出现")
+	assert_string_contains(toast.line_text(), "阵亡 3 只已回备战席并自动补位", "提示条文案要完整")
+	toast.tick(ItemEquipToast.HOLD_SEC + 0.1)
+	assert_false(toast.is_active(), "到点自动收起")
 	demo.queue_free()

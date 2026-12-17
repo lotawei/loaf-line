@@ -778,8 +778,12 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		var cost_l := Label.new()
 		cost_l.name = "CostLine"
 		cost_l.text = cost_text
+		## 货架卡 148 高只够再放一行代价：长代价单行省略（全文进 tooltip），不撑破卡面/盖价格。
+		cost_l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		cost_l.clip_text = true
+		cost_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		cost_l.tooltip_text = cost_text
 		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cost_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
 		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE

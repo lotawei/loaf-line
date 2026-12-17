@@ -35,7 +35,7 @@
 
 - 引擎：**Godot 4**（4.7+，当前 4.7.2）。换引擎需用户拍板。
 - 棋盘：五格前 2 后 3，敌上玩下；`preferred_row` 的 `mid` 是职能，不是第三排；出手顺序前左 → 前右 → 后左 → 后中 → 后右。
-- 流程：商店事件须先接受或跳过才能「去上阵」；开战至少 1 只；回商店保留阵型；上阵手势「先点再点」；一局 6 心、8 胜通关（`data/stages/runs/stage_1.json` 的 `rounds.length` / 经济覆盖）。
+- 流程：商店同屏布阵（空场主按钮「一键上阵」→ 有棋后变「开始本回合」直接开战；旧 LINEUP 中间页已取消）；商店事件须先接受或跳过才能开战；开战至少 1 只；回商店保留阵型；先点再点手势；一局 6 心、8 胜通关（`data/stages/runs/stage_1.json` 的 `rounds.length` / 经济覆盖）。
 - **美术**：扁平矢量、**无描边**、纯平色；棋子 512 合成 + 部件拆件（`art/units_flat/`，说明 `art/units_flat/README.md`）；UI 皮肤 `docs/design/flat-ui-spec.md` + `data/ui/theme.json`。棋子精灵不透明（不许染色/压暗），**卡片/格位/光环/图标不许描边**。旧像素 64×64（`art/units/`）只作兜底，不属于当前美术契约。
 - **商店池 24 只**（`data/roster/pool_24.json`，`RunLoop.lean_unit_ids()` 读表）：旧 6（呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱）+ 处世哲学 B1/B2/B3 各 6 只 = 24 只（12 common / 8 uncommon / 4 rare）；价格按 `rarity_price` 1/2/3 金，稀有度权重逐回合在 `data/stages/runs/stage_1.json`（R6~R8 54/31/15）。`data/roster/reserve.json` 是不进池的备用名单（18 只旧无图数据 + 6 只未选 B3 名字）。
 - **羁绊/习性 9 条**（`data/habits/`）：按**不重复 `unit_id`** 计数；每只 1 旧习性，新 6 只再加 1 哲学羁绊；显示文案读 data，不写死在 view。

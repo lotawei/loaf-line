@@ -32,7 +32,6 @@ func _boot(res: Vector2i) -> Array:
 	for i in UNITS.size():
 		run.debug("add_bench", {"unit_id": UNITS[i], "star": 1 + (i % 2)})
 	run.auto_place_best()
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	for _i in 5:
 		await get_tree().process_frame
@@ -84,9 +83,9 @@ func _measure(demo: Control) -> Dictionary:
 
 func _lose_round(demo: Control) -> void:
 	var run: RunLoop = demo._run
-	assert_true(run.begin_battle())
+	demo._on_fight()
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "开战应进入战斗")
 	demo._pre_battle_field = LineupCards.snapshot_field(run)
-	demo._refresh_phase()
 	await get_tree().process_frame
 	for slot in Board.SLOT_COUNT:
 		var c: Combatant = run.battle().get_combatant(Battle.Side.PLAYER, slot)
@@ -98,7 +97,6 @@ func _lose_round(demo: Control) -> void:
 	await get_tree().process_frame
 	if str(run.shop_event().get("state", "")) == "pending":
 		assert_true(run.skip_shop_event())
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	for _i in 4:
 		await get_tree().process_frame
@@ -141,13 +139,14 @@ func test_board_content_scale_and_ratios_invariant_across_viewports() -> void:
 		assert_eq(m["player_pads"], 5, "%s 我方 5 个草墩" % str(res))
 		assert_eq(m["enemy_pads"], 5, "%s 敌方复用同一生成器 5 个草墩" % str(res))
 		## 每个站位中心 = JSON 归一化坐标 × 固定逻辑舞台尺寸（误差 < 0.5 逻辑像素）
-		var stage_r := ArenaLayout.stage_rect(false)
-		for side in ArenaBoard.SIDES:
-			for slot in Board.SLOT_COUNT:
-				var key := "%s:%d" % [side, slot]
-				var want := stage_r.position + ArenaBoard.pad_center_uv(side, slot) * stage_r.size
-				var got: Vector2 = m["centers"][key]
-				assert_lte(got.distance_to(want), TOL, "%s %s 热区中心对齐草墩中心" % [str(res), key])
+		var stage_r := ArenaLayout.stage_rect(true)
+		for key in m["centers"].keys():
+			var parts := str(key).split(":")
+			var side := str(parts[0])
+			var slot := int(str(parts[1]))
+			var want := stage_r.position + ArenaBoard.pad_center_uv(side, slot) * stage_r.size
+			var got: Vector2 = m["centers"][key]
+			assert_lte(got.distance_to(want), TOL, "%s %s 热区中心对齐草墩中心" % [str(res), str(key)])
 		if base.is_empty():
 			base = m
 			base_res = res

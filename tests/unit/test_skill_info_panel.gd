@@ -165,9 +165,13 @@ func test_info_panel_is_modal_and_blocks_place_until_closed() -> void:
 
 
 func test_enemy_slot_readonly_info_does_not_change_lineup() -> void:
+	## 敌阵只在战斗相位亮出：长按敌棋看只读详情、不改我方布阵。
 	var demo := _demo()
 	var run: RunLoop = demo._run
-	assert_true(run.go_to_lineup())
+	assert_true(bool(run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
+	assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
+	demo._on_fight()
+	demo._playing = false
 	demo._refresh_phase()
 	await get_tree().process_frame
 	var enemy_slot := -1
@@ -178,7 +182,7 @@ func test_enemy_slot_readonly_info_does_not_change_lineup() -> void:
 			enemy_slot = slot
 			enemy_unit = str(piece.get("unit_id", ""))
 			break
-	assert_gte(enemy_slot, 0, "上阵应有敌方棋子")
+	assert_gte(enemy_slot, 0, "战斗相位应有敌方棋子")
 	var field_before := run.field_unit_id(Board.Slot.FRONT_LEFT)
 	demo._on_board_slot_long_press(false, enemy_slot)
 	await get_tree().process_frame
@@ -223,6 +227,11 @@ func test_panel_floats_in_upper_half() -> void:
 	assert_true(panel.is_open())
 	var card: Control = panel.get_card()
 	assert_not_null(card)
-	## 商店的我方棋盘在上半部：面板改停在棋盘下方，底部仍在备战席之上
-	assert_gte(card.global_position.y, 662.0, "商店面板顶部应在我方棋子格之下")
-	assert_lt(card.global_position.y + card.size.y, 1235.0, "商店面板底部应在备战席之上")
+	## 商店棋盘放大后，面板停在羁绊条下方、我方棋子格上方（只盖隐藏敌阵的空草垫）
+	assert_gte(card.global_position.y, 134.0, "商店面板顶部应在羁绊条之下")
+	assert_lte(card.global_position.y + card.size.y, 690.0, "商店面板不盖我方棋子格")
+	assert_lte(
+		card.global_position.y + card.size.y,
+		(demo._shop_card as Control).global_position.y + 1.0,
+		"商店面板不盖货架"
+	)

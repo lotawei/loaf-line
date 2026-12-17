@@ -119,8 +119,12 @@ func test_lineup_hint_explains_the_bandaged_pieces() -> void:
 	_field_two_and_lose(demo)
 	_back_to_lineup(demo)
 	await get_tree().process_frame
-	var hint: Label = demo._lineup_hint
-	assert_string_contains(hint.text, "备战席", "提示条应写明棋子回备战席了，实为「%s」" % hint.text)
+	## LINEUP 中间页取消后，棋盘幽灵格自己写出「备战席」去向（不再靠顶部提示行）。
+	var ghost_status: Label = demo._player_slots[Board.Slot.FRONT_LEFT].find_child(
+		"Status", true, false
+	)
+	assert_not_null(ghost_status)
+	assert_string_contains(ghost_status.text, "备战席", "幽灵格应写明棋子回备战席了，实为「%s」" % ghost_status.text)
 	demo.queue_free()
 
 

@@ -21,16 +21,15 @@ func _boot() -> Array:
 	for i in UNITS.size():
 		run.debug("add_bench", {"unit_id": UNITS[i], "star": 1 + (i % 2)})
 	run.auto_place_best()
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	await get_tree().process_frame
 	return [demo, run]
 
 
 func _lose_round(demo: Control, run: RunLoop) -> void:
-	assert_true(run.begin_battle())
+	demo._on_fight()
+	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "开战应进入战斗")
 	demo._pre_battle_field = LineupCards.snapshot_field(run)
-	demo._refresh_phase()
 	await get_tree().process_frame
 	for slot in Board.SLOT_COUNT:
 		var c: Combatant = run.battle().get_combatant(Battle.Side.PLAYER, slot)
@@ -42,7 +41,6 @@ func _lose_round(demo: Control, run: RunLoop) -> void:
 	await get_tree().process_frame
 	if str(run.shop_event().get("state", "")) == "pending":
 		assert_true(run.skip_shop_event())
-	assert_true(run.go_to_lineup())
 	demo._refresh_phase()
 	for _i in 4:
 		await get_tree().process_frame
@@ -55,7 +53,7 @@ func _enter_round3_battle() -> Array:
 	await _lose_round(demo, run)
 	await _lose_round(demo, run)
 	assert_eq(int(run.snapshot()["round_index"]), 3, "进入第 3 回合（敌阵 5 格全满）")
-	assert_true(run.begin_battle())
+	demo._on_fight()
 	demo._pre_battle_field = LineupCards.snapshot_field(run)
 	demo._refresh_phase()
 	for _i in 4:

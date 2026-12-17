@@ -6,14 +6,12 @@ extends RefCounted
 
 const CANVAS_SIZE := Vector2(720.0, 1560.0)
 const HUD_RECT := Rect2(8.0, 8.0, 704.0, 86.0)
-const HINT_RECT := Rect2(8.0, 106.0, 704.0, 59.0)
-## 上阵屏下半部统一深色磨砂塢（备战席 + 动作）；内部基准矩形约定居中
-const LINEUP_DOCK_RECT := Rect2(8.0, 1328.0, 704.0, 224.0)
-const BENCH_RECT := Rect2(20.0, 1338.0, 680.0, 146.0)
-const ACTIONS_RECT := Rect2(20.0, 1494.0, 680.0, 54.0)
-## 商店贴底区：货架卡再压矮后上沿继续下移，把更多垂直空间还给棋盘。
-## 高度略高于内容最小高度，避免 Panel 被内容撑破固定矩形。
-const SHOP_RECT := Rect2(8.0, 908.0, 704.0, 644.0)
+## 商店贴底区：去掉「货架」标题行、底部提示行与中间页按钮后，货架内容最小高度 460
+## （+ 上下内边距 38 = 498），固定 504 留 6px 余量；上沿从 908 提到 1048，让给棋盘。
+## 为什么仍用固定矩形而不是让 VBoxContainer 反推：棋盘舞台是 JSON 固定逻辑矩形，
+## 不同步锚定的话卡片自撑高只会留空/压到棋盘；固定矩形 + 测试校验内容最小高度 ≤ 区域高度，
+## 既保持 deterministic golden，也让内容变高时测试立刻报警。
+const SHOP_RECT := Rect2(8.0, 1048.0, 704.0, 504.0)
 const LOG_RECT := Rect2(8.0, 1414.0, 704.0, 78.0)
 const BATTLE_BAR_RECT := Rect2(8.0, 1504.0, 704.0, 48.0)
 const BATTLE_DOCK_RECT := Rect2(8.0, 1496.0, 704.0, 62.0)

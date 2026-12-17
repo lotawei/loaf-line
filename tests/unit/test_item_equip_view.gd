@@ -135,7 +135,7 @@ func test_existing_loose_item_also_gets_waiting_badge_in_lineup() -> void:
 	assert_gte(loose, 0, "三合一会留下纯散件")
 	var btn: Button = null
 	var live: Array = []
-	for child in demo._bench_row.get_children():
+	for child in demo._shop_bench_row.get_children():
 		if child is Button and not child.is_queued_for_deletion():
 			live.append(child)
 	if loose < live.size():

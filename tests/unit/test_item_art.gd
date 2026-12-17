@@ -142,7 +142,9 @@ func test_shop_shelf_item_offer_shows_item_icon() -> void:
 		item_offers += 1
 		if i >= buttons.size():
 			continue
-		var sprite: TextureRect = (buttons[i] as Button).get_node_or_null("CardBox/Sprite")
+		var sprite: TextureRect = (
+			(buttons[i] as Button).find_child("Sprite", true, false) as TextureRect
+		)
 		assert_not_null(sprite, "货架卡应有 Sprite 节点")
 		if sprite != null:
 			assert_not_null(sprite.texture, "货架上的 %s 不应是空白" % item_id)
@@ -196,10 +198,6 @@ func test_bench_loose_items_show_item_icon() -> void:
 	await get_tree().process_frame
 	var loose := 0
 	var rows: Array = [demo._shop_bench_row]
-	assert_true(run.go_to_lineup())
-	demo._refresh_phase()
-	await get_tree().process_frame
-	rows.append(demo._bench_row)
 	for row in rows:
 		var buttons := _live_buttons(row)
 		loose = 0

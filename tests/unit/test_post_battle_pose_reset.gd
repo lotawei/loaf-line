@@ -212,19 +212,14 @@ func test_shop_refresh_cancels_live_hit_chain_before_relayout() -> void:
 	var enemy_sprite: TextureRect = enemy_panel.get_node("VBoxContainer/Sprite")
 	_present_hit(demo, Battle.Side.ENEMY, 0)
 	assert_true(await _wait_until_hit_chain(enemy_panel), "前提：敌方受击链正在飞")
-	var battle_base := enemy_panel.position
+	var battle_global := enemy_panel.global_position
 	assert_true(enemy_panel.has_meta(VfxHitFeedback.BASE_META), "前提：卡片带着战斗基准 meta")
 
 	run.debug("finish_battle", {"won": false})
 	assert_true(run.return_to_shop(), "落败结算应能直接回商店")
 	demo._refresh_phase()
 	_assert_all_cards_clean(demo, "SHOP-direct")
-	var stage_size: Vector2 = enemy_panel.get_meta("stage_size", ArenaLayout.stage_rect(false).size)
-	assert_ne(
-		battle_base,
-		ArenaBoard.hot_rect_px("enemy", 0, stage_size).position,
-		"前提：商店紧凑舞台与战斗舞台位置本就不同（才能抓出旧基准写回）"
-	)
+	assert_ne(battle_global, enemy_panel.global_position, "前提：商店与战斗的棋盘落位不同（才能抓出旧基准写回）")
 	await _assert_no_late_drift(demo, "SHOP-direct")
 	## 立绘姿态回到当前相位锚点（此时待机呼吸已恢复，只验姿态/幅度）
 	assert_eq(enemy_sprite.rotation_degrees, 0.0, "敌方立绘不再歪")

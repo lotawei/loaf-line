@@ -66,8 +66,9 @@ func _live_children(row: Node) -> Array:
 	return out
 
 
-func _bench_buttons(demo: Node, lineup: bool) -> Array:
-	return _live_children(demo._bench_row if lineup else demo._shop_bench_row)
+func _bench_buttons(demo: Node, _lineup: bool) -> Array:
+	## LINEUP 中间页已取消：商店与「上阵」共用商店底部这一条备战席。
+	return _live_children(demo._shop_bench_row)
 
 
 func _bench_button(demo: Node, index: int, lineup: bool = false) -> Button:
@@ -105,6 +106,7 @@ func _field_ids(run: RunLoop) -> Array:
 
 
 func _to_lineup(demo: Node) -> void:
+	## 旧「上阵」入口：go_to_lineup 后由 view 统一收回商店（不再展示 LINEUP 屏）。
 	var run: RunLoop = demo._run
 	assert_true(run.go_to_lineup())
 	demo._clear_selection()

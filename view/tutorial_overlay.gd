@@ -252,12 +252,12 @@ func _default_data() -> Dictionary:
 			{
 				"id": "battle",
 				"kicker": "第 3 步 / 共 4 步",
-				"text": "点「去上阵」去布阵",
+				"text": "点「开始本回合」开战",
 				"placement": "above",
 				"stages":
 				{
 					"event_pending": {"text": "先点「跳过」或「接受」处理事件"},
-					"lineup": {"text": "点「开战」开始战斗！", "bubble_y": 1210},
+					"shop_go": {"text": "点「开始本回合」开战"},
 				},
 			},
 			{
@@ -502,23 +502,19 @@ func _place_bubble_rect(w: float, h: float) -> Rect2:
 
 func _battle_stage() -> String:
 	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.LINEUP:
-		return "lineup"
-	if phase == RunLoop.Phase.SHOP:
+	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
 		if not _demo._run.shop_event_resolved():
 			return "event_pending"
 		return "shop_go"
-	return "lineup"
+	return "battle"
 
 
 func _battle_stage_ctrl() -> Control:
 	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.LINEUP:
-		return _demo._btn_fight as Control
-	if phase == RunLoop.Phase.SHOP:
+	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
 		if not _demo._run.shop_event_resolved():
 			return _demo._event_card as Control
-		return _demo._btn_go_lineup as Control
+		return _demo._btn_shop_cta as Control
 	return _demo._hud_bar as Control
 
 
@@ -554,10 +550,8 @@ func _resolve_named_target(target_name: String) -> Control:
 			ctrl = _first_offer_button()
 		"auto":
 			ctrl = _deploy_button()
-		"fight":
-			ctrl = _demo._btn_fight as Control
-		"go":
-			ctrl = _demo._btn_go_lineup as Control
+		"fight", "go":
+			ctrl = _demo._btn_shop_cta as Control
 		"event":
 			ctrl = _demo._event_card as Control
 		"hud":
@@ -580,13 +574,12 @@ func _first_offer_button() -> Control:
 
 
 func _deploy_button() -> Control:
-	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.LINEUP and _demo._lineup_actions != null:
-		var lineup_auto := _demo._lineup_actions.get_node_or_null("BtnAutoPlaceLineup") as Control
-		if lineup_auto != null and lineup_auto.is_visible_in_tree():
-			return lineup_auto
-	if _demo._shop_sheet != null and _demo._shop_sheet.auto != null:
-		return _demo._shop_sheet.auto as Control
+	## 商店底部当前可见的「一键上阵」：空场时是主 CTA，有棋时是左侧次按钮。
+	var sheet: ShopSheet = _demo._shop_sheet
+	if sheet != null:
+		var btn: Button = sheet.deploy_button()
+		if btn != null and btn.is_visible_in_tree():
+			return btn as Control
 	return null
 
 

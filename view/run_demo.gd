@@ -55,7 +55,6 @@ var _beat_timer: float = 0.0
 var _speed: float = 1.0
 var _selected_bench: int = -1
 var _selected_field: int = -1
-var _btn_fight: Button
 var _idle_textures: Dictionary = {}
 var _fx: BattleFx = BattleFx.new()
 ## 攻击冲刺：只动 sprite.position，不碰任何战斗数值
@@ -73,9 +72,7 @@ var _top_menu: TopMenu
 var _shop_sheet: ShopSheet
 var _shop_panel: VBoxContainer
 var _shop_card: PanelContainer
-var _shop_title: Label
 var _btn_sell: Button
-var _shop_hint: Label
 var _event_card: PanelContainer
 var _event_row: HBoxContainer
 var _event_label: Label
@@ -83,15 +80,8 @@ var _btn_accept_event: Button
 var _btn_skip_event: Button
 var _shop_row: HBoxContainer
 var _shop_actions: HBoxContainer
-var _btn_go_lineup: Button
+var _btn_shop_cta: Button
 var _shop_bench_row: Container
-var _lineup_panel: VBoxContainer
-var _lineup_hint: Label
-var _lineup_hint_chip: PanelContainer
-var _lineup_notice: LineupNotice
-var _bench_row: Container
-var _bench_block: VBoxContainer
-var _lineup_actions: HBoxContainer
 var _enemy_slots: Dictionary = {}
 var _player_slots: Dictionary = {}
 var _log: RichTextLabel
@@ -301,54 +291,7 @@ func _build_ui() -> void:
 	_toast = ItemEquipToast.make()
 	_canvas.add_child(_toast)
 
-	## —— 上阵屏动作区（棋盘复用下方 board） ——
-	_lineup_panel = VBoxContainer.new()
-	_lineup_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	_lineup_panel.alignment = BoxContainer.ALIGNMENT_CENTER
-	_root.add_child(_lineup_panel)
-	## 上阵页提示条 + 结算补位提示共用同一个固定高度的槽：
-	## 提示条出现/收起只换内容，不改 _lineup_panel 高度 —— 否则第 2/3 回合棋盘会被顶下去、缩放跳变。
-	var hint_slot := Control.new()
-	hint_slot.name = "LineupHintSlot"
-	hint_slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	hint_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_lineup_panel.add_child(hint_slot)
-	_lineup_hint = Label.new()
-	_lineup_hint.text = RunPhaseChrome.lineup_deploy_hint()
-	_lineup_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	_lineup_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_lineup_hint.autowrap_mode = TextServer.AUTOWRAP_OFF
-	_lineup_hint.clip_text = true
-	_lineup_hint.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	_lineup_hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.88))
-	## 提示条不再直接飘在房间照片上：垫一层半透明纸片，墨色小字才有足够对比。
-	## 纸片必须撑满整行 —— Label 开了 clip_text，最小宽度是 0，SHRINK 会被压成左侧一个小白点。
-	_lineup_hint_chip = PanelContainer.new()
-	_lineup_hint_chip.name = "LineupHintChip"
-	_lineup_hint_chip.add_theme_stylebox_override(
-		"panel", UiArt.flat_style("panel_flat", 10, 6, 10, 6)
-	)
-	_lineup_hint_chip.add_child(_lineup_hint)
-	hint_slot.add_child(_lineup_hint_chip)
-	_lineup_hint_chip.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	## 结算自动补位的那句话（可点关闭）：幽灵格不画了，改在这里说明棋子去哪儿了。
-	_lineup_notice = LineupNotice.make()
-	hint_slot.add_child(_lineup_notice)
-	_lineup_notice.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_lineup_notice.dismissed.connect(_sync_lineup_hint)
-	hint_slot.custom_minimum_size = Vector2(
-		0,
-		ceilf(
-			maxf(
-				_lineup_hint_chip.get_combined_minimum_size().y,
-				_lineup_notice.get_combined_minimum_size().y
-			)
-		)
-	)
-	_sync_lineup_hint()
-	RunDemoLayout.place(_lineup_panel, RunDemoLayout.HINT_RECT)
-
-	## —— 棋盘（上阵 / 战场共用）：自包含战斗模块，固定逻辑像素定位（见 ArenaBoard） ——
+	## —— 棋盘（商店 / 战斗共用）：自包含战斗模块，固定逻辑像素定位（见 ArenaBoard） ——
 	var arena: Dictionary = (
 		ArenaBoard
 		. build(
@@ -371,56 +314,6 @@ func _build_ui() -> void:
 	_skill_stage = arena["skill_stage"]
 	_skill_banner = SkillBanner.new()
 	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
-	## 上阵屏下半部统一深色磨砂塢：备战席 + 底部动作同垫一块暖墨底，浅纸字与浅草窝才稳定可读。
-	_bench_dock = Panel.new()
-	_bench_dock.name = "LineupDock"
-	_bench_dock.add_theme_stylebox_override("panel", UiArt.frost_style(0))
-	_bench_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bench_dock.visible = false
-	_root.add_child(_bench_dock)
-	RunDemoLayout.place(_bench_dock, RunDemoLayout.LINEUP_DOCK_RECT)
-	## 我方备战席放在我方 5 格下方，固定逻辑像素落位，避免视觉上被当成敌方备战席。
-	_bench_block = VBoxContainer.new()
-	_bench_block.name = "BenchBlock"
-	_bench_block.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	_root.add_child(_bench_block)
-	var bench_label := UnitCard.section_label("备战席 · %d" % RunEconomy.bench_slot_count())
-	bench_label.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94))
-	_bench_block.add_child(bench_label)
-	var bench_host: Dictionary = BenchRowView.make_scroll_row("LineupBenchRow")
-	_bench_row = bench_host["row"]
-	_bench_block.add_child(bench_host["scroll"])
-	RunDemoLayout.place(_bench_block, RunDemoLayout.BENCH_RECT)
-
-	## 上阵主操作在备战席下方（回商店 / 开战）
-	_lineup_actions = HBoxContainer.new()
-	_lineup_actions.name = "LineupActions"
-	_lineup_actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	_lineup_actions.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	_root.add_child(_lineup_actions)
-	var back_shop := Button.new()
-	back_shop.text = "回商店"
-	back_shop.custom_minimum_size = Vector2(124, 46)
-	back_shop.pressed.connect(_on_back_shop)
-	UiArt.set_button_icon(back_shop, "back")
-	UiArt.style_button(back_shop, "ghost_light")
-	_lineup_actions.add_child(back_shop)
-	var lineup_auto := Button.new()
-	lineup_auto.name = "BtnAutoPlaceLineup"
-	lineup_auto.text = "一键上阵"
-	lineup_auto.custom_minimum_size = Vector2(140, 46)
-	lineup_auto.pressed.connect(_on_auto_place)
-	UiArt.set_button_icon(lineup_auto, "deploy")
-	UiArt.style_button(lineup_auto, "ghost_light")
-	_lineup_actions.add_child(lineup_auto)
-	_btn_fight = Button.new()
-	_btn_fight.text = "开战"
-	_btn_fight.custom_minimum_size = Vector2(180, 54)
-	_btn_fight.pressed.connect(_on_fight)
-	UiArt.set_button_icon(_btn_fight, "fight")
-	UiArt.style_button(_btn_fight, "primary")
-	_lineup_actions.add_child(_btn_fight)
-	RunDemoLayout.place(_lineup_actions, RunDemoLayout.ACTIONS_RECT)
 
 	## 商店整屏木框
 	_shop_sheet = ShopSheet.new()
@@ -432,7 +325,7 @@ func _build_ui() -> void:
 				"on_reroll": _on_reroll,
 				"on_auto": _on_auto_place,
 				"on_sell": _on_sell,
-				"on_go": _on_go_lineup,
+				"on_cta": _on_shop_cta,
 				"on_accept": _on_accept_event,
 				"on_skip": _on_skip_event,
 			}
@@ -440,12 +333,10 @@ func _build_ui() -> void:
 	)
 	_shop_card = _shop_sheet.card
 	_shop_panel = _shop_sheet.body
-	_shop_title = _shop_sheet.title
 	_shop_row = _shop_sheet.offers_row
-	_shop_actions = _shop_sheet.actions_row
+	_shop_actions = _shop_sheet.action_row
 	_btn_sell = _shop_sheet.sell
-	_btn_go_lineup = _shop_sheet.go
-	_shop_hint = _shop_sheet.hint
+	_btn_shop_cta = _shop_sheet.go
 	_shop_bench_row = _shop_sheet.bench_row
 	_event_card = _shop_sheet.event_panel
 	_event_row = _shop_sheet.event_row
@@ -575,12 +466,6 @@ func _build_ui() -> void:
 	_board_wrap = _board_block
 
 
-func _sync_lineup_hint() -> void:
-	## 结算补位提示可见时让位给提示条：同一槽位只露一条，槽高恒定。
-	if _lineup_hint_chip != null and _lineup_notice != null:
-		_lineup_hint_chip.visible = not _lineup_notice.visible
-
-
 func _queue_keep_hud_on_top() -> void:
 	## child_order_changed 可能在父节点正在整理子节点时发出（技能说明 move_to_front），
 	## 此时同步 move_child 会报「parent busy」，所以延迟到空闲再挪。
@@ -603,7 +488,6 @@ func _keep_hud_on_top() -> void:
 func _refresh_phase() -> void:
 	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
 	_phase.refresh()
-	_sync_lineup_hint()
 	_save_bridge.save_breakpoint()
 
 
@@ -686,9 +570,8 @@ func _on_auto_place() -> void:
 	_refresh_phase()
 	if placed > 0:
 		_sfx.play("click")
-		_shop_hint.text = "一键上阵：上了 %d 只" % placed
 	else:
-		_shop_hint.text = "没有可上阵的棋（备战席空着，或棋盘已满）"
+		_toast_show("没有可上阵的棋（备战席空着，或棋盘已满）")
 
 
 func _on_sell() -> void:
@@ -729,20 +612,18 @@ func _clear_selection() -> void:
 		_skill_info.close_panel()
 
 
-func _on_go_lineup() -> void:
+func _on_shop_cta() -> void:
+	## 商店主 CTA（不再进 LINEUP 中间页）：
+	##   场上无棋 → 一键上阵（和旧次按钮一致，不受事件待处理约束）；
+	##   场上有棋 → 开始本回合（事件须先接受/跳过，直接开战）。
+	if not RunDemoShopView.has_field_unit(_run):
+		_on_auto_place()
+		return
 	if not _run.shop_event_resolved():
-		_event_label.text = "请先接受或跳过商店事件再去上阵"
+		_event_label.text = "请先接受或跳过商店事件再开战"
 		_shop_sheet.refresh_event_label_scroll()
 		return
-	if _run.go_to_lineup():
-		_clear_selection()
-		_refresh_phase()
-
-
-func _on_back_shop() -> void:
-	if _run.return_to_shop_from_lineup():
-		_clear_selection()
-		_refresh_phase()
+	_on_fight()
 
 
 func _on_bench_pressed(index: int) -> void:
@@ -798,7 +679,7 @@ func _on_bench_empty_pressed() -> void:
 		_clear_selection()
 		_refresh_phase()
 	else:
-		_lineup_hint.text = "备战席已满，无法撤回"
+		_toast_show("备战席已满，无法撤回")
 
 
 func _on_enemy_slot_pressed(_slot: int) -> void:
@@ -875,25 +756,28 @@ func _refresh_selection_chrome() -> void:
 	## 选中变化只刷新高亮/出售可用；若详情浮层还开着（脚本直调路径）先关掉，不留残留模态。
 	if _skill_info != null and _skill_info.panel.is_open():
 		_skill_info.close_panel()
-	_copy.refresh_sell_button()
 	var phase := int(_run.snapshot()["phase"])
 	if phase == RunLoop.Phase.SHOP:
 		_shop_view.rebuild_shop_bench()
-		## 商店相位也能点场上的棋子：选中圈/可放置圈要同步画到草垫上，否则点了没反馈
-		_refresh_lineup_field_cards()
+		_shop_view.refresh_shop_actions()
 	else:
-		_shop_view.rebuild_bench()
-		_refresh_lineup_field_cards()
+		_copy.refresh_sell_button()
+	_refresh_lineup_field_cards()
 
 
 func _on_fight() -> void:
+	## 商店 / 测试入口的开战：不再停 LINEUP 页，一步进 BATTLE。
+	if int(_run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
+		if not RunDemoShopView.has_field_unit(_run):
+			_toast_show(RunPhaseChrome.empty_field_fight_hint())
+			return
+		if not _run.go_to_lineup():
+			return
 	if not _run.can_begin_battle():
-		_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
-		if _btn_fight != null:
-			_btn_fight.disabled = true
+		_toast_show(RunPhaseChrome.empty_field_fight_hint())
 		return
 	if not _run.begin_battle():
-		_lineup_hint.text = RunPhaseChrome.empty_field_fight_hint()
+		_toast_show(RunPhaseChrome.empty_field_fight_hint())
 		return
 	_pre_battle_field = LineupCards.snapshot_field(_run)
 	_clear_selection()

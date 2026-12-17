@@ -56,21 +56,24 @@ func test_enemy_plan_advances_with_round_and_is_read_only() -> void:
 
 
 func test_lineup_view_shows_official_enemy_names_not_buzhenzhong() -> void:
+	## LINEUP 中间页取消后，敌方星级 / 无名字的观感在战斗相位核对。
 	var demo: Node = preload("res://view/run_demo.tscn").instantiate()
 	add_child(demo)
 	if str(demo._run.shop_event().get("state", "")) == "pending":
 		assert_true(demo._run.skip_shop_event())
 	assert_true(bool(demo._run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})))
 	assert_true(demo._run.place_from_bench(0, Board.Slot.FRONT_LEFT))
-	assert_true(demo._run.go_to_lineup())
+	demo._on_fight()
+	demo._playing = false
 	demo._refresh_phase()
 	await get_tree().process_frame
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "直接进入战斗相位")
 	var front_panel: PanelContainer = demo._enemy_slots[Board.Slot.FRONT_LEFT]
 	var front: Label = front_panel.get_node("VBoxContainer/Name")
 	assert_eq(front.text, "", "棋盘不再显示棋子名")
 	assert_false(front.visible, "敌格名字标签收起")
 	assert_string_contains(
-		(front_panel.get_node("VBoxContainer/Star") as Label).text, "★1", "上阵须展示敌方星级"
+		(front_panel.get_node("VBoxContainer/Star") as Label).text, "★1", "战斗须展示敌方星级"
 	)
 	var mid_panel: PanelContainer = demo._enemy_slots[Board.Slot.BACK_MIDDLE]
 	var mid_star: Label = mid_panel.get_node("VBoxContainer/Star")

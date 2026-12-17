@@ -34,6 +34,8 @@ func test_tutorial_four_steps_advance_and_persist_done() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_eq(overlay.current_step_id(), "deploy", "买完推进到第 2 步：上阵")
+	assert_eq(demo._shop_sheet.go.text, "一键上阵", "空场主 CTA 就是第 2 步要点的「一键上阵」")
+	assert_true(overlay._has_target, "第 2 步高亮底部「一键上阵」")
 
 	demo._on_auto_place()
 	await get_tree().process_frame
@@ -44,17 +46,16 @@ func test_tutorial_four_steps_advance_and_persist_done() -> void:
 	demo._on_skip_event()
 	await get_tree().process_frame
 	await get_tree().process_frame
-	assert_eq(overlay._stage_key, "shop_go", "事件处理后第 3 步指向去上阵")
+	assert_eq(overlay._stage_key, "shop_go", "事件处理后第 3 步指向「开始本回合」")
+	assert_eq(demo._shop_sheet.go.text, "开始本回合", "有棋后主按钮变「开始本回合」")
+	assert_true(overlay._has_target, "第 3 步高亮主 CTA")
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.SHOP, "点主 CTA 前仍停在商店（无中间页）")
 
-	demo._on_go_lineup()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert_eq(overlay._stage_key, "lineup", "布阵页第 3 步指向开战")
-
-	demo._on_fight()
+	demo._on_shop_cta()
 	await get_tree().process_frame
 	await get_tree().process_frame
 	await get_tree().process_frame
+	assert_eq(int(demo._run.snapshot()["phase"]), RunLoop.Phase.BATTLE, "「开始本回合」直接开战")
 	assert_eq(overlay.current_step_id(), "explain", "开战后进入第 4 步说明")
 	assert_true(overlay._catcher.visible, "第 4 步点任意处可关")
 	assert_false(GameSave.new().tutorial_done(), "第 4 步未关闭前不写盘")
