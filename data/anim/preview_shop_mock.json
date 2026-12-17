@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "note": "临时预览：新开一局第 1 回合货架固定为这 5 只（含 4 只分件动画样板，第 2 回合起恢复随机）。看完把 enabled 改 false 或删掉本文件即可；正式数据源不受影响。",
+  "unit_ids": [
+    "otter_towel",
+    "corgi_wiggle",
+    "snore_cotton",
+    "whale_float",
+    "hamster_cheek"
+  ]
+}

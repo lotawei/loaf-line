@@ -30,6 +30,8 @@ func toggle_sfx_muted() -> void:
 func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:
 	## 新开一趟（start_run + 可选带队人），或从断点快照恢复；两者最后都刷新相位。
 	_demo._run_end_recorded = false
+	if bool(_demo._preview_mock_active):
+		snapshot = {}
 	if not snapshot.is_empty() and RunSnapshot.restore(_demo._run, snapshot):
 		_reset_transient()
 		_demo._refresh_phase()
@@ -42,6 +44,13 @@ func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:
 
 func restore(snapshot: Dictionary) -> bool:
 	## 已预建的 run_demo（标题页空闲时搭好）从断点恢复；失败返回 false 由调用方丢弃存档。
+	if bool(_demo._preview_mock_active):
+		## 本地预览货架 mock：忽略旧断点，直接新开一局看指定货架。
+		_demo._run.start_run(1)
+		_demo._run_end_recorded = false
+		_reset_transient()
+		_demo._refresh_phase()
+		return true
 	if not RunSnapshot.restore(_demo._run, snapshot):
 		return false
 	_demo._run_end_recorded = false
