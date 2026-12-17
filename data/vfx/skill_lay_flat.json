@@ -58,7 +58,7 @@
       "glow_alpha": 0.2,
       "core_alpha": 0.5,
       "radius_from": 16.0,
-      "radius_to": 62.0,
+      "radius_to": 56.0,
       "rise_px": 30.0,
       "spread_px": 20.0,
       "motes": 2,
