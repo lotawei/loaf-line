@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "note": "整趟结束文案：胜（run_clear）/ 败（run_over）× 三位带队人，各 1 条主句 main + 1 条副句 sub；lesson 为「这一站学会了什么」总结；bond_bonus 按本局最终习性快照匹配，取第一条 tier >= min_tier 的，没有就不出。",
+  "endings": {
+    "run_clear": {
+      "bath_lifeguard": {
+        "main": "水退了，你还站在原地。",
+        "sub": "浴场救生员拍拍你的肩：能守到最后一刻的，不是力气，是心定。"
+      },
+      "park_ranger": {
+        "main": "公园的灯，为你留到最晚。",
+        "sub": "公园巡查员把哨子收进口袋：把每一只都带到终点，比跑得快更难。"
+      },
+      "warm_pad_keeper": {
+        "main": "暖垫还热着，故事就到这儿。",
+        "sub": "暖垫店长递来一杯热茶：把日子过暖的人，走到哪里都不怕冷。"
+      }
+    },
+    "run_over": {
+      "bath_lifeguard": {
+        "main": "池水凉了，毛巾还在。",
+        "sub": "浴场救生员拧干毛巾：救生员也有够不着的时候，歇够了再来。"
+      },
+      "park_ranger": {
+        "main": "最后一盏灯，也替你亮过。",
+        "sub": "公园巡查员记下这一站：巡查不是不迷路，是迷路了还敢往前走。"
+      },
+      "warm_pad_keeper": {
+        "main": "暖垫凉了，炉子还温着。",
+        "sub": "暖垫店长添了把柴：日子没赢，也不耽误把今晚睡好。"
+      }
+    }
+  },
+  "lesson": {
+    "run_clear": "这一站学会了：把每一步走稳，终点自己会来。",
+    "run_over": "这一站学会了：输了这一场，不算输掉这一路。"
+  },
+  "bond_bonus": [
+    {
+      "habit_id": "laoyoutiao",
+      "min_tier": 2,
+      "text": "脸皮厚一点，日子就没那么扎人。"
+    },
+    {
+      "habit_id": "nap",
+      "min_tier": 2,
+      "text": "哈欠一传染，整条战线都慢了下来。"
+    },
+    {
+      "habit_id": "glutton",
+      "min_tier": 2,
+      "text": "分出去的小鱼干，都会在要紧时候回来。"
+    },
+    {
+      "habit_id": "tangpingxue",
+      "min_tier": 2,
+      "text": "躺平不是认输，是给下一步攒力气。"
+    }
+  ]
+}

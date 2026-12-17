@@ -18,6 +18,18 @@ scripts/visual_check.sh --only=shop,lineup    # 只跑部分屏
 - 不塞进 GUT（GUT 是 headless，视觉回归必须真渲染）；CI 里也没挂，原因同上 +
   当前基准依赖工作树里的底图，等场地改动落地后可按需在 `.github/workflows/ci.yml` 加一步。
 
+## 叙事层截图（人工过目）
+
+```bash
+godot --path . -s scripts/capture_story_settle.gd -- --out=/Users/work/loaf-line-artifacts/story-settle
+```
+
+- 产出：`win.png`（RUN_CLEAR 结局屏：结局主副句 + 这一站学会了 + 感悟卡 + 羁绊彩蛋）、
+  `lose.png`（RUN_OVER 结局屏）、`event_flavor.png`（接受集体午睡铃后的 flavor toast）、
+  `settle_line.png`（SETTLE 本场代表的赛后一句）。
+- 只做人工过目，不参与 golden 比对；文案数据在 `data/story/`，查表/确定性选择在
+  `view/story_copy.gd`，渲染块在 `view/story_settle_panel.gd`。
+
 ## 战斗回放录屏（Godot Movie Maker）
 
 ```bash

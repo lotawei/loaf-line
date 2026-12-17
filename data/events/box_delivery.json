@@ -4,5 +4,7 @@
   "summary": "商店出现旧纸箱（2 金）：开场钻进纸箱，1 拍内不可被选为目标（代价：少动一拍）。",
   "accept_cost": 1,
   "effect": "deliver_old_box",
+  "flavor_accept": "纸箱刚放下，就有谁悄悄钻了进去。",
+  "flavor_skip": "纸箱在门口搁了一天，没人钻进去。",
   "enabled": true
 }

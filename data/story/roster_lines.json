@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "pool": "pool_24",
+  "note": "池内 24 只棋子各 1 句赛后吐槽/小感悟：第一人称短句，<=28 字；unit_id 对齐 data/roster/pool_24.json。",
+  "lines": [
+    {
+      "unit_id": "snore_cotton",
+      "text": "哈欠不是懒，是把困分你一半。"
+    },
+    {
+      "unit_id": "possum_flop",
+      "text": "翻车不丢人，我躺一会儿再翻回来。"
+    },
+    {
+      "unit_id": "hamster_cheek",
+      "text": "腮帮鼓一点，分你一口我心也宽。"
+    },
+    {
+      "unit_id": "corgi_wiggle",
+      "text": "摇摇尾巴不费劲，我的路就短一半。"
+    },
+    {
+      "unit_id": "otter_towel",
+      "text": "湿了就湿了，我本来就是用来湿的。"
+    },
+    {
+      "unit_id": "sparrow_chorus",
+      "text": "我一只不吵，我们一群才叫春天。"
+    },
+    {
+      "unit_id": "shiba_sigh",
+      "text": "叹口气不亏，我气顺了才吃得下。"
+    },
+    {
+      "unit_id": "snakehead_guard",
+      "text": "身后有我要护的，水温就不重要了。"
+    },
+    {
+      "unit_id": "capybara_drift",
+      "text": "水往哪流都行，我先闭一会儿眼。"
+    },
+    {
+      "unit_id": "fox_envy",
+      "text": "我眼红归眼红，嘴上绝不认输。"
+    },
+    {
+      "unit_id": "owl_tilt",
+      "text": "想不通，我就歪头换个角度看。"
+    },
+    {
+      "unit_id": "whale_float",
+      "text": "躺平不是放弃，是把力气留给下一步。"
+    },
+    {
+      "unit_id": "beaver_grind",
+      "text": "我多啃一口是一口，河坝不是一天垒的。"
+    },
+    {
+      "unit_id": "raccoon_balance",
+      "text": "两端我都顾着，自己先站稳才端得平。"
+    },
+    {
+      "unit_id": "weasel_karma",
+      "text": "账我可以慢慢讨，心不能一直记着。"
+    },
+    {
+      "unit_id": "pig_fortune",
+      "text": "能吃是福，我分你一口味更足。"
+    },
+    {
+      "unit_id": "dolphin_grace",
+      "text": "渡人先渡我，浪来了就顺着游。"
+    },
+    {
+      "unit_id": "mole_blur",
+      "text": "看不清楚，反而走得直。"
+    },
+    {
+      "unit_id": "squirrel_hoard",
+      "text": "我攒的不是榛子，是明天的底气。"
+    },
+    {
+      "unit_id": "pony_misstep",
+      "text": "失蹄一次，我就记住哪块石头滑。"
+    },
+    {
+      "unit_id": "ostrich_cover",
+      "text": "我头埋下去，等风过去再抬起来。"
+    },
+    {
+      "unit_id": "badger_grit",
+      "text": "我硬撑不是逞强，是知道身后还站着人。"
+    },
+    {
+      "unit_id": "snake_extra",
+      "text": "多画一笔也好，反正我乐意。"
+    },
+    {
+      "unit_id": "snail_wait",
+      "text": "我慢就是快，急不来的事急不来。"
+    }
+  ]
+}
