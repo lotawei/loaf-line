@@ -1,0 +1,344 @@
+{
+  "schema": "unit_anim/1",
+  "id": "otter_towel",
+  "name": "水獭毛巾",
+  "family": "whip",
+  "signature": "甩毛巾",
+  "note": "肩（body）→ 大臂（arm_r −34→−90）→ 毛巾（prop ±8° + 纵向 1.07 甩开）三段错峰；待机摆尾 ±10° + 毛巾 ±5° 飘。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [139.2, 248]},
+    "parts": {
+      "tail": {"parent": "root", "pivot": [172, 212], "z": 0},
+      "foot_l": {"parent": "root", "pivot": [100, 228], "z": 1},
+      "foot_r": {"parent": "root", "pivot": [146, 228], "z": 2},
+      "body": {"parent": "root", "pivot": [122, 162], "z": 3},
+      "prop": {"parent": "body", "pivot": [122, 104], "z": 4},
+      "head": {"parent": "body", "pivot": [122, 106], "z": 5},
+      "ear_l": {"parent": "head", "pivot": [48, 52], "z": 6},
+      "ear_r": {"parent": "head", "pivot": [196, 52], "z": 7},
+      "arm_l": {"parent": "body", "pivot": [80, 130], "z": 8},
+      "arm_r": {"parent": "body", "pivot": [172, 136], "z": 9}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true,
+      "period_ms": 2600,
+      "note": "根呼吸 3.5%（脚底不动，头顶升 ~8 单位）；尾巴 +10/−7°；毛巾绕颈 −5/+4°；头反相 ±2.5°；耳在 1.7s 各抖一下 dy−3；右臂跟着毛巾 −5/+4°。",
+      "tracks": {
+        "root": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1300, "scale": [0.99, 1.035], "ease": "in_out_sine"},
+          {"t": 2600, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 650, "rot": 10, "ease": "in_out_sine"},
+          {"t": 1300, "rot": 0, "ease": "in_out_sine"},
+          {"t": 1950, "rot": -7, "ease": "in_out_sine"},
+          {"t": 2600, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "prop": [
+          {"t": 0, "rot": 0},
+          {"t": 650, "rot": -5, "ease": "in_out_sine"},
+          {"t": 1300, "rot": 0, "ease": "in_out_sine"},
+          {"t": 1950, "rot": 4, "ease": "in_out_sine"},
+          {"t": 2600, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "head": [
+          {"t": 0, "rot": 0},
+          {"t": 650, "rot": -2.5, "ease": "in_out_sine"},
+          {"t": 1300, "rot": 0, "ease": "in_out_sine"},
+          {"t": 1950, "rot": 2.5, "ease": "in_out_sine"},
+          {"t": 2600, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 650, "rot": -5, "ease": "in_out_sine"},
+          {"t": 1300, "rot": 0, "ease": "in_out_sine"},
+          {"t": 1950, "rot": 4, "ease": "in_out_sine"},
+          {"t": 2600, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "dy": 0},
+          {"t": 1700, "dy": 0},
+          {"t": 1760, "dy": -3, "ease": "out_quad"},
+          {"t": 1880, "dy": 0, "ease": "back_out"},
+          {"t": 2600, "dy": 0}
+        ],
+        "ear_r": [
+          {"t": 0, "dy": 0},
+          {"t": 1740, "dy": 0},
+          {"t": 1800, "dy": -3, "ease": "out_quad"},
+          {"t": 1920, "dy": 0, "ease": "back_out"},
+          {"t": 2600, "dy": 0}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 460,
+      "note": "顺手一毛巾：90ms 向右收（体 −6°、臂 −28°、毛巾右移 8 + 逆时针 6°）→ 80ms 向左甩开（体 +8°、臂 −86° 水平外展、毛巾左甩 10 + 顺时针 8° + 纵向 1.06、根跳 −4）→ 余震回中。",
+      "cues": [
+        {"t_ms": 150, "id": "swing"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dy": 0},
+          {"t": 90, "dy": 2, "ease": "out_quad"},
+          {"t": 170, "dy": -4, "ease": "out_cubic"},
+          {"t": 310, "dy": 0, "ease": "in_out_sine"}
+        ],
+        "body": [
+          {"t": 0, "rot": 0},
+          {"t": 90, "rot": -6, "ease": "out_quad"},
+          {"t": 170, "rot": 8, "ease": "out_cubic"},
+          {"t": 310, "rot": -2, "ease": "in_out_sine"},
+          {"t": 460, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 90, "rot": -28, "ease": "out_quad"},
+          {"t": 170, "rot": -86, "ease": "out_cubic"},
+          {"t": 300, "rot": -46, "ease": "in_out_sine"},
+          {"t": 460, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 90, "rot": 6, "ease": "out_quad"},
+          {"t": 170, "rot": 26, "ease": "out_cubic"},
+          {"t": 300, "rot": 8, "ease": "in_out_sine"},
+          {"t": 460, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "prop": [
+          {"t": 0, "rot": 0, "dx": 0, "scale": [1, 1]},
+          {"t": 90, "rot": -6, "dx": 8, "scale": [1, 1], "ease": "out_quad"},
+          {"t": 170, "rot": 8, "dx": -10, "scale": [1, 1.06], "ease": "out_cubic"},
+          {"t": 300, "rot": -2, "dx": 4, "scale": [1, 1], "ease": "in_out_sine"},
+          {"t": 460, "rot": 0, "dx": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "head": [
+          {"t": 0, "rot": 0},
+          {"t": 90, "rot": 6, "ease": "out_quad"},
+          {"t": 170, "rot": -7, "ease": "out_cubic"},
+          {"t": 310, "rot": 1, "ease": "in_out_sine"},
+          {"t": 460, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 90, "rot": -10, "ease": "out_quad"},
+          {"t": 170, "rot": 16, "ease": "out_cubic"},
+          {"t": 460, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "dy": 0},
+          {"t": 90, "dy": 2, "ease": "out_quad"},
+          {"t": 170, "dy": -4, "ease": "out_cubic"},
+          {"t": 460, "dy": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "dy": 0},
+          {"t": 90, "dy": 2, "ease": "out_quad"},
+          {"t": 170, "dy": -4, "ease": "out_cubic"},
+          {"t": 460, "dy": 0, "ease": "in_out_sine"}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 820,
+      "note": "甩毛巾两甩：280ms 向左蓄力（体 −9°、根左移 6、毛巾左甩 10+8°、臂 −34°）→ 120ms 甩向右（体 +8°、根 +2/−5、臂 −90° 外展、毛巾右甩 10+−8°+纵向 1.06）→ 回手再向左甩一下（520ms：毛巾左 8+6°、臂 −70°）→ 收势。",
+      "phases": [
+        {"name": "windup", "from_ms": 0, "to_ms": 330},
+        {"name": "strike", "from_ms": 330, "to_ms": 480},
+        {"name": "follow", "from_ms": 480, "to_ms": 640},
+        {"name": "recover", "from_ms": 640, "to_ms": 820}
+      ],
+      "cues": [
+        {"t_ms": 390, "id": "release"},
+        {"t_ms": 520, "id": "flick2"}
+      ],
+      "tracks": {
+        "root": [
+          {"t": 0, "dx": 0, "dy": 0},
+          {"t": 280, "dx": -6, "dy": -1, "ease": "out_cubic"},
+          {"t": 400, "dx": 2, "dy": -5, "ease": "out_cubic"},
+          {"t": 520, "dx": -2, "dy": -3, "ease": "in_out_sine"},
+          {"t": 640, "dx": 0, "dy": -1, "ease": "in_out_sine"},
+          {"t": 820, "dx": 0, "dy": 0, "ease": "in_out_sine"}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 280, "rot": -9, "scale": [1.03, 0.96], "ease": "out_quad"},
+          {"t": 400, "rot": 8, "scale": [0.97, 1.04], "ease": "out_cubic"},
+          {"t": 520, "rot": -4, "scale": [1.01, 0.99], "ease": "in_out_sine"},
+          {"t": 640, "rot": 2, "scale": [1, 1], "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 280, "rot": -34, "ease": "out_cubic"},
+          {"t": 400, "rot": -90, "ease": "out_cubic"},
+          {"t": 520, "rot": -70, "ease": "in_out_sine"},
+          {"t": 640, "rot": -36, "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 280, "rot": 12, "ease": "out_quad"},
+          {"t": 400, "rot": 30, "ease": "out_cubic"},
+          {"t": 520, "rot": 20, "ease": "in_out_sine"},
+          {"t": 640, "rot": 8, "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "prop": [
+          {"t": 0, "rot": 0, "dx": 0, "scale": [1, 1]},
+          {"t": 280, "rot": 8, "dx": -10, "scale": [1, 1], "ease": "out_quad"},
+          {"t": 400, "rot": -8, "dx": 10, "scale": [1, 1.06], "ease": "out_cubic"},
+          {"t": 520, "rot": 6, "dx": -8, "scale": [1, 1.03], "ease": "in_out_sine"},
+          {"t": 640, "rot": -2, "dx": 2, "scale": [1, 1], "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "dx": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "head": [
+          {"t": 0, "rot": 0},
+          {"t": 280, "rot": -10, "ease": "out_quad"},
+          {"t": 400, "rot": 8, "ease": "out_cubic"},
+          {"t": 520, "rot": -3, "ease": "in_out_sine"},
+          {"t": 640, "rot": 2, "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 280, "rot": -14, "ease": "out_quad"},
+          {"t": 400, "rot": 18, "ease": "out_cubic"},
+          {"t": 520, "rot": -6, "ease": "in_out_sine"},
+          {"t": 640, "rot": 0, "ease": "in_out_sine"},
+          {"t": 820, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "dy": 0},
+          {"t": 280, "dy": 2, "ease": "out_quad"},
+          {"t": 400, "dy": -4, "ease": "out_cubic"},
+          {"t": 520, "dy": 1, "ease": "in_out_sine"},
+          {"t": 640, "dy": 0, "ease": "in_out_sine"},
+          {"t": 820, "dy": 0}
+        ],
+        "ear_r": [
+          {"t": 0, "dy": 0},
+          {"t": 280, "dy": 2, "ease": "out_quad"},
+          {"t": 400, "dy": -4, "ease": "out_cubic"},
+          {"t": 520, "dy": 1, "ease": "in_out_sine"},
+          {"t": 640, "dy": 0, "ease": "in_out_sine"},
+          {"t": 820, "dy": 0}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 380,
+      "note": "受击缩一下：体压 1.10×0.88 + 偏 6°；头偏 −14°；双臂外甩（左 +40 / 右 −52，都在绿底上有剪影）；毛巾左甩 8 + 偏 8° → 回弹；尾 +20°；耳下沉 5。白闪/卡片抖动仍归 VfxHitFeedback。",
+      "tracks": {
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 70, "rot": 6, "scale": [1.1, 0.88], "ease": "out_quad"},
+          {"t": 190, "rot": -3, "scale": [0.97, 1.03], "ease": "in_out_sine"},
+          {"t": 280, "rot": 1, "scale": [1.01, 0.995], "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "head": [
+          {"t": 0, "rot": 0},
+          {"t": 70, "rot": -14, "ease": "out_quad"},
+          {"t": 200, "rot": 4, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "dy": 0},
+          {"t": 70, "dy": 5, "ease": "out_quad"},
+          {"t": 200, "dy": -2, "ease": "in_out_sine"},
+          {"t": 380, "dy": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "dy": 0},
+          {"t": 70, "dy": 5, "ease": "out_quad"},
+          {"t": 200, "dy": -2, "ease": "in_out_sine"},
+          {"t": 380, "dy": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 70, "rot": 40, "ease": "out_quad"},
+          {"t": 220, "rot": -8, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 70, "rot": -52, "ease": "out_quad"},
+          {"t": 220, "rot": 8, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "prop": [
+          {"t": 0, "rot": 0, "dx": 0},
+          {"t": 70, "rot": 8, "dx": -8, "ease": "out_quad"},
+          {"t": 200, "rot": -5, "dx": 4, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "dx": 0, "ease": "in_out_sine"}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 70, "rot": 20, "ease": "out_quad"},
+          {"t": 220, "rot": -5, "ease": "in_out_sine"},
+          {"t": 380, "rot": 0, "ease": "in_out_sine"}
+        ]
+      }
+    },
+    "faint": {
+      "duration_ms": 520,
+      "hold": true,
+      "note": "向左塌：整只逆时针 8° + 压扁 1.04×0.88 + 淡到 0.58；体再歪 5°；头垂 −26°；双臂垂（左 +42 / 右 −48）；毛巾 +6° 且下滑 4（纵向 1.04）；尾 −20°；脚外撇 5。终值保持。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 520, "rot": -8, "dy": 2, "scale": [1.04, 0.88], "alpha": 0.58, "ease": "out_cubic"}
+        ],
+        "body": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "rot": 5, "ease": "out_quad"}
+        ],
+        "head": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "rot": -26, "ease": "out_cubic"}
+        ],
+        "ear_l": [
+          {"t": 0, "dy": 0},
+          {"t": 520, "dy": 4, "ease": "out_quad"}
+        ],
+        "ear_r": [
+          {"t": 0, "dy": 0},
+          {"t": 520, "dy": 4, "ease": "out_quad"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "rot": 42, "ease": "out_cubic"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "rot": -48, "ease": "out_cubic"}
+        ],
+        "prop": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 520, "rot": 6, "dy": 4, "scale": [1, 1.04], "ease": "out_cubic"}
+        ],
+        "tail": [
+          {"t": 0, "rot": 0},
+          {"t": 520, "rot": -20, "ease": "out_cubic"}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0},
+          {"t": 520, "dx": -5, "ease": "out_quad"}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0},
+          {"t": 520, "dx": 5, "ease": "out_quad"}
+        ]
+      }
+    }
+  }
+}

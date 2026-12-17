@@ -1,0 +1,327 @@
+{
+  "schema": "unit_anim/1",
+  "id": "snore_cotton",
+  "name": "呼噜棉棉",
+  "family": "doze",
+  "signature": "困到冒泡",
+  "note": "慢半拍：待机 3s 大呼吸（body 1.04×1.055、belly 再鼓）+ 歪头 6→8→4° + Zz 右上漂淡；所有动作比别的棋子慢 15~20%。",
+  "unit_space": 256,
+  "baseline_y": 248,
+  "rest": {"state": "idle", "t_ms": 0},
+  "rig": {
+    "root": {"pivot": [128.0, 248]},
+    "parts": {
+      "body": {"parent": "root", "pivot": [128, 140], "z": 0},
+      "belly": {"parent": "body", "pivot": [128, 192], "z": 1},
+      "face": {"parent": "body", "pivot": [128, 132], "z": 2},
+      "ear_l": {"parent": "body", "pivot": [66, 62], "z": 3},
+      "ear_r": {"parent": "body", "pivot": [190, 62], "z": 4},
+      "arm_l": {"parent": "body", "pivot": [104, 196], "z": 5},
+      "arm_r": {"parent": "body", "pivot": [152, 196], "z": 6},
+      "foot_l": {"parent": "root", "pivot": [78, 222], "z": 7},
+      "foot_r": {"parent": "root", "pivot": [178, 222], "z": 8},
+      "fx_zz": {"parent": "root", "pivot": [230, 39], "z": 9, "fx": true}
+    }
+  },
+  "states": {
+    "idle": {
+      "loop": true,
+      "period_ms": 3000,
+      "note": "body 1.055 纵向慢吸（1500ms 峰值）、belly 1.04；face 歪头 0→6→8→4→0°；ear_r 在 1.9s 抖一下（+4→+12→−2）；双臂 −4/+4°；fx_zz t=0 满亮（静帧=合成图）→ 右漂 4、放大 1.05、alpha 0.6 → 2700ms 淡到 0 → 3000ms 回到满亮（重来）。",
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1500, "scale": [1.04, 1.055], "ease": "in_out_sine"},
+          {"t": 3000, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 1500, "scale": [1.035, 1.04], "ease": "in_out_sine"},
+          {"t": 3000, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "face": [
+          {"t": 0, "rot": 0},
+          {"t": 700, "rot": 6, "ease": "in_out_sine"},
+          {"t": 1800, "rot": 8, "ease": "in_out_sine"},
+          {"t": 2600, "rot": 4, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "rot": -4, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "rot": 4, "ease": "in_out_sine"},
+          {"t": 1900, "rot": 4},
+          {"t": 1960, "rot": 12, "ease": "out_quad"},
+          {"t": 2040, "rot": -2, "ease": "in_out_sine"},
+          {"t": 2160, "rot": 4, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "rot": -4, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 1500, "rot": 4, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "fx_zz": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 1000, "rot": -2, "dx": 2, "dy": 0, "scale": [1.03, 1.03], "alpha": 1, "ease": "in_out_sine"},
+          {"t": 2000, "rot": 3, "dx": 4, "dy": 0, "scale": [1.05, 1.05], "alpha": 0.6, "ease": "in_out_sine"},
+          {"t": 2700, "rot": 4, "dx": 5, "dy": 0, "scale": [1.06, 1.06], "alpha": 0, "ease": "in_out_sine"},
+          {"t": 3000, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1], "alpha": 1, "ease": "in_out_sine"}
+        ]
+      }
+    },
+    "attack": {
+      "duration_ms": 520,
+      "note": "慵懒抓一下：160ms 后仰（体 −5°、1.04×0.95）→ 右爪抬起到右上（arm_r dx+14 dy−16 rot−30，放大 1.1）停在 250ms → 340ms 挥下：爪横过肚皮（dx−12 dy+4 rot+30，放大 1.15）+ 身体 +6° + 脸 7°；Zz 被挥歪。",
+      "cues": [
+        {"t_ms": 340, "id": "swipe"}
+      ],
+      "tracks": {
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 160, "rot": -5, "scale": [1.04, 0.95], "ease": "out_quad"},
+          {"t": 360, "rot": 6, "scale": [0.97, 1.02], "ease": "out_cubic"},
+          {"t": 460, "rot": 1, "scale": [1.01, 0.995], "ease": "in_out_sine"},
+          {"t": 520, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 170, "rot": -30, "dx": 14, "dy": -16, "scale": [1.1, 1.1], "ease": "out_cubic"},
+          {"t": 250, "rot": -34, "dx": 16, "dy": -18, "scale": [1.1, 1.1], "ease": "in_out_sine"},
+          {"t": 340, "rot": 30, "dx": -12, "dy": 4, "scale": [1.15, 1.15], "ease": "out_cubic"},
+          {"t": 430, "rot": 6, "dx": -2, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"},
+          {"t": 520, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 160, "rot": 8, "ease": "out_quad"},
+          {"t": 340, "rot": -8, "ease": "out_cubic"},
+          {"t": 520, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "face": [
+          {"t": 0, "rot": 0},
+          {"t": 160, "rot": -6, "ease": "out_quad"},
+          {"t": 340, "rot": 7, "ease": "out_cubic"},
+          {"t": 520, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 200, "rot": 0},
+          {"t": 260, "rot": -16, "ease": "out_quad"},
+          {"t": 320, "rot": 5, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 160, "rot": 4, "ease": "out_quad"},
+          {"t": 340, "rot": -6, "ease": "out_cubic"},
+          {"t": 520, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "fx_zz": [
+          {"t": 0, "rot": 0, "dx": 0},
+          {"t": 180, "rot": 0, "dx": 0},
+          {"t": 300, "rot": 5, "dx": 2, "ease": "out_cubic"},
+          {"t": 520, "rot": 0, "dx": 0, "ease": "in_out_sine"}
+        ]
+      }
+    },
+    "skill": {
+      "duration_ms": 900,
+      "note": "打哈欠：340ms 吸气上拔（体 0.92×1.085、脸拉长 1.14 并后仰 −12°、双耳后压 ±30°、双臂张开 ±34°+外移 6、belly 1.14×0.84）→ 640ms 保持 → 760ms 泄气（1.06×0.90）→ 回中；Zz 在 560ms 被吹灭（alpha 0、偏 5°、左移 3）。",
+      "phases": [
+        {"name": "inhale", "from_ms": 0, "to_ms": 340},
+        {"name": "yawn", "from_ms": 340, "to_ms": 640},
+        {"name": "exhale", "from_ms": 640, "to_ms": 900}
+      ],
+      "cues": [
+        {"t_ms": 380, "id": "puff"}
+      ],
+      "tracks": {
+        "body": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 340, "scale": [0.92, 1.085], "ease": "out_cubic"},
+          {"t": 640, "scale": [0.94, 1.075], "ease": "in_out_sine"},
+          {"t": 760, "scale": [1.06, 0.9], "ease": "in_out_sine"},
+          {"t": 900, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "face": [
+          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 340, "rot": -12, "dy": -2, "scale": [1, 1.14], "ease": "out_cubic"},
+          {"t": 640, "rot": -12, "dy": -2, "scale": [1, 1.14]},
+          {"t": 760, "rot": 3, "dy": 0, "scale": [1.04, 0.95], "ease": "in_out_sine"},
+          {"t": 900, "rot": 0, "dy": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 340, "scale": [1.14, 0.84], "ease": "out_cubic"},
+          {"t": 640, "scale": [1.1, 0.88], "ease": "in_out_sine"},
+          {"t": 760, "scale": [0.93, 1.05], "ease": "in_out_sine"},
+          {"t": 900, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 340, "rot": -30, "ease": "out_cubic"},
+          {"t": 640, "rot": -30},
+          {"t": 900, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 340, "rot": 30, "ease": "out_cubic"},
+          {"t": 640, "rot": 30},
+          {"t": 900, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0, "dx": 0},
+          {"t": 340, "rot": 34, "dx": -6, "ease": "out_cubic"},
+          {"t": 640, "rot": 34, "dx": -6},
+          {"t": 900, "rot": 0, "dx": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0, "dx": 0},
+          {"t": 340, "rot": -34, "dx": 6, "ease": "out_cubic"},
+          {"t": 640, "rot": -34, "dx": 6},
+          {"t": 900, "rot": 0, "dx": 0, "ease": "in_out_sine"}
+        ],
+        "foot_l": [
+          {"t": 0, "rot": 0},
+          {"t": 760, "rot": 0},
+          {"t": 820, "rot": 10, "ease": "in_out_sine"},
+          {"t": 900, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "foot_r": [
+          {"t": 0, "rot": 0},
+          {"t": 760, "rot": 0},
+          {"t": 820, "rot": -10, "ease": "in_out_sine"},
+          {"t": 900, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "fx_zz": [
+          {"t": 0, "rot": 0, "dx": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 340, "rot": 0, "dx": 0, "scale": [1, 1], "alpha": 1},
+          {"t": 560, "rot": -5, "dx": -3, "scale": [0.92, 0.92], "alpha": 0, "ease": "out_cubic"},
+          {"t": 900, "rot": 0, "dx": 0, "scale": [1, 1], "alpha": 1, "ease": "in_out_sine"}
+        ]
+      }
+    },
+    "hit": {
+      "duration_ms": 420,
+      "note": "被吵醒：体压 1.11×0.87 + 6°，回弹晃 −5→+2°；脸惊偏 12°；耳外翻 ±20°；双臂扬 ±32°；脚弹起 4；Zz 抖一下（−6°、缩 0.94）。",
+      "tracks": {
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 70, "rot": 6, "scale": [1.11, 0.87], "ease": "out_quad"},
+          {"t": 190, "rot": -5, "scale": [0.96, 1.03], "ease": "in_out_sine"},
+          {"t": 280, "rot": 2, "scale": [1.01, 0.99], "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "face": [
+          {"t": 0, "rot": 0},
+          {"t": 80, "rot": 12, "ease": "out_quad"},
+          {"t": 200, "rot": -4, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 80, "rot": -20, "ease": "out_quad"},
+          {"t": 220, "rot": 5, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 80, "rot": 20, "ease": "out_quad"},
+          {"t": 220, "rot": -5, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 80, "rot": 32, "ease": "out_quad"},
+          {"t": 220, "rot": -6, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 80, "rot": -32, "ease": "out_quad"},
+          {"t": 220, "rot": 6, "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "ease": "in_out_sine"}
+        ],
+        "fx_zz": [
+          {"t": 0, "rot": 0, "dx": 0, "scale": [1, 1]},
+          {"t": 80, "rot": -6, "dx": -3, "scale": [0.94, 0.94], "ease": "out_quad"},
+          {"t": 200, "rot": 3, "dx": 0, "scale": [1.04, 1.04], "ease": "in_out_sine"},
+          {"t": 420, "rot": 0, "dx": 0, "scale": [1, 1], "ease": "in_out_sine"}
+        ],
+        "foot_l": [
+          {"t": 0, "dy": 0},
+          {"t": 80, "dy": -4, "ease": "out_quad"},
+          {"t": 200, "dy": 0, "ease": "in_out_sine"},
+          {"t": 420, "dy": 0}
+        ],
+        "foot_r": [
+          {"t": 0, "dy": 0},
+          {"t": 80, "dy": -4, "ease": "out_quad"},
+          {"t": 200, "dy": 0, "ease": "in_out_sine"},
+          {"t": 420, "dy": 0}
+        ]
+      }
+    },
+    "faint": {
+      "duration_ms": 680,
+      "hold": true,
+      "note": "终于睡过去：body 摊成 1.09×0.82、脸偏 12°、耳垂 ±26°、双臂垂 ±26°、belly 压 1.06×0.88、脚外分 8；整只顺时针 8° + 下沉 3 + 淡到 0.58；Zz 在 300ms 淡灭（保持 0）。",
+      "tracks": {
+        "root": [
+          {"t": 0, "rot": 0, "dy": 0, "alpha": 1},
+          {"t": 680, "rot": 8, "dy": 3, "alpha": 0.58, "ease": "out_cubic"}
+        ],
+        "body": [
+          {"t": 0, "rot": 0, "scale": [1, 1]},
+          {"t": 420, "rot": 3, "scale": [1.09, 0.82], "ease": "out_cubic"}
+        ],
+        "belly": [
+          {"t": 0, "scale": [1, 1]},
+          {"t": 420, "scale": [1.06, 0.88], "ease": "out_cubic"}
+        ],
+        "face": [
+          {"t": 0, "rot": 0},
+          {"t": 420, "rot": 12, "ease": "out_quad"}
+        ],
+        "ear_l": [
+          {"t": 0, "rot": 0},
+          {"t": 420, "rot": -26, "ease": "out_cubic"}
+        ],
+        "ear_r": [
+          {"t": 0, "rot": 0},
+          {"t": 420, "rot": 26, "ease": "out_cubic"}
+        ],
+        "arm_l": [
+          {"t": 0, "rot": 0},
+          {"t": 420, "rot": 26, "ease": "out_cubic"}
+        ],
+        "arm_r": [
+          {"t": 0, "rot": 0},
+          {"t": 420, "rot": -26, "ease": "out_cubic"}
+        ],
+        "foot_l": [
+          {"t": 0, "dx": 0},
+          {"t": 420, "dx": -8, "ease": "out_cubic"}
+        ],
+        "foot_r": [
+          {"t": 0, "dx": 0},
+          {"t": 420, "dx": 8, "ease": "out_cubic"}
+        ],
+        "fx_zz": [
+          {"t": 0, "rot": 0, "dx": 0, "alpha": 1},
+          {"t": 300, "rot": -5, "dx": -3, "alpha": 0, "ease": "in_out_sine"}
+        ]
+      }
+    }
+  }
+}
