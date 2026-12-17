@@ -29,6 +29,7 @@ const EASES := ["linear", "out_quad", "out_cubic", "in_out_quad"]
 ## 层的画法：刀身 / 命中闪光 / 残留 / 星芒射线 / 上浮颗粒 / 弧段（护盾半环）
 ## + 软光池 / 连线 / 诅咒标记
 ## + 语义图元：音符 / 云团 / 水滴 / 十字 / 折线 / 穹顶 / 厚楔（战斗大类可辨）
+## + 元素系：火舌 / 火星 / 冰晶 / 霜环 / 水波 / 水花 / 烟团 / 毒雾 / 气泡 / 眩晕 / 薄雾
 const KINDS := [
 	"blade",
 	"flash",
@@ -46,6 +47,17 @@ const KINDS := [
 	"bolt",
 	"dome",
 	"wedge",
+	"flame",
+	"ember",
+	"shard",
+	"frost_ring",
+	"ripple",
+	"splash",
+	"smoke",
+	"miasma",
+	"bubble",
+	"dizzy",
+	"mist",
 ]
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
@@ -62,6 +74,14 @@ const MOTES_MAX := 16
 ## 半环的张开角度：小于 20° 看不出是护盾，360° 就是整圈
 const SPAN_MIN_DEG := 20.0
 const SPAN_MAX_DEG := 360.0
+## 元素系新增字段的边界：瓣/舌数量、椭圆压扁比、眩晕圈数、横向漂移
+const LOBES_MIN := 1
+const LOBES_MAX := 8
+const FLATTEN_MIN := 0.15
+const FLATTEN_MAX := 1.0
+const TURNS_MIN := 0.25
+const TURNS_MAX := 4.0
+const DRIFT_X_MAX := 160.0
 ## 加载缓存：空结果也记哨兵，缺配方不反复摸盘；改盘后测试可调 clear_cache()。
 const MISSING_RECIPE := "__missing__"
 static var _recipe_cache: Dictionary = {}
@@ -268,6 +288,10 @@ static func _normalize_layer(entry: Dictionary) -> Dictionary:
 		"spread_px": clampf(float(entry.get("spread_px", 16.0)), 0.0, 80.0),
 		"stagger": clampf(float(entry.get("stagger", 0.6)), 0.0, 1.0),
 		"span_deg": clampf(float(entry.get("span_deg", 180.0)), SPAN_MIN_DEG, SPAN_MAX_DEG),
+		"lobes": clampi(int(entry.get("lobes", 3)), LOBES_MIN, LOBES_MAX),
+		"flatten": clampf(float(entry.get("flatten", 0.45)), FLATTEN_MIN, FLATTEN_MAX),
+		"turns": clampf(float(entry.get("turns", 1.5)), TURNS_MIN, TURNS_MAX),
+		"drift_x": clampf(float(entry.get("drift_x", 0.0)), -DRIFT_X_MAX, DRIFT_X_MAX),
 	}
 
 
