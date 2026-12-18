@@ -28,7 +28,7 @@
 - `flavor_accept`：接受后的一句旁白（toast + 日志）
 - `flavor_skip`：跳过之后的一句旁白（toast + 日志）
 
-`enabled` 与 `data/stages/runs/stage_1.json` 的启用列表保持原样（当前只开 `box_delivery`、`nap_bell`）。
+当前 5 个事件全开（`data/stages/runs/stage_1.json` 的 `events.enabled` 由 StageTables 收窄抽取池）。
 
 ## 校验
 
