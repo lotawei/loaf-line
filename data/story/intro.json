@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "status": "data_only",
-  "note": "待接入开场流程，可后续用 story_overlay 显示；本次只存数据，不接主流程（避免影响旧测试与现有四屏流程）。",
+  "status": "integrated",
+  "note": "已接入开场流程：app_shell 在「标题→选带队人→新开一局」进入第一回合商店后覆盖显示，用可复用 view/story_overlay.gd（StoryOverlay）；断点续玩与直接实例化 run_demo 不弹。",
   "leaders": {
     "bath_lifeguard": {
       "name": "浴场救生员",

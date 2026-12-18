@@ -232,7 +232,7 @@ static func event_flavor(event_id: String, accepted: bool) -> String:
 
 
 static func intro_lines(leader_id: String) -> Array:
-	## 带队人开场 2 句（数据已备，待接入开场流程）；缺数据返回空数组。
+	## 带队人开场 2 句（app_shell 新开一局后用 StoryOverlay 展示）；缺数据返回空数组。
 	_load_all()
 	var leaders: Variant = _intro.get("leaders", {})
 	if typeof(leaders) != TYPE_DICTIONARY:

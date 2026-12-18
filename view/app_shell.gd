@@ -17,6 +17,8 @@ var _run_host: Control
 var _run_demo: Node
 var _pending_leader_id: String = ""
 var _pending_resume_snapshot: Dictionary = {}
+## 开场叙事浮层（只在「标题→选带队人→开新局」时弹；断点续玩 / 直接进 run_demo 不经过）。
+var _story_overlay: StoryOverlay
 
 
 func _ready() -> void:
@@ -202,6 +204,56 @@ func _on_leader_depart(leader_id: String) -> void:
 	_pending_resume_snapshot = {}
 	GameSave.new().record_run_started()
 	_after_leader_pick()
+	## 新开一局才弹开场（覆盖在刚进入的商店上，关掉后才是可操作的商店）。
+	_play_story_intro(leader_id)
+
+
+func _play_story_intro(leader_id: String) -> void:
+	## 开场 2 句来自 data/story/intro.json（StoryCopy 只读）；缺数据整块不弹。
+	var lines := StoryCopy.intro_lines(leader_id)
+	if lines.is_empty():
+		return
+	var leaders := LeaderCatalog.new()
+	leaders.load_all()
+	var def: Dictionary = leaders.get_leader(leader_id)
+	var story := {
+		"speaker": str(def.get("name", leader_id)),
+		"lines": lines,
+		"art_unit_id": str(def.get("starter_unit_id", "")),
+		"accent": _leader_accent(leader_id),
+		"cta": "出发",
+	}
+	_dismiss_story()
+	var overlay := StoryOverlay.new()
+	overlay.name = "StoryOverlay"
+	_story_overlay = overlay
+	add_child(overlay)
+	overlay.finished.connect(_on_story_intro_finished)
+	overlay.open(story)
+
+
+func _on_story_intro_finished() -> void:
+	## 浮层完成/跳过后自行 queue_free；这里只清引用。
+	_story_overlay = null
+
+
+func _dismiss_story() -> void:
+	## 离开当前流程（回标题 / 再来一局 / 清 run）时收起未读完的开场浮层。
+	if _story_overlay != null and is_instance_valid(_story_overlay):
+		_story_overlay.queue_free()
+	_story_overlay = null
+
+
+static func _leader_accent(leader_id: String) -> Color:
+	## 三位带队人的天光色（全部取自 UiArt 24 色板）。
+	match leader_id:
+		"warm_pad_keeper":
+			return UiArt.COL_YELLOW
+		"park_ranger":
+			return UiArt.COL_LEAF
+		"bath_lifeguard":
+			return UiArt.COL_TEAL_LT
+	return UiArt.COL_ACCENT_LT
 
 
 func _on_continue_run() -> void:
@@ -308,6 +360,7 @@ func _on_replay_requested() -> void:
 
 
 func _show_title() -> void:
+	_dismiss_story()
 	_title.visible = true
 	_settings.visible = false
 	_leader.visible = false
@@ -316,6 +369,7 @@ func _show_title() -> void:
 
 
 func _show_leader() -> void:
+	_dismiss_story()
 	_leader_screen.clear_selection()
 	_title.visible = false
 	_settings.visible = false
@@ -325,6 +379,7 @@ func _show_leader() -> void:
 
 
 func _clear_run() -> void:
+	_dismiss_story()
 	if _run_demo != null and is_instance_valid(_run_demo):
 		_run_demo.queue_free()
 	_run_demo = null

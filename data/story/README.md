@@ -10,7 +10,7 @@
 | `roster_lines.json` | 24 只池内棋子各 1 句赛后吐槽/小感悟（第一人称，<=28 字） | 结算屏 SETTLE：本场代表棋子一句 |
 | `endings.json` | 胜 `run_clear` / 败 `run_over` × 三位带队人：`main` 主句 + `sub` 副句；`lesson`「这一站学会了什么」；`bond_bonus` 3~4 条羁绊彩蛋 | 整趟结束屏 RUN_CLEAR / RUN_OVER |
 | `habit_cards.json` | 9 条习性各 1 张感悟卡：标题（<=8 字）+ 处世感悟（<=24 字）+ 图标色（沿用 `data/ui/habit_badges.json` 现有色板） | 整趟结束屏，每局 1 张 |
-| `intro.json` | 三位带队人开场各 2 句 | **待接入开场流程**，后续可用 `story_overlay` 显示；本次不接主流程 |
+| `intro.json` | 三位带队人开场各 2 句 | 标题→选带队人→新开一局后弹 `view/story_overlay.gd`（StoryOverlay）；断点续玩不弹 |
 
 ## 确定性规则（不依赖随机）
 
