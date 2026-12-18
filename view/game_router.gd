@@ -9,6 +9,7 @@ extends RefCounted
 
 const ROUTE_MAIN := "main"
 const ROUTE_DEBUG_VFX := "debug_vfx"
+const ROUTE_DEBUG_MOTION := "debug_motion"
 ## 路由表：路由 id → 场景路径 + 元信息（title 给文档/调试看；debug 标记调试页）。
 const ROUTES := {
 	"main":
@@ -21,6 +22,12 @@ const ROUTES := {
 	{
 		"scene": "res://view/debug/debug_vfx_lab.tscn",
 		"title": "技能特效调试台 · 24 只",
+		"debug": true,
+	},
+	"debug_motion":
+	{
+		"scene": "res://view/debug/debug_motion_lab.tscn",
+		"title": "分件动作调试台 · 24 只",
 		"debug": true,
 	},
 }
