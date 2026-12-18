@@ -12,7 +12,10 @@
   "events": {
     "enabled": [
       "box_delivery",
-      "nap_bell"
+      "nap_bell",
+      "catnip_tea",
+      "shower",
+      "treat_sale"
     ],
     "per_round": 1
   },

@@ -9,6 +9,8 @@ const ACCEPT_COST := 1
 var _by_id: Dictionary = {}
 var _ids: Array[String] = []
 var _enabled_ids: Array[String] = []
+var _stage_ids: Array[String] = []  ## 关卡 events.enabled 收窄后的可抽列表
+var _stage_filter: bool = false
 
 
 func load_all() -> void:
@@ -46,12 +48,37 @@ func enabled_ids() -> Array[String]:
 	return _enabled_ids.duplicate()
 
 
+func apply_stage_events(events_cfg: Dictionary) -> void:
+	## 关卡 events.enabled 再收窄一层；缺省（没有 enabled 字段）= 全部 data 里 enabled:true 的事件。
+	_stage_ids.clear()
+	_stage_filter = events_cfg.has("enabled") and typeof(events_cfg.get("enabled")) == TYPE_ARRAY
+	if not _stage_filter:
+		return
+	for raw in events_cfg.get("enabled", []) as Array:
+		var event_id := str(raw)
+		if event_id in _enabled_ids and event_id not in _stage_ids:
+			_stage_ids.append(event_id)
+	_stage_ids.sort()
+
+
+func drawable_ids() -> Array[String]:
+	## 当前实际可抽的事件 id（关卡过滤 + 数据 enabled 的交集）。
+	return _pool_ids().duplicate()
+
+
 func get_event(event_id: String) -> Dictionary:
 	return (_by_id.get(event_id, {}) as Dictionary).duplicate(true)
 
 
 func pick_random(rng: RandomNumberGenerator) -> Dictionary:
-	if _enabled_ids.is_empty():
+	var pool := _pool_ids()
+	if pool.is_empty():
 		return {}
-	var event_id: String = _enabled_ids[rng.randi_range(0, _enabled_ids.size() - 1)]
+	var event_id: String = pool[rng.randi_range(0, pool.size() - 1)]
 	return get_event(event_id)
+
+
+func _pool_ids() -> Array[String]:
+	if _stage_filter:
+		return _stage_ids
+	return _enabled_ids

@@ -71,7 +71,7 @@
 - **商店池 24 只**（`data/roster/pool_24.json`，`RunLoop.lean_unit_ids()` 读表）：旧 6 只 + 处世哲学三批各 6 只（首批 柴犬叹气、乌鳢护崽、水豚随波、狐狸眼红、猫头鹰歪头、鲸鱼浮浮；第二批 河狸卷王、浣熊端水、黄鼠狼讨债、福气猪、海豚渡水、鼹鼠迷糊；第三批 松鼠攒攒、小马失蹄、鸵鸟埋头、獾獾硬撑、画蛇添足、蜗牛慢慢），稀有度 12/8/4；其余 18 只旧数据没立绘、技能未实装，连同第三批未入池 6 只名单进 `data/roster/reserve.json`，不进池。价格按 `data/balance/economy.json` 的 `rarity_price`（1/2/3 金），稀有度权重逐回合在 `data/stages/runs/stage_1.json` 的 `rounds[].shop_weights`；关卡 6 回合 / 6 胜：敌阵 R1 只用旧 6 只，R2~R3 用旧 6 + 首批 6 只，R4~R6 混入二/三批，24 只池内棋子全部在敌阵出现；`stage_1` 覆盖 5 心。升星 2 合 1（`data/balance/economy.json` 的 `merge_copies: 2`，卖价倍率 `sell_refund_multiplier` 按成本重定）。
 - **合入 `main`**：须用户本人明确同意。禁止直推 `main`。
 
-已落地：存档与设置（`platform/save_store.gd` / `game_save.gd`）、新手引导、BGM、饰品 1 槽、事件收敛（启用 2 条，3 条 `enabled:false`）、羁绊可见性（顶条/小标/详情/首次提示）。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结）已落 sim，不要再把创可贴当成只有文案。24 只商店池、关卡数据化与带队人「阶段」均已落地：见 `docs/design/m2-roster-stages-leaders.md`。
+已落地：存档与设置（`platform/save_store.gd` / `game_save.gd`）、新手引导、BGM、饰品 1 槽、事件 5 条全部启用（`stage_1` 每回合从 5 条里抽 1 条）、羁绊可见性（顶条/小标/详情/首次提示）。一局记忆（创可贴 / 小情绪 / 并肩绒球 / 货架冻结）已落 sim，不要再把创可贴当成只有文案。24 只商店池、关卡数据化与带队人「阶段」均已落地：见 `docs/design/m2-roster-stages-leaders.md`。
 
 ## 设计文档
 

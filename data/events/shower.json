@@ -6,5 +6,6 @@
   "effect": "open_wet_all",
   "flavor_accept": "雨落下来，谁也没躲，毛湿了正好。",
   "flavor_skip": "云飘过去了，雨没落下来，地还是干的。",
-  "enabled": false
+  "enabled": true,
+  "battle_notice": "全场开局带「湿」，毛茸茸的掉毛变沉"
 }

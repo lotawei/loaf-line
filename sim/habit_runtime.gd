@@ -143,7 +143,11 @@ func after_action(actor: Combatant) -> void:
 	if actor == null or not actor.is_alive():
 		return
 	actor._mark_acted()
-	if actor.has_habit("nap") and active_tier(actor.side, "nap") >= 2:
+	## 猫薄荷茶：guaranteed 让午睡单位单只也必打哈欠（不用凑到 2 只「哈欠传染」档）。
+	if (
+		actor.has_habit("nap")
+		and (active_tier(actor.side, "nap") >= 2 or bool(actor.skill.get("guaranteed", false)))
+	):
 		_nap_yawn(actor)
 	if actor.has_habit("soggy") and active_tier(actor.side, "soggy") >= 2:
 		_leave_puddle(actor.side, actor.slot, actor)

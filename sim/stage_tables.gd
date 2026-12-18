@@ -93,6 +93,14 @@ func stage_id() -> String:
 	return str(_stage.get("id", ""))
 
 
+func events_config() -> Dictionary:
+	## 关卡 events 段原样给 ShopEventCatalog 过滤可抽事件；没有该段返回空字典（不限制）。
+	var raw: Variant = _stage.get("events", {})
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	return (raw as Dictionary).duplicate(true)
+
+
 func unit_pool() -> String:
 	return str(_stage.get("unit_pool", DEFAULT_POOL_ID))
 
