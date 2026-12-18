@@ -11,8 +11,6 @@ var _stage: Dictionary = {}
 var _enemy_plans: Dictionary = {}
 var _weights_by_round: Dictionary = {}
 var _round_cap: int = 0
-## 本地预览：第 1 回合固定货架（默认空，正式/测试不受影响）
-var _preview_shop_mock: Array = []
 
 
 func load_stage(stage: Dictionary) -> void:
@@ -53,40 +51,6 @@ func set_tables(enemy_plans: Dictionary, shop_weights: Array) -> void:
 	for key in _enemy_plans.keys():
 		top = maxi(top, int(key))
 	_round_cap = top
-
-
-func set_preview_shop_mock(unit_ids: Array) -> void:
-	_preview_shop_mock.clear()
-	for raw in unit_ids:
-		var uid := str(raw).strip_edges()
-		if uid != "":
-			_preview_shop_mock.append(uid)
-
-
-func preview_shop_offers(catalog: UnitCatalog, round_index: int) -> Array:
-	if _preview_shop_mock.is_empty() or round_index != 1 or catalog == null:
-		return []
-	var offers: Array = []
-	for uid in _preview_shop_mock:
-		var def := catalog.get_unit(str(uid))
-		if def.is_empty():
-			continue
-		var rarity := str(def.get("rarity", "common"))
-		(
-			offers
-			. append(
-				{
-					"unit_id": str(uid),
-					"item_id": "",
-					"name": str(def.get("name", uid)),
-					"star": 1,
-					"price": RunEconomy.price_for_rarity(rarity),
-					"sold": false,
-					"frozen": false,
-				}
-			)
-		)
-	return offers
 
 
 func stage_id() -> String:

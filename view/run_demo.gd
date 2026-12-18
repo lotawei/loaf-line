@@ -136,15 +136,12 @@ var _toast: ItemEquipToast
 var _tutorial: TutorialOverlay
 ## 顶部「我方羁绊」条：已激活 / 差 1 / 详情 / 首次凑成横幅；逻辑在 view/synergy_bar.gd
 var _synergy_bar: SynergyBar
-## 本地预览货架 mock 是否生效（仅窗口运行 + preview_shop_mock.json enabled；headless 永远 false）
-var _preview_mock_active: bool = false
 
 
 func _ready() -> void:
 	_catalog = UnitCatalog.new()
 	_catalog.load_all()
 	_run = RunLoop.new(_catalog)
-	_apply_preview_shop_mock()
 	_save_bridge = RunSaveBridge.new()
 	_save_bridge.setup(self)
 	_hooks = AnimHooks.new()
@@ -496,25 +493,6 @@ func _refresh_phase() -> void:
 	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
 	_phase.refresh()
 	_save_bridge.save_breakpoint()
-
-
-func _apply_preview_shop_mock() -> void:
-	## 临时预览数据源：data/anim/preview_shop_mock.json（enabled=false 或删文件即恢复随机）。
-	if DisplayServer.get_name() == "headless":
-		return
-	var path := "res://data/anim/preview_shop_mock.json"
-	if not FileAccess.file_exists(path):
-		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return
-	var doc: Dictionary = parsed
-	if not bool(doc.get("enabled", false)):
-		return
-	var raw_ids: Variant = doc.get("unit_ids", [])
-	if typeof(raw_ids) == TYPE_ARRAY:
-		_run._stage_tables.set_preview_shop_mock(raw_ids as Array)
-		_preview_mock_active = true
 
 
 func restore_run(state: Dictionary) -> bool:

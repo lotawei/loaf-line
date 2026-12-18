@@ -845,11 +845,6 @@ func _roll_shop() -> void:
 	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
 	if _shop_event.is_empty():
 		_roll_shop_event()
-	var preview_offers: Array = _stage_tables.preview_shop_offers(_catalog, _round_index)
-	if not preview_offers.is_empty():
-		_shop = preview_offers
-		_memory.ensure_shop_frozen_flags()
-		return
 	var band: Array = _shop_weight_band()
 	var buckets := _unit_ids_by_rarity()
 	var taken: Dictionary = {}
