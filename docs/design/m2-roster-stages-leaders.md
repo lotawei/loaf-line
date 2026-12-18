@@ -221,7 +221,7 @@ data/roster/
     "overrides": { "starting_hearts": 6 }
   },
   "events": {
-    "enabled": ["box_delivery", "nap_bell"],
+    "enabled": ["box_delivery", "nap_bell", "catnip_tea", "shower", "treat_sale"],
     "per_round": 1
   },
   "rounds": [

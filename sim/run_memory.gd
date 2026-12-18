@@ -271,7 +271,7 @@ func apply_pending_event_flags_to_battle() -> void:
 				if unit.has_habit("nap"):
 					unit.apply_status("drowsy", 1)
 					_emit_event_status(unit, "drowsy", 1, "catnip_tea")
-					## 哈欠必触发：给技能加 fail_chance=0 的标记位（本来就无失败）
+					## 哈欠必触发：habit_runtime.after_action 读此标记，单只午睡也触发行动后哈欠
 					unit.skill["guaranteed"] = true
 		_set_event_battle_notice("catnip_tea")
 		r._pending_battle_flags.erase("nap_yawn_guaranteed_late")

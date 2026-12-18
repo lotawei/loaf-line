@@ -108,6 +108,7 @@ func load_stage_tables(stage_id: String = "") -> void:
 		assert(false, "RunLoop: 缺少关卡数据 %s" % _stage_id)
 		return
 	_stage_tables.load_stage(stage)
+	_event_catalog.apply_stage_events(_stage_tables.events_config())
 	_unit_pool = _stage_tables.unit_pool()
 
 

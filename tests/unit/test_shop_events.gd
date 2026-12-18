@@ -17,11 +17,39 @@ func test_event_catalog_loads_five_design_events() -> void:
 	var ids := catalog.all_ids()
 	ids.sort()
 	assert_eq(ids, ["box_delivery", "catnip_tea", "nap_bell", "shower", "treat_sale"], "五条事件对齐策划")
-	assert_eq(catalog.enabled_ids(), ["box_delivery", "nap_bell"], "当前只启用纸箱到货与集体午睡铃")
+	assert_eq(
+		catalog.enabled_ids(),
+		["box_delivery", "catnip_tea", "nap_bell", "shower", "treat_sale"],
+		"五条事件全部启用"
+	)
 	var shower := catalog.get_event("shower")
 	assert_eq(str(shower.get("name", "")), "阵雨")
 	assert_eq(int(shower.get("accept_cost", -1)), 1)
-	assert_false(bool(shower.get("enabled", true)), "阵雨下线，数据保留")
+	assert_true(bool(shower.get("enabled", false)), "阵雨已重开")
+	assert_true(bool(catalog.get_event("catnip_tea").get("enabled", false)), "猫薄荷茶已重开")
+	assert_true(bool(catalog.get_event("treat_sale").get("enabled", false)), "小鱼干打折已重开")
+
+
+func test_stage_1_enables_all_five_events() -> void:
+	var run := _loop()
+	assert_eq(
+		run._event_catalog.drawable_ids(),
+		["box_delivery", "catnip_tea", "nap_bell", "shower", "treat_sale"],
+		"stage_1 events.enabled 与 data 都全开 5 条"
+	)
+
+
+func test_stage_events_enabled_narrows_draw_pool() -> void:
+	var catalog := ShopEventCatalog.new()
+	catalog.load_all()
+	catalog.apply_stage_events({"enabled": ["shower"]})
+	assert_eq(catalog.drawable_ids(), ["shower"], "关卡只列一条时只抽那一条")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	for _i in 20:
+		assert_eq(str(catalog.pick_random(rng).get("id", "")), "shower")
+	catalog.apply_stage_events({})
+	assert_eq(catalog.drawable_ids().size(), 5, "缺省 events.enabled = 全部 data enabled 事件")
 
 
 func test_shop_opens_with_at_most_one_pending_event_not_applied() -> void:

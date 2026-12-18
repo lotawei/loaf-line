@@ -26,7 +26,7 @@ godot --path .                       # 主场景 view/app_shell.tscn（标题 �
 - 羁绊（**9 条 `data/habits/*.json`**）：旧 6 条（fluffy / glutton / lively / nap / playdead / soggy）+ 哲学 3 条（老油条 / 天命人 / 躺平学）。**按不重复 `unit_id` 计数**，2 只起效、部分 4 只（或 3 只）升级；每只棋子带 1 旧习性，新 6 只再加 1 哲学羁绊。顶条「我方羁绊」实时显示已激活 / 差 1 只，点开看两档效果与来源棋子；商店卡 / 备战席 / 棋盘棋子带羁绊小标。
 - 饰品：每只棋子最多 1 件（`MAX_ITEMS_PER_UNIT = 1`），「一件就够 —— 每件小东西都有代价」，买入自动穿，benefit/cost 在 `data/items/*.json`。
 - 一局记忆：创可贴（阵亡带创可贴回备战席，下次上场少 1 血但首动直接放技能）；小情绪 / 并肩绒球在 `sim/run_loop.gd`。
-- 商店事件：5 条数据，现启用 2 条（纸箱到货 / 集体午睡铃），其余 3 条 `enabled:false`。
+- 商店事件：5 条数据全部启用（纸箱到货 / 集体午睡铃 / 猫薄荷茶 / 阵雨 / 小鱼干打折），`stage_1` 每回合随机抽 1 条。
 - 存档与设置：`platform/save_store.gd` 落 `user://saves/*.json`（断点续玩、战绩 meta、`tutorial_done`、音效/音乐/震动设置）；headless 测试默认 `MemorySaveStore`。
 - 音频：`view/bgm.gd` 常驻循环 BGM（`art/audio/bgm_nap_meadow.ogg`，默认音量 60%，设置里可开关/调音量）+ 程序化 SFX（`view/sfx.gd`）。
 - 新手引导：`view/tutorial_overlay.gd` + `data/ui/tutorial.json`，4 步高亮、可跳过。

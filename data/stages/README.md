@@ -16,7 +16,7 @@
 - `runs/stage_1.json`：正式关 1（**6 回合 / 6 胜**，`unit_pool: pool_24`，`economy.overrides.starting_hearts: 5`）。结构：
   - `schema_version` / `id`（与文件名一致）/ `name` / `order` / `unit_pool`（`data/roster/<id>.json`）
   - `economy.overrides`：可选白名单（`starting_gold, gold_per_round, gold_per_win, starting_hearts, reroll_cost, interest_per_stack, interest_cap, sell_refund_floor`）；**禁止** `wins_to_clear`、`shop_slot_count`、`bench_slot_count`、`rarity_price`
-  - `events`：可选 `enabled`（事件 id 列表，必须存在且 `enabled: true`）/ `per_round`（0 或 1）
+  - `events`：可选 `enabled`（事件 id 列表，必须存在且 `enabled: true`；运行时可抽事件 = 本列表 ∩ data 里 `enabled:true`，缺省 = 全部已启用事件；`stage_1` 列全 5 条）/ `per_round`（0 或 1）
   - `rounds[]`：1~12 条，`round` 连续 1..N；每回合显式写 `enemy`（`slot` 0~4 不重复、`unit_id` 必须存在、`star` 1~3）与 `shop_weights`（长度 3 的 `[common, uncommon, rare]`，全 ≥ 0、和 > 0）；**关长度 = `rounds.length`（stage_1 = 6 档 = 6 胜通关）**；败场推进到超过关长时 `StageTables` 夹到第 6 档（敌阵 / 权重复用最终档，不会空敌阵白送胜）
   - `clear`：v1 只允许 `{"type": "win_all_rounds"}`
   - `rewards`：可选，只放本关独有奖励 `gold_on_clear`（0 = 现状）；不放 `gold_per_win`（仍在 `data/balance/economy.json`）

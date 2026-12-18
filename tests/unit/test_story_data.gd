@@ -14,7 +14,7 @@ const ROSTER_MAX_CHARS := 28
 const CARD_TITLE_MAX_CHARS := 8
 const CARD_LINE_MAX_CHARS := 24
 
-## 事件的机制字段（id/name/summary/accept_cost/effect/enabled 一字未动；flavor 是新增纯文案）。
+## 事件的机制字段（id/name/summary/accept_cost/effect 一字未动；enabled 随 5 事件全开改 true；flavor 是纯文案）。
 const EVENT_MECHANICS := {
 	"box_delivery":
 	{
@@ -38,7 +38,7 @@ const EVENT_MECHANICS := {
 		"summary": "本场午睡哈欠必触发，但开场晚半拍。",
 		"accept_cost": 1,
 		"effect": "nap_yawn_guaranteed_late",
-		"enabled": false,
+		"enabled": true,
 	},
 	"shower":
 	{
@@ -46,7 +46,7 @@ const EVENT_MECHANICS := {
 		"summary": "全场开局带「湿」，毛茸茸的掉毛变沉，湿毛海绵线路预热。",
 		"accept_cost": 1,
 		"effect": "open_wet_all",
-		"enabled": false,
+		"enabled": true,
 	},
 	"treat_sale":
 	{
@@ -54,7 +54,7 @@ const EVENT_MECHANICS := {
 		"summary": "贪吃单位本回合购买省 1 金。",
 		"accept_cost": 1,
 		"effect": "glutton_discount_1",
-		"enabled": false,
+		"enabled": true,
 	},
 }
 const ALLOWED_EVENT_KEYS := [
@@ -236,7 +236,11 @@ func test_event_flavors_present_and_mechanics_unchanged() -> void:
 	catalog.load_all()
 	var ids := catalog.all_ids()
 	assert_eq(ids.size(), 5, "应有 5 件事件")
-	assert_eq(catalog.enabled_ids(), ["box_delivery", "nap_bell"], "启用列表不变")
+	assert_eq(
+		catalog.enabled_ids(),
+		["box_delivery", "catnip_tea", "nap_bell", "shower", "treat_sale"],
+		"五条事件全部启用"
+	)
 	for event_id in ids:
 		var ev: Dictionary = catalog.get_event(event_id)
 		var expect: Dictionary = EVENT_MECHANICS.get(event_id, {})
@@ -268,7 +272,9 @@ func test_event_flavors_present_and_mechanics_unchanged() -> void:
 	var stage := _json(STAGE_PATH)
 	var events_cfg: Dictionary = stage.get("events", {})
 	assert_eq(
-		events_cfg.get("enabled", []), ["box_delivery", "nap_bell"], "stage_1 启用列表不动（仍只开 2 个）"
+		events_cfg.get("enabled", []),
+		["box_delivery", "nap_bell", "catnip_tea", "shower", "treat_sale"],
+		"stage_1 开启全部 5 个事件"
 	)
 	assert_eq(int(events_cfg.get("per_round", -1)), 1, "stage_1 per_round 不动")
 
