@@ -20,6 +20,14 @@
                  │  24 只技能元素特效循环播放     │
                  │  「返回」→ GameRouter.back()  │
                  └──────────────────────────────┘
+                                │ GameRouter.to_scene("debug_motion")
+                                ▼
+                 ┌──────────────────────────────────┐
+                 │  view/debug/debug_motion_lab.tscn│
+                 │  DebugMotionLab extends BaseScene│
+                 │  24 只分件签名动作五态循环播放    │
+                 │  「返回」→ GameRouter.back()      │
+                 └──────────────────────────────────┘
         GameRouter（static，无节点，view/game_router.gd）
         - ROUTES：路由 id → { scene, title, debug }
         - current_route / pending_args / history
@@ -35,6 +43,7 @@
 | --- | --- | --- | --- | --- |
 | `main` | `res://view/app_shell.tscn` | 主流程外壳 | false | 官方启动外壳（`project.godot` 的 `main_scene` 未改） |
 | `debug_vfx` | `res://view/debug/debug_vfx_lab.tscn` | 技能特效调试台 · 24 只 | true | 调试页：24 只池内棋子的技能元素特效同页循环播放 |
+| `debug_motion` | `res://view/debug/debug_motion_lab.tscn` | 分件动作调试台 · 24 只 | true | 调试页：24 只池内棋子的分件签名动作（UnitRig）同页五态 / 单态循环播放 |
 
 ### API 语义
 
@@ -74,6 +83,7 @@
 - `view/app_shell.gd`：`extends BaseScene`，`_ready` 顶部 `super._ready()`，去掉与基类重复的 anchors/filter/theme 三行；标题 / 设置 / 带队人 / run_demo 行为与视觉不变。
   - 启动时读 `GameRouter.cli_route()`：`--route=<id>`（且不是 `main`）→ 跳过重资产预热，`call_deferred` 调 `GameRouter.to_scene(id)`；未知路由只 `push_warning` 并保持主流程；无参数时流程保持原样。
 - `view/debug/debug_vfx_lab.gd`：`extends BaseScene`（调试页）。
+- `view/debug/debug_motion_lab.gd`：`extends BaseScene`（调试页）。
 
 ## 3. 新增一个页面（步骤）
 
@@ -112,6 +122,20 @@
 - 路由参数可选：`GameRouter.to_scene("debug_vfx", {"family": "water", "star": 3, "speed": 2})` 可指定初始家族 / 星级 / 倍速。
 - 控制按钮：`返回`(BtnBack) / `重播全部`(BtnReplayAll) / `暂停`(BtnPause) / `速度 1×`(BtnSpeed) / `BtnStar1..3` / `BtnFamily_<family>`。
 
+### 现有调试页：分件动作调试台 · 24 只（`debug_motion`）
+
+- 布局（720×1560 逻辑画布，同 `debug_vfx` 风格：UiArt 色板 / 圆角卡无描边 / 草地圆形底座）：
+  - 顶栏：`返回` 按钮、标题「分件动作调试台 · 24 只」、状态摘要 `2★ 无关 · 家族 · 倍速 · 模式`。
+  - 控制行：`重播全部`(BtnReplayAll)、`暂停/继续`(BtnPause)、`速度 1×/2×`(BtnSpeed)。
+  - 状态模式行：`五态循环`(BtnMode_cycle，默认) / `idle` / `attack` / `skill` / `hit` / `faint`（单态循环，BtnMode_<state>）。
+  - 家族筛选行：`全部 / 水 / 火 / 冰 / 烟 / 雾 / 毒 / 眩晕 / 混合`（BtnFamily_<family>，按 `data/vfx/<vfx>.json` 的 `family`：水 5 / 火 3 / 冰 2 / 烟 3 / 雾 2 / 毒 3 / 眩晕 2 / 混合 4）。
+  - 4 列 × 6 行共 24 格（168×220，首格 (12,158)，同 debug_vfx）：圆形草地垫 + 104×104 立绘框 + 棋子名 / 技能名 / 家族标签 / 当前状态行（`state 动作名 已过/总 ms`）。
+- 每格一份 `UnitRig`：`UnitRig.attach(sprite, unit_id)` 挂在 104×104 TextureRect `Sprite` 上；底图纹理保留但 `sprite.self_modulate.a = 0` 隐藏合成图，画面由 rig 自绘分件（rest 帧画合成图）。不改 `UnitCard` / 战斗路径。
+- 五态循环（默认）：`idle`（展示 900ms）→ `attack`（anim attack `duration_ms`）→ `skill`（duration_ms）→ `hit`（duration_ms）→ `faint`（duration_ms 后 rig hold 末帧，再停 500ms）→ reset 回 `idle` 重新循环。单态模式在所选 state 内循环（idle 每 900ms、faint 每 duration+500ms、其余每 duration 重播）。
+- 驱动：页面 `_process` 统一步进全部可见格 `rig.advance(dt_ms * speed)`；`set_paused(true)` 时 `_process` 与 `step_ms` 都不推进；`step_ms(ms)` 直接推进时间轴（不乘倍速，便于测试）。不碰 `Engine.time_scale`。
+- 路由参数可选：`GameRouter.to_scene("debug_motion", {"family": "fire", "mode": "skill", "speed": 2})`。
+- 调试接口（供测试）：`cell_count()`、`cell_unit_ids()`、`visible_cells()`、`cell_info(unit)`、`rig_for(unit)`、`state_of(unit)`、`elapsed_of(unit)`、`mode()`、`family()`、`speed()`、`is_paused()`、`set_mode(m)`、`set_family(f)`、`replay_all()`、`set_paused(b)`、`set_speed(s)`、`step_ms(ms)`。
+
 ## 5. 怎么打开
 
 ```bash
@@ -123,11 +147,19 @@ godot --path /Users/work/game/loaf-line-wt-router -- --route=debug_vfx
 #    注意：命令行目前只解析 --route=<id>；初始 family / star / speed 请在代码里用
 #    GameRouter.to_scene("debug_vfx", {"family": "water", "star": 3}) 传入
 
+# 2b) 分件动作调试台（同样可 --route=debug_motion，或直接跑场景）
+godot --path /Users/work/game/loaf-line-wt-motionlab -- --route=debug_motion
+godot --path /Users/work/game/loaf-line-wt-motionlab res://view/debug/debug_motion_lab.tscn
+
 # 3) 编辑器：打开 view/debug/debug_vfx_lab.tscn 按 F6；或跑 project 后在控制台/路由里切
 
 # 4) 真渲染抽图（720×1560，输出 lab_full / lab_peak_all / lab_peak_water / lab_peak_fire）
 godot --path /Users/work/game/loaf-line-wt-router -s scripts/capture_debug_vfx_lab.gd
 #    默认输出 /Users/work/loaf-line-artifacts/debug-vfx-page/，可加 -- --out=DIR
+
+# 5) 分件动作调试台真渲染抽图（输出 full_idle/full_attack/full_skill/full_hit/full_faint/mode_attack/mode_skill）
+godot --path /Users/work/game/loaf-line-wt-motionlab -s scripts/capture_debug_motion_lab.gd
+#    默认输出 /Users/work/loaf-line-artifacts/debug-motion-page/，可加 -- --out=DIR
 ```
 
 > 注意：`--route=debug_vfx` 是 **app_shell 的 `_ready`** 在 `OS.get_cmdline_user_args()` 里解析的，只对走主场景启动生效；`-s scripts/...` 的独立脚本模式不跑 `app_shell`。
@@ -137,7 +169,8 @@ godot --path /Users/work/game/loaf-line-wt-router -s scripts/capture_debug_vfx_l
 - `tests/unit/test_game_router.gd`：路由表（main / debug_vfx 场景存在、debug 标记）、未知路由报错且不污染状态、`to_scene` 记录 `pending_args` / `current_route` / `history`、`route_args_for` / `take_route_args` / `consume_args` 取一次即清、`back` 不弹跳、空历史回 main、`reset_for_tests`、`cli_route`。
 - `tests/unit/test_base_scene.gd`：BaseScene 子类 `_ready` 满铺锚点 / 线性过滤 / 主题、路由参数进 `_on_route_enter`、`_exit_tree` 调 `_on_route_exit`、`route_id` / `goto` / `back` / `is_debug_page`、app_shell 与调试页确实继承 BaseScene。
 - `tests/unit/test_debug_vfx_lab.gd`：24 格且 unit 集合 == pool_24、每格 vfx_id / 名字 / 家族 / 定向标记与 data 一致且有配方、家族筛选可见数与特效数正确（水 5 / 火 3 / …）、切换星级重播后 recipe 套上 tier1 / tier3、`step_ms` 推进 / 超时回收 / 450ms 后自动重播、暂停冻结、按钮与状态刷新、路由参数初始家族与星级、返回按钮回 main、直接启动回退 main、离开场景树释放全部特效无孤儿。
-- 真渲染截图：`/Users/work/loaf-line-artifacts/debug-vfx-page/`（`lab_full.png`、`lab_peak_all.png`、`lab_peak_water.png`、`lab_peak_fire.png`）。
+- `tests/unit/test_debug_motion_lab.gd`：路由表含 `debug_motion` 且场景存在、24 格 == pool_24、每格 rig 已 attach 且 `unit_id` 对应（底图 alpha 隐藏、104×104）、五态循环按 anim 时长走 idle→attack→skill→hit→faint→idle（faint hold 500ms）、一次 step 可跨多态、单态模式只在该状态循环（idle/attack/skill/hit/faint）、暂停冻结 / 恢复续推、家族筛选可见数（水 5 / 火 3 / …）、按钮 / 状态摘要 / 重播重置、路由参数、返回回 main、直接启动回退 main、离开场景树无孤儿。
+- 真渲染截图：`/Users/work/loaf-line-artifacts/debug-vfx-page/`（`lab_full.png`、`lab_peak_all.png`、`lab_peak_water.png`、`lab_peak_fire.png`）；分件动作页 `/Users/work/loaf-line-artifacts/debug-motion-page/`（`full_idle.png`、`full_attack.png`、`full_skill.png`、`full_hit.png`、`full_faint.png`、`mode_attack.png`、`mode_skill.png`）。
 
 ## 7. 已知局限 / 后续可做
 
