@@ -4,6 +4,7 @@
   "skill_id": "head_in_sand",
   "unit_id": "ostrich_cover",
   "family": "mist",
+  "cast_windup_ms": 300,
   "tier_scale": {
     "3": {
       "count_mult": 1.5,

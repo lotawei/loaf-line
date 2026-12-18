@@ -14,7 +14,8 @@ const ALL_FAMILIES := ["fire", "ice", "water", "smoke", "mist", "poison", "stun"
 const DIRECTED_SKILLS := ["wet_towel", "yawn", "chorus_distract"]
 const ANCHORS := ["hit", "start"]
 const MIN_TOTAL_MS := 550
-const MAX_TOTAL_MS := 1100
+## Phase 2 加了余韵层尾段，总时长放宽到和 VfxRecipe.MAX_TOTAL_MS 同一条 1200ms 硬上限
+const MAX_TOTAL_MS := 1200
 const MIN_KINDS := 2
 ## 调试页格子（`view/debug/debug_vfx_lab.gd`：168×220、棋子中心在格内 (84,56)）：
 ## 中心到左右边 84px，要留 ≥12px 边 → 横向包络硬上限 75px（比 84-12=72 还宽 3px 余量）。
@@ -192,7 +193,7 @@ func test_every_recipe_bounds_total_ms_and_peak_alpha() -> void:
 		var vfx_id := str(entry["vfx_id"])
 		var recipe: Dictionary = entry["recipe"]
 		var total := int(recipe.get("total_ms", 0))
-		assert_between(total, MIN_TOTAL_MS, MAX_TOTAL_MS, "%s 总时长要在 550~1100ms" % vfx_id)
+		assert_between(total, MIN_TOTAL_MS, MAX_TOTAL_MS, "%s 总时长要在 550~1200ms" % vfx_id)
 		for layer in recipe.get("layers", []):
 			var def: Dictionary = layer
 			var label := "%s 的 %s 层" % [vfx_id, str(def.get("kind", "?"))]

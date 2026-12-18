@@ -242,6 +242,8 @@ func _advance_by(demo: Control, dt_ms: float) -> void:
 
 
 func _step(demo: Control, dt_sec: float) -> void:
+	## Phase 2：技能拍先前摇再 strike；手动步进也要推进播放层，否则主特效永远不落地。
+	demo._playback.advance(dt_sec, 1.0)
 	demo._fx.advance(dt_sec, 1.0)
 	for tween in _lunge_tweens(demo).values():
 		var t: Tween = tween

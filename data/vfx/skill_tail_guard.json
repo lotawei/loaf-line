@@ -4,6 +4,7 @@
   "skill_id": "tail_guard",
   "unit_id": "corgi_wiggle",
   "family": "mixed",
+  "cast_windup_ms": 300,
   "tier_scale": {
     "3": {
       "count_mult": 1.5,
@@ -12,7 +13,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 640,
+  "total_ms": 760,
   "layers": [
     {
       "kind": "dome",
@@ -77,7 +78,7 @@
       "kind": "ring",
       "anchor": "hit",
       "start_ms": 110,
-      "life_ms": 520,
+      "life_ms": 640,
       "blend": "add",
       "color": "#FFC46A",
       "core_color": "#FFD48A",

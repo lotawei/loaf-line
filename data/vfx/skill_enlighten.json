@@ -12,13 +12,13 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 720,
+  "total_ms": 780,
   "layers": [
     {
       "kind": "ripple",
       "anchor": "hit",
       "start_ms": 0,
-      "life_ms": 680,
+      "life_ms": 760,
       "blend": "mix",
       "color": "#2A96CC",
       "core_color": "#E8FAFF",

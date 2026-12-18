@@ -26,6 +26,8 @@ func refresh() -> void:
 	if phase != RunLoop.Phase.BATTLE:
 		## 离开战场先收仍在飞的特效 / 受击链 / 冲刺：它们手里攥着战斗相位的卡片基准，
 		## 若不先收掉，重排后收尾会把旧位置写回去（回商店棋子永久偏移）。
+		## 还没到点的施法前摇也在这里作废，避免前摇计时器跨相位落地。
+		_demo._playback.cancel_cast()
 		if _demo._fx != null:
 			_demo._fx.flush_transients()
 		_demo._vfx.clear_live()
@@ -124,6 +126,7 @@ func _enter_battle() -> void:
 	## 之后任何重画都不会再重放历史，避免音效/特效/顿帧被重复触发。
 	_demo._event_cursor = 0
 	_demo._beat_timer = 0.0
+	_demo._playback.cancel_cast()
 	_demo._playing = not _demo._paused
 	_demo._btn_pause.text = "暂停"
 	_demo._highlight.clear()

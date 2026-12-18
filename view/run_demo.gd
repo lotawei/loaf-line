@@ -209,8 +209,11 @@ func _process(delta: float) -> void:
 		return
 	if not _playing or _paused:
 		return
-	_beat_timer += delta * _speed
-	if _beat_timer < BEAT_INTERVAL_SEC:
+	var dt := delta * _speed
+	## 施法前摇 → strike：只推进表现层计时（sim 已经在拍首结算完，不在这里步进）。
+	_playback.advance(dt, 1.0)
+	_beat_timer += dt
+	if not _playback.beat_ready(_beat_timer, BEAT_INTERVAL_SEC):
 		return
 	_beat_timer = 0.0
 	_playback.step_once()
@@ -812,6 +815,7 @@ func _on_fight() -> void:
 	_bubble_text.clear()
 	_float_text.clear()
 	_fx.clear()
+	_playback.cancel_cast()
 	_vfx.stop_shake()
 	_fx.bind_battle(_run.battle())
 	_refresh_phase()

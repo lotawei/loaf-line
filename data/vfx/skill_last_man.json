@@ -12,7 +12,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 700,
+  "total_ms": 820,
   "layers": [
     {
       "kind": "wedge",
@@ -110,7 +110,7 @@
       "kind": "ember",
       "anchor": "hit",
       "start_ms": 0,
-      "life_ms": 700,
+      "life_ms": 800,
       "blend": "add",
       "color": "#FFA23A",
       "core_color": "#FFE9C0",

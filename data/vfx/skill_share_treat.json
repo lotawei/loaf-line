@@ -12,7 +12,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 720,
+  "total_ms": 820,
   "layers": [
     {
       "kind": "plus",
@@ -135,6 +135,36 @@
       "core_scale": 0.24,
       "span_deg": 240.0,
       "offset": [0, 10]
+    },
+    {
+      "kind": "ripple",
+      "anchor": "hit",
+      "start_ms": 80,
+      "life_ms": 700,
+      "blend": "mix",
+      "color": "#FFD88A",
+      "core_color": "#FFF6D0",
+      "alpha_from": 0.5,
+      "alpha_to": 0.0,
+      "ease": "out_quad",
+      "glow_alpha": 0.2,
+      "core_alpha": 0.32,
+      "radius_from": 12.0,
+      "radius_to": 36.0,
+      "rise_px": 60.0,
+      "spread_px": 12.0,
+      "motes": 2,
+      "lobes": 4,
+      "flatten": 0.32,
+      "stagger": 0.35,
+      "turns": 1.6,
+      "drift_x": 0.0,
+      "width_from": 5.0,
+      "width_to": 1.5,
+      "rays": 8,
+      "core_scale": 0.24,
+      "span_deg": 240.0,
+      "offset": [0, 36]
     }
   ],
   "impact": {

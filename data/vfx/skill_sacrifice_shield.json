@@ -12,7 +12,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 700,
+  "total_ms": 820,
   "layers": [
     {
       "kind": "dome",
@@ -47,7 +47,7 @@
       "kind": "frost_ring",
       "anchor": "hit",
       "start_ms": 0,
-      "life_ms": 640,
+      "life_ms": 800,
       "blend": "mix",
       "color": "#7FE6D6",
       "core_color": "#F4FFFC",

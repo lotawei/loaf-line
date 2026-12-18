@@ -4,6 +4,7 @@
   "skill_id": "yawn",
   "unit_id": "snore_cotton",
   "family": "stun",
+  "cast_windup_ms": 340,
   "tier_scale": {
     "3": {
       "count_mult": 1.5,

@@ -12,7 +12,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 780,
+  "total_ms": 840,
   "layers": [
     {
       "kind": "miasma",
@@ -138,7 +138,7 @@
       "kind": "pool",
       "anchor": "hit",
       "start_ms": 20,
-      "life_ms": 620,
+      "life_ms": 800,
       "blend": "add",
       "color": "#3A1F52",
       "core_color": "#9A5FC0",

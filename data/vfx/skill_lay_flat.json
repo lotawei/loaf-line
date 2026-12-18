@@ -4,6 +4,7 @@
   "skill_id": "lay_flat",
   "unit_id": "whale_float",
   "family": "water",
+  "cast_windup_ms": 420,
   "tier_scale": {
     "3": {
       "count_mult": 1.5,

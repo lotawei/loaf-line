@@ -59,6 +59,21 @@ const KINDS := [
 	"dizzy",
 	"mist",
 ]
+## 余韵层：主击层落定后仍留在命中点 / 地面上的形态（水波 / 水洼 / 残烟 / 毒池 / 星圈 /
+## 霜环 / 余烬 / 标记 / 残影）。每个技能至少一层，且结束时间要晚于主击层（见 skill-cast Phase 2）。
+const RESIDUE_KINDS := [
+	"pool",
+	"ripple",
+	"smoke",
+	"mist",
+	"bubble",
+	"dizzy",
+	"ring",
+	"frost_ring",
+	"mark",
+	"ember",
+	"residue",
+]
 const DEFAULT_COLOR := "#FFF3DC"
 const DEFAULT_CORE_COLOR := "#FFFFFF"
 const SQUASH_MIN := 0.7
@@ -160,7 +175,14 @@ static func is_valid_recipe(raw: Dictionary) -> bool:
 
 ## 补齐缺省值并把越界数字夹回安全区间；下游拿到的每层字段都是齐的。
 static func normalize(raw: Dictionary) -> Dictionary:
-	var out := {"id": str(raw.get("id", "")), "layers": [], "impact": {}, "tier_scale": {}}
+	var out := {
+		"id": str(raw.get("id", "")),
+		"family": str(raw.get("family", "")),
+		"cast_windup_ms": _optional_ms(raw.get("cast_windup_ms", 0)),
+		"layers": [],
+		"impact": {},
+		"tier_scale": {},
+	}
 	var last_end := 0
 	for entry in raw.get("layers", []):
 		var layer := _normalize_layer(entry)
@@ -253,6 +275,49 @@ static func owns_hit_feedback(vfx_id: String) -> bool:
 
 static func end_ms(layer: Dictionary) -> int:
 	return int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0))
+
+
+## 该层是不是余韵层：只认 kind 闭集，数据驱动。
+static func is_residue_layer(layer: Dictionary) -> bool:
+	return RESIDUE_KINDS.has(str(layer.get("kind", "")))
+
+
+static func residue_layers(recipe: Dictionary) -> Array:
+	var out: Array = []
+	for entry in recipe.get("layers", []):
+		if typeof(entry) == TYPE_DICTIONARY and is_residue_layer(entry):
+			out.append(entry)
+	return out
+
+
+## 余韵层最晚结束时间（ms）；没有余韵层返回 0。
+static func residue_end_ms(recipe: Dictionary) -> int:
+	var best := 0
+	for entry in recipe.get("layers", []):
+		if typeof(entry) == TYPE_DICTIONARY and is_residue_layer(entry):
+			best = maxi(best, end_ms(entry))
+	return best
+
+
+## 主击层（非余韵 kind）最晚结束时间（ms）；全是余韵 kind 时返回 0。
+static func main_end_ms(recipe: Dictionary) -> int:
+	var best := 0
+	for entry in recipe.get("layers", []):
+		if typeof(entry) == TYPE_DICTIONARY and not is_residue_layer(entry):
+			best = maxi(best, end_ms(entry))
+	return best
+
+
+## 主击层结束后余韵还留多久（ms）；<= 0 表示余韵被主击层压住。
+static func residue_tail_ms(recipe: Dictionary) -> int:
+	return residue_end_ms(recipe) - main_end_ms(recipe)
+
+
+## 可选毫秒字段：非数字 / 负数一律当 0（没写）。
+static func _optional_ms(value: Variant) -> int:
+	if typeof(value) != TYPE_INT and typeof(value) != TYPE_FLOAT:
+		return 0
+	return maxi(int(value), 0)
 
 
 static func _normalize_layer(entry: Dictionary) -> Dictionary:

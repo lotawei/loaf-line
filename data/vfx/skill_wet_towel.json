@@ -12,7 +12,7 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 720,
+  "total_ms": 800,
   "layers": [
     {
       "kind": "blade",
@@ -110,7 +110,7 @@
       "kind": "ripple",
       "anchor": "hit",
       "start_ms": 80,
-      "life_ms": 540,
+      "life_ms": 700,
       "blend": "mix",
       "color": "#3FA9BC",
       "core_color": "#D8F6FA",

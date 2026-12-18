@@ -4,6 +4,7 @@
   "skill_id": "still_counter",
   "unit_id": "snail_wait",
   "family": "water",
+  "cast_windup_ms": 300,
   "tier_scale": {
     "3": {
       "count_mult": 1.5,
@@ -12,13 +13,13 @@
       "alpha_mult": 1.06
     }
   },
-  "total_ms": 700,
+  "total_ms": 760,
   "layers": [
     {
       "kind": "bubble",
       "anchor": "hit",
       "start_ms": 0,
-      "life_ms": 660,
+      "life_ms": 740,
       "blend": "mix",
       "color": "#B8EE5C",
       "core_color": "#FBFFE0",
@@ -48,7 +49,7 @@
       "kind": "ripple",
       "anchor": "hit",
       "start_ms": 0,
-      "life_ms": 660,
+      "life_ms": 740,
       "blend": "mix",
       "color": "#3FA894",
       "core_color": "#E4FBEF",

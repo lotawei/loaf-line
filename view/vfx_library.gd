@@ -112,6 +112,11 @@ static func make(
 	star: int = 0
 ) -> VfxEffect:
 	var resolved := resolve(vfx_id)
+	## 不在 IDS 注册表里、但有 data/vfx/<id>.json 的轻量配方（如施法蓄力环 cast_windup_*）
+	## 也允许直接播；没有配方文件的未知 id 仍走 DEFAULT_VFX 回退。
+	var wanted := vfx_id.strip_edges()
+	if not has_vfx(wanted) and VfxRecipe.has_recipe(wanted):
+		resolved = wanted
 	var effect := VfxEffect.new()
 	effect.name = "Vfx_%s" % resolved
 	effect.setup(resolved, from_global, to_global, hit_global, star)

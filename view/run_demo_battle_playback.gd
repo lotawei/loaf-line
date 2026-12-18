@@ -9,6 +9,12 @@ const ItemCostSignals := preload("res://view/item_cost_signals.gd")
 var _demo: Node
 ## 本场「饰品代价」提示去重：同一件同一只最多一次。
 var _cost_seen: Dictionary = {}
+## Phase 2 施法前摇：本拍有技能时先把「技能横幅 + rig skill + 蓄力 tell」立刻演出来，
+## 其余事件（主特效 / 前探 / 受击 / 血条 / 飘字 / 3★ tell）推迟到 strike 时刻一起结算。
+## 空字典 = 没有待触发的施法；字段：events / windup_ms / elapsed_ms / charge_effects。
+var _pending: Dictionary = {}
+## 本拍技能演出的节拍门控时长（秒，= 前摇 + 主特效总长，封顶 1.4s）；没有技能时 0。
+var _beat_hold_sec: float = 0.0
 
 
 func setup(demo: Node) -> void:
@@ -19,6 +25,9 @@ func step_once() -> void:
 	var battle: Battle = _demo._run.battle()
 	if battle == null:
 		return
+	## 手动推拍（测试 / 截图脚本）时上一拍还卡在前摇：先按原顺序把 strike 落实，再步进下一拍。
+	flush_cast()
+	_beat_hold_sec = 0.0
 	var cursor_before: int = _demo._event_cursor
 	var cont: bool = _demo._run.step_battle()
 	drain_events()
@@ -33,6 +42,8 @@ func drain_events(silent: bool = false) -> void:
 	var battle: Battle = _demo._run.battle()
 	if battle == null:
 		return
+	flush_cast()
+	_beat_hold_sec = 0.0
 	var evs: Array = battle.events_since(_demo._event_cursor)
 	if evs.is_empty():
 		return
@@ -40,7 +51,167 @@ func drain_events(silent: bool = false) -> void:
 	for ev in evs:
 		_demo._event_cursor += 1
 		batch.append(ev)
-		present_event(ev, silent)
+	if not silent and _should_stage_cast(batch):
+		_begin_cast(batch)
+		return
+	_present_batch(batch, silent, false)
+
+
+## 本拍要不要走「前摇 → 命中」两段式：有技能事件、且不是终局（battle_end 立即结算不拖拍）。
+func _should_stage_cast(batch: Array) -> bool:
+	var has_skill := false
+	for ev in batch:
+		var etype := str(ev.get("type", ""))
+		if etype == "battle_end":
+			return false
+		if etype == "skill":
+			has_skill = true
+	return has_skill
+
+
+## 施法开始：横幅 / rig skill 姿态 / 施法音效 / 脚下家族色蓄力 tell 立刻出；
+## 主特效、前探、受击反馈与数值留到 strike。
+func _begin_cast(batch: Array) -> void:
+	var windup_ms := 0
+	var hold_sec := 0.0
+	var charges: Array = []
+	for ev in batch:
+		var etype := str(ev.get("type", ""))
+		if etype == "tick":
+			_demo._hooks.bind_tick(int(ev.get("slot", 0)), int(ev.get("beat", 0)))
+			continue
+		if etype != "skill":
+			continue
+		var skill_id := str(ev.get("skill_id", ""))
+		var recipe := _recipe_for_skill(skill_id)
+		var windup := SkillCastTiming.windup_ms(skill_id, recipe)
+		windup_ms = maxi(windup_ms, windup)
+		hold_sec = maxf(hold_sec, SkillCastTiming.beat_hold_sec(windup, VfxRecipe.total_ms(recipe)))
+		charges.append_array(_present_cast_start(ev))
+	_pending = {
+		"events": batch,
+		"windup_ms": float(maxi(windup_ms, 1)),
+		"elapsed_ms": 0.0,
+		"charge_effects": charges,
+	}
+	_beat_hold_sec = hold_sec
+
+
+func _present_cast_start(ev: Dictionary) -> Array:
+	var side := int(ev.get("side", 0))
+	var slot := int(ev.get("slot", 0))
+	var skill_id := str(ev.get("skill_id", ""))
+	_demo._fx.play_skill(side, slot)
+	show_skill_banner(side, slot, skill_id)
+	_demo._sfx.play("skill")
+	return _play_cast_charge(side, slot, skill_id)
+
+
+## 出手者脚下蓄力环：家族色小光环 / 聚气光池 / 上浮气点（data/vfx/cast_windup_<family>.json）。
+func _play_cast_charge(side: int, slot: int, skill_id: String) -> Array:
+	var out: Array = []
+	var panel := side_slot_panel(side, slot)
+	if panel == null:
+		return out
+	var center := VfxPlayer.center_of(panel)
+	if center == Vector2.ZERO:
+		return out
+	var family := SkillCastTiming.family_for_skill(skill_id)
+	var vfx_id := SkillCastTiming.charge_vfx_id(family)
+	var effect: VfxEffect = _demo._vfx.play(vfx_id, center, center, null, 0)
+	if effect != null:
+		out.append(effect)
+	return out
+
+
+func _recipe_for_skill(skill_id: String) -> Dictionary:
+	if _demo._catalog == null:
+		return {}
+	var skill_def: Dictionary = _demo._catalog.get_skill(skill_id)
+	var vfx_id := VfxLibrary.vfx_for_skill(skill_def)
+	if vfx_id == "":
+		return {}
+	return VfxRecipe.load_recipe(vfx_id)
+
+
+## 前摇推进（由 run_demo._process 在非暂停时按倍速调用；delta 已含倍速）。
+func advance(delta_sec: float, speed: float = 1.0) -> bool:
+	if _pending.is_empty():
+		return false
+	var dt := maxf(delta_sec, 0.0) * maxf(speed, 0.0)
+	_pending["elapsed_ms"] = float(_pending.get("elapsed_ms", 0.0)) + dt * 1000.0
+	if float(_pending.get("elapsed_ms", 0.0)) + 0.0001 < float(_pending.get("windup_ms", 0.0)):
+		return false
+	_fire_pending()
+	return true
+
+
+## strike 到点：把这一拍剩余事件（主特效 / 前探 / 受击 / 飘字 / 3★ tell）一次性落地。
+func _fire_pending() -> void:
+	if _pending.is_empty():
+		return
+	var batch: Array = _pending.get("events", [])
+	_pending = {}
+	_present_batch(batch, false, true)
+
+
+## 立刻落实还没到点的施法（手动推拍 / 切相位前），保证事件顺序不丢。
+func flush_cast() -> void:
+	if _pending.is_empty():
+		return
+	_fire_pending()
+
+
+## 取消未到点的施法（退出战斗 / 换相位）：丢掉待播事件并回收蓄力环，不留孤儿节点。
+func cancel_cast() -> void:
+	if _pending.is_empty():
+		_beat_hold_sec = 0.0
+		return
+	for raw in _pending.get("charge_effects", []):
+		var effect := raw as VfxEffect
+		if effect == null or not is_instance_valid(effect):
+			continue
+		effect.cancel()
+		if effect.get_parent() != null:
+			effect.get_parent().remove_child(effect)
+		effect.queue_free()
+	_pending = {}
+	_beat_hold_sec = 0.0
+
+
+func cast_pending() -> bool:
+	return not _pending.is_empty()
+
+
+func pending_windup_ms() -> int:
+	if _pending.is_empty():
+		return 0
+	return int(_pending.get("windup_ms", 0.0))
+
+
+func pending_elapsed_ms() -> float:
+	if _pending.is_empty():
+		return 0.0
+	return float(_pending.get("elapsed_ms", 0.0))
+
+
+func beat_hold_sec() -> float:
+	return _beat_hold_sec
+
+
+## 节拍门控：前摇没到点不许换下一拍；技能拍按「前摇 + 主特效」多等（封顶 1.4s），
+## 其它拍还是原来的 BEAT_INTERVAL_SEC。只改 view 播放节奏，不动 sim 步进顺序与结果。
+func beat_ready(beat_timer: float, base_interval: float) -> bool:
+	if not _pending.is_empty():
+		return false
+	return beat_timer >= maxf(base_interval, _beat_hold_sec)
+
+
+## 把一批事件完整演一遍（立即可播的批次，或 strike 到点后的批次）。
+## skip_cast_start=true：技能的横幅 / rig 起手 / 技能音效 / 蓄力环已经在前摇起点演过，不重复。
+func _present_batch(batch: Array, silent: bool, skip_cast_start: bool) -> void:
+	for ev in batch:
+		present_event(ev, silent, skip_cast_start)
 	var caster_stars: Dictionary = {}
 	for ev in batch:
 		var s := int(ev.get("side", -1))
@@ -206,8 +377,10 @@ func show_skill_banner(side: int, slot: int, skill_id: String) -> void:
 	_demo._fx.push_flash("%d:%d" % [side, slot], _demo.SKILL_HOLD_SEC)
 
 
-func present_event(ev: Dictionary, silent: bool = false) -> void:
+func present_event(ev: Dictionary, silent: bool = false, skip_cast_start: bool = false) -> void:
 	## silent=true：静默回放，只重建卡片状态；跳过音效 / 特效 / 冲刺 / 触觉 / 顿帧 / 日志。
+	## skip_cast_start=true：该技能事件的横幅 / rig 起手 / 技能音效已在 strike 前演过，
+	## 这里只补 strike 侧（前探 + 主特效 + 日志），不重复起手。
 	var etype := str(ev.get("type", ""))
 	if etype == "battle_start" and not silent:
 		_cost_seen.clear()
@@ -224,12 +397,14 @@ func present_event(ev: Dictionary, silent: bool = false) -> void:
 				)
 				_demo._sfx.play("attack")
 		"skill":
-			_demo._fx.play_skill(side, slot)
+			if not skip_cast_start:
+				_demo._fx.play_skill(side, slot)
 			if not silent:
 				var skill_id := str(ev.get("skill_id", ""))
-				show_skill_banner(side, slot, skill_id)
+				if not skip_cast_start:
+					show_skill_banner(side, slot, skill_id)
+					_demo._sfx.play("skill")
 				lunge_skill(side, slot, skill_id, ev)
-				_demo._sfx.play("skill")
 		"hit":
 			_demo._hooks.bind_hit(slot, int(ev.get("amount", ev.get("damage", 0))))
 			_demo._fx.play(side, slot, &"hit")
@@ -283,6 +458,10 @@ func _maybe_show_item_cost(ev: Dictionary) -> void:
 
 
 func refresh_cards() -> void:
+	## 前摇进行中不重画战斗卡：sim 已经结算到 strike 之后，提前画会把血条 / 飘字 / 状态
+	## 先于出手演出来（先扣血后出手）。strike 到点时 _pending 已清，再统一重画。
+	if cast_pending():
+		return
 	var battle: Battle = _demo._run.battle()
 	if battle == null:
 		return
