@@ -129,6 +129,40 @@
 > warm_pad_keeper 1.000 / 0.550 / 0.400 / 0.525 / 0.600 / 0.650 与 1.000 / 0.600 / 0.400 / 0.625 / 0.500 / 0.450。
 > 80 局均值的中后期都 ≤ 0.65（bath R5 0.475 / R6 0.638；park R5 0.475 / R6 0.600；warm R5 0.550 / R6 0.550）。
 
+### 事件策略复测（`--event-policy`，2026-12）
+
+`scripts/balance_probe.gd -- --event-policy=skip|accept|random`（默认 `skip`，输出与上面的基线逐字节一致；
+参数说明见 `scripts/README.md`）。`accept` / `random` 的 40 局汇总基线入库
+`tests/fixtures/balance/stage_1_seed1_40_{accept,random}_summary.csv`，`test_balance_probe_policy.gd` 与
+`tests/tools/test_balance_fixtures.py` 校验其逐字节一致 + 带内断言。
+
+复测（seed 1~40 + 41~80 合并 80 局；每档 40 局样本噪声约 ±0.08；R1 三策略各带队人都是 1.000）：
+
+| 策略 | 带队人 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| skip | 无 | 0.588 | 0.600 | 0.450 | 0.450 | 0.575 |
+| skip | bath_lifeguard | 0.512 | 0.662 | 0.588 | 0.475 | 0.637 |
+| skip | park_ranger | 0.625 | 0.650 | 0.550 | 0.475 | 0.613 |
+| skip | warm_pad_keeper | 0.575 | 0.400 | 0.575 | 0.550 | 0.550 |
+| accept | 无 | 0.625 | 0.625 | 0.438 | 0.388 | 0.512 |
+| accept | bath_lifeguard | 0.500 | 0.700 | 0.487 | 0.450 | 0.637 |
+| accept | park_ranger | 0.613 | 0.663 | 0.463 | 0.375 | 0.525 |
+| accept | warm_pad_keeper | 0.550 | 0.438 | 0.412 | 0.463 | 0.388 |
+| random | 无 | 0.562 | 0.562 | 0.412 | 0.412 | 0.525 |
+| random | bath_lifeguard | 0.512 | 0.675 | 0.512 | 0.463 | 0.662 |
+| random | park_ranger | 0.613 | 0.675 | 0.538 | 0.400 | 0.525 |
+| random | warm_pad_keeper | 0.562 | 0.425 | 0.450 | 0.475 | 0.537 |
+
+- 真调过的一处：`old_box` 只躲不扑（`_enter_hide(1, false)`，对齐道具文案）。改之前旧纸箱躲藏结束会免费扑击一次
+  敌方后排，`accept` 下 R2/R3 被抬到 0.70~0.78（park R3 0.775）；去掉后 accept / random 与 skip 基本贴平。
+- 试过但没采用：给 `box_delivery` / `nap_bell` / `catnip_tea` / `treat_sale` 加 `accept_cost`（1→2/3）——R3 降幅在
+  采样噪声内，反而把 warm 的 R5/R6 压到带下沿以下；事件机制数值与文案（`test_story_data.gd` 锁的字段）未动，
+  `stage_1` 敌阵 / 心数也未动。
+- 结论：`accept` / `random` 与 `skip` 的差值基本在采样噪声内；无带队人 40 局（seed 1~40）两策略各回合都在验收带内。
+  带带队人时 R3 的 0.66~0.70 主要是 `skip` 基线本身已贴在带边（bath 0.662 / park 0.650 80 局均值），不是事件白给的抬升；
+  warm 的 `accept` 后期偏低（R6 0.388，比 skip 低 0.16）来自 accept 每回合固定花 1 金 + 自动买下只防不攻的旧纸箱，
+  挤占了「保底货架」的买棋预算，`random`（约一半事件跳过）回到 0.537。seed 81~160 换一组 80 局复跑同样贴平 skip。
+
 判读规则：
 
 1. 任一回合掉出验收带 → 要么改回去，要么先跟策划确认「这一回合就是要更难/更易」，再**主动**改这张表和验收带，别偷偷把带子挪宽。

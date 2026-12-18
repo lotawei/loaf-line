@@ -9,20 +9,26 @@ extends SceneTree
 ##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd -- --out=/tmp/probe.csv
 ##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd -- --stage=stage_1
 ##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd -- --leader=bath_lifeguard
+##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd -- --event-policy=accept
+##   "$GODOT_BIN" --headless --path . -s scripts/balance_probe.gd -- --event-policy=random
 ##
 ## stdout 两张 CSV 块（供脚本抓取）：
 ##   ## per-run / seed,round,win,my_power,enemy_power
 ##   ## summary / round,win_rate,avg_power_ratio
 ## 同时写 <out>（每局明细）与 <out 去掉 .csv>_summary.csv（回合汇总）。
 ##
-## 策略固定：事件一律跳过（不花钱），货架从第一格起买得起就买，买完一键上阵，
-## 场上有人就开战、打到底。同 seed 走同一串 rng 调用，所以结果可完全复现。
+## 策略固定：货架从第一格起买得起就买，买完一键上阵，场上有人就开战、打到底。
+## 事件策略 --event-policy=skip|accept|random（默认 skip，输出与历史基线逐字节一致）：
+##   skip 一律跳过；accept 一律接受（扣 accept_cost，金不够退回跳过）；
+##   random 由独立派生 rng 每回合决定接不接受（同 seed 两次一致）。
+## 同 seed 走同一串 rng 调用，所以结果可完全复现。
 
 const Runner := preload("res://scripts/balance_probe_runner.gd")
 const DEFAULT_OUT := "/Users/work/loaf-line-artifacts/balance/probe.csv"
 const DEFAULT_LIMIT := 40
 ## 0 = 跟关卡 rounds.length 走（stage_1 当前 6 回合）
 const DEFAULT_ROUNDS := 0
+const DEFAULT_EVENT_POLICY := "skip"
 
 var _limit := DEFAULT_LIMIT
 var _rounds := DEFAULT_ROUNDS
@@ -30,6 +36,7 @@ var _seed_start := 1
 var _out := DEFAULT_OUT
 var _stage := "stage_1"
 var _leader := ""
+var _event_policy := DEFAULT_EVENT_POLICY
 
 
 func _init() -> void:
@@ -51,11 +58,19 @@ func _run() -> void:
 			_stage = arg.substr("--stage=".length())
 		elif arg.begins_with("--leader="):
 			_leader = arg.substr("--leader=".length())
+		elif arg.begins_with("--event-policy="):
+			_event_policy = arg.substr("--event-policy=".length())
+
+	if not Runner.is_valid_event_policy(_event_policy):
+		push_error("[probe] 未知 --event-policy=%s（只支持 skip|accept|random）" % _event_policy)
+		print("[probe] invalid --event-policy: ", _event_policy)
+		quit(1)
+		return
 
 	if _rounds <= 0:
 		_rounds = _stage_round_cap(_stage)
 
-	var rows: Array = Runner.run_seeds(_stage, _limit, _rounds, _seed_start, _leader)
+	var rows: Array = Runner.run_seeds(_stage, _limit, _rounds, _seed_start, _leader, _event_policy)
 	var summary: Array = Runner.summarize(rows, _rounds)
 	Runner.print_table(rows, summary)
 	_write_files(rows, summary)

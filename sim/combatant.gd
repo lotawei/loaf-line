@@ -40,6 +40,7 @@ var _just_yawned: bool = false
 var _hidden: bool = false
 var _hidden_beats: int = 0
 var _squeezed: bool = false
+var _hide_pounce: bool = true
 var _bathing: bool = false
 var _bath_skipped: bool = false
 var _bath_damage_reduce: int = 0
@@ -100,6 +101,7 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_just_yawned = false
 	_hidden = false
 	_hidden_beats = 0
+	_hide_pounce = true
 	_squeezed = false
 	_bathing = false
 	_bath_skipped = false
@@ -403,10 +405,16 @@ func last_attacker_cell() -> Vector2i:
 	return Vector2i(_last_attacker_side, _last_attacker_slot)
 
 
-func _enter_hide(beats: int) -> void:
+func _enter_hide(beats: int, pounce: bool = true) -> void:
 	_hidden = true
 	_hidden_beats = maxi(1, beats)
+	_hide_pounce = pounce
 	_squeezed = false
+
+
+func hide_pounces() -> bool:
+	## 钻出纸箱后是否立即扑击：技能躲藏默认扑出；场景道具旧纸箱只躲不扑（对齐道具文案）。
+	return _hide_pounce
 
 
 func _mark_squeezed(burst_beats: int) -> void:

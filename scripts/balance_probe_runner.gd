@@ -1,19 +1,40 @@
 extends RefCounted
 
 ## 平衡探针固定策略与 CSV 行生成：scripts/balance_probe.gd 与基线比对测试共用同一份。
-## 策略固定：事件一律跳过（不花钱），货架从第一格起买得起就买，买完一键上阵，
-## 场上有人就开战、打到底。同 seed 走同一串 rng 调用，所以结果可完全复现。
+## 策略固定：货架从第一格起买得起就买，买完一键上阵，场上有人就开战、打到底。
+## 事件策略 `event_policy`（--event-policy=）：
+##   skip   — 一律跳过（默认；与历史基线逐字节一致）
+##   accept — 一律接受（扣 accept_cost；金不够则退回跳过，事件已决、可重放）
+##   random — 独立派生 rng 每回合决定接受/跳过（同 seed 两次一致；金不够同样退回跳过）
+## 同 seed 走同一串 rng 调用，所以结果可完全复现。
+
+## 探针事件策略白名单；默认 skip。
+const EVENT_POLICIES := ["skip", "accept", "random"]
+
+
+static func is_valid_event_policy(policy: String) -> bool:
+	return policy in EVENT_POLICIES
 
 
 static func run_seeds(
-	stage_id: String, limit: int, rounds: int, seed_start: int, leader_id: String = ""
+	stage_id: String,
+	limit: int,
+	rounds: int,
+	seed_start: int,
+	leader_id: String = "",
+	event_policy: String = "skip"
 ) -> Array:
+	if not is_valid_event_policy(event_policy):
+		push_error(
+			"balance_probe_runner: 未知 --event-policy=%s（只支持 skip|accept|random）" % event_policy
+		)
+		return []
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
 	var rows: Array = []
 	for i in limit:
 		var seed_value := seed_start + i
-		rows.append_array(_play_run(catalog, stage_id, rounds, seed_value, leader_id))
+		rows.append_array(_play_run(catalog, stage_id, rounds, seed_value, leader_id, event_policy))
 	return rows
 
 
@@ -108,7 +129,12 @@ static func _per_run_line(row: Dictionary) -> String:
 
 
 static func _play_run(
-	catalog: UnitCatalog, stage_id: String, rounds: int, seed_value: int, leader_id: String
+	catalog: UnitCatalog,
+	stage_id: String,
+	rounds: int,
+	seed_value: int,
+	leader_id: String,
+	event_policy: String
 ) -> Array:
 	var run := RunLoop.new(catalog, stage_id)
 	run.start_run(seed_value)
@@ -117,7 +143,7 @@ static func _play_run(
 	var rows: Array = []
 	for round_index in rounds:
 		if int(run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
-			_shop_phase(run)
+			_shop_phase(run, event_policy, seed_value, round_index + 1)
 		if not run.can_begin_battle():
 			break
 		var my_power := _field_power(run, true)
@@ -146,9 +172,11 @@ static func _play_run(
 	return rows
 
 
-static func _shop_phase(run: RunLoop) -> void:
+static func _shop_phase(
+	run: RunLoop, event_policy: String, seed_value: int, round_number: int
+) -> void:
 	if not run.shop_event_resolved():
-		run.skip_shop_event()
+		resolve_shop_event(run, event_policy, seed_value, round_number)
 	## 买得起就买：每轮从第一格重新扫，卖出/冻结都不碰，保证同 seed 同路径。
 	var bought := true
 	while bought:
@@ -168,6 +196,37 @@ static func _shop_phase(run: RunLoop) -> void:
 				break
 	run.auto_place_best()
 	run.go_to_lineup()
+
+
+static func resolve_shop_event(
+	run: RunLoop, event_policy: String, seed_value: int, round_number: int
+) -> void:
+	## 事件决策统一出口：skip / accept / random。
+	match event_policy:
+		"accept":
+			_accept_or_skip(run)
+		"random":
+			if _event_choice_rng(seed_value, round_number).randi_range(0, 1) == 1:
+				_accept_or_skip(run)
+			else:
+				run.skip_shop_event()
+		_:
+			run.skip_shop_event()
+
+
+static func _accept_or_skip(run: RunLoop) -> void:
+	## 接受事件（扣 accept_cost）；金不够时 accept_shop_event 返回 false，退回跳过——
+	## 事件必须有终态（pending 不能过），买不起就 skip，保证可重放。
+	if not run.accept_shop_event():
+		run.skip_shop_event()
+
+
+static func _event_choice_rng(seed_value: int, round_number: int) -> RandomNumberGenerator:
+	## random 策略的独立派生 rng：不消费 run 的商店/战斗 rng 流，
+	## 同 seed 下 skip 与 random 的货架、敌阵、战斗抽签完全一致，只差「接不接受」。
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value * 1009 + round_number * 31 + 17
+	return rng
 
 
 static func _field_power(run: RunLoop, player_side: bool) -> float:

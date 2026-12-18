@@ -219,7 +219,7 @@ func _resolve_skip_turn(actor: Combatant) -> bool:
 	## 返回 true 表示这一拍不行动（原因已通过 _skip 广播，躺平学等羁绊在 _skip 里结算）。
 	if actor._is_hidden():
 		_skip(actor, "hide")
-		if actor._tick_hide():
+		if actor._tick_hide() and actor.hide_pounces():
 			_skills.try_pounce(actor)
 		return true
 	if actor._is_slipper():

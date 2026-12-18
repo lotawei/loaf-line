@@ -519,7 +519,7 @@ func activate_opening_item(unit: Combatant) -> void:
 		"dried_fish":
 			activate_dried_fish(unit)
 		"old_box":
-			unit._enter_hide(1)
+			unit._enter_hide(1, false)
 			r._battle._emit(
 				{
 					"type": "hide",

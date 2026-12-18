@@ -50,6 +50,34 @@ func test_old_box_hides_owner_for_one_beat() -> void:
 	assert_true(hide_ev, "应发出旧纸箱躲藏事件")
 
 
+func test_old_box_only_hides_without_pounce_on_emerge() -> void:
+	## 旧纸箱文案只写「钻箱躲一拍（代价：少动一拍）」：现身不扑击；技能躲藏仍默认扑出。
+	assert_true(Combatant.new().hide_pounces(), "未设置时默认躲藏后扑击（技能路径）")
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "possum_flop", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "old_box"}))
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var boxed := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_false(boxed.hide_pounces(), "旧纸箱躲藏不扑击")
+	var hid := false
+	var pounced := false
+	var guard := 0
+	while int(run.snapshot()["phase"]) == RunLoop.Phase.BATTLE and guard < 60:
+		guard += 1
+		run.step_battle()
+	for ev in run.battle().events():
+		var etype := str(ev.get("type", ""))
+		if etype == "skip" and str(ev.get("reason", "")) == "hide":
+			hid = true
+		if etype == "pounce" and int(ev.get("side", -1)) == Battle.Side.PLAYER:
+			pounced = true
+	assert_true(hid, "旧纸箱开场应跳过一拍（躲藏）")
+	assert_false(pounced, "旧纸箱现身不触发我方扑击")
+
+
 func test_receive_item_skips_occupied_piece_max_one_each() -> void:
 	var run := _loop()
 	_skip(run)

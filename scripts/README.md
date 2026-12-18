@@ -81,6 +81,28 @@ python3 scripts/build_bgm.py --no-copy       # 只生成候选，不动 art/audi
 - 入包只放一首（`art/audio/bgm_nap_meadow.ogg`）；其余候选与响度/循环报告留在 `/Users/work/loaf-line-artifacts/bgm-candidates/`，说明见 `art/audio/README.md`。
 - 播放层：`view/bgm.gd`（`class_name Bgm` 单例），截图/自检脚本 `scripts/capture_bgm.gd`（产物在 `/Users/work/loaf-line-artifacts/bgm/`）。
 
+## 平衡探针（balance_probe）
+
+```bash
+godot --headless --path . -s scripts/balance_probe.gd                       # 默认：stage_1 · 40 局 × 6 回合 · 事件 skip
+godot --headless --path . -s scripts/balance_probe.gd -- --event-policy=accept
+godot --headless --path . -s scripts/balance_probe.gd -- --event-policy=random --seed-start=41
+godot --headless --path . -s scripts/balance_probe.gd -- --leader=park_ranger --out=/tmp/probe.csv
+```
+
+- 参数：`--stage=`（默认 `stage_1`）、`--limit=`（默认 40）、`--seed-start=`（默认 1）、`--rounds=`（默认跟关卡
+  `rounds.length`）、`--leader=`（默认无）、`--event-policy=skip|accept|random`（默认 `skip`）、`--out=`。
+- 事件策略在 `scripts/balance_probe_runner.gd` 的 `resolve_shop_event()`：
+  - `skip`：一律跳过（默认，输出与入库基线逐字节一致）；
+  - `accept`：一律 `accept_shop_event()`，按事件数据扣 `accept_cost`；金不够、`accept_shop_event()` 返回 false
+    时退回 `skip_shop_event()`——事件必须有终态（pending 不能过），买不起就跳过，保持可重放；
+  - `random`：独立派生 rng（`seed_value * 1009 + round * 31 + 17`）每回合决定接受/跳过（金不够同样退回跳过）。
+    不消费 run 的商店/战斗 rng，同 seed 下与 `skip` 的货架和战斗抽签完全一致，只差「接不接受」，且同 seed 两次一致。
+- 非法 `--event-policy=` 会 `push_error` + `quit(1)`，不会静默退回 `skip`。
+- 基线：`skip` 存 40 局明细 + 汇总（`tests/fixtures/balance/stage_1_seed1_40*.csv`，逐字节比对）；
+  `accept` / `random` 只存 40 局汇总（`stage_1_seed1_40_accept_summary.csv` / `..._random_summary.csv`），
+  由 `tests/unit/test_balance_probe_policy.gd` 与 `tests/tools/test_balance_fixtures.py` 校验一致性与验收带。
+
 ## 其它
 
 `run_tests.sh`（GUT，headless）与 `lint.sh`（gdformat + gdlint）照旧。
