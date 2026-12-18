@@ -4,7 +4,7 @@
   "name": "福气猪",
   "family": "press",
   "signature": "福袋压福",
-  "note": "圆滚滚的福气猪：怀里一只「福」袋，头顶阴阳鱼 + 左右金元宝/蓝云（fortune 整组）；待机肚子一鼓一鼓、福袋轻晃、福运符号上下漂；攻击蹲下用肚子往前一顶、福袋甩起来；技能福祸相依：先缩身 → 福到（弹起、福袋举高 22、福运符号放大 1.12×、耳朵竖）→ 祸来（塌下、福袋缩 0.94、符号缩 0.92、耳垂）→ 收。",
+  "note": "圆滚滚的福气猪：怀里一只「福」袋，头顶阴阳鱼 + 左右金元宝/蓝云（fortune 整组）；待机肚子一鼓一鼓、福袋轻晃；攻击低身用肚子往前一顶（宽蹲 + 福袋前甩 + 双耳压平）；技能福祸相依：先缩身 → 福到（挺身高举福袋过肩、双臂上举、双耳竖立、福运符号放大上飘）→ 祸来（塌下、福袋坠落、双耳耷拉、符号缩）→ 收。",
   "unit_space": 256,
   "baseline_y": 248,
   "rest": {"state": "idle", "t_ms": 0},
@@ -26,7 +26,7 @@
   "states": {
     "idle": {
       "loop": true, "period_ms": 3200,
-      "note": "圆肚呼吸 1.03×1.025（上浮 1）；头 ±2°；耳朵一扇一扇 ±5°；福袋 ±4° 晃 2；福运符号 ±2° 上下漂 4 并放大 1.02；双臂 ±5°。",
+      "note": "圆肚呼吸 1.03×1.025（上浮 1）；头 ±3°；耳朵一扇一扇 ±6°；福袋 ±4° 晃 2；福运符号 ±2° 上下漂 4 并放大 1.02；双臂 ±5°。",
       "tracks": {
         "body": [
           {"t": 0, "dy": 0, "scale": [1, 1]},
@@ -35,24 +35,24 @@
         ],
         "head": [
           {"t": 0, "rot": 0, "dy": 0},
-          {"t": 800, "ease": "in_out_sine", "rot": 2, "dy": 1},
+          {"t": 800, "ease": "in_out_sine", "rot": 3, "dy": 1},
           {"t": 1600, "ease": "in_out_sine", "rot": 0, "dy": 0},
-          {"t": 2400, "ease": "in_out_sine", "rot": -2, "dy": 1},
+          {"t": 2400, "ease": "in_out_sine", "rot": -3, "dy": 1},
           {"t": 3200, "ease": "in_out_sine", "rot": 0, "dy": 0}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
-          {"t": 500, "ease": "in_out_sine", "rot": -5},
+          {"t": 500, "ease": "in_out_sine", "rot": -6},
           {"t": 1000, "ease": "in_out_sine", "rot": 0},
-          {"t": 1600, "ease": "in_out_sine", "rot": -4},
+          {"t": 1600, "ease": "in_out_sine", "rot": -5},
           {"t": 2100, "ease": "in_out_sine", "rot": 0},
           {"t": 3200, "ease": "in_out_sine", "rot": 0}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
-          {"t": 500, "ease": "in_out_sine", "rot": 5},
+          {"t": 500, "ease": "in_out_sine", "rot": 6},
           {"t": 1000, "ease": "in_out_sine", "rot": 0},
-          {"t": 1600, "ease": "in_out_sine", "rot": 4},
+          {"t": 1600, "ease": "in_out_sine", "rot": 5},
           {"t": 2100, "ease": "in_out_sine", "rot": 0},
           {"t": 3200, "ease": "in_out_sine", "rot": 0}
         ],
@@ -84,83 +84,83 @@
     },
     "attack": {
       "duration_ms": 500,
-      "note": "肚子一顶：120ms 蹲下蓄力（根后 5 / 沉 2、体 1.10×0.86 −4°、头 +7 沉 3、福袋后收 6 转 +8°、双臂内收 ±18、福运符号缩 0.97 沉 4）→ 200ms 弹起顶出（根前 8 / 跳 3、体 0.93×1.06 +7°、头 −8 上抬 4、福袋前甩 8 上抬 12 转 −10° 放大 1.06、双臂外抬 ±38、耳朵后压 ∓14、福运符号放大 1.04 上抬 6）→ 回弹。",
+      "note": "肚子一顶：120ms 宽蹲蓄力（根后 9 / 沉 3、体 1.12×0.86 −6°、头 +10 沉 8、福袋后收 10 转 +12°、双耳压平 +14/−14、双臂内收）→200ms 前顶（根前 13 / 跳 2、体 0.92×1.12 +12°、头 −16 沉 10、福袋前甩 26 转 −16° 放大 1.12、双臂外抬 +62/−62、双耳贴平 +26/−26、福运符号压扁）→ 回弹。",
       "cues": [
         {"t_ms": 200, "id": "bump"}
       ],
       "tracks": {
         "root": [
           {"t": 0, "dx": 0, "dy": 0},
-          {"t": 120, "ease": "out_quad", "dx": -5, "dy": 2},
-          {"t": 200, "ease": "out_cubic", "dx": 8, "dy": -3},
+          {"t": 120, "ease": "out_quad", "dx": -9, "dy": 3},
+          {"t": 200, "ease": "out_cubic", "dx": 14, "dy": -2},
           {"t": 360, "ease": "in_out_sine", "dx": 0, "dy": 0},
           {"t": 500, "ease": "in_out_sine", "dx": 0, "dy": 0}
         ],
         "body": [
           {"t": 0, "rot": 0, "scale": [1, 1]},
-          {"t": 120, "ease": "out_quad", "rot": -4, "scale": [1.1, 0.86]},
-          {"t": 200, "ease": "out_cubic", "rot": 7, "scale": [0.93, 1.06]},
-          {"t": 360, "ease": "in_out_sine", "rot": 2, "scale": [1.02, 0.98]},
+          {"t": 120, "ease": "out_quad", "rot": -6, "scale": [1.12, 0.86]},
+          {"t": 200, "ease": "out_cubic", "rot": 17, "scale": [0.9, 1.1]},
+          {"t": 360, "ease": "in_out_sine", "rot": 3, "scale": [1.02, 0.98]},
           {"t": 500, "ease": "in_out_sine", "rot": 0, "scale": [1, 1]}
         ],
         "head": [
           {"t": 0, "rot": 0, "dy": 0},
-          {"t": 120, "ease": "out_quad", "rot": 7, "dy": 3},
-          {"t": 200, "ease": "out_cubic", "rot": -8, "dy": -4},
-          {"t": 360, "ease": "in_out_sine", "rot": 2, "dy": 0},
+          {"t": 120, "ease": "out_quad", "rot": 10, "dy": 8},
+          {"t": 200, "ease": "out_cubic", "rot": -18, "dy": 16},
+          {"t": 360, "ease": "in_out_sine", "rot": 2, "dy": 2},
           {"t": 500, "ease": "in_out_sine", "rot": 0, "dy": 0}
         ],
         "bag": [
           {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
-          {"t": 120, "ease": "out_quad", "rot": 10, "dx": -8, "dy": 3, "scale": [1, 1]},
-          {"t": 200, "ease": "out_cubic", "rot": -18, "dx": 14, "dy": -26, "scale": [1.13, 1.13]},
-          {"t": 360, "ease": "in_out_sine", "rot": 3, "dx": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 120, "ease": "out_quad", "rot": 12, "dx": -10, "dy": 4, "scale": [1, 1]},
+          {"t": 200, "ease": "out_cubic", "rot": -14, "dx": 34, "dy": 0, "scale": [1.14, 1.14]},
+          {"t": 360, "ease": "in_out_sine", "rot": 4, "dx": 4, "dy": 0, "scale": [1, 1]},
           {"t": 500, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]}
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 120, "ease": "out_quad", "rot": 20},
-          {"t": 200, "ease": "out_cubic", "rot": 52},
-          {"t": 360, "ease": "in_out_sine", "rot": 5},
+          {"t": 120, "ease": "out_quad", "rot": 10},
+          {"t": 200, "ease": "out_cubic", "rot": 62},
+          {"t": 360, "ease": "in_out_sine", "rot": 8},
           {"t": 500, "ease": "in_out_sine", "rot": 0}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 120, "ease": "out_quad", "rot": -20},
-          {"t": 200, "ease": "out_cubic", "rot": -52},
-          {"t": 360, "ease": "in_out_sine", "rot": -5},
+          {"t": 120, "ease": "out_quad", "rot": -10},
+          {"t": 200, "ease": "out_cubic", "rot": -62},
+          {"t": 360, "ease": "in_out_sine", "rot": -8},
           {"t": 500, "ease": "in_out_sine", "rot": 0}
         ],
         "ear_l": [
           {"t": 0, "rot": 0},
-          {"t": 120, "ease": "out_quad", "rot": 6},
-          {"t": 200, "ease": "out_cubic", "rot": -14},
-          {"t": 360, "ease": "in_out_sine", "rot": 0},
+          {"t": 120, "ease": "out_quad", "rot": 14},
+          {"t": 200, "ease": "out_cubic", "rot": 12},
+          {"t": 360, "ease": "in_out_sine", "rot": 4},
           {"t": 500, "ease": "in_out_sine", "rot": 0}
         ],
         "ear_r": [
           {"t": 0, "rot": 0},
-          {"t": 120, "ease": "out_quad", "rot": -6},
-          {"t": 200, "ease": "out_cubic", "rot": 14},
-          {"t": 360, "ease": "in_out_sine", "rot": 0},
+          {"t": 120, "ease": "out_quad", "rot": -14},
+          {"t": 200, "ease": "out_cubic", "rot": -12},
+          {"t": 360, "ease": "in_out_sine", "rot": -4},
           {"t": 500, "ease": "in_out_sine", "rot": 0}
         ],
         "fortune": [
-          {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
-          {"t": 120, "ease": "out_quad", "rot": 4, "dy": 5, "scale": [0.95, 0.95]},
-          {"t": 200, "ease": "out_cubic", "rot": -7, "dy": -11, "scale": [1.09, 1.09]},
-          {"t": 360, "ease": "in_out_sine", "rot": 0, "dy": 0, "scale": [1, 1]},
-          {"t": 500, "ease": "in_out_sine", "rot": 0, "dy": 0, "scale": [1, 1]}
+          {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 120, "ease": "out_quad", "rot": 4, "dx": 0, "dy": 4, "scale": [1.0, 1.0]},
+          {"t": 200, "ease": "out_cubic", "rot": -4, "dx": -6, "dy": 0, "scale": [1.02, 0.94]},
+          {"t": 360, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]},
+          {"t": 500, "ease": "in_out_sine", "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1]}
         ],
         "foot_l": [
           {"t": 0, "dx": 0},
-          {"t": 120, "ease": "out_quad", "dx": -4},
+          {"t": 120, "ease": "out_quad", "dx": -5},
           {"t": 200, "ease": "out_cubic", "dx": 0},
           {"t": 500, "ease": "in_out_sine", "dx": 0}
         ],
         "foot_r": [
           {"t": 0, "dx": 0},
-          {"t": 120, "ease": "out_quad", "dx": 4},
+          {"t": 120, "ease": "out_quad", "dx": 5},
           {"t": 200, "ease": "out_cubic", "dx": 0},
           {"t": 500, "ease": "in_out_sine", "dx": 0}
         ]
@@ -168,7 +168,7 @@
     },
     "skill": {
       "duration_ms": 1120,
-      "note": "福祸相依（fortune）：300ms 缩身蓄福（根后 4 / 沉 2、体 1.08×0.88 −3°、头 +6 沉 3、福袋后收 4 转 +6° 沉 4、双臂内收 ±16、福运符号缩 0.96 沉 6）→ 560ms 福到（根前 5 / 跳 4、体 0.94×1.07 +4°、头 −8 抬 2、福袋举高 22 转 −14°×1.10、双臂举 ±42 上抬 4、耳朵立起 1.12×、福运符号放大 1.12× 上飘 10、转 −5°）→ 840ms 祸来（根沉 4、体 1.08×0.90 −3°、头 +12 沉 5、福袋缩 0.94 沉 6 转 +10°、双臂垂 ±10 沉 4、耳朵垂 ∓16、福运符号缩 0.92× 沉 4 转 +6°）→ 收。",
+      "note": "福祸相依（fortune）：300ms 缩身蓄福（根后 5 / 沉 3、体 1.08×0.88 −4°、头 +8 沉 8、福袋后收 +8°、双臂内收、福运符号缩 0.95 沉 6）→560ms 福到（挺身 +5/−4、体 0.95×1.07 +4°、头 −12 沉 10、福袋高举 56 放大 1.15 转 −22°、双臂高举 +70/−70、双耳竖立 1.10×、福运符号放大 1.18× 上飘 12）→840ms 祸来（塌下 +5、体 1.10×0.88 −3°、头 +16 沉 12、福袋坠到左下 0.93× 转 +20°、双臂垂、双耳耷拉 ∓26、福运符号缩 0.93× 沉 10）→ 收。",
       "phases": [
         {"name": "windup", "from_ms": 0, "to_ms": 300},
         {"name": "strike", "from_ms": 300, "to_ms": 560},
@@ -182,79 +182,79 @@
       "tracks": {
         "root": [
           {"t": 0, "dx": 0.0, "dy": 0.0},
-          {"t": 300, "ease": "out_cubic", "dx": -4.6, "dy": 2.3},
-          {"t": 560, "ease": "out_cubic", "dx": 5.75, "dy": -4.0},
-          {"t": 840, "ease": "out_cubic", "dx": 0.0, "dy": 4.6},
+          {"t": 300, "ease": "out_cubic", "dx": -5.0, "dy": 3.0},
+          {"t": 560, "ease": "out_cubic", "dx": 5.0, "dy": -4.0},
+          {"t": 840, "ease": "out_cubic", "dx": 0.0, "dy": 5.0},
           {"t": 1120, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
         ],
         "body": [
           {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 300, "ease": "out_cubic", "rot": -3.45, "scale": [1.092, 0.862]},
-          {"t": 560, "ease": "out_cubic", "rot": 4.6, "scale": [0.931, 1.0805]},
-          {"t": 840, "ease": "out_cubic", "rot": -3.45, "scale": [1.092, 0.885]},
+          {"t": 300, "ease": "out_cubic", "rot": -4.0, "scale": [1.08, 0.88]},
+          {"t": 560, "ease": "out_cubic", "rot": 4.0, "scale": [0.95, 1.07]},
+          {"t": 840, "ease": "out_cubic", "rot": -3.0, "scale": [1.1, 0.88]},
           {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "head": [
           {"t": 0, "rot": 0.0, "dy": 0.0},
-          {"t": 300, "ease": "out_cubic", "rot": 6.9, "dy": 3.45},
-          {"t": 560, "ease": "out_cubic", "rot": -9.2, "dy": -2.3},
-          {"t": 840, "ease": "out_cubic", "rot": 13.8, "dy": 5.75},
+          {"t": 300, "ease": "out_cubic", "rot": 8.0, "dy": 8.0},
+          {"t": 560, "ease": "out_cubic", "rot": -12.0, "dy": 10.0},
+          {"t": 840, "ease": "out_cubic", "rot": 16.0, "dy": 12.0},
           {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "bag": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
-          {"t": 300, "ease": "out_cubic", "rot": 6.9, "dx": -4.6, "dy": 4.6, "scale": [1.0, 1.0]},
-          {"t": 560, "ease": "out_cubic", "rot": -16.1, "dx": 6.9, "dy": -25.3, "scale": [1.115, 1.115]},
-          {"t": 840, "ease": "out_cubic", "rot": 11.5, "dx": -4.6, "dy": 6.9, "scale": [0.931, 0.931]},
+          {"t": 300, "ease": "out_cubic", "rot": 8.0, "dx": -6.0, "dy": 4.0, "scale": [1.0, 1.0]},
+          {"t": 560, "ease": "out_cubic", "rot": -22.0, "dx": 10.0, "dy": -56.0, "scale": [1.15, 1.15]},
+          {"t": 840, "ease": "out_cubic", "rot": 20.0, "dx": -8.0, "dy": 12.0, "scale": [0.93, 0.93]},
           {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
         ],
         "arm_l": [
           {"t": 0, "rot": 0.0, "dy": 0.0},
-          {"t": 300, "ease": "out_cubic", "rot": 18.4, "dy": 0.0},
-          {"t": 560, "ease": "out_cubic", "rot": 48.3, "dy": -4.6},
-          {"t": 840, "ease": "out_cubic", "rot": 11.5, "dy": 4.6},
+          {"t": 300, "ease": "out_cubic", "rot": 20.0, "dy": 0.0},
+          {"t": 560, "ease": "out_cubic", "rot": 70.0, "dy": -10.0},
+          {"t": 840, "ease": "out_cubic", "rot": -8.0, "dy": 5.0},
           {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "arm_r": [
           {"t": 0, "rot": 0.0, "dy": 0.0},
-          {"t": 300, "ease": "out_cubic", "rot": -18.4, "dy": 0.0},
-          {"t": 560, "ease": "out_cubic", "rot": -48.3, "dy": -4.6},
-          {"t": 840, "ease": "out_cubic", "rot": -11.5, "dy": 4.6},
+          {"t": 300, "ease": "out_cubic", "rot": -20.0, "dy": 0.0},
+          {"t": 560, "ease": "out_cubic", "rot": -70.0, "dy": -10.0},
+          {"t": 840, "ease": "out_cubic", "rot": 8.0, "dy": 5.0},
           {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "ear_l": [
-          {"t": 0, "rot": 0.0},
-          {"t": 300, "ease": "out_cubic", "rot": 4.6},
-          {"t": 560, "ease": "out_cubic", "rot": -6.9},
-          {"t": 840, "ease": "out_cubic", "rot": -14.0},
-          {"t": 1120, "ease": "in_out_sine", "rot": 0.0}
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": 10.0, "scale": [1.0, 1.0]},
+          {"t": 560, "ease": "out_cubic", "rot": -10.0, "scale": [0.92, 1.1]},
+          {"t": 840, "ease": "out_cubic", "rot": 26.0, "scale": [1.0, 0.9]},
+          {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "ear_r": [
-          {"t": 0, "rot": 0.0},
-          {"t": 300, "ease": "out_cubic", "rot": -4.6},
-          {"t": 560, "ease": "out_cubic", "rot": 6.9},
-          {"t": 840, "ease": "out_cubic", "rot": 14.0},
-          {"t": 1120, "ease": "in_out_sine", "rot": 0.0}
+          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": -10.0, "scale": [1.0, 1.0]},
+          {"t": 560, "ease": "out_cubic", "rot": 10.0, "scale": [0.92, 1.1]},
+          {"t": 840, "ease": "out_cubic", "rot": -26.0, "scale": [1.0, 0.9]},
+          {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "fortune": [
-          {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
-          {"t": 300, "ease": "out_cubic", "rot": 2.3, "dx": 0.0, "dy": 6.9, "scale": [0.954, 0.954]},
-          {"t": 560, "ease": "out_cubic", "rot": -5.75, "dx": 0.0, "dy": -11.5, "scale": [1.138, 1.138]},
-          {"t": 840, "ease": "out_cubic", "rot": 6.9, "dx": 0.0, "dy": 4.6, "scale": [0.908, 0.908]},
-          {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
+          {"t": 0, "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
+          {"t": 300, "ease": "out_cubic", "rot": 2.0, "dy": 6.0, "scale": [0.95, 0.95]},
+          {"t": 560, "ease": "out_cubic", "rot": -6.0, "dy": -12.0, "scale": [1.18, 1.18]},
+          {"t": 840, "ease": "out_cubic", "rot": 8.0, "dy": 10.0, "scale": [0.93, 0.93]},
+          {"t": 1120, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
         ],
         "foot_l": [
           {"t": 0, "dx": 0.0},
-          {"t": 300, "ease": "out_cubic", "dx": -4.6},
-          {"t": 560, "ease": "out_cubic", "dx": -2.3},
-          {"t": 840, "ease": "out_cubic", "dx": -4.6},
+          {"t": 300, "ease": "out_cubic", "dx": -5.0},
+          {"t": 560, "ease": "out_cubic", "dx": 0.0},
+          {"t": 840, "ease": "out_cubic", "dx": -5.0},
           {"t": 1120, "ease": "in_out_sine", "dx": 0.0}
         ],
         "foot_r": [
           {"t": 0, "dx": 0.0},
-          {"t": 300, "ease": "out_cubic", "dx": 4.6},
-          {"t": 560, "ease": "out_cubic", "dx": 2.3},
-          {"t": 840, "ease": "out_cubic", "dx": 4.6},
+          {"t": 300, "ease": "out_cubic", "dx": 5.0},
+          {"t": 560, "ease": "out_cubic", "dx": 0.0},
+          {"t": 840, "ease": "out_cubic", "dx": 5.0},
           {"t": 1120, "ease": "in_out_sine", "dx": 0.0}
         ]
       }
@@ -334,7 +334,7 @@
     },
     "faint": {
       "hold": true, "duration_ms": 700,
-      "note": "福气散了：整只顺时针 5° + 沉 5 + 压扁 1.10×0.82 淡到 0.58；体摊 1.12×0.80 沉 4 +4°；头垂 +12 沉 6；耳朵垂 ∓18 沉 4；福袋滑落（+18° 右 4 沉 14）；双臂垂 ±26；福运符号飘落（+14° 沉 16、缩 0.88×、淡到 0.5）。",
+      "note": "福气散了：整只顺时针 5° + 沉 4 + 压扁 1.06×0.82 淡到 0.58；体摊 1.10×0.80 沉 2 +4°；头垂 +14 沉 6；耳朵垂 ∓26 沉 4；福袋滑落（+18° 右 4 沉 14）；双臂垂 ±30；福运符号飘落（+14° 沉 16、缩 0.88×、淡到 0.5）。",
       "tracks": {
         "root": [
           {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1], "alpha": 1},
@@ -342,19 +342,19 @@
         ],
         "body": [
           {"t": 0, "rot": 0, "dy": 0, "scale": [1, 1]},
-          {"t": 480, "ease": "out_cubic", "rot": 4, "dy": 2, "scale": [1.08, 0.8]}
+          {"t": 480, "ease": "out_cubic", "rot": 4, "dy": 2, "scale": [1.1, 0.8]}
         ],
         "head": [
           {"t": 0, "rot": 0, "dx": 0, "dy": 0},
-          {"t": 480, "ease": "out_cubic", "rot": 8, "dx": -4, "dy": 6}
+          {"t": 480, "ease": "out_cubic", "rot": 14, "dx": -4, "dy": 6}
         ],
         "ear_l": [
           {"t": 0, "rot": 0, "dy": 0},
-          {"t": 480, "ease": "out_cubic", "rot": -4, "dy": 0}
+          {"t": 480, "ease": "out_cubic", "rot": 26, "dy": 0}
         ],
         "ear_r": [
           {"t": 0, "rot": 0, "dy": 0},
-          {"t": 480, "ease": "out_cubic", "rot": 4, "dy": 0}
+          {"t": 480, "ease": "out_cubic", "rot": -26, "dy": 0}
         ],
         "bag": [
           {"t": 0, "rot": 0, "dx": 0, "dy": 0},
@@ -362,11 +362,11 @@
         ],
         "arm_l": [
           {"t": 0, "rot": 0},
-          {"t": 480, "ease": "out_cubic", "rot": 26}
+          {"t": 480, "ease": "out_cubic", "rot": 30}
         ],
         "arm_r": [
           {"t": 0, "rot": 0},
-          {"t": 480, "ease": "out_cubic", "rot": -26}
+          {"t": 480, "ease": "out_cubic", "rot": -30}
         ],
         "fortune": [
           {"t": 0, "rot": 0, "dx": 0, "dy": 0, "scale": [1, 1], "alpha": 1},

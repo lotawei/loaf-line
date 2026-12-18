@@ -4,7 +4,7 @@
   "name": "浣熊端水",
   "family": "present",
   "signature": "端稳水盆",
-  "note": "围着围裙的浣熊：待机左右轻晃 ±3.5°（根挪 ±4），水盆反向转 −3.5° 保持水平、盆不洒；攻击把水盆往前一推；技能端水大师：双爪把水盆举高 28 单位，端稳后手腕左右抖两下（盆 ±6°→±5°→±3°），最后放平。",
+  "note": "围着围裙的浣熊：待机左右轻晃 ±3.5°（根挪 ±4），水盆反向转 −3.5° 保持水平、盆不洒；攻击把水盆往前一推（前倾 + 水盆推出右侧）；技能端水大师：双爪把水盆高举到左上方（盆离身探出剪影）、身体侧倾 + 尾巴反向平衡，端稳后手腕左右抖两下，最后放平。",
   "unit_space": 256,
   "baseline_y": 248,
   "rest": {"state": "idle", "t_ms": 0},
@@ -105,90 +105,90 @@
     },
     "attack": {
       "duration_ms": 480,
-      "note": "水盆往前一推：100ms 收（根后 5 / 沉 2、体 1.08×0.88 −6°、头 +6、水盆后收 8 上抬 2 转 +4°、双臂内收 ±20）→ 180ms 推出（根前 8 / 跳 3、体 0.94×1.05 +8°、头 −8 沉 3、水盆前推 14 上抬 4 转 −6°、双臂前伸 +32/−32 抬 4、围裙后摆）→ 回弹。",
+      "note": "水盆往前一推：100ms 收（根后 8 / 沉 3、体 1.10×0.86 −10°、头 +9、水盆后收 12 上抬 4 转 +10°、双臂内收、尾上翘）→180ms 推出（根前 13 / 跳 4、体 0.93×1.08 +13°、头 −12、水盆前推 24 下沉 6 转 −14°、双臂前伸 +55/−55、围裙后摆、尾巴反甩）→ 回弹。",
       "cues": [
         {"t_ms": 180, "id": "shove"}
       ],
       "tracks": {
         "root": [
           {"t": 0, "dx": 0.0, "dy": 0.0},
-          {"t": 100, "ease": "out_quad", "dx": -7.25, "dy": 2.9},
-          {"t": 180, "ease": "out_cubic", "dx": 11.0, "dy": -4.0},
+          {"t": 100, "ease": "out_quad", "dx": -8.0, "dy": 3.0},
+          {"t": 180, "ease": "out_cubic", "dx": 13.0, "dy": -4.0},
           {"t": 340, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0},
           {"t": 480, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
         ],
         "body": [
           {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 100, "ease": "out_quad", "rot": -8.7, "scale": [1.116, 0.826]},
-          {"t": 180, "ease": "out_cubic", "rot": 11.6, "scale": [0.913, 1.0725]},
-          {"t": 340, "ease": "in_out_sine", "rot": 2.9, "scale": [1.029, 0.971]},
+          {"t": 100, "ease": "out_quad", "rot": -10.0, "scale": [1.1, 0.86]},
+          {"t": 180, "ease": "out_cubic", "rot": 13.0, "scale": [0.93, 1.08]},
+          {"t": 340, "ease": "in_out_sine", "rot": 3.0, "scale": [1.03, 0.97]},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
-        ],
-        "head": [
-          {"t": 0, "rot": 0.0, "dy": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 8.7, "dy": 2.9},
-          {"t": 180, "ease": "out_cubic", "rot": -11.6, "dy": -4.35},
-          {"t": 340, "ease": "in_out_sine", "rot": 2.9, "dy": 0.0},
-          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "basin": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 5.8, "dx": -11.6, "dy": -2.9},
-          {"t": 180, "ease": "out_cubic", "rot": -8.7, "dx": 20.3, "dy": -5.8},
-          {"t": 340, "ease": "in_out_sine", "rot": 2.9, "dx": 2.9, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 10.0, "dx": -12.0, "dy": -4.0},
+          {"t": 180, "ease": "out_cubic", "rot": -20.0, "dx": 36.0, "dy": 8.0},
+          {"t": 340, "ease": "in_out_sine", "rot": 2.0, "dx": 2.0, "dy": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
+        ],
+        "head": [
+          {"t": 0, "rot": 0.0, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 9.0, "dy": 4.0},
+          {"t": 180, "ease": "out_cubic", "rot": -12.0, "dy": 2.0},
+          {"t": 340, "ease": "in_out_sine", "rot": 2.0, "dy": 0.0},
+          {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "arm_l": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 29.0, "dx": 0.0, "dy": 0.0},
-          {"t": 180, "ease": "out_cubic", "rot": 46.4, "dx": 5.8, "dy": -5.8},
-          {"t": 340, "ease": "in_out_sine", "rot": 8.7, "dx": 0.0, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": 35.0, "dx": 0.0, "dy": 0.0},
+          {"t": 180, "ease": "out_cubic", "rot": 55.0, "dx": 6.0, "dy": -4.0},
+          {"t": 340, "ease": "in_out_sine", "rot": 8.0, "dx": 0.0, "dy": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
         ],
         "arm_r": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": -29.0, "dx": 0.0, "dy": 0.0},
-          {"t": 180, "ease": "out_cubic", "rot": -46.4, "dx": -5.8, "dy": -5.8},
-          {"t": 340, "ease": "in_out_sine", "rot": -8.7, "dx": 0.0, "dy": 0.0},
+          {"t": 100, "ease": "out_quad", "rot": -35.0, "dx": 0.0, "dy": 0.0},
+          {"t": 180, "ease": "out_cubic", "rot": -55.0, "dx": -6.0, "dy": -4.0},
+          {"t": 340, "ease": "in_out_sine", "rot": -8.0, "dx": 0.0, "dy": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
         ],
         "apron": [
           {"t": 0, "rot": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 4.35},
-          {"t": 180, "ease": "out_cubic", "rot": -5.8},
+          {"t": 100, "ease": "out_quad", "rot": 5.0},
+          {"t": 180, "ease": "out_cubic", "rot": -8.0},
           {"t": 340, "ease": "in_out_sine", "rot": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0}
         ],
         "tail": [
           {"t": 0, "rot": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 17.4},
-          {"t": 180, "ease": "out_cubic", "rot": -26.1},
-          {"t": 340, "ease": "in_out_sine", "rot": 5.8},
+          {"t": 100, "ease": "out_quad", "rot": 18.0},
+          {"t": 180, "ease": "out_cubic", "rot": -30.0},
+          {"t": 340, "ease": "in_out_sine", "rot": 5.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0}
         ],
         "ear_l": [
           {"t": 0, "rot": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": 8.7},
-          {"t": 180, "ease": "out_cubic", "rot": -14.0},
+          {"t": 100, "ease": "out_quad", "rot": 8.0},
+          {"t": 180, "ease": "out_cubic", "rot": -16.0},
           {"t": 340, "ease": "in_out_sine", "rot": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0}
         ],
         "ear_r": [
           {"t": 0, "rot": 0.0},
-          {"t": 100, "ease": "out_quad", "rot": -8.7},
-          {"t": 180, "ease": "out_cubic", "rot": 14.0},
+          {"t": 100, "ease": "out_quad", "rot": -8.0},
+          {"t": 180, "ease": "out_cubic", "rot": 16.0},
           {"t": 340, "ease": "in_out_sine", "rot": 0.0},
           {"t": 480, "ease": "in_out_sine", "rot": 0.0}
         ],
         "foot_l": [
           {"t": 0, "dx": 0.0},
-          {"t": 100, "ease": "out_quad", "dx": -5.8},
+          {"t": 100, "ease": "out_quad", "dx": -6.0},
           {"t": 180, "ease": "out_cubic", "dx": 0.0},
           {"t": 480, "ease": "in_out_sine", "dx": 0.0}
         ],
         "foot_r": [
           {"t": 0, "dx": 0.0},
-          {"t": 100, "ease": "out_quad", "dx": 5.8},
+          {"t": 100, "ease": "out_quad", "dx": 6.0},
           {"t": 180, "ease": "out_cubic", "dx": 0.0},
           {"t": 480, "ease": "in_out_sine", "dx": 0.0}
         ]
@@ -196,7 +196,7 @@
     },
     "skill": {
       "duration_ms": 1000,
-      "note": "端水大师（link_water）：320ms 蹲身稳住重心 → 520ms 双爪把水盆举到胸前 28 高（体 0.96×1.06、双爪 +42/−42 上抬 8、水盆 1.05 放大、耳立 1.12、尾 −18°）→ 520~780 端稳手腕抖四下（盆 −6→+6→−5→+5→−3→0）→ 放下。",
+      "note": "端水大师（link_water）：320ms 蹲身蓄力 → 520ms 双爪把水盆高举到左上方（盆 dx −44 / dy −64 / 转 +18° / 放大 1.08、身体右倾 +9° 平衡、尾上翘配重、双臂高举 +72/−72、双耳立起）→ 520~780 端稳手腕抖四下（盆 +18→−16→+15→−13→+10→+8°）→ 放下。",
       "phases": [
         {"name": "windup", "from_ms": 0, "to_ms": 320},
         {"name": "strike", "from_ms": 320, "to_ms": 520},
@@ -210,88 +210,87 @@
       "tracks": {
         "root": [
           {"t": 0, "dx": 0.0, "dy": 0.0},
-          {"t": 320, "ease": "out_cubic", "dx": 0.0, "dy": 2.7},
-          {"t": 520, "ease": "out_cubic", "dx": 0.0, "dy": -4.0},
-          {"t": 780, "ease": "in_out_sine", "dx": 0.0, "dy": -4.0},
+          {"t": 320, "ease": "out_cubic", "dx": -3.0, "dy": 3.0},
+          {"t": 520, "ease": "out_cubic", "dx": 5.0, "dy": -5.0},
+          {"t": 780, "ease": "in_out_sine", "dx": 4.0, "dy": -5.0},
           {"t": 1000, "ease": "in_out_sine", "dx": 0.0, "dy": 0.0}
         ],
         "body": [
           {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 320, "ease": "out_cubic", "rot": 0.0, "scale": [1.0675, 0.892]},
-          {"t": 520, "ease": "out_cubic", "rot": 0.0, "scale": [0.946, 1.081]},
-          {"t": 780, "ease": "in_out_sine", "rot": 0.0, "scale": [0.9595, 1.0675]},
+          {"t": 320, "ease": "out_cubic", "rot": -5.0, "scale": [1.07, 0.9]},
+          {"t": 520, "ease": "out_cubic", "rot": 12.0, "scale": [0.95, 1.07]},
+          {"t": 780, "ease": "in_out_sine", "rot": 10.0, "scale": [0.97, 1.05]},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "basin": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]},
-          {"t": 320, "ease": "out_cubic", "rot": 0.0, "dx": 0.0, "dy": 2.7, "scale": [1.0, 1.0]},
-          {"t": 520, "ease": "out_cubic", "rot": 0.0, "dx": 0.0, "dy": -30.0, "scale": [1.0675, 1.0675]},
-          {"t": 560, "ease": "out_quad", "rot": -8.1, "dx": 0.0, "dy": -30.0},
-          {"t": 600, "ease": "out_quad", "rot": 8.1, "dx": 0.0, "dy": -30.0},
-          {"t": 640, "ease": "out_quad", "rot": -6.75, "dx": 0.0, "dy": -30.0},
-          {"t": 680, "ease": "out_quad", "rot": 6.75, "dx": 0.0, "dy": -30.0},
-          {"t": 720, "ease": "out_quad", "rot": -4.05, "dx": 0.0, "dy": -30.0},
-          {"t": 780, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": -30.0, "scale": [1.0675, 1.0675]},
+          {"t": 320, "ease": "out_cubic", "rot": 4.0, "dx": 0.0, "dy": 3.0, "scale": [1.0, 1.0]},
+          {"t": 520, "ease": "out_cubic", "rot": 24.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
+          {"t": 560, "ease": "out_quad", "rot": -16.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
+          {"t": 620, "ease": "out_quad", "rot": 20.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
+          {"t": 680, "ease": "out_quad", "rot": -14.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
+          {"t": 740, "ease": "out_quad", "rot": 14.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
+          {"t": 780, "ease": "in_out_sine", "rot": 10.0, "dx": -80.0, "dy": -80.0, "scale": [1.1, 1.1]},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0, "scale": [1.0, 1.0]}
         ],
         "arm_l": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
-          {"t": 320, "ease": "out_cubic", "rot": 18.9, "dx": 0.0, "dy": 0.0},
-          {"t": 520, "ease": "out_cubic", "rot": 56.7, "dx": -5.4, "dy": -10.8},
-          {"t": 780, "ease": "in_out_sine", "rot": 56.7, "dx": -5.4, "dy": -10.8},
+          {"t": 320, "ease": "out_cubic", "rot": 25.0, "dx": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "out_cubic", "rot": 72.0, "dx": -8.0, "dy": -14.0},
+          {"t": 780, "ease": "in_out_sine", "rot": 65.0, "dx": -8.0, "dy": -14.0},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
         ],
         "arm_r": [
           {"t": 0, "rot": 0.0, "dx": 0.0, "dy": 0.0},
-          {"t": 320, "ease": "out_cubic", "rot": -18.9, "dx": 0.0, "dy": 0.0},
-          {"t": 520, "ease": "out_cubic", "rot": -56.7, "dx": 5.4, "dy": -10.8},
-          {"t": 780, "ease": "in_out_sine", "rot": -56.7, "dx": 5.4, "dy": -10.8},
+          {"t": 320, "ease": "out_cubic", "rot": -25.0, "dx": 0.0, "dy": 0.0},
+          {"t": 520, "ease": "out_cubic", "rot": -72.0, "dx": 8.0, "dy": -14.0},
+          {"t": 780, "ease": "in_out_sine", "rot": -65.0, "dx": 8.0, "dy": -14.0},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "dy": 0.0}
         ],
         "head": [
           {"t": 0, "rot": 0.0, "dy": 0.0},
-          {"t": 320, "ease": "out_cubic", "rot": 5.4, "dy": 2.7},
-          {"t": 520, "ease": "out_cubic", "rot": -8.1, "dy": -2.7},
-          {"t": 780, "ease": "in_out_sine", "rot": -6.75, "dy": -2.7},
+          {"t": 320, "ease": "out_cubic", "rot": 5.0, "dy": 3.0},
+          {"t": 520, "ease": "out_cubic", "rot": -10.0, "dy": -2.0},
+          {"t": 780, "ease": "in_out_sine", "rot": -8.0, "dy": -2.0},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dy": 0.0}
         ],
         "apron": [
           {"t": 0, "rot": 0.0},
-          {"t": 320, "ease": "out_cubic", "rot": 2.7},
-          {"t": 520, "ease": "out_cubic", "rot": -5.4},
-          {"t": 780, "ease": "in_out_sine", "rot": -4.05},
+          {"t": 320, "ease": "out_cubic", "rot": 3.0},
+          {"t": 520, "ease": "out_cubic", "rot": -8.0},
+          {"t": 780, "ease": "in_out_sine", "rot": -5.0},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0}
         ],
         "tail": [
-          {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 320, "ease": "out_cubic", "rot": 16.2, "scale": [1.0, 1.0]},
-          {"t": 520, "ease": "out_cubic", "rot": -24.3, "scale": [1.081, 1.081]},
-          {"t": 780, "ease": "in_out_sine", "rot": -21.6, "scale": [1.054, 1.054]},
-          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
+          {"t": 0, "rot": 0.0, "dx": 0.0, "scale": [1.0, 1.0]},
+          {"t": 320, "ease": "out_cubic", "rot": 12.0, "dx": 0.0, "scale": [1.0, 1.0]},
+          {"t": 520, "ease": "out_cubic", "rot": 18.0, "dx": -8.0, "scale": [1.1, 1.1]},
+          {"t": 780, "ease": "in_out_sine", "rot": 14.0, "dx": -8.0, "scale": [1.06, 1.06]},
+          {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "dx": 0.0, "scale": [1.0, 1.0]}
         ],
         "ear_l": [
           {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 320, "ease": "out_cubic", "rot": 5.4, "scale": [1.0, 1.0]},
-          {"t": 520, "ease": "out_cubic", "rot": -10.8, "scale": [1.0, 1.08]},
-          {"t": 780, "ease": "in_out_sine", "rot": -8.1, "scale": [1.0, 1.08]},
+          {"t": 320, "ease": "out_cubic", "rot": 6.0, "scale": [1.0, 1.0]},
+          {"t": 520, "ease": "out_cubic", "rot": -12.0, "scale": [1.0, 1.1]},
+          {"t": 780, "ease": "in_out_sine", "rot": -9.0, "scale": [1.0, 1.1]},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "ear_r": [
           {"t": 0, "rot": 0.0, "scale": [1.0, 1.0]},
-          {"t": 320, "ease": "out_cubic", "rot": -5.4, "scale": [1.0, 1.0]},
-          {"t": 520, "ease": "out_cubic", "rot": 10.8, "scale": [1.0, 1.08]},
-          {"t": 780, "ease": "in_out_sine", "rot": 8.1, "scale": [1.0, 1.08]},
+          {"t": 320, "ease": "out_cubic", "rot": -6.0, "scale": [1.0, 1.0]},
+          {"t": 520, "ease": "out_cubic", "rot": 12.0, "scale": [1.0, 1.1]},
+          {"t": 780, "ease": "in_out_sine", "rot": 9.0, "scale": [1.0, 1.1]},
           {"t": 1000, "ease": "in_out_sine", "rot": 0.0, "scale": [1.0, 1.0]}
         ],
         "foot_l": [
           {"t": 0, "dx": 0.0},
-          {"t": 320, "ease": "out_cubic", "dx": -5.4},
+          {"t": 320, "ease": "out_cubic", "dx": -6.0},
           {"t": 520, "ease": "out_cubic", "dx": 0.0},
           {"t": 1000, "ease": "in_out_sine", "dx": 0.0}
         ],
         "foot_r": [
           {"t": 0, "dx": 0.0},
-          {"t": 320, "ease": "out_cubic", "dx": 5.4},
+          {"t": 320, "ease": "out_cubic", "dx": 6.0},
           {"t": 520, "ease": "out_cubic", "dx": 0.0},
           {"t": 1000, "ease": "in_out_sine", "dx": 0.0}
         ]
