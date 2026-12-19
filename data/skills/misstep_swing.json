@@ -8,5 +8,15 @@
       "type": "misstep_swing",
       "bonus": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "misstep_swing",
+          "bonus": 2
+        }
+      ]
+    }
+  }
 }

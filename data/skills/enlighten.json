@@ -11,5 +11,18 @@
       "self_heal": 1,
       "max_triggers": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "enlighten",
+          "beats": 2,
+          "front_damage": 2,
+          "self_heal": 2,
+          "max_triggers": 1
+        }
+      ]
+    }
+  }
 }

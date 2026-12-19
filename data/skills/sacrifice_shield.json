@@ -10,5 +10,17 @@
       "bonus_shield": 1,
       "fallback_shield": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "sacrifice_shield",
+          "pct": 0.35,
+          "bonus_shield": 2,
+          "fallback_shield": 1
+        }
+      ]
+    }
+  }
 }

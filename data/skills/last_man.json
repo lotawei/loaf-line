@@ -10,5 +10,17 @@
       "hp_den": 3,
       "bonus": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "last_man",
+          "hp_num": 1,
+          "hp_den": 2,
+          "bonus": 2
+        }
+      ]
+    }
+  }
 }

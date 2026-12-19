@@ -7,5 +7,16 @@
     {
       "type": "link_water"
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "link_water",
+          "open_shield": 1,
+          "split_round_up": true
+        }
+      ]
+    }
+  }
 }

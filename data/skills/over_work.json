@@ -11,5 +11,18 @@
       "min_alive": 2,
       "start_beat": 2
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "over_work",
+          "work_mult": 0.6,
+          "hit_mult": 1.4,
+          "min_alive": 2,
+          "start_beat": 2
+        }
+      ]
+    }
+  }
 }

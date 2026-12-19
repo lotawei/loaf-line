@@ -1,7 +1,7 @@
 extends GutTest
 
-## 技能 1/2/3★ 分层：by_star 数据改模（旧 6 3★ 机制）+ 2★ 只升级表现不改机制
-## + 2★/3★ 横幅徽章与配方 tier_scale + 未实装 18 只文案前缀。
+## 技能 1/2/3★ 分层：by_star 数据改模（池内 24 只 3★ 机制全部实装）+ 2★ 只升级表现不改机制
+## + 2★/3★ 横幅徽章与配方 tier_scale + 24 只 3★ 文案全部落地无待实装前缀。
 
 const OLD6 := [
 	"snore_cotton", "possum_flop", "hamster_cheek", "corgi_wiggle", "otter_towel", "sparrow_chorus"
@@ -90,7 +90,7 @@ func test_by_star_schema_1_and_2_star_unchanged_3_star_overrides() -> void:
 		assert_true(catalog.get_skill_for_star(skill_id, 0).get("effects") == base.get("effects"))
 
 
-func test_only_old6_have_star3_morphs_in_pool24() -> void:
+func test_all_pool24_have_star3_morphs() -> void:
 	var catalog := _catalog()
 	var roster: Variant = JSON.parse_string(
 		FileAccess.get_file_as_string("res://data/roster/pool_24.json")
@@ -104,10 +104,9 @@ func test_only_old6_have_star3_morphs_in_pool24() -> void:
 		var skill := catalog.get_skill(str(def.get("skill_id", "")))
 		if SkillInfoCopy._has_star3_morph(skill):
 			implemented.append(unit_id)
-	implemented.sort()
-	var expected := OLD6.duplicate()
-	expected.sort()
-	assert_eq(implemented, expected, "首批 3★ 机制只落旧 6，其余 18 只等数据补 by_star")
+	assert_eq(implemented.size(), 24, '池内 24 只都应有 3★ 机制（by_star["3"].effects）')
+	for raw_id in units:
+		assert_true(implemented.has(str(raw_id)), "%s 缺少 3★ 改模" % str(raw_id))
 
 
 func test_snore_cotton_1_star_one_column_3_star_front_row_and_shield() -> void:
@@ -402,8 +401,8 @@ func test_skill_info_panel_renders_1_2_3_star_rows() -> void:
 	await get_tree().process_frame
 	three = panel.find_child("Star3Label", true, false) as Label
 	assert_not_null(three)
-	assert_true(three.text.begins_with("（3★ 升级待实装）"), "未实装 3★ 文案带前缀")
-	assert_false(three.text.begins_with("3★ 3★"), "待实装框不重复 3★")
+	assert_false(three.text.begins_with(SkillInfoCopy.PENDING_STAR3_PREFIX), "已实装 3★ 文案不带待实装前缀")
+	assert_true(three.text.begins_with("3★ 「随缘一打」"), "已实装 3★ 正常渲染 3★ 前缀：%s" % three.text)
 	panel.close_panel()
 
 
@@ -479,7 +478,7 @@ func test_old6_star3_copy_matches_implemented_effects() -> void:
 			)
 
 
-func test_pending_star3_copy_is_marked_for_18_and_old6_is_live() -> void:
+func test_pool24_star3_copy_is_live_and_has_no_pending_prefix() -> void:
 	var catalog := _catalog()
 	assert_eq(PENDING18.size(), 18)
 	var roster: Variant = JSON.parse_string(
@@ -492,13 +491,8 @@ func test_pending_star3_copy_is_marked_for_18_and_old6_is_live() -> void:
 		var star3 := str(info.get("star3", ""))
 		var star2 := str(info.get("star2", ""))
 		assert_true(star2.find("技能演出升级") >= 0, "%s 2★ 应有演出升级说明" % unit_id)
-		if OLD6.has(unit_id):
-			assert_false(bool(info.get("star3_pending", false)), "%s 3★ 已实装不应标待实装" % unit_id)
-			assert_false(star3.begins_with(SkillInfoCopy.PENDING_STAR3_PREFIX))
-			assert_ne(star3, "", "%s 3★ 文案非空" % unit_id)
-		else:
-			assert_true(PENDING18.has(unit_id), "%s 应在未实装名单里" % unit_id)
-			assert_true(bool(info.get("star3_pending", false)), "%s 3★ 未实装应标 pending" % unit_id)
-			assert_true(
-				star3.begins_with(SkillInfoCopy.PENDING_STAR3_PREFIX), "%s 3★ 文案应有待实装前缀" % unit_id
-			)
+		assert_false(bool(info.get("star3_pending", false)), "%s 3★ 已实装不应标待实装" % unit_id)
+		assert_false(
+			star3.begins_with(SkillInfoCopy.PENDING_STAR3_PREFIX), "%s 3★ 文案不应带待实装前缀" % unit_id
+		)
+		assert_ne(star3, "", "%s 3★ 文案非空" % unit_id)

@@ -10,5 +10,17 @@
       "hesitate_beats": 1,
       "cooldown_beats": 2
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "learned_helplessness",
+          "streak_needed": 2,
+          "hesitate_beats": 1,
+          "cooldown_beats": 2
+        }
+      ]
+    }
+  }
 }

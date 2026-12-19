@@ -12,5 +12,23 @@
       "hesitate_on_tick": 2,
       "hesitate_beats": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "curse_envy",
+          "beats": 4,
+          "dot_pct_item": 0.06,
+          "dot_pct_plain": 0.04,
+          "hesitate_on_tick": 2,
+          "hesitate_ticks": [
+            2,
+            4
+          ],
+          "hesitate_beats": 1
+        }
+      ]
+    }
+  }
 }

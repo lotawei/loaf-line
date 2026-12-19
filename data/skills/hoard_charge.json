@@ -9,5 +9,16 @@
       "actions": 3,
       "bonus": 2
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "hoard_charge",
+          "actions": 2,
+          "bonus": 3
+        }
+      ]
+    }
+  }
 }

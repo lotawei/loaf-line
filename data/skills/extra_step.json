@@ -9,5 +9,16 @@
       "bonus_damage": 1,
       "hesitate_beats": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "extra_step",
+          "bonus_damage": 2,
+          "hesitate_beats": 1
+        }
+      ]
+    }
+  }
 }
