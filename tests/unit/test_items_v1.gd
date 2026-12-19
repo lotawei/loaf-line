@@ -2,6 +2,8 @@ extends GutTest
 
 ## v1.0 第二刀：其余 8 件饰品。先红后绿；数值沿用模拟层已有同类量。
 
+const ItemCostSignals := preload("res://view/item_cost_signals.gd")
+
 
 func _loop() -> RunLoop:
 	var catalog := UnitCatalog.new()
@@ -350,3 +352,209 @@ func test_shop_roll_can_offer_new_trinkets_not_only_dried_fish() -> void:
 		if str(k) != "old_box" and str(k) != "":
 			non_box = true
 	assert_true(non_box, "普通货架 15% 应扩到已实现饰品")
+
+
+func test_park_bench_heals_adjacent_allies_and_costs_self_hp() -> void:
+	## M2.5 新饰品：相邻友军（前右/后左/后中）各回 1 血；自己少 1 血（保底 1）。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run.debug("add_bench", {"unit_id": "hamster_cheek", "star": 1})
+	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.place_from_bench(0, Board.Slot.FRONT_RIGHT)
+	run.place_from_bench(0, Board.Slot.BACK_RIGHT)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "park_bench"})
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var battle := run.battle()
+	var owner := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	var ally := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_RIGHT)
+	var far := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_RIGHT)
+	assert_eq(owner.hp, owner.max_hp - 1, "自己开场少 1 血")
+	## 制造伤口后重跑效果：相邻回 1 血，非相邻不回
+	ally.hp = ally.max_hp - 1
+	far.hp = far.max_hp - 1
+	owner.hp = owner.max_hp
+	run._memory.activate_park_bench(owner)
+	assert_eq(ally.hp, ally.max_hp, "相邻友军回 1 血")
+	assert_eq(far.hp, far.max_hp - 1, "非相邻友军不回血")
+	assert_eq(owner.hp, owner.max_hp - 1, "自己少 1 血")
+	var heal_ev := false
+	var shift_ev := false
+	for ev in battle.events():
+		if (
+			str(ev.get("type", "")) == "heal"
+			and str(ev.get("skill_id", "")) == "park_bench"
+			and int(ev.get("amount", 0)) == 1
+		):
+			heal_ev = true
+		if (
+			str(ev.get("type", "")) == "hp_shift"
+			and str(ev.get("source", "")) == "park_bench"
+			and int(ev.get("amount", 0)) == -1
+		):
+			shift_ev = true
+			assert_eq(ItemCostSignals.detect(ev, battle), "park_bench")
+	assert_true(heal_ev, "应发 park_bench 治疗事件")
+	assert_true(shift_ev, "应发 park_bench 少血事件")
+
+
+func test_morning_fan_stretches_but_skips_first_action() -> void:
+	## M2.5 新饰品：开场伸懒腰（下次攻击 +1 伤），代价犯困 1 拍跳过首次行动。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "sparrow_chorus", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "morning_fan"})
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var battle := run.battle()
+	var unit := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	assert_true(unit.has_status("drowsy"), "开场犯困 1 拍")
+	assert_true(unit._stretch_ready, "开场伸懒腰就绪")
+	var drowsy_src := false
+	for ev in battle.events():
+		if (
+			str(ev.get("type", "")) == "status_applied"
+			and str(ev.get("status", "")) == "drowsy"
+			and str(ev.get("source", "")) == "morning_fan"
+		):
+			drowsy_src = true
+			assert_eq(ItemCostSignals.detect(ev, battle), "morning_fan")
+	assert_true(drowsy_src, "应发 morning_fan 犯困事件（含代价信号）")
+	run.step_battle()
+	var skipped := false
+	for ev in battle.events():
+		if (
+			str(ev.get("type", "")) == "skip"
+			and int(ev.get("side", -1)) == Battle.Side.PLAYER
+			and int(ev.get("slot", -1)) == Board.Slot.FRONT_LEFT
+			and str(ev.get("reason", "")) == "drowsy"
+		):
+			skipped = true
+	assert_true(skipped, "首次行动应因犯困跳过")
+	assert_true(unit._stretch_ready, "跳过首次行动不消耗伸懒腰")
+	assert_eq(unit.consume_stretch_bonus(), 1, "下次攻击 +1 伤")
+
+
+func test_mini_boots_raincoat_blocks_one_slip_only() -> void:
+	## 文案改为「挡下一次滑倒」：雨衣用掉后第二次滑倒仍会犯困。
+	var run := _loop()
+	var unit := _equip_and_battle(run, "otter_towel", "mini_boots")
+	var habits := run.battle()._habits
+	assert_true(unit.has_status("raincoat"), "开场带雨衣")
+	habits._apply_slip(unit, unit)
+	assert_false(unit.has_status("raincoat"), "第一次滑倒消耗雨衣")
+	assert_false(unit.has_status("drowsy"), "第一次滑倒被挡下")
+	habits._apply_slip(unit, unit)
+	assert_true(unit.has_status("drowsy"), "第二次滑倒会犯困")
+
+
+func test_bell_collar_squeezes_box_hider_with_cost_signal() -> void:
+	## 铃铛项圈代价补实：戴着钻纸箱会被挤（少躲一拍）并发 item_proc 信号。
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	var battle := Battle.new(catalog)
+	battle.place_with_skill(
+		Battle.Side.PLAYER,
+		Board.Slot.FRONT_LEFT,
+		"cat_box",
+		5,
+		catalog.get_skill_for_star("box_hide", 1)
+	)
+	battle.place_with_skill(
+		Battle.Side.ENEMY,
+		Board.Slot.FRONT_LEFT,
+		"hamster_cheek",
+		3,
+		catalog.get_skill_for_star("share_treat", 1)
+	)
+	var boxed := battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	boxed.set_item_id("bell_collar")
+	battle.start()
+	assert_true(boxed._is_squeezed(), "戴铃铛项圈钻纸箱更容易被挤")
+	var proc := false
+	for ev in battle.events():
+		if str(ev.get("type", "")) == "item_proc" and str(ev.get("item_id", "")) == "bell_collar":
+			proc = true
+			assert_eq(ItemCostSignals.detect(ev, battle), "bell_collar")
+	assert_true(proc, "纸箱被挤应发 item_proc 事件")
+
+
+func test_bandage_cost_event_and_signal_when_replayed() -> void:
+	## 创可贴饰品：阵亡后回备战，再上场开场少 1 血 → hp_shift(source=bandage) 供提示条。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "snore_cotton", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "bandage"}))
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT).mark_fainted()
+	run.debug("finish_battle", {"won": false})
+	assert_true(run.return_to_shop())
+	_skip(run)
+	var idx := -1
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "snore_cotton":
+			idx = i
+			break
+	assert_gte(idx, 0)
+	run.place_from_bench(idx, Board.Slot.FRONT_LEFT)
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+	var found := false
+	for ev in run.battle().events():
+		if (
+			str(ev.get("type", "")) == "hp_shift"
+			and str(ev.get("source", "")) == "bandage"
+			and int(ev.get("amount", 0)) == -1
+		):
+			found = true
+			assert_eq(ItemCostSignals.detect(ev, run.battle()), "bandage")
+	assert_true(found, "创可贴再上场应发 hp_shift 事件（含代价信号）")
+
+
+func test_new_trinkets_buy_equip_and_sell_refund() -> void:
+	## 取得 / 穿戴 / 卖价：买公园长椅自动装到最高战力空槽，卖价仍按棋子本体，不因饰品变成白赚。
+	var run := _loop()
+	_skip(run)
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.debug("set_gold", {"amount": 20})
+	run._shop[0] = run._memory.make_item_offer("park_bench")
+	run._memory.ensure_shop_frozen_flags()
+	assert_true(run.buy_shop_slot(0), "公园长椅可从商店买入")
+	assert_eq(int(run.snapshot()["gold"]), 18, "价格 2 金")
+	assert_eq(
+		str(run.field_piece(Board.Slot.FRONT_LEFT).get("item_id", "")), "park_bench", "买入自动穿戴"
+	)
+	var refund := run.sell_price_for("field", Board.Slot.FRONT_LEFT)
+	assert_gt(refund, 0, "带饰品的棋仍可卖")
+	assert_true(run.sell_field(Board.Slot.FRONT_LEFT))
+	assert_eq(int(run.snapshot()["gold"]), 18 + refund, "卖价按棋子本体结算")
+
+
+func test_new_item_extra_returns_to_bench_as_loose_after_merge() -> void:
+	## 2 合 1：直接继承 1 件，多余的新饰品回备战席成纯饰品。
+	var run := _loop()
+	_skip(run)
+	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true}))
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	assert_true(run.debug("equip_item", {"slot": Board.Slot.FRONT_LEFT, "item_id": "park_bench"}))
+	assert_true(run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true}))
+	assert_true(run.debug("equip_bench_item", {"index": 0, "item_id": "morning_fan"}))
+	run.place_from_bench(0, Board.Slot.BACK_LEFT)
+	var merged_item := ""
+	var loose_item := ""
+	for slot in Board.SLOT_COUNT:
+		var p: Dictionary = run.field_piece(slot)
+		if not p.is_empty() and str(p.get("unit_id", "")) == "corgi_wiggle":
+			merged_item = str(p.get("item_id", ""))
+	for i in run.bench_count():
+		var b := run.bench_piece(i)
+		if str(b.get("unit_id", "")) == "" and str(b.get("item_id", "")) != "":
+			loose_item = str(b.get("item_id", ""))
+	assert_eq(merged_item, "park_bench", "合成体继承先收的那件")
+	assert_eq(loose_item, "morning_fan", "多余的新饰品回备战席")

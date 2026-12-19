@@ -553,12 +553,127 @@ func activate_opening_item(unit: Combatant) -> void:
 		"bandage":
 			## 创可贴饰品装备时不挂落败后果；戴着它的棋子阵亡后，
 			## 由 apply_bandage_and_memory_from_battle 按现有创可贴规则处理。
-			pass
+			## 带标记再上场时（_place_starred 已扣 1 血），补发血条变动事件供代价提示。
+			if unit.has_bandage_first_skill():
+				(
+					r
+					. _battle
+					. _emit(
+						{
+							"type": "hp_shift",
+							"side": unit.side,
+							"slot": unit.slot,
+							"amount": -1,
+							"hp_after": unit.hp,
+							"source": "bandage",
+							"unit_id": unit.unit_id,
+						}
+					)
+				)
+		"park_bench":
+			activate_park_bench(unit)
+		"morning_fan":
+			activate_morning_fan(unit)
 		"bell_collar", "small_quilt", "lemon_slice", "bow":
 			## 战斗中钩子生效，开场无瞬时效果。
 			pass
 		_:
 			pass
+
+
+func activate_park_bench(owner: Combatant) -> void:
+	## 让座：相邻友军各回 1 血；自己少 1 血（保底 1，不致死）。
+	for adj in _adjacent_slots_for(owner.slot):
+		var ally: Combatant = r._battle.get_combatant(owner.side, int(adj))
+		if ally == null or not ally.is_alive():
+			continue
+		(
+			r
+			. _battle
+			. _heal_unit(
+				ally,
+				1,
+				{
+					"source_side": owner.side,
+					"source_slot": owner.slot,
+					"skill_id": "park_bench",
+					"source": "park_bench",
+				}
+			)
+		)
+	var before := owner.hp
+	owner.hp = maxi(1, owner.hp - 1)
+	if before > owner.hp:
+		(
+			r
+			. _battle
+			. _emit(
+				{
+					"type": "hp_shift",
+					"side": owner.side,
+					"slot": owner.slot,
+					"amount": owner.hp - before,
+					"hp_after": owner.hp,
+					"source": "park_bench",
+					"unit_id": owner.unit_id,
+				}
+			)
+		)
+
+
+func activate_morning_fan(owner: Combatant) -> void:
+	## 晨练：先伸懒腰（下次攻击 +1 伤），代价是犯困 1 拍跳过首次行动。
+	owner._mark_stretch_ready()
+	owner.apply_status("drowsy", 1)
+	(
+		r
+		. _battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": "stretch",
+				"side": owner.side,
+				"slot": owner.slot,
+				"beats": 1,
+				"source": "morning_fan",
+			}
+		)
+	)
+	(
+		r
+		. _battle
+		. _emit(
+			{
+				"type": "status_applied",
+				"status": "drowsy",
+				"side": owner.side,
+				"slot": owner.slot,
+				"beats": 1,
+				"source": "morning_fan",
+			}
+		)
+	)
+
+
+func _adjacent_slots_for(slot: int) -> Array:
+	match slot:
+		Board.Slot.FRONT_LEFT:
+			return [Board.Slot.FRONT_RIGHT, Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.FRONT_RIGHT:
+			return [Board.Slot.FRONT_LEFT, Board.Slot.BACK_RIGHT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.BACK_LEFT:
+			return [Board.Slot.FRONT_LEFT, Board.Slot.BACK_MIDDLE]
+		Board.Slot.BACK_MIDDLE:
+			return [
+				Board.Slot.BACK_LEFT,
+				Board.Slot.BACK_RIGHT,
+				Board.Slot.FRONT_LEFT,
+				Board.Slot.FRONT_RIGHT,
+			]
+		Board.Slot.BACK_RIGHT:
+			return [Board.Slot.FRONT_RIGHT, Board.Slot.BACK_MIDDLE]
+		_:
+			return []
 
 
 func activate_yarn_ball(owner: Combatant) -> void:

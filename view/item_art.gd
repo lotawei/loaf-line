@@ -19,6 +19,8 @@ const IDS := [
 	"small_quilt",
 	"lemon_slice",
 	"bow",
+	"park_bench",
+	"morning_fan",
 ]
 
 static var _cache: Dictionary = {}
@@ -73,6 +75,10 @@ static func image_for(item_id: String) -> Image:
 					img = _draw_lemon_slice()
 				"bow":
 					img = _draw_bow()
+				"park_bench":
+					img = _draw_park_bench()
+				"morning_fan":
+					img = _draw_morning_fan()
 				_:
 					return null
 			_outline(img)
@@ -290,4 +296,46 @@ static func _draw_bow() -> Image:
 	_rect(img, 38, 26, 56, 38, ribbon)
 	_fill_ellipse(img, 32.0, 32.0, 7.0, 7.0, knot)
 	_rect(img, 30, 38, 34, 48, ribbon)
+	return img
+
+
+static func _draw_park_bench() -> Image:
+	var img := _blank()
+	var wood := Color("C4A06A")
+	var dark := Color("B5784E")
+	var light := Color("E8B889")
+	var leg := Color("6A4338")
+	## 靠背三根木条
+	_rect(img, 12, 14, 52, 20, wood)
+	_rect(img, 12, 22, 52, 28, light)
+	## 座面
+	_rect(img, 8, 32, 56, 39, wood)
+	_rect(img, 8, 39, 56, 42, dark)
+	## 椅腿与扶手
+	_rect(img, 14, 42, 19, 54, leg)
+	_rect(img, 45, 42, 50, 54, leg)
+	_rect(img, 10, 28, 13, 40, leg)
+	_rect(img, 51, 28, 54, 40, leg)
+	## 木纹
+	_rect(img, 18, 17, 30, 18, dark)
+	_rect(img, 36, 25, 46, 26, dark)
+	return img
+
+
+static func _draw_morning_fan() -> Image:
+	var img := _blank()
+	var fan := Color("F29AA8")
+	var pale := Color("FFF3DC")
+	var rib := Color("E8B889")
+	var handle := Color("6A4338")
+	## 扇面（半圆折扇）
+	_fill_poly(img, [Vector2(32, 8), Vector2(12, 34), Vector2(52, 34)], fan)
+	_fill_ellipse(img, 32.0, 30.0, 20.0, 14.0, fan)
+	_fill_poly(img, [Vector2(32, 16), Vector2(20, 34), Vector2(44, 34)], pale)
+	## 扇骨
+	_rect(img, 31, 16, 33, 48, rib)
+	_rect(img, 20, 30, 22, 42, rib)
+	_rect(img, 42, 30, 44, 42, rib)
+	## 扇柄
+	_rect(img, 29, 44, 35, 56, handle)
 	return img
