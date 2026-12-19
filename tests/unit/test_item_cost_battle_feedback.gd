@@ -73,7 +73,7 @@ func test_mini_boots_puddle_cost_triggers_toast_once_and_fades() -> void:
 
 
 func test_small_quilt_drowsy_cost_signal_shows_toast() -> void:
-	## 小被子被哈欠：回血但仍会睡（status_applied drowsy source=small_quilt）。
+	## 小被子被哈欠：回血但仍会犯困 1 拍（status_applied drowsy source=small_quilt）。
 	var demo := await _start_battle_with_item("hamster_cheek", "small_quilt")
 	var run: RunLoop = demo._run
 	var battle: Battle = run.battle()
@@ -82,4 +82,49 @@ func test_small_quilt_drowsy_cost_signal_shows_toast() -> void:
 	demo._playback.drain_events()
 	var toast: ItemEquipToast = demo._toast
 	assert_true(toast.is_active(), "小被子被哈欠的真实事件应触发提示")
-	assert_eq(toast.line_text(), "小被子：回了一口血，还是睡半拍")
+	assert_eq(toast.line_text(), "小被子：回了一口血，还是犯了困")
+
+
+func test_park_bench_hp_cost_signal_shows_toast() -> void:
+	## 公园长椅：开场自己少 1 血（hp_shift source=park_bench）。
+	var demo := await _start_battle_with_item("otter_towel", "park_bench")
+	demo._playback.drain_events()
+	var toast: ItemEquipToast = demo._toast
+	assert_true(toast.is_active(), "公园长椅代价应触发提示")
+	assert_eq(toast.line_text(), "公园长椅：让座让到自己少 1 血")
+
+
+func test_morning_fan_drowsy_cost_signal_shows_toast() -> void:
+	## 晨练扇：开场先伸懒腰再犯困 1 拍（status_applied drowsy source=morning_fan）。
+	var demo := await _start_battle_with_item("hamster_cheek", "morning_fan")
+	demo._playback.drain_events()
+	var toast: ItemEquipToast = demo._toast
+	assert_true(toast.is_active(), "晨练扇代价应触发提示")
+	assert_eq(toast.line_text(), "晨练扇：伸完懒腰先犯困 1 拍")
+
+
+func test_bow_extra_absorb_cost_signal_shows_toast() -> void:
+	## 蝴蝶结：前排挨打时柯基多吸一轮 → 多扛一份伤害（item_proc bow）。
+	var demo := _demo()
+	var run: RunLoop = demo._run
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1, "skip_merge": true})
+	run.debug("add_bench", {"unit_id": "corgi_wiggle", "star": 1, "skip_merge": true})
+	run.place_from_bench(0, Board.Slot.FRONT_LEFT)
+	run.place_from_bench(0, Board.Slot.BACK_LEFT)
+	run.debug("equip_item", {"slot": Board.Slot.BACK_LEFT, "item_id": "bow"})
+	demo._on_fight()
+	await _settle()
+	var battle: Battle = run.battle()
+	var attacker: Combatant = battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	if attacker == null:
+		battle.place_with_skill(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT, "sparrow_chorus", 5, {})
+		attacker = battle.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)
+	attacker.atk = 4
+	var front: Combatant = battle.get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	battle._apply_damage(attacker, front, 4)
+	demo._playback.drain_events()
+	## 本拍含 tail_guard 的 skill 事件：drain_events 会先进前摇，flush_cast 才把命中/代价落到表现层。
+	demo._playback.flush_cast()
+	var toast: ItemEquipToast = demo._toast
+	assert_true(toast.is_active(), "蝴蝶结多承伤应触发提示")
+	assert_eq(toast.line_text(), "蝴蝶结：柯基多扛了一份伤害")

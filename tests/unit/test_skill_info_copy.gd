@@ -138,7 +138,7 @@ func test_all_item_summaries_have_no_code_words() -> void:
 	var items := ItemCatalog.new()
 	items.load_all()
 	var ids: Array = items.all_ids()
-	assert_eq(ids.size(), 10)
+	assert_eq(ids.size(), 12)
 	for item_id in ids:
 		var info := SkillInfoCopy.build_item(str(item_id))
 		for key in ["skill_body", "item_summary"]:

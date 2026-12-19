@@ -20,3 +20,9 @@
 | small_quilt | 小被子 | trinket |
 | lemon_slice | 柠檬片 | trinket |
 | bow | 蝴蝶结 | trinket |
+| park_bench | 公园长椅 | trinket |
+| morning_fan | 晨练扇 | trinket |
+
+- M2.5 共 12 件（1 零食 + 11 饰品）；每件都写 benefit + cost（暖垫与小零食只有收益，cost 为空串）。
+- 午睡公园 × 处世哲学新增两件：`park_bench` 公园长椅（给相邻友军各回 1 血 / 自己开场少 1 血）、
+  `morning_fan` 晨练扇（下次攻击 +1 伤 / 开场先犯困 1 拍）。两件都进普通货架池。

@@ -674,6 +674,17 @@ func _apply_damage(
 				var guard_dmg := absorbed
 				if guard_dmg > 0:
 					_deal_direct(attacker, guard, guard_dmg, false, false, false, false, true)
+					if absorb_times > 1 and guard.item_id() == "bow":
+						## 蝴蝶结代价真实发生：多吸一口 → 柯基多扛一份伤害。
+						_emit(
+							{
+								"type": "item_proc",
+								"item_id": "bow",
+								"side": guard.side,
+								"slot": guard.slot,
+								"unit_id": guard.unit_id,
+							}
+						)
 				else:
 					_habits.on_hit_resolved(attacker, guard, 0)
 				if reflect_ratio > 0.0 and attacker != null and attacker.is_alive():

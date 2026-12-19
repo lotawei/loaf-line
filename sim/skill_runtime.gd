@@ -817,6 +817,22 @@ func _effect_hide(actor: Combatant, effect: Dictionary) -> void:
 			actor._mark_squeezed(int(effect.get("squeeze_burst_beats", 1)))
 			squeezed = true
 			break
+	if actor.item_id() == "bell_collar":
+		## 铃铛项圈代价：戴着钻纸箱更容易被挤（少躲一拍，接 box_squeeze 触发）。
+		actor._mark_squeezed(int(effect.get("squeeze_burst_beats", 1)))
+		squeezed = true
+		(
+			_battle
+			. _emit(
+				{
+					"type": "item_proc",
+					"item_id": "bell_collar",
+					"side": actor.side,
+					"slot": actor.slot,
+					"unit_id": actor.unit_id,
+				}
+			)
+		)
 	if squeezed:
 		_battle._combos.emit_combo("box_squeeze", actor.side, actor.slot)
 
