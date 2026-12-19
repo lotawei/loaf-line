@@ -15,8 +15,8 @@ const GOLD_PER_WIN := RunEconomy.GOLD_PER_WIN
 const MAX_BEATS := 90
 const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
 const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
-## 同一货架里同名单位的上限：既不让 5 张全一样像 bug，也不掐死攒 3★ 的路
-const SHOP_MAX_COPIES := 2
+## 同一货架里同名单位的上限：既不让 5 张全一样像 bug，也不掐死攒 3★ 的路（定义在 ShopRoller）
+const SHOP_MAX_COPIES := ShopRoller.SHOP_MAX_COPIES
 const BENCH_SLOT_COUNT := RunEconomy.BENCH_SLOT_COUNT
 const MAX_STAR := 3
 ## 每只棋子的饰品上限：当前只有单个 `item_id` 槽（`_make_piece` / `Combatant.item_id()` 全按单件走，
@@ -73,6 +73,9 @@ var _leader_id: String = ""
 var _leader_passive_id: String = ""
 var _leader_stage_index: int = 0
 var _leader_stage_notice: Dictionary = {}
+var _master_seed: int = 0  ## 命名 RNG 派生用（不改主 rng 序列）
+var _roll_modifiers: Array = []  ## 本局启用的 RollModifier（默认空 = 旧行为）
+var _last_roll_reports: Array = []  ## 最近一次 roll 的忽略/降级说明
 
 
 static func lean_unit_ids() -> Array:
@@ -119,6 +122,9 @@ func apply_stage_tables(enemy_plans: Dictionary, shop_weights: Array) -> void:
 
 func start_run(seed_value: int = 1) -> void:
 	_rng.seed = seed_value
+	_master_seed = seed_value
+	_roll_modifiers.clear()
+	_last_roll_reports.clear()
 	_phase = Phase.SHOP
 	_gold = _starting_gold()
 	_hearts = _starting_hearts()
@@ -728,6 +734,12 @@ func debug(op: String, args: Dictionary = {}) -> Variant:
 			_force_snack_next_shop = true
 			_snack_price_bonus = -1
 			result = true
+		"set_roll_modifiers":
+			## 测试入口：注入 RollModifier 列表（默认不启用；下一次 roll 生效）
+			_roll_modifiers = args.get("modifiers", [])
+			result = true
+		"last_roll_reports":
+			result = _last_roll_reports.duplicate(true)
 		"equip_item", "set_field_item":
 			result = _memory.debug_equip_item(
 				int(args.get("slot", -1)), str(args.get("item_id", ""))
@@ -829,108 +841,33 @@ func _roll_shop_event() -> void:
 
 
 func _roll_shop() -> void:
-	## 保留冻结格，其余重抽；可插入强制饰品与小情绪必刷零食。
-	var kept: Array = []
-	for offer in _shop:
-		if (
-			typeof(offer) == TYPE_DICTIONARY
-			and bool(offer.get("frozen", false))
-			and not bool(offer.get("sold", false))
-		):
-			kept.append((offer as Dictionary).duplicate(true))
-	for offer2 in _carried_frozen_offers:
-		kept.append((offer2 as Dictionary).duplicate(true))
-	_carried_frozen_offers.clear()
-	_shop.clear()
+	## 冻结格保留 / 强制饰品 / 必刷零食 / 权重抽卡全由 ShopRoller 负责；这里只传本回合状态与钩子。
+	var ctx: Dictionary = {
+		"shop": _shop,
+		"carried_frozen": _carried_frozen_offers,
+		"forced_items": _shop_item_offers_forced,
+		"force_snack": _force_snack_next_shop,
+		"rng": _rng,
+		"catalog": _catalog,
+		"item_catalog": _item_catalog,
+		"make_item_offer": Callable(_memory, "make_item_offer"),
+		"round_index": _round_index,
+		"pool_ids": _pool_ids(),
+		"band": _shop_weight_band(),
+		"modifiers": _roll_modifiers,
+		"master_seed": _master_seed,
+	}
 	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
 	if _shop_event.is_empty():
-		_roll_shop_event()
-	var band: Array = _shop_weight_band()
-	var buckets := _unit_ids_by_rarity()
-	var taken: Dictionary = {}
-	for k in kept:
-		var uid := str(k.get("unit_id", ""))
-		if uid != "":
-			taken[uid] = int(taken.get(uid, 0)) + 1
-		_shop.append(k)
-	## 强制饰品（纸箱到货等）：刷新后仍在，不因冻结格/满架被挤掉，也不重复追加。
-	for forced in _shop_item_offers_forced:
-		_memory.place_forced_item_offer(str(forced))
-	## 小情绪：若无零食则必刷 1 件小鱼干（货架满则替换未冻结格）
-	if _force_snack_next_shop:
-		var has_snack := false
-		for o in _shop:
-			if str(o.get("item_id", "")) == "dried_fish":
-				has_snack = true
-				break
-		if not has_snack:
-			if _shop.size() < RunEconomy.shop_slot_count():
-				_shop.append(_memory.make_item_offer("dried_fish"))
-			else:
-				for i in _shop.size():
-					var slot_offer: Dictionary = _shop[i]
-					if bool(slot_offer.get("frozen", false)):
-						continue
-					if bool(slot_offer.get("sold", false)):
-						continue
-					_shop[i] = _memory.make_item_offer("dried_fish")
-					break
-		_force_snack_next_shop = false
-	while _shop.size() < RunEconomy.shop_slot_count():
-		var rarity := _roll_rarity(band)
-		var pool: Array = buckets.get(rarity, buckets.get("common", []))
-		if pool.is_empty():
-			pool = _pool_ids()
-		var fresh: Array = []
-		for unit_id in pool:
-			if int(taken.get(unit_id, 0)) < SHOP_MAX_COPIES:
-				fresh.append(unit_id)
-		if fresh.is_empty():
-			for unit_id2 in _pool_ids():
-				if int(taken.get(unit_id2, 0)) < SHOP_MAX_COPIES:
-					fresh.append(unit_id2)
-		if fresh.is_empty():
-			fresh = pool
-		var pick := str(fresh[_rng.randi_range(0, fresh.size() - 1)])
-		taken[pick] = int(taken.get(pick, 0)) + 1
-		var def := _catalog.get_unit(pick)
-		var real_rarity := str(def.get("rarity", "common"))
-		(
-			_shop
-			. append(
-				{
-					"unit_id": pick,
-					"item_id": "",
-					"name": str(def.get("name", pick)),
-					"star": 1,
-					"price": RunEconomy.price_for_rarity(real_rarity),
-					"sold": false,
-					"frozen": false,
-				}
-			)
-		)
-	## 普通货架偶尔可出一件零食/饰品（约 15%）；旧纸箱仍只走事件。
-	if _rng.randi_range(1, 100) <= 15:
-		var pool: Array[String] = _item_catalog.shopable_ids()
-		if not pool.is_empty():
-			var pick := str(pool[_rng.randi_range(0, pool.size() - 1)])
-			for i in _shop.size():
-				var o2: Dictionary = _shop[i]
-				if bool(o2.get("frozen", false)):
-					continue
-				if str(o2.get("item_id", "")) != "":
-					continue
-				_shop[i] = _memory.make_item_offer(pick)
-				break
-	## 带队人阶段商店效果（暖垫店长按阶段保底零食/小饰品）
+		ctx["event_hook"] = Callable(self, "_roll_shop_event")
 	if _leader_id != "":
-		LeaderRuntime.apply_shop_effects(self, _leader_catalog.get_leader(_leader_id), _round_index)
+		var leader_def: Dictionary = _leader_catalog.get_leader(_leader_id)
+		ctx["leader_hook"] = func(_offers: Array) -> void:
+			LeaderRuntime.apply_shop_effects(self, leader_def, _round_index)
+	_shop = ShopRoller.new().roll(ctx)
+	_force_snack_next_shop = false
+	_last_roll_reports = ctx.get("reports", [])
 	_memory.ensure_shop_frozen_flags()
-
-
-func _ensure_shop_has_item_offer(count: int = 1, kinds: Variant = "any") -> void:
-	## 货架保底统一由 LeaderRuntime 实现（阶段参数：件数 / 种类）。
-	LeaderRuntime.ensure_item_offers(self, count, kinds)
 
 
 func _shop_weight_band() -> Array:
@@ -939,28 +876,7 @@ func _shop_weight_band() -> Array:
 
 
 func _roll_rarity(band: Array) -> String:
-	var total := 0
-	for w in band:
-		total += int(w)
-	var pick := _rng.randi_range(1, maxi(total, 1))
-	var acc := 0
-	var keys := ["common", "uncommon", "rare"]
-	for i in band.size():
-		acc += int(band[i])
-		if pick <= acc:
-			return str(keys[i])
-	return "common"
-
-
-func _unit_ids_by_rarity() -> Dictionary:
-	var out: Dictionary = {"common": [], "uncommon": [], "rare": []}
-	for unit_id in _pool_ids():
-		var def := _catalog.get_unit(str(unit_id))
-		var rarity := str(def.get("rarity", "common"))
-		if not out.has(rarity):
-			out[rarity] = []
-		out[rarity].append(str(unit_id))
-	return out
+	return ShopRoller.roll_rarity(_rng, band)
 
 
 func _make_piece(unit_id: String, star: int) -> Dictionary:
