@@ -6,12 +6,13 @@ extends RefCounted
 
 ## 2★ 只升级演出（横幅星阶徽章 + 技能特效配方档位），不改机制；全角色共用一句。
 const STAR2_COPY := "技能演出升级：施放横幅与技能特效更醒目。"
-## 3★ 文案对应 data/skills/*.json 的 by_star["3"] 未实装时自动加此前缀，避免放空炮。
+## 3★ 文案对应 data/skills/*.json 的 by_star["3"]；缺失时自动加此前缀，避免说明面板放空炮
+## （24 只池内棋子均已实装 by_star["3"]，此兜底留给后续新增角色）。
 const PENDING_STAR3_PREFIX := "（3★ 升级待实装）"
 
 ## 六只商店棋子技能正文（对齐 prototype 04-six-units-copy-sheet，麻雀按代码写必定打空）
-## 旧 6 的 3★ 改模已落 data/skills/*.json 的 by_star；处世哲学 18 只 star3 文案尚未实装，
-## build() 会按 by_star 有无自动补「（3★ 升级待实装）」前缀。
+## 旧 6 与处世哲学 18 只的 3★ 改模均已落 data/skills/*.json 的 by_star；build() 仍按 by_star
+## 有无自动补「（3★ 升级待实装）」前缀，作为新增角色漏写改模时的兜底。
 const LEAN_SKILL := {
 	"snore_cotton":
 	{
@@ -50,7 +51,7 @@ const LEAN_SKILL := {
 		"star3": "变成三重唱，让对面前排整排易空 1 拍。",
 	},
 	## 处世哲学首批 6 只（docs/design/philosophy-skills.md 第 4 节）：规则正文一律拍子制。
-	## 3★ 升星改模文案按设计稿先落地，数值改模在 M2 后半统一补。
+	## 3★ 升星改模文案与 data/skills/*.json 的 by_star["3"] 同步。
 	"capybara_drift":
 	{
 		"trigger": "轮到自己出手时（代替普攻）",
@@ -73,7 +74,7 @@ const LEAN_SKILL := {
 	{
 		"trigger": "被动",
 		"body": "看着什么都懂，打起来全凭缘分：不吃犯困、犹豫、被诱导、易空；普攻目标按固定散列在敌方存活里挑，不连着两拍打同一只。",
-		"star3": "「随缘一打」扩到全场，被控仍免疫，并顺手获得 1 点护盾。",
+		"star3": "「随缘一打」照旧覆盖敌方全场，被控仍免疫，开场顺手获得 1 点护盾。",
 	},
 	"fox_envy":
 	{
@@ -133,7 +134,7 @@ const LEAN_SKILL := {
 	{
 		"trigger": "被动（攒行动）",
 		"body": "每完成 3 次行动攒 1 层，第 4 次出手的普攻多打 2 点伤害，然后重新攒起。",
-		"star3": "第 3 次出手就攒满，第 4 次攻击多打 3 点伤害。",
+		"star3": "每完成 2 次行动就攒满 1 层，第 3 次出手的普攻多打 3 点伤害。",
 	},
 	"pony_misstep":
 	{

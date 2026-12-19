@@ -45,19 +45,51 @@
 - 1★：顶层效果。2★：不写 `by_star["2"]`，只走表现升级（`SkillBanner` 银徽章 +
   `VfxTier` / 配方 `tier_scale` / `SkillVfxTells` 仅 3★ 机制告诉）。3★：写
   `by_star["3"]` 机制升级，并同时吃表现升级（金徽章 + 更高 VFX 档）。
-- 未实装 3★ 的文案：`view/skill_info_copy.gd` 会在 `by_star["3"].effects` 为空/缺失时
-  自动给 `LEAN_SKILL[*].star3` 加「（3★ 升级待实装）」前缀，避免说明面板放空炮。
-  目前旧 6（`yawn` / `play_dead` / `share_treat` / `tail_guard` / `wet_towel` /
-  `chorus_distract`）已写 `by_star["3"]`；处世哲学 18 只暂未实装（待实装工作单见
-  `docs/design/` 与批次测试），补数据时只需要加 `by_star["3"]` 即可自动摘掉前缀。
+- 3★ 文案：`view/skill_info_copy.gd` 在 `by_star["3"].effects` 为空/缺失时仍会自动给
+  `LEAN_SKILL[*].star3` 加「（3★ 升级待实装）」前缀作为兜底；目前池内 24 只
+  （旧 6：`yawn` / `play_dead` / `share_treat` / `tail_guard` / `wet_towel` /
+  `chorus_distract`，处世哲学 18 只：见下表）均已写 `by_star["3"]`，24/24 无待实装前缀。
+  新增角色漏写 `by_star["3"]` 时前缀会自动出现，补数据即可摘掉。
 
-## 行为细节备注（旧 6 的 3★）
+### 处世哲学 18 只 3★ 机制（已实装）
+
+| skill id | unit | 3★ 改模 | 新增通用字段（默认缺省 = 1★ 行为） |
+| --- | --- | --- | --- |
+| `blend_in` | capybara_drift | `beats: 3` + 平均后 +1 护盾 | `bonus_shield` |
+| `lay_flat` | whale_float | 邻友每拍护盾 1→2，自己每拍额外 +1 | `self_shield` |
+| `learned_helplessness` | shiba_sigh | `streak_needed: 2` | —（纯数据） |
+| `fool_immunity` | owl_tilt | 照旧免疫 + 开场 `start_effects` 给 1 护盾 | 复用 `start_effects` + `grant_self_shield` |
+| `curse_envy` | fox_envy | `beats: 4`，第 2、4 次行动各犹豫 1 拍 | `hesitate_ticks`（缺省回退 `hesitate_on_tick`） |
+| `sacrifice_shield` | snakehead_guard | `pct: 0.35`、`bonus_shield: 2` | —（纯数据） |
+| `over_work` | beaver_grind | `work_mult: 0.6`、`hit_mult: 1.4` | —（纯数据） |
+| `link_water` | raccoon_balance | 开场双方各 +1 护盾；平摊两半都向上取整 | `open_shield`、`split_round_up` |
+| `karma_debt` | weasel_karma | `multiplier: 1.5`、`cap_pct: 0.7` | —（纯数据） |
+| `fortune` | pig_fortune | `heavy_pct: 0.3`、`bless_mult: 3` | —（纯数据） |
+| `enlighten` | dolphin_grace | `front_damage: 2`、`self_heal: 2` | —（纯数据） |
+| `blur_counter` | mole_blur | `dodge_hits` / `whiff_hits` = [1,3,5] | —（纯数据） |
+| `hoard_charge` | squirrel_hoard | `actions: 2`、`bonus: 3` | —（纯数据） |
+| `misstep_swing` | pony_misstep | `bonus: 2` | —（纯数据） |
+| `head_in_sand` | ostrich_cover | 埋头时 +1 护盾、`bonus_damage: 3` | `bury_shield` |
+| `last_man` | badger_grit | `hp_num/hp_den: 1/2`、`bonus: 2` | —（纯数据） |
+| `extra_step` | snake_extra | `bonus_damage: 2` | —（纯数据） |
+| `still_counter` | snail_wait | `cap: 3` | —（纯数据） |
+
+## 行为细节备注（3★）
 
 - `tail_guard` 基础版已经会替己方任意前排承伤（两个前排格都管）；3★ 的实质新增是
   `reflect_ratio: 0.25` 把吸来伤害的 25% 甩回攻击者，`front_allies: 2` 是与之对齐的
   声明字段（方便后续通用解释器读取「照顾几只前排」）。
 - `wet_towel` 3★ 的 `grant_self_damage_reduce` 盖巾从施放后持续到水獭下一次行动开始
   （`Combatant._tick_towel_cover`），中间敌方出手都减伤 1。
+- `fool_immunity`（owl_tilt）3★ 复用顶层 `start_effects` + `grant_self_shield` 开场给 1 护盾；
+  随缘一打目标池本来就是敌方全场可选中单位（前 2 后 3），3★ 文案已同步为「照旧覆盖敌方全场」。
+- `curse_envy`（fox_envy）3★ 用 `hesitate_ticks: [2,4]` 指定多次犹豫；缺省只有 `hesitate_on_tick`
+  时维持旧逻辑（等同 `[hesitate_on_tick]`），最后一次 tick 也可同时掉血 + 犹豫 + 清除。
+- `link_water`（raccoon_balance）3★ 的 `split_round_up: true` 让伤害与治疗平摊的两半都 ceil
+  （奇数 5 → 3/3）；`open_shield: 1` 在建立链接后给链接双方各 +1 护盾（没连上不给）。
+- `blend_in` 3★ 的 `bonus_shield: 1` 在平均值落地后加给自己（仅 1 只存活时仍走 `solo_shield`）。
+- `lay_flat` 3★ 的 `self_shield: 1` 在每次躺平跳过拍与邻友护盾一起发放（2 拍共 +2）。
+- `head_in_sand` 3★ 的 `bury_shield: 1` 在进入埋头时给自己 +1 护盾（护盾保留到被打掉）。
 
 ## 处世哲学首批 6 个技能（`docs/design/philosophy-skills.md` 第 3 节）
 

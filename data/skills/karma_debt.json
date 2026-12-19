@@ -11,5 +11,18 @@
       "multiplier": 1.2,
       "cap_pct": 0.5
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "karma_debt",
+          "window_beats": 3,
+          "settle_beat": 4,
+          "multiplier": 1.5,
+          "cap_pct": 0.7
+        }
+      ]
+    }
+  }
 }

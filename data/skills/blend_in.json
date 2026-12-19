@@ -9,5 +9,17 @@
       "beats": 2,
       "solo_shield": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "blend_in",
+          "beats": 3,
+          "solo_shield": 1,
+          "bonus_shield": 1
+        }
+      ]
+    }
+  }
 }

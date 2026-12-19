@@ -10,5 +10,18 @@
       "damage_reduce": 1,
       "ally_shield": 1
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "lay_flat",
+          "beats": 2,
+          "damage_reduce": 1,
+          "ally_shield": 2,
+          "self_shield": 1
+        }
+      ]
+    }
+  }
 }

@@ -40,6 +40,7 @@ var _links: Dictionary = {}
 var _link_side: int = -1
 var _link_a: int = -1
 var _link_b: int = -1
+var _link_round_up: bool = false  ## 端水大师 3★：平摊的两半都向上取整（默认主 ceil / 伙伴 floor）
 var _deployed_counts: Array = [0, 0]
 
 
@@ -260,15 +261,20 @@ func _skip(actor: Combatant, reason: String) -> void:
 
 func _tick_envy_curse(actor: Combatant) -> void:
 	## 德不配位 DoT：每个目标行动开始掉 max(1, floor(max_hp * pct)) 真伤（不吃护盾/减伤、
-	## 不触发受击类羁绊）；第 2 次行动额外 hesitate 1 拍；第 3 次掉血后清除诅咒。
+	## 不触发受击类羁绊）；第 hesitate 个目标行动额外 hesitate 拍；最后一次掉血后清除诅咒。
+	## 犹豫 tick 序号表来自 effect.hesitate_ticks（缺省回退单个 hesitate_on_tick）。
 	var dmg := maxi(1, int(floor(float(actor.max_hp) * actor._envy_pct)))
+	var tick_index := actor._envy_beats_total - actor._envy_beats + 1
 	actor._envy_beats -= 1
 	_deal_direct(null, actor, dmg, true, true, true, true)
 	if not actor.is_alive():
 		actor._envy_beats = 0
+		actor._envy_beats_total = 0
 		actor.clear_status("envy_curse")
 		return
+	var hesitate_now := _envy_hesitate_on(actor, tick_index)
 	if actor._envy_beats == 0:
+		actor._envy_beats_total = 0
 		actor.clear_status("envy_curse")
 		_emit(
 			{
@@ -278,20 +284,35 @@ func _tick_envy_curse(actor: Combatant) -> void:
 				"slot": actor.slot,
 			}
 		)
+		if hesitate_now:
+			_apply_envy_hesitate(actor)
 		return
-	if actor._envy_beats == 3 - actor._envy_hesitate_on_tick:
-		var hesitate := actor._envy_hesitate_beats
-		actor.apply_status("hesitate", hesitate)
-		_emit(
-			{
-				"type": "status_applied",
-				"status": "hesitate",
-				"side": actor.side,
-				"slot": actor.slot,
-				"beats": hesitate,
-				"source": "envy_curse",
-			}
-		)
+	if hesitate_now:
+		_apply_envy_hesitate(actor)
+
+
+func _envy_hesitate_on(actor: Combatant, tick_index: int) -> bool:
+	if actor._envy_hesitate_ticks.is_empty():
+		return tick_index == actor._envy_hesitate_on_tick
+	for tick in actor._envy_hesitate_ticks:
+		if int(tick) == tick_index:
+			return true
+	return false
+
+
+func _apply_envy_hesitate(actor: Combatant) -> void:
+	var hesitate := actor._envy_hesitate_beats
+	actor.apply_status("hesitate", hesitate)
+	_emit(
+		{
+			"type": "status_applied",
+			"status": "hesitate",
+			"side": actor.side,
+			"slot": actor.slot,
+			"beats": hesitate,
+			"source": "envy_curse",
+		}
+	)
 
 
 func _tick_turn_end_statuses(actor: Combatant) -> void:
@@ -597,7 +618,7 @@ func _apply_damage(
 		var partner := _skills.link_partner(target)
 		if partner != null:
 			var main_amount := (amount + 1) / 2
-			var other_amount := amount / 2
+			var other_amount := (amount + 1) / 2 if _link_round_up else amount / 2
 			var settled := _apply_damage(attacker, target, main_amount, true)
 			if other_amount > 0:
 				_apply_damage(attacker, partner, other_amount, true)

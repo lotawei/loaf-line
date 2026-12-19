@@ -66,8 +66,10 @@ var _lay_flat_front_used: int = 0  ## 躺平学 3 档：已打前排真伤次数
 var _blend_orig_atk: int = 0  ## 和光同尘：平均前的原 atk
 var _blend_skip_tick: bool = false  ## 施放拍本身不 tick blend 拍数
 var _envy_beats: int = 0  ## 德不配位：剩余目标行动次数
+var _envy_beats_total: int = 0  ## 德不配位：挂上时的总目标行动次数（算第几次 tick）
 var _envy_pct: float = 0.0  ## 德不配位：每目标行动掉血百分比
 var _envy_hesitate_on_tick: int = 2  ## 德不配位：第几次目标行动施加犹豫
+var _envy_hesitate_ticks: Array = []  ## 德不配位：要施加犹豫的 tick 序号表（多个）
 var _envy_hesitate_beats: int = 1  ## 德不配位：犹豫拍数
 var _fool_cursor: int = 0  ## 大智若愚：散列选目标游标
 var _fool_last_target_slot: int = -1  ## 大智若愚：上一次打的目标槽位
@@ -125,8 +127,10 @@ func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> 
 	_blend_orig_atk = 0
 	_blend_skip_tick = false
 	_envy_beats = 0
+	_envy_beats_total = 0
 	_envy_pct = 0.0
 	_envy_hesitate_on_tick = 2
+	_envy_hesitate_ticks = []
 	_envy_hesitate_beats = 1
 	_fool_cursor = 0
 	_fool_last_target_slot = -1
@@ -545,8 +549,10 @@ func mark_fainted() -> void:
 	_statuses.clear()
 	_shield = 0
 	_envy_beats = 0
+	_envy_beats_total = 0
 	_envy_pct = 0.0
 	_envy_hesitate_on_tick = 2
+	_envy_hesitate_ticks = []
 	_envy_hesitate_beats = 1
 	_lay_damage_reduce = 0
 	_blend_skip_tick = false

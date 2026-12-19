@@ -31,7 +31,7 @@ func apply_effect(actor: Combatant, effect: Dictionary, context_target: Combatan
 		"sacrifice_shield":
 			result = _effect_sacrifice(actor, effect)
 		"link_water":
-			_effect_link_water(actor)
+			_effect_link_water(actor, effect)
 			result = actor
 		"head_in_sand":
 			result = _effect_head_in_sand(actor, effect)
@@ -145,6 +145,7 @@ func note_attack_resolved(attacker: Combatant, beat: int, killed: bool) -> void:
 
 func on_wuwei_lay_turn(actor: Combatant) -> void:
 	## 无为而治：躺平期间每次轮到自己，给相邻存活友军各 +ally_shield 护盾，并消耗 1 拍状态。
+	## 3★ 的 self_shield 让自己在躺平每拍也额外 +护盾（默认 0，1★ 行为不变）。
 	## 由 Battle._resolve_actor_turn 在 _skip(actor, "lay_flat") 后调用。
 	if actor == null or not actor.has_status("wuwei_lay"):
 		return
@@ -155,6 +156,10 @@ func on_wuwei_lay_turn(actor: Combatant) -> void:
 			continue
 		ally._add_shield(shield)
 		_emit_shield_gain(ally, shield, "lay_flat")
+	var self_shield: int = int(_skill_effect_param(actor, "lay_flat", "self_shield", 0))
+	if self_shield > 0:
+		actor._add_shield(self_shield)
+		_emit_shield_gain(actor, self_shield, "lay_flat")
 	var left := actor._status_beats("wuwei_lay") - 1
 	if left <= 0:
 		actor.clear_status("wuwei_lay")
@@ -656,8 +661,9 @@ func _trigger_enlighten(unit: Combatant, eff: Dictionary) -> void:
 	)
 
 
-func _effect_link_water(actor: Combatant) -> void:
+func _effect_link_water(actor: Combatant, effect: Dictionary) -> void:
 	## 端水大师：取己方存活中 hp 最高与最低的两只不同单位（并列按出手顺序靠前），每场仅 1 对。
+	## 3★ 可选 open_shield（链接双方开场各 +N 护盾）与 split_round_up（平摊两半都向上取整）。
 	if actor == null or not _battle._links.is_empty():
 		return
 	var high: Combatant = null
@@ -672,11 +678,11 @@ func _effect_link_water(actor: Combatant) -> void:
 			low = unit
 	if high == null or low == null or high == low:
 		return
-	_create_link(actor.side, high.slot, low.slot)
+	_create_link(actor.side, high.slot, low.slot, effect)
 
 
-func _create_link(side: int, slot_a: int, slot_b: int) -> void:
-	## 端水大师：每场仅 1 对链接，双向记录 slot 伙伴。
+func _create_link(side: int, slot_a: int, slot_b: int, effect: Dictionary = {}) -> void:
+	## 端水大师：每场仅 1 对链接，双向记录 slot 伙伴；3★ 参数同步落 Battle。
 	if not _battle._links.is_empty():
 		return
 	_battle._links["%d:%d" % [side, slot_a]] = slot_b
@@ -684,7 +690,16 @@ func _create_link(side: int, slot_a: int, slot_b: int) -> void:
 	_battle._link_side = side
 	_battle._link_a = slot_a
 	_battle._link_b = slot_b
+	_battle._link_round_up = bool(effect.get("split_round_up", false))
 	_battle._emit({"type": "link", "side": side, "slot_a": slot_a, "slot_b": slot_b})
+	var open_shield := int(effect.get("open_shield", 0))
+	if open_shield > 0:
+		for slot in [slot_a, slot_b]:
+			var unit: Combatant = _battle.get_combatant(side, slot)
+			if unit == null:
+				continue
+			unit._add_shield(open_shield)
+			_emit_shield_gain(unit, open_shield, "link_water")
 
 
 func _reset_battle_state() -> void:
@@ -696,6 +711,7 @@ func _reset_battle_state() -> void:
 	_battle._link_side = -1
 	_battle._link_a = -1
 	_battle._link_b = -1
+	_battle._link_round_up = false
 	_battle._deployed_counts = [0, 0]
 	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
 		var count := 0
@@ -749,6 +765,7 @@ func break_link(reason: String) -> void:
 	_battle._link_side = -1
 	_battle._link_a = -1
 	_battle._link_b = -1
+	_battle._link_round_up = false
 	(
 		_battle
 		. _emit(
@@ -773,7 +790,7 @@ func heal_unit(
 		var partner := link_partner(target)
 		if partner != null:
 			var main_amount := (amount + 1) / 2
-			var other_amount := amount / 2
+			var other_amount := (amount + 1) / 2 if _battle._link_round_up else amount / 2
 			var healed_main := _heal_single(target, main_amount, meta)
 			if other_amount > 0:
 				_heal_single(partner, other_amount, meta)
@@ -830,10 +847,11 @@ func _emit_shield_gain(unit: Combatant, amount: int, source: String) -> void:
 
 
 func _effect_blend(actor: Combatant, effect: Dictionary) -> void:
-	## 和光同尘：atk 取全场存活（含自己）平均值 floor（下限 1），进入 blend 2 拍；
-	## 仅 1 只存活时不改 atk，改为自己 +1 护盾。blend 期间不可被单体选中（is_untargetable），
+	## 和光同尘：atk 取全场存活（含自己）平均值 floor（下限 1），进入 blend beats 拍；
+	## 仅 1 只存活时不改 atk，改为自己 +solo_shield 护盾。blend 期间不可被单体选中（is_untargetable），
 	## 但横排/全体效果仍可命中（不可被选 ≠ 无敌）。
 	## as_action 每回合都可重施：已处于 blend 时不刷新（否则 2 拍到期永远观察不到）。
+	## 3★ 的 bonus_shield：平均值落地后自己再 +N 护盾（默认 0，1★ 行为不变）。
 	if actor.has_status("blend"):
 		return
 	var total_atk := 0
@@ -872,6 +890,10 @@ func _effect_blend(actor: Combatant, effect: Dictionary) -> void:
 			}
 		)
 	)
+	var bonus_shield := int(effect.get("bonus_shield", 0))
+	if bonus_shield > 0:
+		actor._add_shield(bonus_shield)
+		_emit_shield_gain(actor, bonus_shield, "blend_in")
 
 
 func _effect_lay_flat(actor: Combatant, effect: Dictionary) -> void:
@@ -907,8 +929,14 @@ func _effect_curse(actor: Combatant, effect: Dictionary) -> Combatant:
 	if target.has_status("envy_curse"):
 		return actor
 	target._envy_beats = beats
+	target._envy_beats_total = beats
 	target._envy_pct = pct
 	target._envy_hesitate_on_tick = int(effect.get("hesitate_on_tick", 2))
+	target._envy_hesitate_ticks = []
+	var raw_ticks: Variant = effect.get("hesitate_ticks", [])
+	if typeof(raw_ticks) == TYPE_ARRAY:
+		for tick in raw_ticks:
+			target._envy_hesitate_ticks.append(int(tick))
 	target._envy_hesitate_beats = int(effect.get("hesitate_beats", 1))
 	target.apply_status("envy_curse", beats)
 	(
@@ -1040,6 +1068,10 @@ func _effect_head_in_sand(actor: Combatant, effect: Dictionary) -> Combatant:
 			}
 		)
 	)
+	var bury_shield := int(effect.get("bury_shield", 0))
+	if bury_shield > 0:
+		actor._add_shield(bury_shield)
+		_emit_shield_gain(actor, bury_shield, "head_in_sand")
 	return actor
 
 

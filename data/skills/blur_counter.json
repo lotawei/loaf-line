@@ -16,5 +16,25 @@
         4
       ]
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "blur_counter",
+          "cycle": 5,
+          "dodge_hits": [
+            1,
+            3,
+            5
+          ],
+          "whiff_hits": [
+            1,
+            3,
+            5
+          ]
+        }
+      ]
+    }
+  }
 }

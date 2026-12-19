@@ -9,5 +9,16 @@
       "bonus_per_skip": 1,
       "cap": 2
     }
-  ]
+  ],
+  "by_star": {
+    "3": {
+      "effects": [
+        {
+          "type": "still_counter",
+          "bonus_per_skip": 1,
+          "cap": 3
+        }
+      ]
+    }
+  }
 }
