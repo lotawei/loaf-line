@@ -1,0 +1,10 @@
+{
+  "id": "force_unit_ticket",
+  "type": "force_unit",
+  "params": {
+    "unit_id": "snore_cotton",
+    "slot": -1,
+    "count": 1
+  },
+  "note": "指定棋子券示例：货架必出 1 张 1 金 common 呼噜棉棉；默认不接入流程。"
+}

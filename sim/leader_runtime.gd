@@ -357,6 +357,8 @@ static func _place_item_offer(run: RunLoop, item_id: String) -> bool:
 		var slot_offer: Dictionary = run._shop[i]
 		if bool(slot_offer.get("frozen", false)):
 			continue
+		if bool(slot_offer.get("roll_forced", false)):
+			continue
 		if bool(slot_offer.get("sold", false)):
 			continue
 		if str(slot_offer.get("item_id", "")) != "":

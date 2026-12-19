@@ -1,0 +1,10 @@
+{
+  "id": "unit_rate_up_ticket",
+  "type": "unit_rate_up",
+  "params": {
+    "units": {
+      "mole_blur": 4
+    }
+  },
+  "note": "概率提升券示例：鼹鼠模糊在同稀有度桶内权重 ×4；默认不接入流程。"
+}

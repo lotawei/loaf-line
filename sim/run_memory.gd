@@ -492,25 +492,8 @@ func apply_accepted_event_to_shop() -> void:
 
 
 func place_forced_item_offer(item_id: String) -> void:
-	## 优先占空槽 / 已售槽；绝不覆盖在售棋子或饰品；没空槽就追加（允许临时 6 格，不丢商品）。
-	for existing in r._shop:
-		if (
-			typeof(existing) == TYPE_DICTIONARY
-			and str(existing.get("item_id", "")) == item_id
-			and not bool(existing.get("sold", false))
-		):
-			return
-	for i in r._shop.size():
-		var o: Variant = r._shop[i]
-		if typeof(o) != TYPE_DICTIONARY:
-			r._shop[i] = make_item_offer(item_id)
-			return
-		var d: Dictionary = o
-		var empty := str(d.get("unit_id", "")) == "" and str(d.get("item_id", "")) == ""
-		if bool(d.get("sold", false)) or empty:
-			r._shop[i] = make_item_offer(item_id)
-			return
-	r._shop.append(make_item_offer(item_id))
+	## 实现统一在 ShopRoller（货架抽取核心）；这里保留旧入口供事件流程调用。
+	ShopRoller.place_forced_item_offer(r._shop, item_id, Callable(self, "make_item_offer"))
 
 
 func activate_opening_item(unit: Combatant) -> void:
