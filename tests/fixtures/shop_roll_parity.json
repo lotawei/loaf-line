@@ -1,5 +1,5 @@
 {
-  "note": "random-roll-hooks 重构前抓取的货架快照：20 seeds × 6 回合，accept 策略，末格冻结。",
+  "note": "shop_roll_parity 货架快照（当前集成树：含 12 件饰品池 + ShopRoller）：20 seeds × 6 回合，accept 策略，末格冻结。",
   "policy": "accept",
   "rounds": 6,
   "runs": [
@@ -952,8 +952,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bow",
-              "name": "蝴蝶结",
+              "item_id": "dried_fish",
+              "name": "小鱼干",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -1110,6 +1110,15 @@
               "frozen": false,
               "item_id": "",
               "name": "",
+              "price": 2,
+              "sold": true,
+              "star": 0,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
               "price": 3,
               "sold": true,
               "star": 1,
@@ -1118,11 +1127,11 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "",
+              "name": "獾獾硬撑",
               "price": 2,
-              "sold": true,
+              "sold": false,
               "star": 1,
-              "unit_id": ""
+              "unit_id": "badger_grit"
             },
             {
               "frozen": false,
@@ -1141,18 +1150,18 @@
               "sold": false,
               "star": 1,
               "unit_id": "whale_float"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "鸵鸟埋头",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "ostrich_cover"
             }
           ],
           "entry": [
+            {
+              "frozen": false,
+              "item_id": "dried_fish",
+              "name": "小鱼干",
+              "price": 2,
+              "sold": false,
+              "star": 0,
+              "unit_id": ""
+            },
             {
               "frozen": false,
               "item_id": "",
@@ -1188,15 +1197,6 @@
               "sold": false,
               "star": 1,
               "unit_id": "whale_float"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "鸵鸟埋头",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "ostrich_cover"
             }
           ],
           "round": 6
@@ -1469,8 +1469,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "warm_pad",
-              "name": "暖垫",
+              "item_id": "park_bench",
+              "name": "公园长椅",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -1566,8 +1566,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "dried_fish",
-              "name": "小鱼干",
+              "item_id": "lemon_slice",
+              "name": "柠檬片",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -1977,8 +1977,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bell_collar",
-              "name": "铃铛项圈",
+              "item_id": "bandage",
+              "name": "创可贴",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -2573,8 +2573,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bandage",
-              "name": "创可贴",
+              "item_id": "mini_boots",
+              "name": "迷你雨靴",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -3372,8 +3372,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "small_quilt",
-              "name": "小被子",
+              "item_id": "morning_fan",
+              "name": "晨练扇",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -3450,11 +3450,11 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "河狸卷王",
+              "name": "",
               "price": 2,
-              "sold": false,
+              "sold": true,
               "star": 1,
-              "unit_id": "beaver_grind"
+              "unit_id": ""
             },
             {
               "frozen": true,
@@ -3556,11 +3556,11 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "",
+              "name": "松鼠攒攒",
               "price": 2,
-              "sold": true,
+              "sold": false,
               "star": 1,
-              "unit_id": ""
+              "unit_id": "squirrel_hoard"
             }
           ],
           "entry": [
@@ -4749,8 +4749,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bell_collar",
-              "name": "铃铛项圈",
+              "item_id": "small_quilt",
+              "name": "小被子",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -5054,8 +5054,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "mini_boots",
-              "name": "迷你雨靴",
+              "item_id": "bow",
+              "name": "蝴蝶结",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -5465,8 +5465,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bow",
-              "name": "蝴蝶结",
+              "item_id": "yarn_ball",
+              "name": "毛线球",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -6167,8 +6167,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "warm_pad",
-              "name": "暖垫",
+              "item_id": "dried_fish",
+              "name": "小鱼干",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -6219,34 +6219,34 @@
               "frozen": false,
               "item_id": "",
               "name": "",
-              "price": 1,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 1,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 1,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
               "price": 2,
+              "sold": true,
+              "star": 0,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 1,
+              "sold": true,
+              "star": 1,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 1,
+              "sold": true,
+              "star": 1,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 1,
               "sold": true,
               "star": 1,
               "unit_id": ""
@@ -6254,14 +6254,23 @@
             {
               "frozen": true,
               "item_id": "",
-              "name": "鸵鸟埋头",
+              "name": "水豚随波",
               "price": 2,
               "sold": false,
               "star": 1,
-              "unit_id": "ostrich_cover"
+              "unit_id": "capybara_drift"
             }
           ],
           "entry": [
+            {
+              "frozen": false,
+              "item_id": "dried_fish",
+              "name": "小鱼干",
+              "price": 2,
+              "sold": false,
+              "star": 0,
+              "unit_id": ""
+            },
             {
               "frozen": false,
               "item_id": "",
@@ -6297,15 +6306,6 @@
               "sold": false,
               "star": 1,
               "unit_id": "capybara_drift"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "鸵鸟埋头",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "ostrich_cover"
             }
           ],
           "round": 3
@@ -6333,11 +6333,11 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "鲸鱼浮浮",
-              "price": 3,
-              "sold": false,
+              "name": "",
+              "price": 2,
+              "sold": true,
               "star": 1,
-              "unit_id": "whale_float"
+              "unit_id": ""
             },
             {
               "frozen": false,
@@ -6351,31 +6351,49 @@
             {
               "frozen": true,
               "item_id": "",
-              "name": "小马失蹄",
-              "price": 2,
+              "name": "鲸鱼浮浮",
+              "price": 3,
               "sold": false,
               "star": 1,
-              "unit_id": "pony_misstep"
+              "unit_id": "whale_float"
             }
           ],
           "entry": [
             {
               "frozen": true,
               "item_id": "",
-              "name": "鸵鸟埋头",
+              "name": "水豚随波",
               "price": 2,
               "sold": false,
               "star": 1,
-              "unit_id": "ostrich_cover"
+              "unit_id": "capybara_drift"
             },
             {
               "frozen": false,
-              "item_id": "mini_boots",
-              "name": "迷你雨靴",
+              "item_id": "dried_fish",
+              "name": "小鱼干",
               "price": 2,
               "sold": false,
               "star": 0,
               "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "小马失蹄",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "pony_misstep"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "蜗牛慢慢",
+              "price": 1,
+              "sold": false,
+              "star": 1,
+              "unit_id": "snail_wait"
             },
             {
               "frozen": false,
@@ -6385,6 +6403,29 @@
               "sold": false,
               "star": 1,
               "unit_id": "whale_float"
+            }
+          ],
+          "round": 4
+        },
+        {
+          "after": [
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 3,
+              "sold": true,
+              "star": 1,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 2,
+              "sold": true,
+              "star": 1,
+              "unit_id": ""
             },
             {
               "frozen": false,
@@ -6398,181 +6439,25 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "小马失蹄",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "pony_misstep"
-            }
-          ],
-          "round": 4
-        },
-        {
-          "after": [
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 2,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 3,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "仓鼠腮帮",
+              "name": "呼噜棉棉",
               "price": 1,
               "sold": false,
               "star": 1,
-              "unit_id": "hamster_cheek"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "獾獾硬撑",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "badger_grit"
+              "unit_id": "snore_cotton"
             },
             {
               "frozen": true,
-              "item_id": "",
-              "name": "负鼠翻车",
-              "price": 1,
-              "sold": false,
-              "star": 1,
-              "unit_id": "possum_flop"
-            }
-          ],
-          "entry": [
-            {
-              "frozen": true,
-              "item_id": "",
-              "name": "小马失蹄",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "pony_misstep"
-            },
-            {
-              "frozen": false,
               "item_id": "",
               "name": "海豚渡水",
               "price": 3,
               "sold": false,
               "star": 1,
               "unit_id": "dolphin_grace"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "仓鼠腮帮",
-              "price": 1,
-              "sold": false,
-              "star": 1,
-              "unit_id": "hamster_cheek"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "獾獾硬撑",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "badger_grit"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "负鼠翻车",
-              "price": 1,
-              "sold": false,
-              "star": 1,
-              "unit_id": "possum_flop"
-            }
-          ],
-          "round": 5
-        },
-        {
-          "after": [
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 1,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 1,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "",
-              "price": 3,
-              "sold": true,
-              "star": 1,
-              "unit_id": ""
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "鸵鸟埋头",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "ostrich_cover"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "水豚随波",
-              "price": 2,
-              "sold": false,
-              "star": 1,
-              "unit_id": "capybara_drift"
             }
           ],
           "entry": [
             {
               "frozen": true,
-              "item_id": "",
-              "name": "负鼠翻车",
-              "price": 1,
-              "sold": false,
-              "star": 1,
-              "unit_id": "possum_flop"
-            },
-            {
-              "frozen": false,
-              "item_id": "",
-              "name": "柯基摇摇",
-              "price": 1,
-              "sold": false,
-              "star": 1,
-              "unit_id": "corgi_wiggle"
-            },
-            {
-              "frozen": false,
               "item_id": "",
               "name": "鲸鱼浮浮",
               "price": 3,
@@ -6583,20 +6468,144 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "鸵鸟埋头",
+              "name": "小马失蹄",
               "price": 2,
               "sold": false,
               "star": 1,
-              "unit_id": "ostrich_cover"
+              "unit_id": "pony_misstep"
             },
             {
               "frozen": false,
               "item_id": "",
-              "name": "水豚随波",
+              "name": "麻雀合唱",
+              "price": 1,
+              "sold": false,
+              "star": 1,
+              "unit_id": "sparrow_chorus"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "呼噜棉棉",
+              "price": 1,
+              "sold": false,
+              "star": 1,
+              "unit_id": "snore_cotton"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "海豚渡水",
+              "price": 3,
+              "sold": false,
+              "star": 1,
+              "unit_id": "dolphin_grace"
+            }
+          ],
+          "round": 5
+        },
+        {
+          "after": [
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 3,
+              "sold": true,
+              "star": 1,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "",
+              "price": 2,
+              "sold": true,
+              "star": 0,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "獾獾硬撑",
               "price": 2,
               "sold": false,
               "star": 1,
-              "unit_id": "capybara_drift"
+              "unit_id": "badger_grit"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "黄鼠狼讨债",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "weasel_karma"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "小马失蹄",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "pony_misstep"
+            },
+            {
+              "frozen": false,
+              "item_id": "old_box",
+              "name": "旧纸箱",
+              "price": 2,
+              "sold": false,
+              "star": 0,
+              "unit_id": ""
+            }
+          ],
+          "entry": [
+            {
+              "frozen": true,
+              "item_id": "",
+              "name": "海豚渡水",
+              "price": 3,
+              "sold": false,
+              "star": 1,
+              "unit_id": "dolphin_grace"
+            },
+            {
+              "frozen": false,
+              "item_id": "dried_fish",
+              "name": "小鱼干",
+              "price": 2,
+              "sold": false,
+              "star": 0,
+              "unit_id": ""
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "獾獾硬撑",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "badger_grit"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "黄鼠狼讨债",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "weasel_karma"
+            },
+            {
+              "frozen": false,
+              "item_id": "",
+              "name": "小马失蹄",
+              "price": 2,
+              "sold": false,
+              "star": 1,
+              "unit_id": "pony_misstep"
             }
           ],
           "round": 6
@@ -7151,8 +7160,8 @@
             },
             {
               "frozen": false,
-              "item_id": "bell_collar",
-              "name": "铃铛项圈",
+              "item_id": "bandage",
+              "name": "创可贴",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -7350,8 +7359,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bow",
-              "name": "蝴蝶结",
+              "item_id": "lemon_slice",
+              "name": "柠檬片",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -7849,8 +7858,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "dried_fish",
-              "name": "小鱼干",
+              "item_id": "yarn_ball",
+              "name": "毛线球",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -8842,8 +8851,8 @@
             },
             {
               "frozen": false,
-              "item_id": "bandage",
-              "name": "创可贴",
+              "item_id": "mini_boots",
+              "name": "迷你雨靴",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -8902,11 +8911,11 @@
             {
               "frozen": false,
               "item_id": "",
-              "name": "",
+              "name": "柯基摇摇",
               "price": 1,
-              "sold": true,
+              "sold": false,
               "star": 1,
-              "unit_id": ""
+              "unit_id": "corgi_wiggle"
             },
             {
               "frozen": false,
@@ -9041,8 +9050,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bell_collar",
-              "name": "铃铛项圈",
+              "item_id": "lemon_slice",
+              "name": "柠檬片",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -9138,8 +9147,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "bell_collar",
-              "name": "铃铛项圈",
+              "item_id": "yarn_ball",
+              "name": "毛线球",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -9350,8 +9359,8 @@
             },
             {
               "frozen": false,
-              "item_id": "dried_fish",
-              "name": "小鱼干",
+              "item_id": "small_quilt",
+              "name": "小被子",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -9447,8 +9456,8 @@
             },
             {
               "frozen": false,
-              "item_id": "mini_boots",
-              "name": "迷你雨靴",
+              "item_id": "small_quilt",
+              "name": "小被子",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -10242,8 +10251,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "small_quilt",
-              "name": "小被子",
+              "item_id": "dried_fish",
+              "name": "小鱼干",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -10339,8 +10348,8 @@
           "entry": [
             {
               "frozen": false,
-              "item_id": "mini_boots",
-              "name": "迷你雨靴",
+              "item_id": "small_quilt",
+              "name": "小被子",
               "price": 2,
               "sold": false,
               "star": 0,
@@ -11996,5 +12005,26 @@
       "seed": 20
     }
   ],
-  "seeds": 20
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20
+  ]
 }
