@@ -103,16 +103,12 @@ func _place_side(battle: Battle, side: int, entries: Array) -> void:
 		battle.place(side, slot, unit_id, hp_override)
 
 
+## 依赖倒置：StageService 在 core/ 不能反向依赖 sim，由本类注册关卡读取后端。
+static func _static_init() -> void:
+	StageService.configure_loader(
+		func(stage_id: String) -> Dictionary: return StageCatalog.new().load_run_stage(stage_id)
+	)
+
+
 func _read_json(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
-		return {}
-	var text := file.get_as_text()
-	file.close()
-	var json := JSON.new()
-	if json.parse(text) != OK:
-		return {}
-	var data: Variant = json.data
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	return data
+	return GameAssets.json(path)

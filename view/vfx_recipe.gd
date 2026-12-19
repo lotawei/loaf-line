@@ -112,7 +112,7 @@ static func path_for(vfx_id: String) -> String:
 
 static func has_recipe(vfx_id: String) -> bool:
 	var path := path_for(vfx_id)
-	return path != "" and FileAccess.file_exists(path)
+	return path != "" and GameAssets.exists(path)
 
 
 ## 缺文件 / 坏 JSON / 结构不合法 → 空字典，调用方据此回退到老的硬编码画法。
@@ -121,19 +121,11 @@ static func load_recipe(vfx_id: String) -> Dictionary:
 		var cached: Variant = _recipe_cache[vfx_id]
 		return {} if typeof(cached) == TYPE_STRING else cached
 	var path := path_for(vfx_id)
-	if path == "" or not FileAccess.file_exists(path):
+	if path == "" or not GameAssets.exists(path):
 		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
-	var text := FileAccess.get_file_as_string(path)
-	if text.strip_edges() == "":
-		_recipe_cache[vfx_id] = MISSING_RECIPE
-		return {}
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		_recipe_cache[vfx_id] = MISSING_RECIPE
-		return {}
-	var raw: Dictionary = parsed
-	if not is_valid_recipe(raw):
+	var raw := GameAssets.json(path)
+	if raw.is_empty() or not is_valid_recipe(raw):
 		_recipe_cache[vfx_id] = MISSING_RECIPE
 		return {}
 	var recipe := normalize(raw)
@@ -143,6 +135,7 @@ static func load_recipe(vfx_id: String) -> Dictionary:
 
 static func clear_cache() -> void:
 	_recipe_cache.clear()
+	GameAssets.clear_cache()
 
 
 ## 结构校验：层数、层的种类、时长区间、错拍非负、混合模式与颜色认得出。

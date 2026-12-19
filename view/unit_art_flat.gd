@@ -35,11 +35,11 @@ static func part_path(unit_id: String, part: String) -> String:
 
 
 static func has_art(unit_id: String) -> bool:
-	return unit_id != "" and ResourceLoader.exists(composite_path(unit_id))
+	return unit_id != "" and GameAssets.exists(composite_path(unit_id))
 
 
 static func has_part(unit_id: String, part: String) -> bool:
-	return part != "" and ResourceLoader.exists(part_path(unit_id, part))
+	return part != "" and GameAssets.exists(part_path(unit_id, part))
 
 
 static func load_composite(unit_id: String) -> Texture2D:
@@ -48,7 +48,7 @@ static func load_composite(unit_id: String) -> Texture2D:
 		return null
 	if _textures.has(unit_id):
 		return _textures[unit_id]
-	var tex := _with_mipmaps(load(composite_path(unit_id)) as Texture2D)
+	var tex := _with_mipmaps(GameAssets.texture(composite_path(unit_id)))
 	if tex != null:
 		_textures[unit_id] = tex
 	return tex
@@ -61,7 +61,7 @@ static func load_part(unit_id: String, part: String) -> Texture2D:
 	var key := "%s/%s" % [unit_id, part]
 	if _part_textures.has(key):
 		return _part_textures[key]
-	var tex := _with_mipmaps(load(part_path(unit_id, part)) as Texture2D)
+	var tex := _with_mipmaps(GameAssets.texture(part_path(unit_id, part)))
 	if tex != null:
 		_part_textures[key] = tex
 	return tex
@@ -104,15 +104,10 @@ static func parts_doc() -> Dictionary:
 	if not _parts_doc.is_empty():
 		return _parts_doc
 	var path := "%s/%s" % [ROOT, PARTS_JSON]
-	if not FileAccess.file_exists(path):
+	var parsed := GameAssets.json(path)
+	if parsed.is_empty():
 		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var parsed: Variant = JSON.parse_string(f.get_as_text())
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return {}
-	_parts_doc = parsed as Dictionary
+	_parts_doc = parsed
 	return _parts_doc
 
 

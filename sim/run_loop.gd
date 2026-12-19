@@ -82,7 +82,7 @@ static func lean_unit_ids() -> Array:
 	return RosterCatalog.pool_ids(pool_id)
 
 
-func _init(catalog: UnitCatalog, stage_id: String = StageTables.DEFAULT_STAGE_ID) -> void:
+func _init(catalog: UnitCatalog, stage_id: String = "") -> void:
 	_catalog = catalog
 	_stage_id = stage_id
 	_event_catalog = ShopEventCatalog.new()
@@ -92,15 +92,14 @@ func _init(catalog: UnitCatalog, stage_id: String = StageTables.DEFAULT_STAGE_ID
 	_leader_catalog = LeaderCatalog.new()
 	_leader_catalog.load_all()
 	_memory = RunMemory.new(self)
-	load_stage_tables()
+	load_stage_tables(stage_id)
 	_rng = RandomNumberGenerator.new()
 	_field = [null, null, null, null, null]
 
 
 func load_stage_tables(stage_id: String = "") -> void:
 	## 关卡敌阵 / 货架权重 / 关长度只读 data/stages/runs/<id>.json；缺数据即报错，不提供内置兜底。
-	if stage_id != "":
-		_stage_id = stage_id
+	_stage_id = stage_id if stage_id != "" else StageService.current_stage_id()
 	var stages := StageCatalog.new()
 	var stage := stages.load_run_stage(_stage_id)
 	if stage.is_empty():

@@ -6,6 +6,9 @@
 
 ## 分层边界
 
+层次图：`data/ → core/ → sim/ → platform/ → view/`（依赖只能向右；细则与组件清单见 [docs/design/architecture-foundations.md](design/architecture-foundations.md)）。
+
+- **`core/`**：通用底座，不依赖 `view/`、`sim/`。`GameAssets` 统一资源读取/缓存（JSON/贴图/场景/音频）、`GameScheduler` 可暂停倍速调度、`GameEvents` 事件总线、`RngStreams` 确定性命名随机流、`StageService` 关卡/选关/解锁服务。新 JSON 走 `GameAssets`，新随机机制走 `RngStreams` 命名流，新定时走 `GameScheduler`。
 - **`sim/`**：战斗拍子、棋盘、商店与冒险环、技能与系伤结算。必须确定性、可单测。不引用 `Node`、场景树、音效、输入设备或平台 UI。
 - **`view/`**：只消费 `RunLoop` / `Battle` 等模拟状态并播放。动画绑定只用 `tick` / `hit` / `cancel`（见 `view/anim_hooks.gd`），不要调用不存在的钩子，不要在表现层算规则。
 - **`platform/`**：`save_store.gd` 存档接口、`ios_shell.gd` iOS 壳（含触觉接口）。本次不做签名与出包。禁止把玩法写进平台层。
@@ -75,6 +78,7 @@
 
 ## 设计文档
 
+- `docs/design/architecture-foundations.md`：底座分层与依赖规则、组件清单（GameAssets / GameScheduler / GameEvents / RngStreams / StageService / GameRouter+BaseScene）、复用规范、迁移清单与扩展点
 - `docs/design/commercial-plan.md`：商业模式与 M1~M4
 - `docs/design/philosophy-skills.md`：处世哲学技能线（3 羁绊 / 12 技能 / 三批 24 只）
 - `docs/design/flat-ui-spec.md`：扁平矢量 UI 规范

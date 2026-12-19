@@ -180,6 +180,7 @@ static func reset_for_tests() -> void:
 
 
 static func _navigate(route: String, args: Dictionary, record_history: bool) -> Error:
+	var previous := current_route
 	if record_history and current_route != "" and current_route != route:
 		history.append(current_route)
 		if history.size() > 32:
@@ -187,6 +188,18 @@ static func _navigate(route: String, args: Dictionary, record_history: bool) -> 
 	current_route = route
 	_pending_route = route
 	pending_args = args.duplicate(true)
+	(
+		GameEvents
+		. emit(
+			&"route_changed",
+			{
+				"route": route,
+				"previous": previous,
+				"args": args.duplicate(true),
+				"via": "to_scene" if record_history else "back",
+			}
+		)
+	)
 	_schedule_scene_change(route)
 	return OK
 

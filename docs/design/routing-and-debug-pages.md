@@ -51,6 +51,7 @@
 - `GameRouter.back(args = {}) -> Error`：弹 `history` 回上一路由；历史为空（或只剩当前路由）回 `main`；**不把当前路由再压回历史**，所以反复 `back()` 不会在 main ↔ debug 之间弹跳。
 - 参数传递：`route_args_for(scene_path或route)` 读而不消费；`take_route_args(route)`（别名 `consume_args`）页面进入时取一次即清空，第二次取只会得到 `{}`。
 - `GameRouter.cli_route(argv = null)`：解析 `--route=<id>` / `--route <id>`；不传 argv 读 `OS.get_cmdline_user_args()`。
+- 成功导航（`to_scene` / `back`）会通过 `GameEvents.emit(&"route_changed", {route, previous, args, via})` 发布事件（`via` 为 `"to_scene"` / `"back"`）；失败导航不发。无订阅者时零副作用，见 `docs/design/architecture-foundations.md`。
 - `scene_switch_enabled`：默认 `true`；单测置 `false` 只验证状态机不真的切场景（避免把 GUT runner 换掉）；另外在 GUT runner 环境下（`SceneTree.current_scene` 为空且 root 下挂着 `res://addons/gut/` 节点）即使开关为 `true` 也只记状态、不换场景。`reset_for_tests()` 清空状态并恢复开关为 `true`。
 - 命名对照：`to_scene` = 设计稿 `toScene`；`BaseScene.route_id()` / `goto()` / `back()` / `is_debug_page()`。
 

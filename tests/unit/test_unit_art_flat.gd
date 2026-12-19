@@ -113,7 +113,10 @@ func test_texture_checks_do_not_use_file_access() -> void:
 	if f == null:
 		return
 	var src := f.get_as_text()
-	assert_true(src.find("ResourceLoader.exists") >= 0, "合成图 / 拆件存在性走 ResourceLoader")
+	assert_true(
+		src.find("GameAssets.exists") >= 0 or src.find("ResourceLoader.exists") >= 0,
+		"合成图 / 拆件存在性走 ResourceLoader（经 GameAssets.exists，导出包安全）"
+	)
 	for line in src.split("\n"):
 		if line.strip_edges().begins_with("#"):
 			continue
