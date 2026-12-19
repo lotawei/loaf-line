@@ -103,6 +103,29 @@ godot --headless --path . -s scripts/balance_probe.gd -- --leader=park_ranger --
   `accept` / `random` 只存 40 局汇总（`stage_1_seed1_40_accept_summary.csv` / `..._random_summary.csv`），
   由 `tests/unit/test_balance_probe_policy.gd` 与 `tests/tools/test_balance_fixtures.py` 校验一致性与验收带。
 
+## 3★ 达成率探针（star_rate_probe）
+
+```bash
+godot --headless --path . -s scripts/star_rate_probe.gd                        # 默认：stage_1 · 40 局 · skip
+godot --headless --path . -s scripts/star_rate_probe.gd -- --limit=40 --seed-start=41
+godot --headless --path . -s scripts/star_rate_probe.gd -- --event-policy=accept --leader=park_ranger
+godot --headless --path . -s scripts/star_rate_probe.gd -- --reroll-policy=spend --out=/tmp/star.csv
+```
+
+- M2.2 硬指标实测：**3★ 出现率**（一局中出现过 ≥1 只 3★ 棋子的比例，`star3_rate`）+ 人均峰值 3★ / 2★ 数
+  （`avg_star3` / `avg_star2`）。每局完整打到通关 / 心耗尽（不按关卡回合数截断），落查回合、胜场、通关率、重抽次数与金币开销。
+- 跑局策略与 `scripts/balance_probe_runner.gd` 同源：同样的 `skip|accept|random` 事件策略，同样「从第一格起买得起就买 →
+  `auto_place_best` → `go_to_lineup` → 打到底」；只在买完后多扫一次场上 + 备战席的星级（`_star_counts`）。
+- 参数：`--stage=`、`--limit=`（默认 40）、`--seed-start=`（默认 1）、`--leader=`、`--event-policy=skip|accept|random`、
+  `--reroll-policy=none|spend`（默认 `none` = 不重抽，与 `balance_probe` 一致；`spend` = 买完继续刷新到金花光，
+  用来量化重抽次数 / 金币杠杆）、`--out=`（默认 `/Users/work/loaf-line-artifacts/star-rate/star_rate_probe.csv`）。
+- stdout：`## per-run`（每局一行：`seed,policy,leader,cleared,rounds,wins,lives_lost,appeared_2star,appeared_3star,
+  peak_2star,peak_3star,max_star,first_2star_round,first_3star_round,rerolls,reroll_gold`）、
+  `## summary`（一行汇总 `games,star3_rate,star2_rate,avg_star3,avg_star2,avg_rounds,avg_wins,clear_rate,avg_rerolls,avg_reroll_gold`）、
+  `## by-round`（首次出 3★ 的回合分布）；同时落盘 `<out>` 与 `<out 去掉 .csv>_summary.csv`。同 seed 两次输出逐字节一致。
+- 当前基线（skip，无带队人，seed 1~40）：`star3_rate = 0.900`、`avg_star3 = 1.725`、`avg_star2 = 7.750`；
+  320 局（含三带队人）0.797。数据表与解读见 `data/balance/README.md`，测试 `tests/unit/test_star_rate_probe.gd`。
+
 ## 其它
 
 `run_tests.sh`（GUT，headless）与 `lint.sh`（gdformat + gdlint）照旧。
