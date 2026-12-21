@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T06:01:17+08:00",
+  "updated_at": "2026-12-22T06:41:02+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-en-us-3",
+    "id": "i18n-content-en-us-4",
     "status": "completed",
-    "commit": "32f7652",
-    "at": "2026-12-22T06:01:17+08:00"
+    "commit": "cad967b",
+    "at": "2026-12-22T06:41:02+08:00"
   },
   "items": [
     {
@@ -308,6 +308,18 @@
       "order": 24,
       "title": "国际化续作：英文数据内容翻译切片 4（leaders / events / tutorial / meta / combos / stages / daily 余 77 字段）",
       "acceptance": "继续补 data/i18n/en_US/content.json 把剩余 77 字段翻完：leaders 24（3 领队 × name|passive + stage1|2|3_name|text 18，术语对齐 LeaderScreen/stage 横幅与 content.json habits/units 名）、events 20（5 事件 × name|summary|flavor_accept|flavor_skip）、tutorial 11（步骤 kicker|text|hint 含 battle.event_pending/shop_go 子舞台）、meta 10（5 手记 × title|body）、combos 8（name）、stages 3（stage_1/stage_2/stage_1_hard 的 name）、daily 1（title）；zh_CN 逐字不变、golden 6/6 零像素差异；I18nCoverage 403 = covered 403 / missing 0（CLI scripts/i18n_content_scan.gd --locale=en_US --strict 退出码 0）；测试：covered=403/missing=0 按 kind 断言、en_US 下带队人屏/选关页/图鉴（饰品·羁绊·手记）/商店事件条/引导英文且 missing_keys() 空、切回 zh_CN 恢复；英文值非空/占位符与中文原文一致/无中文残留；docs §4.15 + README + AGENTS 同步（并更新 commercial-plan 英文翻译全量完成状态）。",
+      "status": "done",
+      "attempts": 0,
+      "commit": "cad967b",
+      "done_at": "2026-12-22T06:41:02+08:00",
+      "note": "英文数据内容切片 4 收尾：余 77 字段（leaders/events/tutorial/meta/combos/stages/daily），coverage 403/0，英文全量完成",
+      "tests": 1113
+    },
+    {
+      "id": "i18n-en-us-layout",
+      "order": 25,
+      "title": "国际化续作：英文界面实机抽帧与溢出排查",
+      "acceptance": "按 docs/design/i18n.md §6 风险：locale=en_US 下真渲染抽帧（不能 headless；root.content_scale_mode=DISABLED）覆盖标题/设置/带队人/选关/图鉴/商店-事件条/战斗日志-技能面板/结算等屏，逐屏检查按钮/卡片/短条文本溢出、截断、撑高、换行；明确的溢出做最小修复（autowrap/最小宽度/字号按语言取）且 zh_CN golden 6/6 保持零像素差异；新增 scripts/capture_i18n_en_us.gd（支持 locale 参数或固定 en_US）+ 用 macOS Vision OCR 核对关键屏英文文本完整；测试：至少 2 个固定宽组件在 en_US 下不溢出（按钮文本宽度 ≤ 容器）/截断行为断言；不影响规则/数据；docs §4.16 + README + AGENTS 同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -472,6 +484,13 @@
       "status": "done",
       "commit": "32f7652",
       "tests": 1109
+    },
+    {
+      "at": "2026-12-22T06:41:02+08:00",
+      "id": "i18n-content-en-us-4",
+      "status": "done",
+      "commit": "cad967b",
+      "tests": 1113
     }
   ]
 }
