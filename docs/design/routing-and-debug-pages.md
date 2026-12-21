@@ -43,6 +43,7 @@
 | --- | --- | --- | --- | --- |
 | `main` | `res://view/app_shell.tscn` | 主流程外壳 | false | 官方启动外壳（`project.godot` 的 `main_scene` 未改） |
 | `stage_select` | `res://view/stage_select.tscn` | 选关页 | false | 选关页（复用 `StageSelectScreen` 组件，与主流程 标题→带队人→选关 同一实现；`-- --route=stage_select` 可开） |
+| `collection` | `res://view/collection.tscn` | 图鉴 | false | 图鉴页（复用 `CollectionScreen` 组件：棋子 24 / 饰品 12 / 羁绊 9 三标签，全数据驱动；`-- --route=collection` 可开；标题页「图鉴」入口进入） |
 | `debug_vfx` | `res://view/debug/debug_vfx_lab.tscn` | 技能特效调试台 · 24 只 | true | 调试页：24 只池内棋子的技能元素特效同页循环播放 |
 | `debug_motion` | `res://view/debug/debug_motion_lab.tscn` | 分件动作调试台 · 24 只 | true | 调试页：24 只池内棋子的分件签名动作（UnitRig）同页五态 / 单态循环播放 |
 
@@ -84,6 +85,8 @@
 
 - `view/app_shell.gd`：`extends BaseScene`，`_ready` 顶部 `super._ready()`，去掉与基类重复的 anchors/filter/theme 三行；标题 / 设置 / 带队人 / run_demo 行为与视觉不变。
   - 启动时读 `GameRouter.cli_route()`：`--route=<id>`（且不是 `main`）→ 跳过重资产预热，`call_deferred` 调 `GameRouter.to_scene(id)`；未知路由只 `push_warning` 并保持主流程；无参数时流程保持原样。
+- `view/stage_select.gd`：`extends BaseScene`（选关页，复用 `StageSelectScreen` 组件）。
+- `view/collection.gd`：`extends BaseScene`（图鉴页，复用 `CollectionScreen` 组件；`BtnCollectionBack` 返回上一路由 / 主流程）。
 - `view/debug/debug_vfx_lab.gd`：`extends BaseScene`（调试页）。
 - `view/debug/debug_motion_lab.gd`：`extends BaseScene`（调试页）。
 

@@ -28,7 +28,7 @@
 
 ## 官方入口
 
-- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 继续上一局 / 开始冒险 → 带队人 → 选关（`StageSelectScreen`，新路由 `stage_select`）→ `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
+- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 图鉴（`collection`，`CollectionScreen` 三标签：24 棋子 / 12 饰品 / 9 羁绊）/ 继续上一局 / 开始冒险 → 带队人 → 选关（`StageSelectScreen`，新路由 `stage_select`）→ `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
 - 旧 `view/main.gd` / `view/main.tscn` 已删除，不要再造第二个入口或副本。
 
 ## 已锁定，不要自行改
@@ -48,7 +48,7 @@
 
 - 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- 测试：`./scripts/run_tests.sh`（GUT headless，当前 969 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 976 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
 - Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
 - 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。
