@@ -82,7 +82,7 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 ## 3. 复用规范
 
 1. **新 JSON 一律走 `GameAssets.json(path)`**，不要直接 `FileAccess` / `JSON.parse_string`；贴图/场景/音频走 `texture/scene/audio`，存在性走 `exists`（导出包安全）。
-2. **新定时 / 延迟不要直接 `await get_tree().create_timer(...)`**（旧代码里已有的 `view/vfx_impact.gd` 暂保留）；需要暂停/倍速/测试步进的新逻辑用 `GameScheduler`，view 在 `_process(delta)` 里 `advance(delta, speed, paused)`。
+2. **新定时 / 延迟不要直接 `await get_tree().create_timer(...)`**（旧代码里已有的 `view/vfx_impact.gd` 暂保留）；需要暂停/倍速/测试步进的新逻辑用 `GameScheduler`，view 在 `_process(delta)` 里 `advance(delta, speed, paused)`。已有生产客户：`RunDemoBattlePlayback` 施法前摇（`tag="cast"`），改类似延迟优先照它接，别另写 `elapsed_ms` 手写累加。
 3. **新随机系统必须用 `RngStreams` 命名流**，例如 `stream(master_seed, "slot:<stage>:round_<n>")`、
    `stream(master_seed, "daily:<yyyy-mm-dd>")`。**不得消费现有 shop / battle 主流**（`RunLoop._rng` / `Battle` 的 RNG 顺序敏感，
    现有 seed 基线不能变）。命名流派生算法（FNV-1a + 混洗）是项目契约，改算法等于改全部随机序列。
@@ -103,6 +103,7 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 | `view/unit_art_flat.gd` | `has_art` / `has_part` → `GameAssets.exists`；`load_composite` / `load_part` → `GameAssets.texture`；`parts_doc` → `GameAssets.json` | 仍保留本类 mipmap 生成与 `(unit_id, part)` 缓存；`ResourceLoader` 语义未变 |
 | `view/game_router.gd` | 成功 `to_scene` / `back` 发 `GameEvents.emit(&"route_changed", ...)` | 无订阅者时零副作用；失败导航不发事件；路由状态机/历史/参数不变 |
 | `sim/run_loop.gd` | `_init` 默认 `stage_id=""` 并透传；`load_stage_tables("")` 取 `StageService.current_stage_id()`（默认仍 `stage_1`，显式参数优先） | 默认加载仍 `stage_1`；`RunLoop.new(catalog, stage_id)` 显式参数仍优先；文件行数未增 |
+| `view/run_demo_battle_playback.gd` | 施法前摇（windup → strike）从手写 `elapsed_ms += dt * 1000` 切到 `GameScheduler`：`_begin_cast` 按 `windup_ms / 1000.0` 排一条 `tag="cast"` 任务，`advance(delta, speed)` 委托 `_scheduler.advance`，`pending_elapsed_ms()` 读调度器时间轴；`cancel_cast` / `flush_cast` / 新施法先 `cancel_tag("cast")` 防旧任务误打新前摇 | 时序契约不变（330ms 整到 strike / 暂停冻结 / ×2 倍速 / flush 立即落实 / cancel 不留任务），`test_skill_cast_timing.gd` 全绿；新增 `test_scheduler_adopt.gd` 5 条验排程任务数 0↔1；golden 6/6 零像素差异 |
 
 ### 后续可迁（本轮刻意不动，理由见右列）
 
@@ -113,7 +114,8 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 | `GameRouter._schedule_scene_change` / `validate_route` 的 `load` | `view/game_router.gd` | 现有错误码/错误文案被 `test_game_router.gd` 断言；迁 `GameAssets.scene` 需同步改测试，收益低 |
 | 音频 `load` | `view/sfx.gd`、`view/bgm.gd` | 音频播放路径涉及常驻节点与断点；保持零变化，后续可换 `GameAssets.audio` |
 | 现有 RNG（商店抽卡 / 战斗 / 事件等） | `sim/run_loop.gd`、`sim/battle.gd` 等 | **不迁**：RNG 消耗顺序敏感，现有 seed 基线（`tests/fixtures/balance/`）不能变；新随机机制必须用命名流 |
-| 现有 `await create_timer` / 手写循环计时 | `view/vfx_impact.gd`、`view/debug/debug_*_lab.gd` | 现有手感/调试页时间轴已验收且有专门测试；本轮仅提供 `GameScheduler`，未强行替换（暂无安全客户） |
+| 顿帧 `await create_timer` | `view/vfx_impact.gd` | 顿帧计时器必须 `ignore_time_scale=true`（不受自己压出来的 0.05 影响）且带真实毫秒看门狗兜底，机制特殊，保留原样 |
+| 调试页手写循环计时 | `view/debug/debug_vfx_lab.gd`、`view/debug/debug_motion_lab.gd` | 已是「页面 `_process` 手动步进 + `step_ms()` 单测」的可暂停/倍速/步进时间轴，且同帧推进 24 格 effect / rig 子时间轴；迁 `GameScheduler` 收益低，保留原样 |
 | `scripts/validate_stage_data.gd` | `scripts/` | 已是 `StageSchema.validate_all()` 薄壳，无需改 |
 
 ## 5. 扩展点边界（随机策略 / 老虎机 / 第二关）

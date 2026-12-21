@@ -5,8 +5,14 @@ extends RefCounted
 ## 并重画双方 5 格卡片。只消费模拟层事件，不决定胜负与伤害。
 
 const ItemCostSignals := preload("res://view/item_cost_signals.gd")
+## 施法前摇排程标签：整个播放层只有这一条延迟任务，cancel / flush / 新施法按标签清干净。
+const CAST_TAG := "cast"
 
 var _demo: Node
+## 前摇 → strike 的唯一时间轴（core/GameScheduler）：可暂停 / 倍速 / 测试步进；不再手写 elapsed 累加。
+var _scheduler := GameScheduler.new()
+## 本次前摇起点在调度器时间轴上的时刻（pending_elapsed_ms 用）。
+var _cast_started_at: float = 0.0
 ## 本场「饰品代价」提示去重：同一件同一只最多一次。
 var _cost_seen: Dictionary = {}
 ## Phase 2 施法前摇：本拍有技能时先把「技能横幅 + rig skill + 蓄力 tell」立刻演出来，
@@ -88,12 +94,15 @@ func _begin_cast(batch: Array) -> void:
 		windup_ms = maxi(windup_ms, windup)
 		hold_sec = maxf(hold_sec, SkillCastTiming.beat_hold_sec(windup, VfxRecipe.total_ms(recipe)))
 		charges.append_array(_present_cast_start(ev))
+	var hold_ms := float(maxi(windup_ms, 1))
 	_pending = {
 		"events": batch,
-		"windup_ms": float(maxi(windup_ms, 1)),
-		"elapsed_ms": 0.0,
+		"windup_ms": hold_ms,
 		"charge_effects": charges,
 	}
+	_scheduler.cancel_tag(CAST_TAG)
+	_cast_started_at = _scheduler.now()
+	_scheduler.schedule(hold_ms / 1000.0, _fire_pending, CAST_TAG)
 	_beat_hold_sec = hold_sec
 
 
@@ -134,20 +143,18 @@ func _recipe_for_skill(skill_id: String) -> Dictionary:
 	return VfxRecipe.load_recipe(vfx_id)
 
 
-## 前摇推进（由 run_demo._process 在非暂停时按倍速调用；delta 已含倍速）。
+## 前摇推进（由 run_demo._process 在非暂停时调用，delta 已含倍速）：时间轴交给 GameScheduler，
+## 返回本次是否到 strike。暂停请在调用方拦截（与旧行为一致：暂停不推时间）。
 func advance(delta_sec: float, speed: float = 1.0) -> bool:
 	if _pending.is_empty():
 		return false
-	var dt := maxf(delta_sec, 0.0) * maxf(speed, 0.0)
-	_pending["elapsed_ms"] = float(_pending.get("elapsed_ms", 0.0)) + dt * 1000.0
-	if float(_pending.get("elapsed_ms", 0.0)) + 0.0001 < float(_pending.get("windup_ms", 0.0)):
-		return false
-	_fire_pending()
-	return true
+	return _scheduler.advance(delta_sec, speed) > 0
 
 
 ## strike 到点：把这一拍剩余事件（主特效 / 前探 / 受击 / 飘字 / 3★ tell）一次性落地。
+## 也由 flush_cast 提前调用：先把调度器里那条前摇任务撤掉，别让旧任务打到下一次施法。
 func _fire_pending() -> void:
+	_scheduler.cancel_tag(CAST_TAG)
 	if _pending.is_empty():
 		return
 	var batch: Array = _pending.get("events", [])
@@ -164,6 +171,7 @@ func flush_cast() -> void:
 
 ## 取消未到点的施法（退出战斗 / 换相位）：丢掉待播事件并回收蓄力环，不留孤儿节点。
 func cancel_cast() -> void:
+	_scheduler.cancel_tag(CAST_TAG)
 	if _pending.is_empty():
 		_beat_hold_sec = 0.0
 		return
@@ -192,7 +200,13 @@ func pending_windup_ms() -> int:
 func pending_elapsed_ms() -> float:
 	if _pending.is_empty():
 		return 0.0
-	return float(_pending.get("elapsed_ms", 0.0))
+	var windup := float(_pending.get("windup_ms", 0.0))
+	return clampf((_scheduler.now() - _cast_started_at) * 1000.0, 0.0, windup)
+
+
+## 供测试 / 调试：调度器上还挂着几条前摇任务（正常只 0 或 1）。
+func scheduler_pending_count() -> int:
+	return _scheduler.pending_count()
 
 
 func beat_hold_sec() -> float:
