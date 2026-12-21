@@ -3,8 +3,8 @@ extends GutTest
 ## 英文界面文案表 data/i18n/en_US.json + index.json 注册（队列 `i18n-en-us-ui`）。
 ## 盘上两份界面文案表（zh_CN / en_US）：key 集合与占位符一致、en_US 值无中文残留；
 ## 设置页语言行出现并可中英互切、已 key 化静态页在 en_US 下零 missing_keys；
-## 数据内容 content.json 切片 1+2+3（units / items / habits / skills / story）已翻，其余 kind 回退中文原文（不记 missing）；
-## I18nCoverage 403（covered 126 / missing 277）。
+## 数据内容 content.json 切片 1+2+3+4 已全量 403 字段覆盖（12 个 kind），未知字段逐字段回退英文/中文（不记 missing）；
+## I18nCoverage 403（covered 403 / missing 0）。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const COLLECTION_SCENE := "res://view/collection.tscn"
@@ -210,13 +210,16 @@ func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> v
 		"技能正文（切片 2）已翻英文"
 	)
 	assert_eq(
-		I18n.content_text("events", "nap_bell", "name", "集体午睡铃"), "集体午睡铃", "未翻 kind 回退原数据文本且不吞数值"
+		I18n.content_text("events", "nap_bell", "name", "集体午睡铃"),
+		"Group Nap Bell",
+		"events 已翻（切片 4）"
 	)
+	assert_eq(I18n.content_text("events", "nap_bell", "no_such_field", "原中文"), "原中文", "未知字段仍回退原文")
 	assert_eq(I18n.missing_keys(), [], "内容文本回退不记界面缺 key")
 	var expected := I18nCoverage.expected_fields()
 	assert_eq(expected.size(), 403, "缺译扫描期望字段仍 403 条（只面向 content）")
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 326, "切片 1+2+3 覆盖 126 + skills 120 + story 80")
-	assert_eq((summary.get("missing", []) as Array).size(), 77)
+	assert_eq(int(summary.get("covered", 0)), 403, "切片 4 收尾：403 全覆盖")
+	assert_eq((summary.get("missing", []) as Array).size(), 0)

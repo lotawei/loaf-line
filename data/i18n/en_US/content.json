@@ -585,6 +585,159 @@
         "speaker": "Trainer",
         "line": "{name} upgraded to three stars—now that's some serious presence."
       }
+    },
+    "leaders": {
+      "bath_lifeguard": {
+        "name": "Bath Lifeguard",
+        "passive": "At battle start, a puddle sits in your back-middle slot—the Wet line gets going from the very first beat.",
+        "stage1_name": "Grand Opening",
+        "stage1_text": "At battle start, a puddle sits in your back-middle slot—the Wet line gets going from the very first beat.",
+        "stage2_name": "Open for Business",
+        "stage2_text": "At battle start, your back-middle and back-left slots each hold a puddle.",
+        "stage3_name": "Full Pot of Hot Soup",
+        "stage3_text": "All three back slots hold a puddle, and at battle start each of your units gains +1 Shield."
+      },
+      "park_ranger": {
+        "name": "Park Ranger",
+        "passive": "Back-row support skills (Wiggle Tail, Lookout, Chorus Distraction) are ready on the very first beat—no warm-up needed.",
+        "stage1_name": "Skip the Warm-Up",
+        "stage1_text": "Back-row support skills (Wiggle Tail, Lookout, Chorus Distraction) are ready on the very first beat—no warm-up needed.",
+        "stage2_name": "Patrol Support",
+        "stage2_text": "At battle start, your back-row support units (Wiggle Tail, Lookout, Chorus Distraction) each gain +1 Shield.",
+        "stage3_name": "Full-Row Patrol",
+        "stage3_text": "At battle start, each of your three back-row slots gains +1 Shield."
+      },
+      "warm_pad_keeper": {
+        "name": "Warm Pad Keeper",
+        "passive": "Every round, the shop offers at least one snack or trinket.",
+        "stage1_name": "Shelf Guarantee",
+        "stage1_text": "Every round, the shop offers at least one snack or trinket.",
+        "stage2_name": "Double Guarantee",
+        "stage2_text": "Every round, the shop offers at least one snack plus one random item (two different items, each a snack or trinket).",
+        "stage3_name": "Snack and Trinket",
+        "stage3_text": "Every round, the shop offers at least one snack and one trinket."
+      }
+    },
+    "events": {
+      "box_delivery": {
+        "name": "Box Delivery",
+        "summary": "An old cardboard box appears in the shop (2G): its wearer hides inside at battle start and can't be targeted for 1 beat (cost: rests one beat).",
+        "flavor_accept": "The box had barely been set down before someone quietly crawled in.",
+        "flavor_skip": "The box sat by the door all day, and nobody crawled in."
+      },
+      "catnip_tea": {
+        "name": "Catnip Tea",
+        "summary": "Nap Club yawns are guaranteed this match, but they come half a beat late at the start.",
+        "flavor_accept": "One cup of catnip tea and the yawn comes slow—but it always comes.",
+        "flavor_skip": "The tea went cold on the table, and the yawn never got in line."
+      },
+      "nap_bell": {
+        "name": "Group Nap Bell",
+        "summary": "Next battle, both sides stretch first: +1 damage on their next hit and they act half a beat late.",
+        "flavor_accept": "At the first ring of the bell, the whole park dozed off.",
+        "flavor_skip": "The bell rang three times; everyone rubbed their eyes and drifted apart anyway."
+      },
+      "shower": {
+        "name": "Rain Shower",
+        "summary": "Everyone starts the battle Wet: Fluffy fur drops get heavier, and the Wet-Fur Sponge line preheats.",
+        "flavor_accept": "The rain came down and nobody hid—wet fur is just right.",
+        "flavor_skip": "The clouds drifted past without a drop; the ground stayed dry."
+      },
+      "treat_sale": {
+        "name": "Dried Fish Sale",
+        "summary": "Glutton units cost 1 less gold to buy this round.",
+        "flavor_accept": "The smell of dried fish drifted by, and every Glutton came over.",
+        "flavor_skip": "The sale sign hung all day, and barely a few dried fish sold."
+      }
+    },
+    "tutorial": {
+      "buy": {
+        "kicker": "Step 1 of 4",
+        "text": "Tap a unit card on the shelf to buy it"
+      },
+      "deploy": {
+        "kicker": "Step 2 of 4",
+        "text": "Tap “Auto-Deploy” to put it on the board"
+      },
+      "battle": {
+        "kicker": "Step 3 of 4",
+        "text": "Tap “Start Round” to begin battle"
+      },
+      "battle.event_pending": {
+        "text": "Tap “Skip” or “Accept” to resolve the event first"
+      },
+      "battle.shop_go": {
+        "text": "Tap “Start Round” to begin battle"
+      },
+      "explain": {
+        "kicker": "Step 4 of 4",
+        "text": "Win to earn gold; lose and you drop 1 heart\nSurvive {rounds} rounds to clear!",
+        "hint": "Tap anywhere to continue"
+      }
+    },
+    "meta": {
+      "first_clear": {
+        "title": "The First Journal",
+        "body": "The bell rang once, and you walked a whole line all the way to the end."
+      },
+      "clear_3": {
+        "title": "Riverside Regular",
+        "body": "After three runs, even the evening breeze knows your footsteps."
+      },
+      "clear_5": {
+        "title": "Old Friend of the Training Ground",
+        "body": "The sweat wasn't wasted—the sunset past the railing remembers every start."
+      },
+      "daily_first": {
+        "title": "Not Late Today",
+        "body": "Same day, same lineup, and you won it."
+      },
+      "lost_3": {
+        "title": "Even Losers Eat",
+        "body": "After three wipeouts, soak in some hot water before anything else."
+      }
+    },
+    "combos": {
+      "box_squeeze": {
+        "name": "Box Squeeze"
+      },
+      "group_nap": {
+        "name": "Group Nap Party"
+      },
+      "lick_wake": {
+        "name": "Lick-to-Wake Counter"
+      },
+      "tail_cover": {
+        "name": "Tail-Wag Cover"
+      },
+      "treat_party": {
+        "name": "Dried Fish Party"
+      },
+      "wet_sponge": {
+        "name": "Wet-Fur Sponge"
+      },
+      "yarn_pasta": {
+        "name": "Yarn Pasta"
+      },
+      "yawn_playdead": {
+        "name": "Yawn & Play Dead"
+      }
+    },
+    "stages": {
+      "stage_1": {
+        "name": "Nap Park · Stop 1"
+      },
+      "stage_1_hard": {
+        "name": "Nap Park · Training Ground"
+      },
+      "stage_2": {
+        "name": "Sunset Riverbank · Stop 2"
+      }
+    },
+    "daily": {
+      "daily_challenge": {
+        "title": "Daily Challenge"
+      }
     }
   }
 }

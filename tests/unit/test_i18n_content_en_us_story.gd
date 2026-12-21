@@ -1,10 +1,10 @@
 extends GutTest
 
-## 英文数据内容翻译切片 3（队列 `i18n-content-en-us-3`）：
+## 英文数据内容翻译切片 3（队列 `i18n-content-en-us-3`；切片 4 收尾后全量 403 字段）：
 ## 盘上 data/i18n/en_US/content.json 的 story 覆盖 80 字段（roster_line 24 + endings 12 + lesson 2 +
-## bond_bonus 4 + habit_card 18 + intro 6 + beats 14）；其余 kind（leaders 24 / events 20 / tutorial 11 /
-## meta 10 / combos 8 / stages 3 / daily 1 = 77）仍留空回退中文原文（不记 missing_keys）；zh_CN 逐字不变。
-## 英文值非空、无中文残留、`{name}` 占位符与中文原文一致；I18nCoverage 403 = covered 326 + missing 77；
+## bond_bonus 4 + habit_card 18 + intro 6 + beats 14）；切片 4 补齐其余 77 字段（leaders/events/tutorial/
+## meta/combos/stages/daily），缺译回退由未知字段守护（不记 missing_keys）；zh_CN 逐字不变。
+## 英文值非空、无中文残留、`{name}` 占位符与中文原文一致；I18nCoverage 403 = covered 403 + missing 0；
 ## 结算叙事屏 / 局中叙事节拍 / 开场白读到英文。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
@@ -83,10 +83,26 @@ func test_en_us_content_story_slice3_schema_and_counts() -> void:
 		var entries: Dictionary = content[raw_kind]
 		for raw_id in entries.keys():
 			total += (entries[raw_id] as Dictionary).size()
-	assert_eq(total, 326, "切片 1+2+3 总字段数 = 126 + 120 + 80")
+	assert_eq(total, 403, "切片 1+2+3+4 总字段数 = 326 + 77")
 	var kinds: Array = content.keys()
 	kinds.sort()
-	assert_eq(kinds, ["habits", "items", "skills", "story", "units"])
+	assert_eq(
+		kinds,
+		[
+			"combos",
+			"daily",
+			"events",
+			"habits",
+			"items",
+			"leaders",
+			"meta",
+			"skills",
+			"stages",
+			"story",
+			"tutorial",
+			"units",
+		]
+	)
 	## 盘上 story 的 (id, field) 集合与 I18nCoverage 期望的 story 字段一一对应
 	assert_true(I18n.set_locale("en_US"))
 	var expected_story: Dictionary = {}
@@ -150,9 +166,9 @@ func test_coverage_403_split_into_326_covered_and_77_missing_by_kind() -> void:
 	assert_eq(expected.size(), 403)
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 326, "covered = 126 + skills 120 + story 80")
+	assert_eq(int(summary.get("covered", 0)), 403, "切片 4 收尾：403 全覆盖")
 	var missing: Array = summary.get("missing", [])
-	assert_eq(missing.size(), 77, "missing = 403 - 326")
+	assert_eq(missing.size(), 0, "missing = 0")
 	var covered_by_kind: Dictionary = {}
 	for raw in expected:
 		var entry: Dictionary = raw
@@ -169,17 +185,15 @@ func test_coverage_403_split_into_326_covered_and_77_missing_by_kind() -> void:
 			"story 字段无缺译：%s" % I18nCoverage.format_entry(entry)
 		)
 	assert_eq(int(covered_by_kind.get("story", 0)), 80, "story 覆盖 80/80")
-	assert_eq(int(covered_by_kind.get("leaders", 0)), 0)
-	assert_eq(covered_by_kind.size(), 5, "其它 kind 一个字段都不翻")
-	var missing_by_kind := _counts_by_kind(missing)
-	assert_false(missing_by_kind.has("story"), "story 无缺译")
-	assert_eq(int(missing_by_kind.get("leaders", 0)), 24)
-	assert_eq(int(missing_by_kind.get("events", 0)), 20)
-	assert_eq(int(missing_by_kind.get("tutorial", 0)), 11)
-	assert_eq(int(missing_by_kind.get("meta", 0)), 10)
-	assert_eq(int(missing_by_kind.get("combos", 0)), 8)
-	assert_eq(int(missing_by_kind.get("stages", 0)), 3)
-	assert_eq(int(missing_by_kind.get("daily", 0)), 1)
+	assert_eq(int(covered_by_kind.get("leaders", 0)), 24, "leaders 覆盖 24/24（切片 4）")
+	assert_eq(int(covered_by_kind.get("events", 0)), 20, "events 覆盖 20/20（切片 4）")
+	assert_eq(int(covered_by_kind.get("tutorial", 0)), 11, "tutorial 覆盖 11/11（切片 4）")
+	assert_eq(int(covered_by_kind.get("meta", 0)), 10, "meta 覆盖 10/10（切片 4）")
+	assert_eq(int(covered_by_kind.get("combos", 0)), 8, "combos 覆盖 8/8（切片 4）")
+	assert_eq(int(covered_by_kind.get("stages", 0)), 3, "stages 覆盖 3/3（切片 4）")
+	assert_eq(int(covered_by_kind.get("daily", 0)), 1, "daily 覆盖 1/1（切片 4）")
+	assert_eq(covered_by_kind.size(), 12, "12 个 kind 全部有覆写")
+	assert_eq(missing.size(), 0, "无缺译")
 
 
 func test_en_us_story_texts_from_disk_fallback_and_zh_restore() -> void:
@@ -232,18 +246,11 @@ func test_en_us_story_texts_from_disk_fallback_and_zh_restore() -> void:
 	assert_eq(str(beats["match_point"].get("line", "")), "Win this one and you can call it a day.")
 	assert_eq(
 		StoryCopy.event_flavor("nap_bell", true),
-		str(
-			(
-				(
-					JSON.parse_string(
-						FileAccess.get_file_as_string("res://data/events/nap_bell.json")
-					)
-					as Dictionary
-				)
-				. get("flavor_accept", "")
-			)
-		),
-		"未翻 kind（events）回退中文原文"
+		"At the first ring of the bell, the whole park dozed off.",
+		"events 已翻（切片 4）：flavor_accept 读到英文"
+	)
+	assert_eq(
+		I18n.content_text("events", "nap_bell", "no_such_field", "原中文"), "原中文", "未知字段逐字段回退中文原文"
 	)
 	assert_eq(I18n.missing_keys(), [], "内容覆写/回退不记界面 missing_keys")
 	assert_true(I18n.set_locale("zh_CN"))
