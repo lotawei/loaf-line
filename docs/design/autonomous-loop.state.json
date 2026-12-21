@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T15:19:58+08:00",
+  "updated_at": "2026-12-21T16:17:46+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "story-beats",
+    "id": "unlock-meta",
     "status": "completed",
-    "commit": "5074b28",
-    "at": "2026-12-21T15:19:58+08:00"
+    "commit": "848fe3d",
+    "at": "2026-12-21T16:17:46+08:00"
   },
   "items": [
     {
@@ -77,7 +77,14 @@
       "id": "unlock-meta",
       "order": 7,
       "title": "局外解锁（内容，不卖数值）",
-      "status": "queued"
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unlock-meta",
+      "started_at": "2026-12-21T15:54:31+08:00",
+      "commit": "848fe3d",
+      "done_at": "2026-12-21T16:17:46+08:00",
+      "note": "局外解锁图鉴「手记」彩蛋：unlocks.json + UnlockTable + meta.unlocks + 图鉴第四标签 + 结算新解锁短条；golden 6/6 未变",
+      "tests": 1021
     },
     {
       "id": "scheduler-adopt",
@@ -133,6 +140,13 @@
       "status": "done",
       "commit": "5074b28",
       "tests": 1013
+    },
+    {
+      "at": "2026-12-21T16:17:46+08:00",
+      "id": "unlock-meta",
+      "status": "done",
+      "commit": "848fe3d",
+      "tests": 1021
     }
   ]
 }
