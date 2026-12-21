@@ -237,7 +237,13 @@ func _consume_leader_stage_notice() -> void:
 		prefix = I18n.t("leader.stage_awaken")
 	elif index == 3:
 		prefix = I18n.t("leader.stage_boost")
-	var title := "%s：%s" % [prefix, str(stage.get("name", ""))]
-	var text := str(stage.get("text", ""))
+	var leader_id := str(stage.get("leader_id", ""))
+	var stage_name := I18n.content_text(
+		"leaders", leader_id, "stage%d_name" % index, str(stage.get("name", ""))
+	)
+	var title := "%s：%s" % [prefix, stage_name]
+	var text := I18n.content_text(
+		"leaders", leader_id, "stage%d_text" % index, str(stage.get("text", ""))
+	)
 	_demo._toast_show(title, text)
 	_demo._append_log("[color=#8A6A00]%s · %s[/color]" % [title, text])

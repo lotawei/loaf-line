@@ -279,7 +279,7 @@ func _play_story_intro(leader_id: String) -> void:
 	leaders.load_all()
 	var def: Dictionary = leaders.get_leader(leader_id)
 	var story := {
-		"speaker": str(def.get("name", leader_id)),
+		"speaker": I18n.content_text("leaders", leader_id, "name", str(def.get("name", leader_id))),
 		"lines": lines,
 		"art_unit_id": str(def.get("starter_unit_id", "")),
 		"accent": _leader_accent(leader_id),

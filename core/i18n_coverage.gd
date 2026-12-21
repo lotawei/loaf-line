@@ -70,6 +70,8 @@ static func _collect_expected() -> Array:
 	_collect_leaders(out)
 	_collect_tutorial(out)
 	_collect_meta_and_daily(out)
+	_collect_combos(out)
+	_collect_stages(out)
 	return out
 
 
@@ -225,6 +227,9 @@ static func _collect_beats(out: Array) -> void:
 static func _collect_leaders(out: Array) -> void:
 	for leader_id in _json_ids(DATA_DIR + "leaders"):
 		var doc := _json(DATA_DIR + "leaders/" + leader_id + ".json")
+		for field in ["name", "passive"]:
+			if doc.has(field):
+				_add(out, "leaders", leader_id, field)
 		var stages: Variant = doc.get("stages", [])
 		if typeof(stages) != TYPE_ARRAY:
 			continue
@@ -284,6 +289,27 @@ static func _collect_meta_and_daily(out: Array) -> void:
 	var daily_id := str(daily.get("id", ""))
 	if daily.has("title"):
 		_add(out, "daily", daily_id, "title")
+
+
+static func _collect_combos(out: Array) -> void:
+	for combo_id in _json_ids(DATA_DIR + "combos"):
+		var doc := _json(DATA_DIR + "combos/" + combo_id + ".json")
+		if doc.has("name"):
+			_add(out, "combos", combo_id, "name")
+
+
+static func _collect_stages(out: Array) -> void:
+	var index := _json(DATA_DIR + "stages/runs/index.json")
+	var ids: Variant = index.get("stages", [])
+	if typeof(ids) != TYPE_ARRAY:
+		return
+	for raw in ids:
+		var stage_id := str(raw)
+		if stage_id == "":
+			continue
+		var doc := _json(DATA_DIR + "stages/runs/" + stage_id + ".json")
+		if doc.has("name"):
+			_add(out, "stages", stage_id, "name")
 
 
 static func _json(path: String) -> Dictionary:

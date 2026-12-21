@@ -27,7 +27,8 @@ static func for_battle(catalog: UnitCatalog) -> Dictionary:
 	var combos := ComboCatalog.new()
 	combos.load_all()
 	for cid in combos.combo_ids():
-		out[cid] = str(combos.get_combo(cid).get("name", cid))
+		var raw_combo := str(combos.get_combo(cid).get("name", cid))
+		out[cid] = I18n.content_text("combos", cid, "name", raw_combo)
 	_battle_cache = out
 	_battle_cache_catalog = catalog
 	_battle_cache_locale = I18n.locale()

@@ -188,21 +188,24 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 
 	var name_l := Label.new()
 	name_l.name = "LeaderName_%s" % leader_id
-	name_l.text = str(def.get("name", leader_id))
+	name_l.text = I18n.content_text("leaders", leader_id, "name", str(def.get("name", leader_id)))
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	text_col.add_child(name_l)
 
 	var starter_l := Label.new()
 	starter_l.name = "LeaderStarter_%s" % leader_id
-	starter_l.text = I18n.t("leader.starter", {"name": str(def.get("starter_name", starter))})
+	var starter_name := I18n.content_text(
+		"units", starter, "name", str(def.get("starter_name", starter))
+	)
+	starter_l.text = I18n.t("leader.starter", {"name": starter_name})
 	starter_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
 	text_col.add_child(starter_l)
 
 	var passive_l := Label.new()
 	passive_l.name = "LeaderPassive_%s" % leader_id
-	passive_l.text = str(def.get("passive", ""))
+	passive_l.text = I18n.content_text("leaders", leader_id, "passive", str(def.get("passive", "")))
 	passive_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	passive_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	passive_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.85))

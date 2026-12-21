@@ -54,12 +54,17 @@
 | `tutorial` | `<step_id>` / `battle.<stage_key>` | `kicker` / `text` / `hint` | 新手引导步骤正文（`TutorialOverlay`；子舞台 `battle.event_pending` / `battle.shop_go` 优先） |
 | `meta` | `entry_id` | `title` / `body` | 图鉴「手记」卡（`data/meta/unlocks.json`） |
 | `daily` | `daily_challenge` | `title` | 标题页「今日挑战」（`app_shell.daily_button_text`） |
+| `combos` | `combo_id` | `name` | 战斗日志组合行（`RunNames.for_battle` → `RunDemoBattleFeed.format_event("combo")`） |
+| `leaders` | `leader_id` | `name` / `passive` | 带队人页名字/被动、开场白 speaker（`LeaderScreen`、`app_shell._play_story_intro`） |
+| `leaders` | `leader_id` | `stage<N>_name` / `stage<N>_text` | 带队人阶段行/tooltip（`SkillInfoCopy`）与阶段横幅（`run_demo_phase._consume_leader_stage_notice`，N = 阶段 `index`） |
+| `stages` | `stage_id` | `name` | 选关页卡名与锁定提示里的前置关名（`StageSelectScreen._stage_name`） |
 
 - 只读显示处套 `content_text`；原字段与规则仍在 `data/*.json`。`zh_CN` 无 `content.json` → 全部 `fallback`，界面逐字不变。
 - 界面模板（`N★ {name}：{body}` / 最低档习性外框 / 「代价：{cost}」）走 `I18n.t`：`collection.skill_named` / `collection.skill_plain` / `skill_info.habit_tier2` / `collection.cost`；`item.kind_*` 用于饰品/零食标签。
 - `RunNames.for_battle` 的名字缓存按 `I18n.locale()` 失效（切语言后重建）。
 - 九期（`i18n-content-wire-story`）追加：叙事/带队人阶段/引导步骤 见上表后 7 行；枚举标签走界面文案表 `enum.rarity.*` / `enum.row.*` / `enum.trigger.*`（`SkillInfoCopy.rarity_label/row_label/trigger_label`，未知触发 id 原样返回）；带队人阶段行模板 `leader.stage_line|stage_line_join|stage_line_item|stage_tooltip_item`。
-- **缺译扫描**：`I18nCoverage.expected_fields()` / `missing_for_current()` / `summary_for_current()`（`core/i18n_coverage.gd`，按上表遍历 data 得出 386 条期望字段）；CLI `Godot --headless --path . -s scripts/i18n_content_scan.gd -- --locale=en_US [--json] [--strict] [--limit=N]`。zh_CN 原文在 `data/*.json` 不需要 `content.json`，扫描面向其它语言。
+- 十期（`i18n-content-wire-combos`）追加：组合名 `combos.<id>.name`、`leaders.<id>.name|passive` 与阶段横幅复用 `stage<N>_name|text`、`stages.<id>.name`；`LeaderScreen` 起始棋子名复用 `units.<starter_unit_id>.name`（再套 `leader.starter` 模板）。
+- **缺译扫描**：`I18nCoverage.expected_fields()` / `missing_for_current()` / `summary_for_current()`（`core/i18n_coverage.gd`，按上表遍历 data 得出 403 条期望字段）；CLI `Godot --headless --path . -s scripts/i18n_content_scan.gd -- --locale=en_US [--json] [--strict] [--limit=N]`。zh_CN 原文在 `data/*.json` 不需要 `content.json`，扫描面向其它语言。
 
 ## 规则
 
@@ -81,4 +86,6 @@
 - 八期 `i18n-content-wire`：数据内容文本接线——图鉴（棋子名/台词/技能文案/饰品/羁绊/手记）、技能说明面板（`SkillInfoCopy.build/build_item/item_*`）、商店货架（货架卡名/代价、事件条/接受流水/事件风味、`RunNames`/`BenchRowView` 共用名字口）、每日挑战标题；字段约定见上表。
 - 九期 `i18n-content-wire-story`：叙事（结局/总结/感悟卡/开场白/节拍/羁绊彩蛋，`StoryCopy`）、带队人阶段 `name/text`（`SkillInfoCopy.leader_stage_line/tooltip`）、引导步骤正文（`TutorialOverlay` 含 `battle.event_pending`/`shop_go` 子舞台）、枚举标签改 `I18n.t`（`enum.rarity|row|trigger.*`，zh_CN 逐字不变）、缺译扫描 `I18nCoverage` + `scripts/i18n_content_scan.gd`。
 
-**未覆盖**：`data/combos` 组合名、`data/*` 其它展示文本、真实翻译 `content.json`（en_US 等未补译）、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
+- 十期 `i18n-content-wire-combos`：组合名（`RunNames.for_battle` → 战斗日志组合行）、带队人名字/被动/起始棋子名（`LeaderScreen`、`app_shell` 开场白 speaker）、阶段横幅（`LeaderRuntime.stage_notice` 带 `leader_id`，`run_demo_phase` 读 `content_text`）、关卡名（`StageSelectScreen` 卡名/锁定提示）；`I18nCoverage` 补 combos/stages/leaders.name|passive（386 → 403）。
+
+**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）、真实翻译 `content.json`（en_US 等未补译）、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。

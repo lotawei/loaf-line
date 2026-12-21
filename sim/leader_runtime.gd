@@ -100,6 +100,7 @@ static func stage_notice(def: Dictionary, index: int) -> Dictionary:
 	if stage.is_empty():
 		return {}
 	return {
+		"leader_id": str(def.get("id", "")),
 		"index": index,
 		"at_round": int(stage.get("at_round", 0)),
 		"name": str(stage.get("name", "")),

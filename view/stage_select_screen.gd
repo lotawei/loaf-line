@@ -208,7 +208,7 @@ func _make_card(entry: Dictionary, metas: Array, index: int) -> Control:
 
 	var name_l := Label.new()
 	name_l.name = "StageName_%s" % stage_id
-	name_l.text = str(entry.get("name", stage_id))
+	name_l.text = _stage_name(stage_id, str(entry.get("name", stage_id)))
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override(
 		"font_color", Color(UiArt.COL_INK, 0.68) if locked else UiArt.COL_INK
@@ -306,14 +306,20 @@ static func _stage_summary(stage_id: String, order: int) -> String:
 	)
 
 
+static func _stage_name(stage_id: String, raw: String) -> String:
+	return I18n.content_text("stages", stage_id, "name", raw)
+
+
 static func _lock_hint(entry: Dictionary, metas: Array, index: int) -> String:
 	## 优先读关卡数据的 unlock_after（困难关等分支关）；否则沿用「上一关」。
 	var after_id := str(entry.get("unlock_after", ""))
 	var prev_name := ""
 	if after_id != "":
-		prev_name = str(StageService.load_stage(after_id).get("name", ""))
+		prev_name = _stage_name(after_id, str(StageService.load_stage(after_id).get("name", "")))
 	if prev_name == "" and index > 0:
-		prev_name = str((metas[index - 1] as Dictionary).get("name", ""))
+		var prev_entry: Dictionary = metas[index - 1]
+		var prev_id := str(prev_entry.get("id", ""))
+		prev_name = _stage_name(prev_id, str(prev_entry.get("name", "")))
 	if prev_name == "":
 		return I18n.t("stage.locked_prev")
 	return I18n.t("stage.locked_named", {"name": prev_name})
