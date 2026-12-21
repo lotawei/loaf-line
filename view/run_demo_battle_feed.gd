@@ -5,82 +5,91 @@ extends RefCounted
 
 
 static func format_event(ev: Dictionary, skill_names: Dictionary) -> String:
+	## 模板与状态/原因/习性名都在 data/i18n/zh_CN.json（battle.feed.* / battle.status.* …）。
 	var t := str(ev.get("type", ""))
 	var who := str(skill_names.get(str(ev.get("unit_id", "")), ""))
-	var line := ""
 	match t:
 		"tick":
-			line = "[color=#7A4E3E]拍 %d[/color] · %s 出手" % [int(ev.get("beat", 0)), who]
+			return I18n.t("battle.feed.tick", {"beat": int(ev.get("beat", 0)), "name": who})
 		"skill":
 			var sid := str(ev.get("skill_id", ""))
-			line = "[color=#8A6A00]技能[/color] %s · %s" % [who, str(skill_names.get(sid, sid))]
+			return I18n.t(
+				"battle.feed.skill", {"name": who, "skill": str(skill_names.get(sid, sid))}
+			)
 		"hit":
-			line = (
-				"[color=#B3465C]命中[/color] %s -%s"
-				% [who, str(ev.get("amount", ev.get("damage", "?")))]
+			return I18n.t(
+				"battle.feed.hit",
+				{"name": who, "amount": str(ev.get("amount", ev.get("damage", "?")))}
 			)
 		"heal":
 			## 满血单位被治疗时 healed 返回 0：这种「+0」不该入流，整条丢掉
 			var healed := int(ev.get("amount", 0))
 			if healed <= 0:
 				return ""
-			line = "[color=#3F7D2E]治疗[/color] %s +%d" % [who, healed]
+			return I18n.t("battle.feed.heal", {"name": who, "amount": healed})
 		"faint":
-			line = "[color=#A33B4D]倒下[/color] %s" % who
+			return I18n.t("battle.feed.faint", {"name": who})
 		"basic_attack":
-			line = "[color=#7A4E3E]普攻[/color] %s" % who
+			return I18n.t("battle.feed.basic_attack", {"name": who})
 		"status_applied":
-			line = (
-				"[color=#2F7E7A]状态[/color] %s · %s" % [who, _status_name(str(ev.get("status", "")))]
+			return I18n.t(
+				"battle.feed.status_applied",
+				{"name": who, "status": status_name(str(ev.get("status", "")))}
 			)
 		"status_cleared":
-			line = (
-				"[color=#2F7E7A]状态解除[/color] %s · %s"
-				% [who, _status_name(str(ev.get("status", "")))]
+			return I18n.t(
+				"battle.feed.status_cleared",
+				{"name": who, "status": status_name(str(ev.get("status", "")))}
 			)
 		"skip":
-			line = (
-				"[color=#6E5A4E]歇一拍[/color] %s（%s）" % [who, _reason_name(str(ev.get("reason", "")))]
+			return I18n.t(
+				"battle.feed.skip", {"name": who, "reason": reason_name(str(ev.get("reason", "")))}
 			)
 		"play_dead":
-			line = "[color=#6E5A4E]翻肚皮装死[/color] %s" % who
+			return I18n.t("battle.feed.play_dead", {"name": who})
 		"revive":
-			line = "[color=#3F7D2E]爬起来了[/color] %s" % who
-		"miss", "cancel":
-			line = ""
+			return I18n.t("battle.feed.revive", {"name": who})
 		"puddle":
-			line = "[color=#2F7E7A]踩出水洼[/color]"
+			return I18n.t("battle.feed.puddle")
 		"fur_drop":
-			line = "[color=#7A4E3E]掉了一团毛[/color] %s" % who
+			return I18n.t("battle.feed.fur_drop", {"name": who})
 		"fur_block":
-			line = "[color=#7A4E3E]毛团挡下 %s 点[/color]" % str(ev.get("amount", "?"))
+			return I18n.t("battle.feed.fur_block", {"amount": str(ev.get("amount", "?"))})
 		"habit":
-			line = "[color=#8A6A00]习性[/color] %s" % _habit_name(str(ev.get("effect", "")))
+			return I18n.t("battle.feed.habit", {"effect": habit_name(str(ev.get("effect", "")))})
 		"habit_join":
-			line = "[color=#8A6A00]同伴凑上来补一下[/color]"
+			return I18n.t("battle.feed.habit_join")
 		"combo":
 			var cid := str(ev.get("combo_id", ""))
-			line = "[color=#8A6A00]组合技[/color] %s" % str(skill_names.get(cid, cid))
+			return I18n.t("battle.feed.combo", {"skill": str(skill_names.get(cid, cid))})
 		"counter":
-			line = "[color=#B3465C]反击[/color] %s" % who
+			return I18n.t("battle.feed.counter", {"name": who})
 		"status_immune":
-			line = (
-				"[color=#2F7E7A]免疫[/color] %s · %s" % [who, _status_name(str(ev.get("status", "")))]
+			return I18n.t(
+				"battle.feed.status_immune",
+				{"name": who, "status": status_name(str(ev.get("status", "")))}
 			)
 		"blend":
-			line = (
-				"[color=#2F7E7A]和光同尘[/color] %s 攻 %d→%d"
-				% [who, int(ev.get("atk_before", 0)), int(ev.get("atk_after", 0))]
+			return (
+				I18n
+				. t(
+					"battle.feed.blend",
+					{
+						"name": who,
+						"before": int(ev.get("atk_before", 0)),
+						"after": int(ev.get("atk_after", 0)),
+					}
+				)
 			)
 		"shield_gain":
-			line = "[color=#2F7E7A]护盾[/color] %s +%d" % [who, int(ev.get("amount", 0))]
+			return I18n.t(
+				"battle.feed.shield_gain", {"name": who, "amount": int(ev.get("amount", 0))}
+			)
 		"hp_shift":
-			line = "[color=#7A4E3E]血条变动[/color] %s %d" % [who, int(ev.get("amount", 0))]
-		"battle_start", "battle_end":
-			line = ""
+			return I18n.t("battle.feed.hp_shift", {"name": who, "amount": int(ev.get("amount", 0))})
 		_:
-			line = ""
-	return line
+			## miss / cancel / battle_start / battle_end 与未知类型都不进流
+			return ""
 
 
 static func merge_bubbles(
@@ -104,123 +113,28 @@ static func tick_bubbles(text: Dictionary, ttl: Dictionary, delta: float) -> voi
 			ttl[key] = left
 
 
-static func _status_name(status: String) -> String:
-	match status:
-		"wet":
-			return "湿"
-		"drowsy":
-			return "犯困"
-		"stretch":
-			return "伸懒腰"
-		"raincoat":
-			return "雨衣"
-		"nap_blanket":
-			return "盖巾"
-		"miss_prone":
-			return "易空"
-		"lured":
-			return "被引开"
-		"slipper":
-			return "拖鞋"
-		"hesitate":
-			return "犹豫"
-		"blend":
-			return "和光同尘"
-		"wuwei_lay":
-			return "无为而治"
-		"envy_curse":
-			return "德不配位"
-		"bath":
-			return "泡澡"
-		"towel_cover":
-			return "浴巾"
-		"bury_head":
-			return "埋头"
-		_:
-			return status
+static func status_name(status: String) -> String:
+	## 状态签与战斗日志共用一张表（battle.status.<id>）；没有条目的状态/光环原样回显。
+	return _label_or_raw("battle.status.", status)
 
 
-static func _reason_name(reason: String) -> String:
-	match reason:
-		"drowsy":
-			return "犯困"
-		"play_dead":
-			return "装死"
-		"hide":
-			return "藏着"
-		"bath":
-			return "泡澡"
-		"slipper":
-			return "拖鞋"
-		"hesitate":
-			return "犹豫"
-		"lay_flat":
-			return "无为而治"
-		_:
-			return reason
+static func reason_name(reason: String) -> String:
+	## 「歇一拍」原因名（battle.reason.<id>）。
+	return _label_or_raw("battle.reason.", reason)
 
 
-static func _habit_name(effect: String) -> String:
-	match effect:
-		"drop_fur_on_hit":
-			return "毛茸茸掉毛"
-		"puddle_slip":
-			return "湿漉漉滑倒"
-		"puddle_spill":
-			return "水洼溅开"
-		"yawn_after_action":
-			return "午睡传染哈欠"
-		"join_single_target_action":
-			return "凑热闹帮打"
-		"wool_wall_share":
-			return "毛墙分摊"
-		"team_nap_blanket":
-			return "集体盖巾"
-		"share_treat_on_faint":
-			return "分小鱼干"
-		"grant_play_dead":
-			return "翻肚皮"
-		"steal_snack_at_start":
-			return "偷零食"
-		"stretch_smash":
-			return "伸懒腰"
-		"improv_party":
-			return "围殴"
-		## 处世哲学首批 6 只的羁绊/光环：日志不显示原始 effect id
-		"thick_skin_first_hits":
-			return "老油条·脸皮厚"
-		"pass_buck_on_hit":
-			return "老油条·甩锅"
-		"death_cheat_once":
-			return "天命人·命硬"
-		"blessing_after_cheat":
-			return "大难不死"
-		"lay_flat_shield":
-			return "躺平学·护盾"
-		"lay_flat_front_damage":
-			return "躺平学·躺赢"
-		"learned_helplessness":
-			return "习得性无助"
-		"attacker_sneeze":
-			return "被喷嚏惊到"
-		"shake_dry_spray":
-			return "抖水"
-		"wool_wall_share_apply":
-			return "毛墙分摊"
-		"hoard_charge":
-			return "厚积薄发"
-		"misstep_swing":
-			return "塞翁失马"
-		"head_in_sand":
-			return "掩耳盗铃"
-		"extra_step":
-			return "画蛇添足"
-		"last_man":
-			return "破罐破摔"
-		"still_counter":
-			return "以静制动"
-		_:
-			return effect
+static func habit_name(effect: String) -> String:
+	## 习性/羁绊效果名（battle.habit.<effect>）：日志不显示原始 effect id。
+	return _label_or_raw("battle.habit.", effect)
+
+
+static func _label_or_raw(prefix: String, raw_id: String) -> String:
+	if raw_id == "":
+		return ""
+	var key := prefix + raw_id
+	if not I18n.has(key):
+		return raw_id
+	return I18n.t(key)
 
 
 static func apply_feedback_cmds(

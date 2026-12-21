@@ -406,5 +406,5 @@ func test_batch3_skill_copy_has_no_raw_effect_types_or_seconds() -> void:
 		)
 		assert_null(code_word.search(line), "战斗日志出现代码词：%s" % line)
 	## 新状态签必须中文
-	var bury_label := str(FeedbackScheduler.STATUS_LABELS.get("bury_head", "bury_head"))
+	var bury_label := FeedbackScheduler.status_label("bury_head")
 	assert_null(code_word.search(bury_label), "状态签应是中文：%s" % bury_label)

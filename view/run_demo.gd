@@ -597,21 +597,21 @@ func _on_accept_event() -> void:
 		_story_echo(ev, true)
 		_refresh_phase()
 	else:
-		_append_log("[color=#B3465C]无法接受事件[/color]")
+		_append_log(I18n.t("battle.oplog.accept_fail"))
 
 
 func _on_skip_event() -> void:
 	if _run.skip_shop_event():
-		_append_log("跳过商店事件")
+		_append_log(I18n.t("battle.oplog.skip_event"))
 		_story_echo(_run.shop_event(), false)
 		_refresh_phase()
 	else:
-		_append_log("[color=#B3465C]无法跳过[/color]")
+		_append_log(I18n.t("battle.oplog.skip_fail"))
 
 
 func _on_buy(index: int) -> void:
 	if not _run.buy_shop_slot(index):
-		_append_log("[color=#B3465C]买不起或席位已满[/color]")
+		_append_log(I18n.t("battle.oplog.buy_fail"))
 		return
 	## 饰品：买入即自动穿戴（规则在 sim/run_memory.gd:auto_equip_item），这里只出提示条
 	var equip: Dictionary = _run.last_item_equip
@@ -628,7 +628,7 @@ func _on_buy(index: int) -> void:
 		for slot in Board.SLOT_COUNT:
 			if _run.field_unit_id(slot) != "":
 				_selected_field = slot
-	_append_log("买到一只：点棋盘格子放上去，或点「出售」卖掉")
+	_append_log(I18n.t("battle.oplog.bought_hint"))
 	## 买到后只选中，不弹详情浮层；若面板还开着（面板内买入）一并关掉
 	if _skill_info != null:
 		_skill_info.close_panel()
@@ -642,7 +642,7 @@ func _on_auto_place() -> void:
 	if placed > 0:
 		_sfx.play("click")
 	else:
-		_toast_show("没有可上阵的棋（备战席空着，或棋盘已满）")
+		_toast_show(I18n.t("battle.auto_place_empty_toast"))
 
 
 func _on_sell() -> void:
@@ -652,28 +652,28 @@ func _on_sell() -> void:
 	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
 		price = _run.sell_price_for("field", _selected_field)
 		if not _run.sell_field(_selected_field):
-			_append_log("[color=#B3465C]出售失败[/color]")
+			_append_log(I18n.t("battle.oplog.sell_fail"))
 			return
 	elif _selected_bench >= 0:
 		price = _run.sell_price_for("bench", _selected_bench)
 		if not _run.sell_bench(_selected_bench):
-			_append_log("[color=#B3465C]出售失败[/color]")
+			_append_log(I18n.t("battle.oplog.sell_fail"))
 			return
 	else:
-		_append_log("[color=#7A4E3E]先点一只棋子，再点出售[/color]")
+		_append_log(I18n.t("battle.oplog.pick_before_sell"))
 		return
 	_sfx.play("coin")
-	_append_log("出售棋子 +%d 金" % price)
+	_append_log(I18n.t("battle.oplog.sold", {"price": price}))
 	_clear_selection()
 	_refresh_phase()
 
 
 func _on_reroll() -> void:
 	if _run.reroll_shop():
-		_append_log("刷新商店")
+		_append_log(I18n.t("battle.oplog.reroll"))
 		_refresh_phase()
 	else:
-		_append_log("[color=#B3465C]金币不足，无法刷新[/color]")
+		_append_log(I18n.t("battle.oplog.reroll_fail"))
 
 
 func _clear_selection() -> void:
@@ -862,7 +862,7 @@ func _on_fight() -> void:
 	_vfx.stop_shake()
 	_fx.bind_battle(_run.battle())
 	_refresh_phase()
-	_append_log("[color=#2F7E7A]开战[/color]")
+	_append_log(I18n.t("battle.oplog.battle_start"))
 
 
 func _present_event(ev: Dictionary) -> void:
@@ -891,7 +891,7 @@ func _toggle_log() -> void:
 	var phase := int(_run.snapshot()["phase"])
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	_log.text = "\n".join(_log_lines)
-	_append_log("[color=#7A4E3E]战斗日志已%s[/color]" % ("打开" if _log_enabled else "关闭"))
+	_append_log(I18n.t("battle.oplog.log_on" if _log_enabled else "battle.oplog.log_off"))
 
 
 func _toggle_pause() -> void:
@@ -901,7 +901,7 @@ func _toggle_pause() -> void:
 	_playing = false
 	_battle_bar.visible = false
 	_pause_card.visible = true
-	_append_log("暂停")
+	_append_log(I18n.t("battle.oplog.pause"))
 
 
 func _on_resume_from_pause() -> void:
@@ -912,17 +912,17 @@ func _on_resume_from_pause() -> void:
 	_pause_card.visible = false
 	_battle_bar.visible = true
 	_btn_pause.text = I18n.t("battle.pause")
-	_append_log("继续")
+	_append_log(I18n.t("battle.oplog.resume"))
 
 
 func _on_forfeit_battle() -> void:
 	if not _run.forfeit_battle():
-		_append_log("[color=#B3465C]无法放弃本场[/color]")
+		_append_log(I18n.t("battle.oplog.forfeit_fail"))
 		return
 	_paused = false
 	_playing = false
 	_pause_card.visible = false
-	_append_log("[color=#B3465C]放弃本场[/color]")
+	_append_log(I18n.t("battle.oplog.forfeit"))
 	_refresh_phase()
 
 

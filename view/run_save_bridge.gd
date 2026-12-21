@@ -24,7 +24,7 @@ func apply_settings() -> void:
 func toggle_sfx_muted() -> void:
 	Sfx.muted = not Sfx.muted
 	GameSave.new().set_sfx_muted(Sfx.muted)
-	_demo._append_log("音效已%s" % ("关闭" if Sfx.muted else "打开"))
+	_demo._append_log(I18n.t("battle.oplog.sfx_off" if Sfx.muted else "battle.oplog.sfx_on"))
 
 
 func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:

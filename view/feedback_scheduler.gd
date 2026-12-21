@@ -4,25 +4,13 @@ extends RefCounted
 ## 战斗反馈调度：消费 sim 事件批次 → UI / 镜头 / haptic 指令。
 ## 不改规则、不为单角色在 sim 打补丁。金样湿毛巾的三星信息链仅 view 编排。
 
-const STATUS_LABELS := {
-	"wet": "湿",
-	"drowsy": "犯困",
-	"stretch": "伸懒腰",
-	"miss_prone": "易空",
-	"play_dead": "装死",
-	"damage_reduce": "减伤 1 拍",
-	"nap_blanket": "盖巾",
-	"raincoat": "雨衣",
-	## 处世哲学首批 6 只的状态：状态签不显示原始 id
-	"hesitate": "犹豫",
-	"blend": "和光同尘",
-	"wuwei_lay": "无为而治",
-	"envy_curse": "德不配位",
-	"bury_head": "埋头",
-}
-
 const BUBBLE_FRAMES := 3
 const GOLD_ENEMY_FRONT_SLOTS := [0, 1]  ## Board.Slot.FRONT_LEFT / FRONT_RIGHT
+
+
+static func status_label(status: String) -> String:
+	## 状态签文案与战斗日志共用 RunDemoBattleFeed.status_name（data/i18n battle.status.*）。
+	return RunDemoBattleFeed.status_name(status)
 
 
 func schedule(events: Array, opts: Dictionary = {}) -> Array:
@@ -130,7 +118,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 							"side": int(ev.get("side", 0)),
 							"slot": int(ev.get("slot", 0)),
 							"status": st,
-							"label": STATUS_LABELS.get(st, st),
+							"label": status_label(st),
 							"beats": int(ev.get("beats", 1)),
 						}
 					)
@@ -172,7 +160,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 							"kind": "bubble",
 							"side": int(ev.get("side", 0)),
 							"slot": int(ev.get("slot", 0)),
-							"text": "免疫",
+							"text": I18n.t("battle.bubble.immune"),
 							"frames": BUBBLE_FRAMES,
 						}
 					)
@@ -185,7 +173,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 							"kind": "bubble",
 							"side": int(ev.get("side", 0)),
 							"slot": int(ev.get("slot", 0)),
-							"text": "扑空",
+							"text": I18n.t("battle.bubble.miss"),
 							"frames": BUBBLE_FRAMES,
 						}
 					)
@@ -199,7 +187,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 								"kind": "bubble",
 								"side": int(ev.get("side", 0)),
 								"slot": int(ev.get("slot", 0)),
-								"text": "没目标",
+								"text": I18n.t("battle.bubble.no_target"),
 								"frames": BUBBLE_FRAMES,
 							}
 						)
@@ -212,7 +200,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 							"kind": "bubble",
 							"side": int(ev.get("side", 0)),
 							"slot": int(ev.get("slot", 0)),
-							"text": "毛团挡下",
+							"text": I18n.t("battle.bubble.fur_block"),
 							"frames": BUBBLE_FRAMES,
 						}
 					)
@@ -250,7 +238,7 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 							"side": int(ev.get("side", 0)),
 							"slot": int(ev.get("slot", 0)),
 							"status": "play_dead",
-							"label": STATUS_LABELS["play_dead"],
+							"label": status_label("play_dead"),
 							"beats": 1,
 						}
 					)
@@ -300,17 +288,9 @@ func schedule(events: Array, opts: Dictionary = {}) -> Array:
 
 
 func _skip_bubble_text(reason: String) -> String:
-	## 跳过行动的气泡文案：把「为什么没出手」直接写在卡片上。
-	var labels := {
-		"drowsy": "犯困 · 歇一拍",
-		"play_dead": "装死中 · 歇一拍",
-		"hide": "藏着 · 歇一拍",
-		"bath": "泡澡 · 歇一拍",
-		"slipper": "拖鞋 · 歇一拍",
-		"hesitate": "犹豫 · 歇一拍",
-		"lay_flat": "躺平悟道 · 歇一拍",
-	}
-	return str(labels.get(reason, "歇一拍"))
+	## 跳过行动的气泡文案：把「为什么没出手」直接写在卡片上（battle.skip_bubble.<reason>）。
+	var key := "battle.skip_bubble." + reason
+	return I18n.t(key) if I18n.has(key) else I18n.t("battle.skip_bubble.default")
 
 
 func _append_gold_wet_towel(
@@ -335,7 +315,7 @@ func _append_gold_wet_towel(
 						"side": 1,
 						"slot": slot,
 						"status": "wet",
-						"label": STATUS_LABELS["wet"],
+						"label": status_label("wet"),
 						"beats": 1,
 					}
 				)
@@ -361,7 +341,7 @@ func _append_gold_wet_towel(
 							"side": 1,
 							"slot": slot,
 							"status": "wet",
-							"label": STATUS_LABELS["wet"],
+							"label": status_label("wet"),
 							"beats": 1,
 						}
 					)
@@ -388,7 +368,7 @@ func _append_gold_wet_towel(
 					"side": int(caster.get("side", 0)),
 					"slot": int(caster.get("slot", 0)),
 					"status": "damage_reduce",
-					"label": STATUS_LABELS["damage_reduce"],
+					"label": status_label("damage_reduce"),
 					"beats": 1,
 				}
 			)

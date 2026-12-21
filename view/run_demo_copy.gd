@@ -132,6 +132,15 @@ static func settle_log_line(
 	title: String, hearts: int, max_hearts: int, wins: int, wins_to_clear: int
 ) -> String:
 	return (
-		"[color=#7A4E3E]%s · ❤%d/%d · 胜%d/%d[/color]"
-		% [title, hearts, max_hearts, wins, wins_to_clear]
+		I18n
+		. t(
+			"battle.oplog.settle_stats",
+			{
+				"title": title,
+				"hearts": hearts,
+				"max_hearts": max_hearts,
+				"wins": wins,
+				"wins_to_clear": wins_to_clear,
+			}
+		)
 	)

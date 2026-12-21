@@ -266,7 +266,7 @@ func test_enemy_plans_showcase_all_new_units_and_keep_early_rounds_old() -> void
 	var code_word := RegEx.new()
 	code_word.compile("[A-Za-z]+_[A-Za-z_]+")
 	for status_name in ["hesitate", "blend", "wuwei_lay", "envy_curse", "bury_head"]:
-		var label := str(FeedbackScheduler.STATUS_LABELS.get(status_name, status_name))
+		var label := FeedbackScheduler.status_label(status_name)
 		assert_null(code_word.search(label), "状态签 %s 应是中文：%s" % [status_name, label])
 	for effect_name in [
 		"thick_skin_first_hits",

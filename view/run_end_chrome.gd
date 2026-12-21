@@ -121,7 +121,7 @@ static func handle_settle_pressed(demo: Node) -> void:
 	var run: RunLoop = demo._run
 	var phase := int(run.snapshot()["phase"])
 	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
-		demo._append_log("[color=#2F7E7A]再来一局[/color]")
+		demo._append_log(I18n.t("battle.oplog.again"))
 		demo.replay_requested.emit()
 		return
 	if run.return_to_shop():
@@ -130,7 +130,7 @@ static func handle_settle_pressed(demo: Node) -> void:
 		var res := SettleAutoPlace.apply(run, demo._pre_battle_field)
 		if str(res["note"]) != "":
 			demo._toast_show(str(res["note"]))
-		demo._append_log("回商店")
+		demo._append_log(I18n.t("battle.oplog.back_shop"))
 		demo._refresh_phase()
 
 

@@ -343,3 +343,218 @@ func test_top_menu_follows_locale() -> void:
 	assert_true(menu.is_open())
 	assert_eq(I18n.missing_keys(), [])
 	SaveStore.set_shared(MemorySaveStore.new())
+
+
+func test_battle_log_templates_and_names_follow_locale() -> void:
+	## 战斗日志模板（battle.feed.*）、状态/原因/习性名（battle.status/reason/habit.*）
+	## 都走 I18n：切语言后整行跟着变；没有条目的 id 仍原样回显（不吞字）。
+	assert_eq(
+		RunDemoBattleFeed.format_event(
+			{"type": "hit", "unit_id": "otter_towel", "amount": 3}, {"otter_towel": "水獭毛巾"}
+		),
+		"[color=#B3465C]命中[/color] 水獭毛巾 -3",
+		"zh_CN 命中行逐字不变"
+	)
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"battle.feed.hit": "Hit {name} -{amount}",
+				"battle.feed.status_applied": "Status {name} · {status}",
+				"battle.feed.skip": "Skip {name} ({reason})",
+				"battle.feed.habit": "Habit {effect}",
+				"battle.status.wet": "Wet",
+				"battle.reason.drowsy": "Sleepy",
+				"battle.habit.hoard_charge": "Hoard",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	assert_eq(
+		RunDemoBattleFeed.format_event(
+			{"type": "hit", "unit_id": "otter_towel", "amount": 3}, {"otter_towel": "水獭毛巾"}
+		),
+		"Hit 水獭毛巾 -3",
+		"命中模板随语言切换"
+	)
+	assert_eq(
+		(
+			RunDemoBattleFeed
+			. format_event(
+				{
+					"type": "status_applied",
+					"unit_id": "otter_towel",
+					"status": "wet",
+					"side": 0,
+					"slot": 0,
+					"beats": 1,
+				},
+				{"otter_towel": "水獭毛巾"}
+			)
+		),
+		"Status 水獭毛巾 · Wet",
+		"状态名走 battle.status.*"
+	)
+	assert_eq(
+		RunDemoBattleFeed.format_event(
+			{"type": "skip", "unit_id": "otter_towel", "reason": "drowsy"}, {"otter_towel": "水獭毛巾"}
+		),
+		"Skip 水獭毛巾 (Sleepy)",
+		"歇一拍原因名走 battle.reason.*"
+	)
+	assert_eq(
+		RunDemoBattleFeed.format_event(
+			{"type": "habit", "unit_id": "otter_towel", "effect": "hoard_charge"},
+			{"otter_towel": "水獭毛巾"}
+		),
+		"Habit Hoard",
+		"习性名走 battle.habit.*"
+	)
+	assert_eq(
+		RunDemoBattleFeed.format_event(
+			{"type": "habit", "unit_id": "otter_towel", "effect": "unknown_effect"},
+			{"otter_towel": "水獭毛巾"}
+		),
+		"Habit unknown_effect",
+		"表里没有的 effect 仍原样回显"
+	)
+	assert_eq(I18n.missing_keys(), [], "已装表的 key 不计缺失")
+
+
+func test_feedback_scheduler_labels_and_bubbles_follow_locale() -> void:
+	## 状态签（battle.status.*）与卡片气泡（battle.bubble.* / battle.skip_bubble.*）随语言切换。
+	var sched := FeedbackScheduler.new()
+	assert_eq(FeedbackScheduler.status_label("wet"), "湿", "zh_CN 状态签不变")
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"battle.status.wet": "Wet",
+				"battle.bubble.miss": "Miss",
+				"battle.bubble.immune": "Immune",
+				"battle.skip_bubble.drowsy": "Sleepy · skip",
+				"battle.skip_bubble.default": "Skip",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	assert_eq(FeedbackScheduler.status_label("wet"), "Wet")
+	var status_cmds := sched.schedule(
+		[{"type": "status_applied", "status": "wet", "side": 0, "slot": 0, "beats": 1}]
+	)
+	var icon_label := ""
+	var skip_text := ""
+	var miss_text := ""
+	var immune_text := ""
+	for cmd in status_cmds:
+		if str(cmd.get("kind", "")) == "status_icon":
+			icon_label = str(cmd.get("label", ""))
+	for cmd in sched.schedule([{"type": "skip", "reason": "drowsy", "side": 0, "slot": 0}]):
+		if str(cmd.get("kind", "")) == "bubble":
+			skip_text = str(cmd.get("text", ""))
+	for cmd in sched.schedule([{"type": "miss", "side": 0, "slot": 0}]):
+		if str(cmd.get("kind", "")) == "bubble":
+			miss_text = str(cmd.get("text", ""))
+	for cmd in sched.schedule(
+		[{"type": "status_immune", "status": "drowsy", "side": 0, "slot": 0}]
+	):
+		if str(cmd.get("kind", "")) == "bubble":
+			immune_text = str(cmd.get("text", ""))
+	assert_eq(icon_label, "Wet", "状态签随语言切换")
+	assert_eq(skip_text, "Sleepy · skip", "歇一拍气泡随语言切换")
+	assert_eq(miss_text, "Miss", "扑空气泡随语言切换")
+	assert_eq(immune_text, "Immune", "免疫气泡随语言切换")
+	assert_eq(I18n.missing_keys(), [])
+
+
+func test_battle_awards_title_and_line_follow_locale() -> void:
+	## 结算称号与理由（sim/battle_awards.gd）走 award.title.* / award.line.*，数值由调用方传。
+	var report := {
+		"combatants":
+		[
+			{
+				"uid": 1,
+				"unit_id": "otter_towel",
+				"name": "水獭毛巾",
+				"star": 1,
+				"slot": 0,
+				"damage_dealt": 7,
+				"damage_taken": 0,
+				"healed": 0,
+				"shielded": 0,
+				"skips": 0,
+			},
+			{
+				"uid": 2,
+				"unit_id": "snore_cotton",
+				"name": "呼噜棉棉",
+				"star": 1,
+				"slot": 1,
+				"damage_dealt": 0,
+				"damage_taken": 5,
+				"healed": 1,
+				"shielded": 0,
+				"skips": 2,
+			},
+		]
+	}
+	var zh: Array = BattleAwards.select(report)
+	assert_eq(str(zh[0].get("title", "")), "输出王")
+	assert_eq(str(zh[0].get("line", "")), "造成 7 伤害")
+	assert_eq(str(zh[1].get("title", "")), "铁壁")
+	assert_eq(str(zh[1].get("line", "")), "承受 5 伤害")
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"award.title.top_damage": "Top Damage",
+				"award.line.top_damage": "Dealt {value} damage",
+				"award.title.iron_wall": "Iron Wall",
+				"award.line.iron_wall": "Took {value} damage",
+				"award.title.slacker": "Slacker",
+				"award.line.slacker": "Skipped {value} beats",
+				"award.title.healer": "Healer",
+				"award.line.healer": "Healed {healed} shield {shielded}",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var en: Array = BattleAwards.select(report)
+	assert_eq(str(en[0].get("title", "")), "Top Damage")
+	assert_eq(str(en[0].get("line", "")), "Dealt 7 damage")
+	assert_eq(str(en[1].get("title", "")), "Iron Wall")
+	assert_eq(str(en[1].get("line", "")), "Took 5 damage")
+	assert_eq(I18n.missing_keys(), [])
+
+
+func test_operation_log_lines_follow_locale() -> void:
+	## 操作流水日志（battle.oplog.*）：结算流水行随语言切换，中文默认逐字不变。
+	assert_eq(
+		RunDemoCopy.settle_log_line("本场胜利", 5, 5, 1, 6),
+		"[color=#7A4E3E]本场胜利 · ❤5/5 · 胜1/6[/color]",
+		"zh_CN 结算流水行逐字不变"
+	)
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"battle.oplog.settle_stats":
+				"LOG {title} · {hearts}/{max_hearts} · {wins}/{wins_to_clear}",
+				"battle.oplog.sold": "Sold +{price} gold",
+				"battle.oplog.buy_fail": "Cannot buy",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	assert_eq(
+		RunDemoCopy.settle_log_line("Win", 5, 5, 1, 6),
+		"LOG Win · 5/5 · 1/6",
+		"结算流水模板走 battle.oplog.settle_stats"
+	)
+	assert_eq(I18n.t("battle.oplog.sold", {"price": 2}), "Sold +2 gold")
+	assert_eq(I18n.t("battle.oplog.buy_fail"), "Cannot buy")
+	assert_eq(I18n.missing_keys(), [])

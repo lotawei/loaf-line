@@ -17,9 +17,14 @@ const MAX_AWARDS := 3
 ## - slacker 摸鱼大师：跳过行动（skips）最多，需 >= 1；不用「actions 最少」口径。
 ## - healer 奶妈：治疗贡献 + 护盾获得（healed + shielded）最高，需 > 0。
 const CATEGORIES := [
-	{"id": "iron_wall", "title": "铁壁", "metric": "damage_taken", "min_value": 1},
-	{"id": "slacker", "title": "摸鱼大师", "metric": "skips", "min_value": 1},
-	{"id": "healer", "title": "奶妈", "metric": "support", "min_value": 1},
+	{
+		"id": "iron_wall",
+		"title_key": "award.title.iron_wall",
+		"metric": "damage_taken",
+		"min_value": 1
+	},
+	{"id": "slacker", "title_key": "award.title.slacker", "metric": "skips", "min_value": 1},
+	{"id": "healer", "title_key": "award.title.healer", "metric": "support", "min_value": 1},
 ]
 
 
@@ -34,7 +39,11 @@ static func select(report: Variant) -> Array:
 	var top_fighter: Dictionary = top["fighter"]
 	awards.append(
 		_make_award(
-			"top_damage", "输出王", top_fighter, int(top["value"]), "造成 %d 伤害" % int(top["value"])
+			"top_damage",
+			I18n.t("award.title.top_damage"),
+			top_fighter,
+			int(top["value"]),
+			I18n.t("award.line.top_damage", {"value": int(top["value"])})
 		)
 	)
 	pool = _without(pool, top_fighter)
@@ -49,14 +58,23 @@ static func select(report: Variant) -> Array:
 		var line := ""
 		match str(cat["id"]):
 			"iron_wall":
-				line = "承受 %d 伤害" % value
+				line = I18n.t("award.line.iron_wall", {"value": value})
 			"slacker":
-				line = "歇了 %d 拍" % value
+				line = I18n.t("award.line.slacker", {"value": value})
 			"healer":
 				line = (
-					"回血 %d 护盾 %d" % [int(fighter.get("healed", 0)), int(fighter.get("shielded", 0))]
+					I18n
+					. t(
+						"award.line.healer",
+						{
+							"healed": int(fighter.get("healed", 0)),
+							"shielded": int(fighter.get("shielded", 0)),
+						}
+					)
 				)
-		awards.append(_make_award(str(cat["id"]), str(cat["title"]), fighter, value, line))
+		awards.append(
+			_make_award(str(cat["id"]), I18n.t(str(cat["title_key"])), fighter, value, line)
+		)
 		used.append(str(cat["id"]))
 		pool = _without(pool, fighter)
 	return awards
