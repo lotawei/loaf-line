@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T21:00:54+08:00",
+  "updated_at": "2026-12-21T21:40:16+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-settle-actions",
+    "id": "i18n-locale-persist",
     "status": "completed",
-    "commit": "b571b07",
-    "at": "2026-12-21T21:00:54+08:00"
+    "commit": "9b4782d",
+    "at": "2026-12-21T21:40:16+08:00"
   },
   "items": [
     {
@@ -170,9 +170,22 @@
       "order": 14,
       "title": "国际化续作：语言偏好持久化 + 启动应用（语言切换 UI 留到有第二种语言）",
       "acceptance": "接 docs/design/i18n.md §5.3 前半：GameSave settings 增加 locale（默认 zh_CN，老存档缺字段按默认）；app_shell 启动按 settings.locale 调 I18n.set_locale（未知/缺表语言回退默认不崩）；提供运行时切换并持久化的统一入口（成功后写 settings + GameEvents.emit(\"locale_changed\")）；当前只有 zh_CN 时不改设置页/画面（golden 6/6 零差异）；补测试：install_table 注入 en_US + 存档 locale=en_US 后外壳标题页显示英文、老存档无 locale 仍中文、坏 locale 回退 zh_CN、missing_keys 为空。数据内容文本翻译与设置页语言选择行仍留后续。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-locale-persist",
+      "started_at": "2026-12-21T21:32:55+08:00",
+      "commit": "9b4782d",
+      "done_at": "2026-12-21T21:40:16+08:00",
+      "note": "GameSave settings.locale + LocalePrefs 统一入口(切换/持久化/locale_changed) + 外壳启动应用；坏 locale 回退默认；11 条测试",
+      "tests": 1056
+    },
+    {
+      "id": "i18n-content-text",
+      "order": 15,
+      "title": "国际化续作：数据内容文本底座（不改界面显示）",
+      "acceptance": "接 docs/design/i18n.md §5.1：在 core/i18n.gd + data/i18n/ 上补「数据内容文本」覆写查表（先写清 schema：data/i18n/<locale>/content.json 或 content.<kind>.<id>.<field>）；当前语言缺译回退原数据文本（不记 missing、不吞字），数值仍由 sim 传入、只翻名字/模板；读表走 GameAssets、core 不依赖 view/sim；本周期不改任何 UI 消费方（中文逐字不变、golden 6/6 零差异）；新增 tests/unit/test_i18n_content.gd（注入 en_US 覆写验证棋子名/技能名与技能文案替换、缺译回退原值、坏/空表不崩）。接线具体页面下一项。",
       "status": "queued",
-      "attempts": 0,
-      "branch": ""
+      "attempts": 0
     }
   ],
   "history": [
@@ -265,6 +278,13 @@
       "status": "done",
       "commit": "b571b07",
       "tests": 1045
+    },
+    {
+      "at": "2026-12-21T21:40:16+08:00",
+      "id": "i18n-locale-persist",
+      "status": "done",
+      "commit": "9b4782d",
+      "tests": 1056
     }
   ]
 }
