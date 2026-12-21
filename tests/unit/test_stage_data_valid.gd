@@ -34,7 +34,7 @@ func test_repo_stage_data_has_zero_errors() -> void:
 	assert_eq(errors.size(), 0, "\n".join(errors))
 	var stage := StageCatalog.new().load_run_stage("stage_1")
 	assert_false(stage.is_empty(), "合法 stage_1 应能通过校验并加载")
-	assert_eq(StageCatalog.new().load_stage_index(), ["stage_1", "stage_2"])
+	assert_eq(StageCatalog.new().load_stage_index(), ["stage_1", "stage_2", "stage_1_hard"])
 	var stage2 := StageCatalog.new().load_run_stage("stage_2")
 	assert_false(stage2.is_empty(), "合法 stage_2 应能通过校验并加载")
 	assert_eq(str(stage2.get("id", "")), "stage_2")

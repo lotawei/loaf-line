@@ -3,6 +3,7 @@ extends SceneTree
 ## 选关页真渲染抽帧（人工过目用，与 golden 无关）：
 ##   stage_select_locked.png             新存档：stage_1 可选 / stage_2 锁定并提示解锁条件
 ##   stage_select_unlocked_selected.png  stage_2 已解锁并选中（选中底 = card_selected）
+##   stage_select_hard_selected.png      stage_1_hard 困难关已解锁并选中（困难标识 + unlock_after 提示）
 ## 走真实主流程：标题 → 带队人 → 选关（StageSelectScreen 组件，与路由页同一实现）。
 ## 用法：godot --path . -s scripts/capture_stage_select.gd -- --out=DIR
 
@@ -31,12 +32,16 @@ func _run() -> void:
 	paused = true
 	await _capture("stage_select_locked.png", false)
 	await _capture("stage_select_unlocked_selected.png", true)
+	await _capture("stage_select_hard_selected.png", true, "stage_1_hard")
 	quit(0)
 
 
-func _capture(file_name: String, unlocked: bool) -> void:
+func _capture(file_name: String, unlocked: bool, select_id: String = "stage_2") -> void:
 	if unlocked:
-		GameSave.new().save_meta({"unlocked_stages": ["stage_2"]})
+		var unlocked_ids := ["stage_2"]
+		if select_id == "stage_1_hard":
+			unlocked_ids.append("stage_1_hard")
+		GameSave.new().save_meta({"unlocked_stages": unlocked_ids})
 	var shell: Control = APP_SHELL.instantiate()
 	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(shell)
@@ -50,7 +55,7 @@ func _capture(file_name: String, unlocked: bool) -> void:
 	await process_frame
 	await process_frame
 	if unlocked:
-		var card := shell.find_child("StageCard_stage_2", true, false) as Control
+		var card := shell.find_child("StageCard_%s" % select_id, true, false) as Control
 		if card != null:
 			card.gui_input.emit(_fake_click())
 		await process_frame

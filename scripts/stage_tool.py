@@ -121,6 +121,16 @@ def _minimal_validate_stage(stage: object, root: Path, label: str) -> list[str]:
     elif not (root / "data" / "roster" / f"{pool}.json").is_file():
         errors.append(f"{label}: unit_pool={pool} 不存在 data/roster/{pool}.json")
 
+    if "hard" in d and not isinstance(d["hard"], bool):
+        errors.append(f"{label}: hard 必须是布尔值（困难关标 true）")
+    if "unlock_after" in d:
+        after = d["unlock_after"]
+        if not isinstance(after, str) or not after.strip():
+            errors.append(f"{label}: unlock_after 必须是非空关卡 id")
+        elif after == d.get("id"):
+            errors.append(f"{label}: unlock_after 不能指向自己")
+        elif not (root / "data" / "stages" / "runs" / f"{after}.json").is_file():
+            errors.append(f"{label}: unlock_after={after} 不存在于 runs/")
     economy = d.get("economy", {})
     if economy is not None:
         if not isinstance(economy, dict):

@@ -72,7 +72,7 @@ func test_assets_json_normalizes_relative_and_res_paths() -> void:
 	assert_eq(GameAssets.normalize_path("  data/a.json  "), "res://data/a.json")
 	assert_eq(GameAssets.normalize_path(""), "")
 	var parsed := GameAssets.json("data/stages/runs/index.json")
-	assert_eq(parsed, {"schema_version": 1.0, "stages": ["stage_1", "stage_2"]})
+	assert_eq(parsed, {"schema_version": 1.0, "stages": ["stage_1", "stage_2", "stage_1_hard"]})
 	assert_true(GameAssets.exists("data/stages/runs/index.json"))
 	assert_true(GameAssets.exists(STAGE_ONE))
 	assert_false(GameAssets.exists("data/no_such_file.json"))
@@ -178,7 +178,7 @@ func test_assets_clear_cache_forgets_cache_and_error_dedupe() -> void:
 
 func test_stage_catalog_outputs_match_old_behavior() -> void:
 	var catalog := StageCatalog.new()
-	assert_eq(catalog.load_stage_index(), ["stage_1", "stage_2"])
+	assert_eq(catalog.load_stage_index(), ["stage_1", "stage_2", "stage_1_hard"])
 	var stage := catalog.load_run_stage("stage_1")
 	assert_false(stage.is_empty())
 	assert_eq(str(stage.get("id", "")), "stage_1")
@@ -528,7 +528,7 @@ func test_router_emits_route_changed_on_success_only() -> void:
 
 
 func test_stage_service_lists_default_and_meta() -> void:
-	assert_eq(StageService.stage_ids(), ["stage_1", "stage_2"])
+	assert_eq(StageService.stage_ids(), ["stage_1", "stage_2", "stage_1_hard"])
 	assert_eq(StageService.default_stage_id(), "stage_1")
 	assert_eq(StageService.current_stage_id(), "stage_1")
 	assert_true(StageService.has_stage("stage_1"))
@@ -536,7 +536,7 @@ func test_stage_service_lists_default_and_meta() -> void:
 	assert_false(StageService.has_stage("stage_ghost"))
 	assert_false(StageService.has_stage(""))
 	var metas := StageService.all_stage_meta()
-	assert_eq(metas.size(), 2)
+	assert_eq(metas.size(), 3)
 	assert_eq(metas[0]["id"], "stage_1")
 	assert_eq(metas[0]["name"], "午睡公园·第一站")
 	assert_eq(metas[0]["order"], 1)
@@ -544,6 +544,10 @@ func test_stage_service_lists_default_and_meta() -> void:
 	assert_eq(metas[1]["id"], "stage_2")
 	assert_eq(metas[1]["order"], 2)
 	assert_eq(metas[1]["unlocked"], false, "第二关默认锁定，需通关第一关解锁")
+	assert_eq(metas[2]["id"], "stage_1_hard")
+	assert_eq(metas[2]["hard"], true)
+	assert_eq(metas[2]["unlock_after"], "stage_1")
+	assert_eq(metas[2]["unlocked"], false, "困难关默认锁定，通关 stage_1 解锁")
 	var unlocked_meta := StageService.all_stage_meta({"unlocked_stages": ["stage_2"]})
 	assert_eq(unlocked_meta[1]["unlocked"], true)
 	assert_eq(StageService.load_stage("stage_ghost"), {}, "未知关卡返回空字典且不报错")

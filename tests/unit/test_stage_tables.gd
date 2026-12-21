@@ -112,7 +112,11 @@ func test_round_cap_comes_from_stage_rounds_length() -> void:
 	assert_eq(run._round_cap(), 6, "关长度 = stage_1 rounds.length = 6 胜通关")
 	assert_eq(int(run.snapshot()["wins_to_clear"]), 6, "snapshot 带 wins_to_clear")
 	assert_eq(int(run.snapshot()["max_hearts"]), 5, "snapshot 带本关开局心数（stage_1 覆盖 5）")
-	assert_eq(StageCatalog.new().load_stage_index(), ["stage_1", "stage_2"], "runs/index.json 顺序索引")
+	assert_eq(
+		StageCatalog.new().load_stage_index(),
+		["stage_1", "stage_2", "stage_1_hard"],
+		"runs/index.json 顺序索引（困难关分支在末尾）"
+	)
 
 
 func test_enemy_plan_edit_reaches_battle_lineup() -> void:

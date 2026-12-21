@@ -54,6 +54,8 @@ static func all_stage_meta(meta: Dictionary = {}) -> Array:
 			"name": str(stage.get("name", stage_id)),
 			"order": int(stage.get("order", i + 1)),
 			"unlocked": is_unlocked(stage_id, meta),
+			"hard": bool(stage.get("hard", false)),
+			"unlock_after": str(stage.get("unlock_after", "")),
 		}
 		out.append(entry)
 	return out
@@ -100,17 +102,45 @@ static func select(stage_id: String) -> bool:
 	return true
 
 
-## 下一关 id：按索引顺序（或显式传入 ids，测试/临时关卡用）；没有下一关 / 未知 id 返回 ""。
+## 下一关 id：按索引顺序跳过带显式 `unlock_after` 的分支关（困难关等不在线性主线链里）；
+## 显式传入 ids 时同样适用（不在索引里的临时关视为无 unlock_after）；没有下一关 / 未知 id 返回 ""。
 static func next_stage_id(after_id: String, ids: Array = []) -> String:
 	if after_id == "":
 		return ""
 	var order: Array = ids if not ids.is_empty() else stage_ids()
 	for i in order.size():
 		if str(order[i]) == after_id:
-			if i + 1 < order.size():
-				return str(order[i + 1])
+			for j in range(i + 1, order.size()):
+				var candidate := str(order[j])
+				if unlock_after_of(candidate) == "":
+					return candidate
 			return ""
 	return ""
+
+
+## 关卡数据里的显式解锁条件（`unlock_after`: 通关哪一关后解锁本关）；没有 / 未知关卡返回 ""。
+static func unlock_after_of(stage_id: String) -> String:
+	if stage_id == "" or not has_stage(stage_id):
+		return ""
+	var stage := load_stage(stage_id)
+	if stage.is_empty():
+		return ""
+	return str(stage.get("unlock_after", ""))
+
+
+## 通关 stage_id 应解锁的关卡列表（index 顺序）：线性下一关 + 所有 unlock_after 指向它的分支关。
+## 例：stage_1 → [stage_2, stage_1_hard]；stage_2 → []（困难关的解锁条件是数据的 unlock_after）。
+static func stages_unlocked_by(stage_id: String) -> Array[String]:
+	var out: Array[String] = []
+	if stage_id == "" or not has_stage(stage_id):
+		return out
+	var next_id := next_stage_id(stage_id)
+	for sid in stage_ids():
+		if sid == stage_id or out.has(sid):
+			continue
+		if sid == next_id or unlock_after_of(sid) == stage_id:
+			out.append(sid)
+	return out
 
 
 ## 解锁判定（纯函数，不读存档）：关卡 order <= 1，或 meta.unlocked_stages 里含该 id。

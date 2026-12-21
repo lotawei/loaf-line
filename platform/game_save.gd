@@ -159,9 +159,8 @@ func finish_run(cleared: bool, round_index: int, stage_id: String = "") -> void:
 	if cleared:
 		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
 		if stage_id != "":
-			var next_id := StageService.next_stage_id(stage_id)
-			if next_id != "":
-				meta = StageService.unlock_stage(meta, next_id)
+			for unlock_id in StageService.stages_unlocked_by(stage_id):
+				meta = StageService.unlock_stage(meta, unlock_id)
 	else:
 		meta["runs_lost"] = int(meta.get("runs_lost", 0)) + 1
 	meta["best_round"] = maxi(int(meta.get("best_round", 0)), round_index)

@@ -50,13 +50,23 @@ func test_finish_run_clear_unlocks_next_stage_only_on_clear() -> void:
 	_save.finish_run(false, 6, "stage_1")
 	assert_eq(_save.load_meta().get("unlocked_stages", []), [], "失败不解锁")
 	_save.finish_run(true, 6, "stage_1")
-	assert_eq(_save.load_meta().get("unlocked_stages", []), ["stage_2"], "通关 stage_1 解锁 stage_2")
+	assert_eq(
+		_save.load_meta().get("unlocked_stages", []),
+		["stage_2", "stage_1_hard"],
+		"通关 stage_1 解锁 stage_2 与困难关 stage_1_hard（unlock_after）"
+	)
 	_save.finish_run(true, 6, "stage_1")
-	assert_eq(_save.load_meta().get("unlocked_stages", []), ["stage_2"], "重复通关不重复追加")
+	assert_eq(
+		_save.load_meta().get("unlocked_stages", []), ["stage_2", "stage_1_hard"], "重复通关不重复追加"
+	)
 	_save.finish_run(true, 6, "stage_2")
-	assert_eq(_save.load_meta().get("unlocked_stages", []), ["stage_2"], "末关通关不解锁不存在关卡")
+	assert_eq(
+		_save.load_meta().get("unlocked_stages", []),
+		["stage_2", "stage_1_hard"],
+		"通关 stage_2 不误解锁别的关卡"
+	)
 	_save.finish_run(true, 6)
-	assert_eq(_save.load_meta().get("unlocked_stages", []), ["stage_2"], "旧两参调用不解锁")
+	assert_eq(_save.load_meta().get("unlocked_stages", []), ["stage_2", "stage_1_hard"], "旧两参调用不解锁")
 
 
 func test_snapshot_records_stage_id_and_restores_stage_tables() -> void:
@@ -138,8 +148,8 @@ func test_clearing_stage_1_in_shell_writes_unlocked_meta() -> void:
 	await get_tree().process_frame
 	assert_eq(
 		GameSave.new().load_meta().get("unlocked_stages", []),
-		["stage_2"],
-		"壳层通关 stage_1 解锁 stage_2"
+		["stage_2", "stage_1_hard"],
+		"壳层通关 stage_1 解锁 stage_2 与困难关"
 	)
 
 

@@ -186,6 +186,19 @@ static func validate_stage(stage: Variant, source: String, ctx: Dictionary = {})
 			errors.append(
 				"%s: unit_pool=%s 不存在 data/roster/%s.json" % [source, str(pool_raw), str(pool_raw)]
 			)
+	if d.has("hard"):
+		if typeof(d["hard"]) != TYPE_BOOL:
+			errors.append("%s: hard 必须是布尔值（困难关标 true）" % source)
+	if d.has("unlock_after"):
+		var after_raw: Variant = d["unlock_after"]
+		if typeof(after_raw) != TYPE_STRING or str(after_raw).strip_edges() == "":
+			errors.append("%s: unlock_after 必须是非空关卡 id" % source)
+		else:
+			var after_id := str(after_raw)
+			if after_id == stage_id:
+				errors.append("%s: unlock_after 不能指向自己" % source)
+			elif not _run_stage_file_exists(after_id):
+				errors.append("%s: unlock_after=%s 不存在于 runs/" % [source, after_id])
 	if d.has("economy"):
 		_validate_economy(d["economy"], source, errors)
 	if d.has("events"):
@@ -605,6 +618,12 @@ static func _check_combo_refs(
 				errors.append(
 					"%s: %s[%d].unit_id=%s 不存在于 data/units" % [source, side_key, i, unit_id]
 				)
+
+
+static func _run_stage_file_exists(stage_id: String) -> bool:
+	if stage_id == "" or stage_id.find("/") >= 0 or stage_id.find("..") >= 0:
+		return false
+	return FileAccess.file_exists(RUNS_DIR.path_join("%s.json" % stage_id))
 
 
 static func _is_int(value: Variant) -> bool:

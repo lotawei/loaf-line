@@ -228,7 +228,7 @@ func _make_card(entry: Dictionary, metas: Array, index: int) -> Control:
 	var lock_l := Label.new()
 	lock_l.name = "StageLock_%s" % stage_id
 	lock_l.visible = locked
-	lock_l.text = _lock_hint(metas, index)
+	lock_l.text = _lock_hint(entry, metas, index)
 	lock_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	lock_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	lock_l.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
@@ -292,13 +292,19 @@ static func _stage_summary(stage_id: String, order: int) -> String:
 			events = (enabled as Array).size()
 		per_round = int((events_cfg as Dictionary).get("per_round", 0))
 	var event_text := "事件 %d 条" % events if per_round > 0 and events > 0 else "无商店事件"
+	if bool(stage.get("hard", false)):
+		return "困难 · %d 回合 · %d 心 · %s" % [rounds, hearts, event_text]
 	return "第 %d 站 · %d 回合 · %d 心 · %s" % [order, rounds, hearts, event_text]
 
 
-static func _lock_hint(metas: Array, index: int) -> String:
-	if index <= 0:
-		return ""
-	var prev_name := str((metas[index - 1] as Dictionary).get("name", ""))
+static func _lock_hint(entry: Dictionary, metas: Array, index: int) -> String:
+	## 优先读关卡数据的 unlock_after（困难关等分支关）；否则沿用「上一关」。
+	var after_id := str(entry.get("unlock_after", ""))
+	var prev_name := ""
+	if after_id != "":
+		prev_name = str(StageService.load_stage(after_id).get("name", ""))
+	if prev_name == "" and index > 0:
+		prev_name = str((metas[index - 1] as Dictionary).get("name", ""))
 	if prev_name == "":
 		return "未解锁 · 通关上一关解锁"
 	return "未解锁 · 通关「%s」解锁" % prev_name

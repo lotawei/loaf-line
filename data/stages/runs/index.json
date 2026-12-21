@@ -2,6 +2,7 @@
   "schema_version": 1,
   "stages": [
     "stage_1",
-    "stage_2"
+    "stage_2",
+    "stage_1_hard"
   ]
 }
