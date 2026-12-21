@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-21T13:50:00+08:00",
+  "max_consecutive_failures": 2,
+  "consecutive_failures": 0,
+  "last_cycle": {
+    "id": "park-ranger",
+    "status": "completed",
+    "commit": "0e5e941",
+    "at": "2026-12-21T13:34:59+08:00"
+  },
+  "items": [
+    {
+      "id": "stage-2",
+      "order": 1,
+      "title": "第二关关卡化 + 选关",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stage-2",
+      "commit": "5963729",
+      "note": "stage_2 夕照河堤 + 解锁存档 + 选关页 stage_select"
+    },
+    {
+      "id": "collection",
+      "order": 2,
+      "title": "图鉴页（24 棋子 / 12 饰品 / 9 羁绊）",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/collection",
+      "commit": "e2503d5",
+      "note": "CollectionScreen + collection 路由 + 标题入口"
+    },
+    {
+      "id": "daily-challenge",
+      "order": 3,
+      "title": "每日挑战（日期 seed + 当日最佳）",
+      "status": "done",
+      "attempts": 2,
+      "branch": "auto/daily-challenge",
+      "commit": "b62c62f",
+      "note": "core/daily_challenge.gd + meta.daily_best + 标题入口"
+    },
+    {
+      "id": "park-ranger",
+      "order": 4,
+      "title": "修 park_ranger 阶段 2 空效果",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/park-ranger",
+      "commit": "0e5e941",
+      "note": "battle_start_shield scope/skills/extra_slots 通用原语"
+    },
+    {
+      "id": "stage-1-hard",
+      "order": 5,
+      "title": "可选困难关 stage_1_hard（温和版）+ 解锁",
+      "status": "queued"
+    },
+    {
+      "id": "story-beats",
+      "order": 6,
+      "title": "局中叙事节拍（回合/阶段边界短台词/卡片）",
+      "status": "queued"
+    },
+    {
+      "id": "unlock-meta",
+      "order": 7,
+      "title": "局外解锁（内容，不卖数值）",
+      "status": "queued"
+    },
+    {
+      "id": "scheduler-adopt",
+      "order": 8,
+      "title": "生产时序接入 GameScheduler + 技术债清理",
+      "status": "queued"
+    },
+    {
+      "id": "i18n-foundation",
+      "order": 9,
+      "title": "国际化基础（文案 key 外置，中文默认）",
+      "status": "queued"
+    }
+  ],
+  "history": [
+    {"at": "2026-12-21T11:20:00+08:00", "id": "stage-2", "status": "done", "commit": "5963729"},
+    {"at": "2026-12-21T11:35:00+08:00", "id": "collection", "status": "done", "commit": "e2503d5", "tests": 976},
+    {"at": "2026-12-21T12:40:00+08:00", "id": "daily-challenge", "status": "done", "commit": "b62c62f", "tests": 989},
+    {"at": "2026-12-21T13:34:59+08:00", "id": "park-ranger", "status": "done", "commit": "0e5e941", "tests": 991}
+  ]
+}

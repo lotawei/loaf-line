@@ -1,7 +1,7 @@
 # 自主迭代循环（Autonomous Dev Loop）
 
 > 2026-12-20 龙伟授权：以后不频繁介入开发，由自主循环持续迭代《趴趴战线》。
-> 每个周期（cron，每 4 小时）只推进**一个功能切片**：绿灯 → 合 main → 推 origin → 更新本文件。
+> 每个周期（cron，每 30 分钟；并发锁防重叠）只推进**一个功能切片**：开轮体检 → 绿灯 → 合 main → 推 origin → 更新本文件与状态 JSON。
 
 ## 0. 角色与边界
 
@@ -37,14 +37,18 @@
 4. `./scripts/visual_check.sh --check` 6/6 PASS（或按上节合法 `--update` 并说明）。
 5. `Godot --headless --path . -s scripts/validate_stage_data.gd` 输出 `[stage_schema] ok`（动了 data/stages / skills / units / items 必跑）。
 6. 相关数据基线已更新（balance_probe / star_rate_probe）且断言在带内。
-7. 无 `.import`/`.uid`/`.translation` 进入提交、无未跟踪调试脚本残留。
+7. 无 `.import`/`.uid`/`.translation` 进入提交、无未跟踪调试脚本残留；`python3 -m unittest discover -s tests/tools` 全过（`loop_state.py` 等工具单测）。
 8. 文档同步：`data/*/README.md`、`docs/design/*.md`、本文件日志；受保护 `AGENTS.md` 用脚本更新相关计数/契约。
 9. `git checkout main && git merge --ff-only auto/<id> && <push 命令>`；`git worktree remove --force ../loaf-line-wt-auto-<id>` 并删分支（合并成功后）。
 10. 在本文件 §5 追加日志 + 更新队列状态，提交并推送。
 
 做不完/被阻塞：把进度与分支名写进队列「状态」（如 `wip: auto/stage-2 已提交数据，UI 未接`），保留 worktree 或把未提交改动 stash 成补丁放进 `docs`，不要留半成品在 main。下周期优先续 `wip`。
 
-## 3. 任务队列（按顺序取第一个 `queued`）
+## 3. 任务队列（机器可读事实来源：`docs/design/autonomous-loop.state.json`）
+
+> 队列状态以 `autonomous-loop.state.json` 为唯一事实来源，用 `python3 scripts/loop_state.py next|start|done|fail|block` 读写；下表只保留人看的验收要点，状态列在每轮收尾时同步。一轮只改自己那项，失败/中断记 `wip` 下轮优先续。
+
+按顺序取第一个 `queued`：
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
@@ -68,6 +72,16 @@
 - 新美术风格、核心玩法循环大改、删减现有内容
 - 需要付费账号/外部凭据的操作
 
+## 4.5 循环工程化增强（v2，对齐业界长任务实践）
+
+| 能力 | 落地 | 说明 |
+|---|---|---|
+| 结构化状态 | `docs/design/autonomous-loop.state.json` + `scripts/loop_state.py`（`status/next/start/done/fail/block/validate`） | 每轮只改 status/attempts/commit/note；原子写；done 重置 consecutive_failures，fail 累计并在 `max_consecutive_failures=2` 时返回退出码 3（CIRCUIT_OPEN）；Python 单测 `tests/tools/test_loop_state.py` |
+| 开轮体检 | `scripts/loop_health.sh` | 开工前只读检查：无 merge 冲突/意外脏文件/state 合法/未落后 origin/validate 通过/核心 GUT 冒烟/Python 单测；FAIL 则本轮不写代码只报告（避免坏基线上叠活） |
+| 单轮预算 | skill 约定 | 目标 ≤15 分钟、≤60 次 API 调用；做不完就落成 WIP 提交 + `loop_state.py fail`/notes，下一轮续，不硬塞大改 |
+| 失败熔断 | `~/.hermes/scripts/loaf_loop_watchdog.sh`（Hermes cron no-agent，每 15 分钟） | 主循环 job 最近连续 ≥2 轮 `failed` → 自动 `hermes cron pause bfd0ad1ed31f` 并投递 Inbox 告警；恢复：`hermes cron resume bfd0ad1ed31f` |
+| 独立复核 | cron「loaf-line 循环复核」（每 4 小时、新上下文、只读）+ `scripts/loop_review.py` + skill `loaf-line-review` | 独立重跑全量 GUT / Python 单测 / lint / golden / validate，并静态审计最近提交（禁提交文件、core/sim 分层越界、硬编码 unit_id、绕过 GameAssets/GameScheduler 的写法）；产出 PASS/WARN/FAIL 报告到 Inbox，不改仓库 |
+
 ## 5. 迭代日志
 
 | 日期 | ID | 分支 / commit | 内容 | 门槛 | 备注 |
@@ -78,3 +92,4 @@
 | 2026-12-21 | collection | `e2503d5` | 图鉴页 `collection`（`CollectionScreen` 三标签：24 棋子立绘/名字/稀有度价格/羁绊/赛后一句/1★2★3★ 文案、12 饰品图标/benefit/cost/价格、9 羁绊两档效果；全读 data/roster·units·skills·story·items·habits；滚动条隐藏；`-- --route=collection`；标题页「图鉴」入口 `BtnCollection`）+ 抽帧 OCR 复核（`/Users/work/loaf-line-artifacts/collection/`） | 976/976（+7）· lint ok · golden 6/6（title 因新增图鉴入口更新；其余 5 屏 0 差异）· validate ok | 图鉴全量展示（未见剪影/收集 meta 留后续项）；下一项 `daily-challenge` |
 | 2026-12-21 | daily-challenge | `b62c62f` | 每日挑战：`core/daily_challenge.gd`（`seed_for_date` 走 `RngStreams.derive_seed(20261221, "daily/"+date)` 锁定契约、本地日期/时区边界、计分、只升不降合并；配置 `data/daily/daily.json`）+ `GameSave.meta.daily_best{date:{cleared,rounds,stars,leader,score}}`（30 天上限）+ `RunSaveBridge` 每日用日期 seed（主线仍 seed 1）、不写/不清主线 `run` 槽不记 `runs_*` 只记当日最佳 + 标题「今日挑战 · MM-DD [· 今日最佳 通关/第N回合]」→ 选带队人 → 直接开 stage_1（每日再来一局保持每日模式；回标题不清主线断点）+ 抽帧 `scripts/capture_daily_title.gd` OCR 复核（`/Users/work/loaf-line-artifacts/daily-challenge/`；vision 403 走 OCR 兜底） | 989/989（+13，无加载失败脚本）· lint ok · golden 6/6（title 因新增按钮合法 `--update --only=title`；其余 5 屏 0 差异）· validate ok | 已推 origin `a796578`（cron 收尾时未自动推，主会话补推并实测推送门禁已放行）；无新增待拍板（全球同题排行需服务端/账号，已在 commercial-plan 记待拍板）；下一项 `park-ranger` |
 | 2026-12-21 | park-ranger | `0e5e941` | `park_ranger` 阶段 2/3 空效果修复：`LeaderRuntime` 抽通用 `_scope_slots` / `_matching_units`，`battle_start_shield` 新增 `scope`（缺省 `all` / `back_all` / `back_support`）+ `skills` 白名单 + `extra_slots`（缺省与旧行为一致；bath_lifeguard 阶段 3 不动，无带队人基线逐字节不变）；`park_ranger` 阶段 1 不动（`back_support_ready`），阶段 2「巡护辅助」= 开场后排辅助棋子（摇尾巴/望风/合唱）各 +1 护盾、阶段 3「整排巡护」= 开场后排三格各 +1 护盾；试过阶段 2 `back_all` + 阶段 3 `all`（80 局均值 R6 0.725）与 `back_all×2`（R6 0.650 贴上限）超带未采用；测试 `test_leader_stages` 11→13 条（battle_start_shield 的 scope/skills/extra_slots 原语 + park_ranger 回合边界端到端）；文档 `data/leaders/README`、`docs/design/m2-roster-stages-leaders.md`、`data/balance/README`（park_ranger 复测表 + 3★ 三行）、`docs/design/commercial-plan.md`、`AGENTS.md`（991 + 带队人阶段契约） | 991/991（+2，无加载失败脚本）· lint ok · golden 6/6（leader 因阶段名改字合法 `--update --only=leader`，OCR 复核「第1回合 省去热身 · 第3回合 巡护辅助 · 第5回合 整排巡护」；其余 5 屏 0 差异）· validate ok · `balance_probe --leader=park_ranger` skip 80 局 R5 0.438→0.500 / R6 0.588→0.600、R3 0.650 不变，accept/random R5/R6 全 ≤0.65 | cron 内 push 被门禁拦（本地 main 已就绪，待主会话 push origin）；下一项 `stage-1-hard` |
+| 2026-12-21 | loop-v2 | (本提交) | 循环工程化：结构化状态 JSON + `loop_state.py`、`loop_health.sh` 开轮体检、独立只读复核 cron + `loop_review.py`、失败熔断 watchdog；补 `tests/tools/test_stage_tool.py` 在新增 stage_2 后的 order/index 断言（被体检发现） | Python 15 项通过 · 体检 OK · 全量门槛随后复核 | 来源：Anthropic long-running harness / Ralph loop / Cognition 单写者 / Temporal durable execution 对照后补强 |

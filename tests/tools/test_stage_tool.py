@@ -47,18 +47,26 @@ class StageToolTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
 
     def test_clone_sets_id_order_and_updates_index(self) -> None:
+        original_index = json.loads(
+            (self.root / "data" / "stages" / "runs" / "index.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        max_order = max(
+            self._read_stage(stage_id)["order"] for stage_id in original_index["stages"]
+        )
         self._clone_test_stage()
         cloned = self._read_stage("stage_1_test")
         self.assertEqual(cloned["id"], "stage_1_test")
         self.assertEqual(cloned["name"], "测试关")
-        self.assertEqual(cloned["order"], 2)
+        self.assertEqual(cloned["order"], max_order + 1)
         self.assertEqual(len(cloned["rounds"]), 6)
         index = json.loads(
             (self.root / "data" / "stages" / "runs" / "index.json").read_text(
                 encoding="utf-8"
             )
         )
-        self.assertEqual(index["stages"], ["stage_1", "stage_1_test"])
+        self.assertEqual(index["stages"], [*original_index["stages"], "stage_1_test"])
 
     def test_set_round_path_round_trip(self) -> None:
         self._clone_test_stage()
