@@ -79,6 +79,19 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	)
 	col.add_child(cont)
 
+	var collection := Button.new()
+	collection.name = "BtnCollection"
+	collection.text = "图鉴"
+	collection.custom_minimum_size = Vector2(0, 48)
+	collection.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	UiArt.style_button(collection, "paper")
+	collection.pressed.connect(
+		func() -> void:
+			if hooks.has("on_collection"):
+				hooks["on_collection"].call()
+	)
+	col.add_child(collection)
+
 	var settings := Button.new()
 	settings.name = "BtnSettings"
 	settings.text = "设置"

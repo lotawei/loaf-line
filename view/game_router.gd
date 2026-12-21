@@ -9,6 +9,7 @@ extends RefCounted
 
 const ROUTE_MAIN := "main"
 const ROUTE_STAGE_SELECT := "stage_select"
+const ROUTE_COLLECTION := "collection"
 const ROUTE_DEBUG_VFX := "debug_vfx"
 const ROUTE_DEBUG_MOTION := "debug_motion"
 ## 路由表：路由 id → 场景路径 + 元信息（title 给文档/调试看；debug 标记调试页）。
@@ -23,6 +24,12 @@ const ROUTES := {
 	{
 		"scene": "res://view/stage_select.tscn",
 		"title": "选关页",
+		"debug": false,
+	},
+	"collection":
+	{
+		"scene": "res://view/collection.tscn",
+		"title": "图鉴",
 		"debug": false,
 	},
 	"debug_vfx":

@@ -42,6 +42,7 @@ func _ready() -> void:
 				"on_start": _on_start_adventure,
 				"on_settings": _on_open_settings,
 				"on_continue": _on_continue_run,
+				"on_collection": _on_open_collection,
 			}
 		)
 	)
@@ -384,6 +385,11 @@ func _on_open_settings() -> void:
 
 func _on_settings_back() -> void:
 	_show_title()
+
+
+func _on_open_collection() -> void:
+	## 标题页「图鉴」入口：走路由进 collection 页（返回回 main 外壳）。
+	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
 
 
 func _on_exit_to_title() -> void:
