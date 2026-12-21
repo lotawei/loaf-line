@@ -260,7 +260,9 @@ static func _card_style(_stage_id: String, selected: bool, locked: bool = false)
 		return UiArt.flat_style("card_selected", 16, 14, 16, 14)
 	if locked:
 		## 锁定卡用不透明纸深一档，避免半透明透出背景木屋让锁定提示难读。
-		return UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.97), UiThemeConfig.radius("lg"), 16)
+		return UiArt.soft_panel_style(
+			Color(UiArt.COL_PAPER_MID, 0.97), UiThemeConfig.radius("lg"), 16
+		)
 	return UiArt.wood_frame_style(16, 1.0)
 
 
