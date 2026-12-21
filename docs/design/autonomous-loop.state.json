@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T16:17:46+08:00",
+  "updated_at": "2026-12-21T17:00:39+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unlock-meta",
+    "id": "scheduler-adopt",
     "status": "completed",
-    "commit": "848fe3d",
-    "at": "2026-12-21T16:17:46+08:00"
+    "commit": "1d89342",
+    "at": "2026-12-21T17:00:39+08:00"
   },
   "items": [
     {
@@ -90,7 +90,11 @@
       "id": "scheduler-adopt",
       "order": 8,
       "title": "生产时序接入 GameScheduler + 技术债清理",
-      "status": "queued"
+      "status": "done",
+      "commit": "1d89342",
+      "done_at": "2026-12-21T17:00:39+08:00",
+      "note": "施法前摇接入 GameScheduler（tag=cast，可暂停/倍速/步进），vfx_impact/调试页评估保留，docs/review 无残留；golden 6/6",
+      "tests": 1026
     },
     {
       "id": "i18n-foundation",
@@ -147,6 +151,13 @@
       "status": "done",
       "commit": "848fe3d",
       "tests": 1021
+    },
+    {
+      "at": "2026-12-21T17:00:39+08:00",
+      "id": "scheduler-adopt",
+      "status": "done",
+      "commit": "1d89342",
+      "tests": 1026
     }
   ]
 }
