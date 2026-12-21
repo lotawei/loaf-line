@@ -22,7 +22,8 @@ const MAX_STAR := 3
 ## 每只棋子的饰品上限：当前只有单个 `item_id` 槽（`_make_piece` / `Combatant.item_id()` 全按单件走，
 ## 完整多饰品系统后置）。将来扩多槽只改这里 + RunMemory.item_slots_used()，自动穿戴不用动。
 const MAX_ITEMS_PER_UNIT := 1
-const BANDAGE_COPY := "阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。"
+## 创可贴提示文案 key（文案在 data/i18n/zh_CN.json，走 I18n.t 读，不写死中文）。
+const BANDAGE_COPY_KEY := "settle.bandage_copy"
 
 ## 最近一次买饰品的自动穿戴结果（空字典 = 这次没买饰品）。只读，表现层拿它出提示条。
 var last_item_equip: Dictionary:
@@ -372,19 +373,19 @@ func settle_info() -> Dictionary:
 
 func settle_actions() -> Array:
 	if _phase == Phase.RUN_CLEAR or _phase == Phase.RUN_OVER:
-		return ["再来一局"]
+		return [I18n.t("settle.action.replay")]
 	if _phase == Phase.SETTLE:
-		return ["回商店"]
+		return [I18n.t("settle.action.back_to_shop")]
 	return []
 
 
 func _settle_title() -> String:
 	if _phase == Phase.RUN_CLEAR:
-		return "本趟通关"
+		return I18n.t("settle.title.run_clear")
 	if _phase == Phase.RUN_OVER:
-		return "冒险失败"
+		return I18n.t("settle.title.run_over")
 	if _phase == Phase.SETTLE:
-		return "本场胜利" if _last_battle_won else "本场落败"
+		return I18n.t("settle.title.win") if _last_battle_won else I18n.t("settle.title.lose")
 	return ""
 
 

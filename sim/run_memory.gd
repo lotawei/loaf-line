@@ -35,7 +35,7 @@ func apply_accepted_event_to_battle() -> void:
 func compose_settle_note() -> String:
 	var parts: Array = []
 	if r._bandage_rules_applied:
-		parts.append(RunLoop.BANDAGE_COPY)
+		parts.append(I18n.t(RunLoop.BANDAGE_COPY_KEY))
 	for note in r._mood_notes:
 		var s := str(note)
 		if s != "" and s not in parts:

@@ -31,7 +31,7 @@ static func all_strings() -> PackedStringArray:
 		_append_unique(out, text)
 	for text in _event_copy():
 		_append_unique(out, text)
-	_append_unique(out, RunLoop.BANDAGE_COPY)
+	_append_unique(out, I18n.t(RunLoop.BANDAGE_COPY_KEY))
 	return out
 
 

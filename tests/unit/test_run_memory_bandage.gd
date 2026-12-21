@@ -32,7 +32,9 @@ func test_fainted_allies_return_to_bench_with_bandage_survivors_keep_slots() -> 
 	front.mark_fainted()
 	run.debug("finish_battle", {"won": false})
 	assert_true(bool(run.settle_info()["bandage_rules_applied"]), "创可贴规则应真正生效")
-	assert_eq(str(run.settle_info()["consequence"]), RunLoop.BANDAGE_COPY, "确实发生时才显示官方原句")
+	assert_eq(
+		str(run.settle_info()["consequence"]), I18n.t(RunLoop.BANDAGE_COPY_KEY), "确实发生时才显示官方原句"
+	)
 	## 阵亡的回备战，不占原位；存活的留在原位
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "", "阵亡棋子不占原站位")
 	assert_eq(run.field_unit_id(Board.Slot.BACK_RIGHT), "sparrow_chorus", "存活留原位")

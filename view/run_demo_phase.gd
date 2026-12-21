@@ -8,6 +8,14 @@ var _demo: Node
 var _last_phase: int = -1
 
 
+static func settle_action_icon(phase: int) -> String:
+	## 结算主按钮图标按相位取：整趟结束（RUN_CLEAR / RUN_OVER）是「再来一局」→ refresh，
+	## 中途结算（SETTLE）是「回商店」→ back。不按按钮文案猜，避免切语言/改文案就失效。
+	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+		return "refresh"
+	return "back"
+
+
 func setup(demo: Node) -> void:
 	_demo = demo
 
@@ -197,8 +205,7 @@ func show_settle() -> void:
 	_demo._settle_btn.text = (
 		str(actions[0]) if not actions.is_empty() else I18n.t("settle.fallback_action")
 	)
-	var settle_icon := "refresh" if _demo._settle_btn.text.find("再") >= 0 else "back"
-	UiArt.set_button_icon(_demo._settle_btn, settle_icon)
+	UiArt.set_button_icon(_demo._settle_btn, settle_action_icon(int(snap["phase"])))
 	UiArt.style_button(_demo._settle_btn, "primary")
 	RunEndChrome.apply(_demo._settle_panel, int(snap["phase"]))
 	_demo._battle_bar.visible = false

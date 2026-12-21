@@ -29,6 +29,16 @@ const PILOT_KEYS := [
 	"run_end.back_title",
 ]
 
+const SETTLE_EN := {
+	"settle.title.win": "Battle Won",
+	"settle.title.lose": "Battle Lost",
+	"settle.title.run_clear": "Run Cleared",
+	"settle.title.run_over": "Run Failed",
+	"settle.action.back_to_shop": "Back to Shop",
+	"settle.action.replay": "Play Again",
+	"settle.bandage_copy": "Fainted units come back with a bandage.",
+}
+
 
 func before_each() -> void:
 	I18n.reset()
@@ -557,4 +567,149 @@ func test_operation_log_lines_follow_locale() -> void:
 	)
 	assert_eq(I18n.t("battle.oplog.sold", {"price": 2}), "Sold +2 gold")
 	assert_eq(I18n.t("battle.oplog.buy_fail"), "Cannot buy")
+	assert_eq(I18n.missing_keys(), [])
+
+
+func _new_settle_run(seed_value: int = 3) -> RunLoop:
+	var catalog := UnitCatalog.new()
+	catalog.load_all()
+	var run := RunLoop.new(catalog)
+	run.start_run(seed_value)
+	return run
+
+
+func _settle_enter_battle(run: RunLoop, unit_id: String = "otter_towel") -> void:
+	if str(run.shop_event().get("state", "")) == "pending":
+		assert_true(run.skip_shop_event())
+	if run.field_unit_id(Board.Slot.FRONT_LEFT) == "":
+		run.debug("add_bench", {"unit_id": unit_id, "star": 1})
+		assert_true(run.place_from_bench(0, Board.Slot.FRONT_LEFT))
+	assert_true(run.go_to_lineup())
+	assert_true(run.begin_battle())
+
+
+func _drive_settle_run_to(run: RunLoop, target_phase: int, won: bool) -> void:
+	## 有界推进整趟流程到 RUN_CLEAR / RUN_OVER（失败也不无限循环）。
+	var guard := 0
+	while int(run.snapshot()["phase"]) != target_phase and guard < 48:
+		guard += 1
+		match int(run.snapshot()["phase"]):
+			RunLoop.Phase.SHOP:
+				_settle_enter_battle(run, "hamster_cheek")
+			RunLoop.Phase.BATTLE:
+				run.debug("finish_battle", {"won": won})
+			RunLoop.Phase.SETTLE:
+				assert_true(run.return_to_shop())
+			_:
+				assert_true(false, "意外相位 %d" % int(run.snapshot()["phase"]))
+				return
+	assert_eq(int(run.snapshot()["phase"]), target_phase, "应能推进到目标相位")
+
+
+func test_settle_titles_actions_follow_locale() -> void:
+	## sim 结算标题/动作（settle.title.* / settle.action.*）随语言切换，中文默认逐字不变。
+	var zh := _new_settle_run()
+	_settle_enter_battle(zh)
+	zh.debug("finish_battle", {"won": true})
+	assert_eq(str(zh.settle_info()["title"]), "本场胜利", "zh_CN 胜利标题逐字不变")
+	assert_eq(zh.settle_actions(), ["回商店"], "zh_CN 中途结算动作逐字不变")
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"settle.title.win": SETTLE_EN["settle.title.win"],
+				"settle.title.lose": SETTLE_EN["settle.title.lose"],
+				"settle.title.run_clear": SETTLE_EN["settle.title.run_clear"],
+				"settle.title.run_over": SETTLE_EN["settle.title.run_over"],
+				"settle.action.back_to_shop": SETTLE_EN["settle.action.back_to_shop"],
+				"settle.action.replay": SETTLE_EN["settle.action.replay"],
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var win := _new_settle_run()
+	_settle_enter_battle(win)
+	win.debug("finish_battle", {"won": true})
+	assert_eq(str(win.settle_info()["title"]), "Battle Won")
+	assert_eq(win.settle_actions(), ["Back to Shop"])
+	var lose := _new_settle_run()
+	_settle_enter_battle(lose)
+	lose.debug("finish_battle", {"won": false})
+	assert_eq(str(lose.settle_info()["title"]), "Battle Lost")
+	assert_eq(lose.settle_actions(), ["Back to Shop"])
+	var clear := _new_settle_run()
+	_drive_settle_run_to(clear, RunLoop.Phase.RUN_CLEAR, true)
+	assert_eq(str(clear.settle_info()["title"]), "Run Cleared")
+	assert_eq(clear.settle_actions(), ["Play Again"])
+	var over := _new_settle_run()
+	_drive_settle_run_to(over, RunLoop.Phase.RUN_OVER, false)
+	assert_eq(str(over.settle_info()["title"]), "Run Failed")
+	assert_eq(over.settle_actions(), ["Play Again"])
+	assert_eq(I18n.missing_keys(), [])
+
+
+func test_bandage_copy_follows_locale() -> void:
+	## 创可贴提示（settle.bandage_copy）：默认中文逐字取自 I18n，可随语言切换。
+	assert_eq(
+		I18n.t(RunLoop.BANDAGE_COPY_KEY),
+		"阵亡的棋子带着创可贴回备战席：下次上场开场少 1 血，但第一次出手直接放技能（跳过普攻）。",
+		"zh_CN 创可贴提示逐字不变"
+	)
+	var run := _new_settle_run(42)
+	_settle_enter_battle(run, "hamster_cheek")
+	var front := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	front.mark_fainted()
+	run.debug("finish_battle", {"won": false})
+	assert_eq(str(run.settle_info()["consequence"]), I18n.t(RunLoop.BANDAGE_COPY_KEY))
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"settle.title.lose": SETTLE_EN["settle.title.lose"],
+				"settle.action.back_to_shop": SETTLE_EN["settle.action.back_to_shop"],
+				"settle.bandage_copy": SETTLE_EN["settle.bandage_copy"],
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	## 结算备注在战斗结束时落定（run_memory.compose_settle_note 取当时的 I18n），
+	## 所以用新的一局在 en_US 下走同一段创可贴流程验证。
+	var en_run := _new_settle_run(42)
+	_settle_enter_battle(en_run, "hamster_cheek")
+	var en_front := en_run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.FRONT_LEFT)
+	en_front.mark_fainted()
+	en_run.debug("finish_battle", {"won": false})
+	assert_eq(
+		str(en_run.settle_info()["consequence"]),
+		"Fainted units come back with a bandage.",
+		"创可贴提示走 settle.bandage_copy"
+	)
+	assert_eq(str(en_run.settle_info()["title"]), "Battle Lost")
+	assert_eq(en_run.settle_actions(), ["Back to Shop"])
+	assert_eq(I18n.missing_keys(), [])
+
+
+func test_settle_action_icon_follows_phase_not_button_text() -> void:
+	## 结算主按钮图标按相位取，不再靠按钮文案里有没有「再」字猜。
+	assert_eq(RunDemoPhase.settle_action_icon(RunLoop.Phase.SETTLE), "back")
+	assert_eq(RunDemoPhase.settle_action_icon(RunLoop.Phase.RUN_CLEAR), "refresh")
+	assert_eq(RunDemoPhase.settle_action_icon(RunLoop.Phase.RUN_OVER), "refresh")
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"settle.action.replay": SETTLE_EN["settle.action.replay"],
+				"settle.action.back_to_shop": SETTLE_EN["settle.action.back_to_shop"],
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	assert_eq(
+		RunDemoPhase.settle_action_icon(RunLoop.Phase.RUN_CLEAR),
+		"refresh",
+		"英文「Play Again」不含「再」也须用重玩图标"
+	)
 	assert_eq(I18n.missing_keys(), [])
