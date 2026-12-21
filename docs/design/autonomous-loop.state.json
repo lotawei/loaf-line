@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T20:23:58+08:00",
+  "updated_at": "2026-12-21T21:00:54+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-battle-log",
+    "id": "i18n-settle-actions",
     "status": "completed",
-    "commit": "3214064",
-    "at": "2026-12-21T20:23:58+08:00"
+    "commit": "b571b07",
+    "at": "2026-12-21T21:00:54+08:00"
   },
   "items": [
     {
@@ -156,6 +156,20 @@
       "order": 13,
       "title": "国际化续作：结算标题/动作与伤退提示收口",
       "acceptance": "沿用 core/i18n.gd + data/i18n/zh_CN.json：把 sim/run_loop.gd 的结算标题（本场胜利/本场落败/本趟通关/冒险失败）、settle_actions（回商店/再来一局）、BANDAGE_COPY 提示按 I18n.t key 化；view/run_demo_phase.gd 用中文子串 find(\"再\") 选结算按钮图标的脆弱判断改成按 phase/结算结果取；中文逐字不变、golden 6/6 零差异、缺 key 零增长；补 set_locale/install_table 切换测试；数据内容文本与语言切换 UI 仍留后续",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-settle-actions",
+      "started_at": "2026-12-21T20:54:54+08:00",
+      "commit": "b571b07",
+      "done_at": "2026-12-21T21:00:54+08:00",
+      "note": "settle.title.*/settle.action.*/settle.bandage_copy key 化 + settle_action_icon(phase) 按相位取图标",
+      "tests": 1045
+    },
+    {
+      "id": "i18n-locale-persist",
+      "order": 14,
+      "title": "国际化续作：语言偏好持久化 + 启动应用（语言切换 UI 留到有第二种语言）",
+      "acceptance": "接 docs/design/i18n.md §5.3 前半：GameSave settings 增加 locale（默认 zh_CN，老存档缺字段按默认）；app_shell 启动按 settings.locale 调 I18n.set_locale（未知/缺表语言回退默认不崩）；提供运行时切换并持久化的统一入口（成功后写 settings + GameEvents.emit(\"locale_changed\")）；当前只有 zh_CN 时不改设置页/画面（golden 6/6 零差异）；补测试：install_table 注入 en_US + 存档 locale=en_US 后外壳标题页显示英文、老存档无 locale 仍中文、坏 locale 回退 zh_CN、missing_keys 为空。数据内容文本翻译与设置页语言选择行仍留后续。",
       "status": "queued",
       "attempts": 0,
       "branch": ""
@@ -244,6 +258,13 @@
       "status": "done",
       "commit": "3214064",
       "tests": 1042
+    },
+    {
+      "at": "2026-12-21T21:00:54+08:00",
+      "id": "i18n-settle-actions",
+      "status": "done",
+      "commit": "b571b07",
+      "tests": 1045
     }
   ]
 }
