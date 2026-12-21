@@ -3,7 +3,8 @@ extends GutTest
 ## 英文界面文案表 data/i18n/en_US.json + index.json 注册（队列 `i18n-en-us-ui`）。
 ## 盘上两份界面文案表（zh_CN / en_US）：key 集合与占位符一致、en_US 值无中文残留；
 ## 设置页语言行出现并可中英互切、已 key 化静态页在 en_US 下零 missing_keys；
-## 数据内容 content.json 未翻时按约定回退中文原文（不记 missing）、I18nCoverage 仍只面向 content（403）。
+## 数据内容 content.json 切片 1（units / items / habits）已翻，其余 kind 回退中文原文（不记 missing）；
+## I18nCoverage 403（covered 126 / missing 277）。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const COLLECTION_SCENE := "res://view/collection.tscn"
@@ -198,17 +199,15 @@ func test_collection_tabs_in_en_us_have_no_missing_keys() -> void:
 	assert_eq(I18n.missing_keys(), [], "图鉴四标签英文零缺 key（数据内容按约定回退原文）")
 
 
-func test_en_us_content_falls_back_to_chinese_and_coverage_still_403() -> void:
+func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> void:
 	assert_true(I18n.set_locale("en_US"))
-	assert_false(GameAssets.exists(I18n.content_path("en_US")), "本期不补 content.json 翻译")
-	assert_false(I18n.has_content("units", "capybara_drift", "name"))
-	assert_eq(
-		I18n.content_text("units", "capybara_drift", "name", "水豚随波"), "水豚随波", "数据内容缺译回退原数据文本（中文原文）"
-	)
+	assert_true(GameAssets.exists(I18n.content_path("en_US")), "切片 1 已补 en_US/content.json")
+	assert_true(I18n.has_content("units", "capybara_drift", "name"))
+	assert_eq(I18n.content_text("units", "capybara_drift", "name", "水豚随波"), "Capybara Drift")
 	assert_eq(
 		I18n.content_text("skills", "blend_in", "body", "原始技能说明", {"atk": 5}),
 		"原始技能说明",
-		"缺译回退不吞占位符数值"
+		"未翻 kind 回退原数据文本且不吞占位符数值"
 	)
 	assert_eq(I18n.missing_keys(), [], "内容文本回退不记界面缺 key")
 	var expected := I18nCoverage.expected_fields()
@@ -216,5 +215,5 @@ func test_en_us_content_falls_back_to_chinese_and_coverage_still_403() -> void:
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 0, "en_US 尚无 content 覆写")
-	assert_eq((summary.get("missing", []) as Array).size(), 403)
+	assert_eq(int(summary.get("covered", 0)), 126, "切片 1 覆盖 units 24 + items 48 + habits 54")
+	assert_eq((summary.get("missing", []) as Array).size(), 277)

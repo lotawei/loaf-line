@@ -1,0 +1,228 @@
+{
+  "schema_version": 1,
+  "locale": "en_US",
+  "content": {
+    "units": {
+      "snore_cotton": {
+        "name": "Snore Cotton"
+      },
+      "possum_flop": {
+        "name": "Possum Flop"
+      },
+      "hamster_cheek": {
+        "name": "Hamster Cheeks"
+      },
+      "corgi_wiggle": {
+        "name": "Corgi Wiggle"
+      },
+      "otter_towel": {
+        "name": "Otter Towel"
+      },
+      "sparrow_chorus": {
+        "name": "Sparrow Chorus"
+      },
+      "shiba_sigh": {
+        "name": "Shiba Sigh"
+      },
+      "snakehead_guard": {
+        "name": "Snakehead Guard"
+      },
+      "capybara_drift": {
+        "name": "Capybara Drift"
+      },
+      "fox_envy": {
+        "name": "Fox Envy"
+      },
+      "owl_tilt": {
+        "name": "Owl Tilt"
+      },
+      "whale_float": {
+        "name": "Whale Float"
+      },
+      "beaver_grind": {
+        "name": "Beaver Grind"
+      },
+      "raccoon_balance": {
+        "name": "Raccoon Balance"
+      },
+      "weasel_karma": {
+        "name": "Weasel Karma"
+      },
+      "pig_fortune": {
+        "name": "Pig Fortune"
+      },
+      "dolphin_grace": {
+        "name": "Dolphin Grace"
+      },
+      "mole_blur": {
+        "name": "Mole Blur"
+      },
+      "squirrel_hoard": {
+        "name": "Squirrel Hoard"
+      },
+      "pony_misstep": {
+        "name": "Pony Misstep"
+      },
+      "ostrich_cover": {
+        "name": "Ostrich Cover"
+      },
+      "badger_grit": {
+        "name": "Badger Grit"
+      },
+      "snake_extra": {
+        "name": "Snake Extra"
+      },
+      "snail_wait": {
+        "name": "Snail Wait"
+      }
+    },
+    "items": {
+      "bandage": {
+        "name": "Bandage",
+        "benefit": "Returns to the bench when knocked out; its next deployment fires a skill immediately",
+        "cost": "Next deployment starts with 1 less HP",
+        "summary": "Returns to the bench wearing the bandage when knocked out. On its next deployment it starts with 1 less HP, but its first action is a skill (skips the basic attack). Can be fitted to a unit in advance."
+      },
+      "bell_collar": {
+        "name": "Bell Collar",
+        "benefit": "Join the Fun pulls one extra unit",
+        "cost": "Makes the unit easier to squeeze in the box",
+        "summary": "Join the Fun pulls one extra unit (scans the whole board if adjacent slots are full). Lively at heart; wears the collar into the box (Squeeze Box) where it is easier to squeeze and loses one beat of hiding."
+      },
+      "bow": {
+        "name": "Bow",
+        "benefit": "Wiggle Tail absorbs one extra hit",
+        "cost": "Corgi takes one extra share of damage",
+        "summary": "Wiggle Tail absorbs one extra hit (the same hit absorbs another round using absorb_ratio). Corgi Wiggle."
+      },
+      "dried_fish": {
+        "name": "Dried Fish",
+        "benefit": "Feeds an adjacent ally at battle start for a small heal",
+        "cost": "No downside",
+        "summary": "At battle start, feeds an adjacent ally for a small heal; can trigger Glutton's Share the Treats, and can wake a unit that is Playing Dead."
+      },
+      "lemon_slice": {
+        "name": "Lemon Slice",
+        "benefit": "When licked, zings awake: clears Drowsy early",
+        "cost": "May accidentally wake someone early",
+        "summary": "When licked, it zings upright: clears Drowsy and wakes early, but may also backfire and wake (itself or an ally) early."
+      },
+      "mini_boots": {
+        "name": "Mini Rain Boots",
+        "benefit": "Starts with a raincoat: blocks one slip",
+        "cost": "Always leaves a puddle when walking",
+        "summary": "Starts with a raincoat: blocks one slip, and being hit wets the attacker; walking while Wet always leaves a puddle."
+      },
+      "morning_fan": {
+        "name": "Morning Fan",
+        "benefit": "Starts with a big stretch: next attack deals +1 damage",
+        "cost": "Starts Drowsy for 1 beat (skips first action)",
+        "summary": "Morning exercise in the nap park: stretches at the start (next attack +1 damage), at the cost of being Drowsy for 1 beat and skipping its first action."
+      },
+      "old_box": {
+        "name": "Old Cardboard Box",
+        "benefit": "Hides in a box at the start: cannot be targeted for one beat",
+        "cost": "Loses one beat of action while hiding",
+        "summary": "Hides in a box for the first beat and cannot be targeted. Only appears after the Box Delivery event."
+      },
+      "park_bench": {
+        "name": "Park Bench",
+        "benefit": "Heals adjacent allies for 1 HP each at battle start",
+        "cost": "Starts with 1 less HP",
+        "summary": "Park Bench gives its seat to its neighbors: at battle start, heals adjacent allies for 1 HP each while it starts with 1 less HP (minimum 1)."
+      },
+      "small_quilt": {
+        "name": "Small Quilt",
+        "benefit": "Yawned at, heals a little instead",
+        "cost": "Still Drowsy for 1 beat",
+        "summary": "When yawned at, heals 1 HP instead, but is still Drowsy for 1 beat (doesn't block yawns). Turns a yawn from a pure debuff into a quick nap."
+      },
+      "warm_pad": {
+        "name": "Warm Pad",
+        "benefit": "Nap units start with an extra nap blanket and gain 1 shield",
+        "cost": "No downside",
+        "summary": "Nap units start with an extra nap blanket and gain 1 shield. Nap Club."
+      },
+      "yarn_ball": {
+        "name": "Yarn Ball",
+        "benefit": "Rolls forward one slot at the start",
+        "cost": "Slightly tangles the feet",
+        "summary": "Rolls forward one slot at the start and slightly tangles the feet. Grows larger after a Glutton bites it, connecting to Yarn Spaghetti."
+      }
+    },
+    "habits": {
+      "fluffy": {
+        "name": "Fluffy",
+        "blurb": "A shake sheds a cloud of fur—save it up and it becomes a wall.",
+        "tier2_name": "Fluffy Shedding",
+        "tier2_desc": "When hit, sheds a tuft of fur that blocks 1 damage for an adjacent ally",
+        "tier4_name": "Wool Wall Share",
+        "tier4_desc": "Shares half of incoming damage with adjacent Fluffy allies; enemies that hit a Fluffy unit tend to fumble 1 beat"
+      },
+      "glutton": {
+        "name": "Glutton",
+        "blurb": "Always has something in its mouth, and happy to share with friends.",
+        "tier2_name": "Share the Treats",
+        "tier2_desc": "When an ally falls, Gluttons heal the ally with the lowest HP for 1",
+        "tier3_name": "Snack Thief",
+        "tier3_desc": "At battle start, one Glutton sneaks a snack first and heals 1 HP"
+      },
+      "laoyoutiao": {
+        "name": "Old Hand",
+        "blurb": "Thick-skinned, and always able to pass the buck.",
+        "tier2_name": "Thick Skin",
+        "tier2_desc": "Each Old Hand takes 1 less damage from its first 2 hits each battle",
+        "tier4_name": "Pass the Buck",
+        "tier4_desc": "After an Old Hand is hit, the attacker hesitates for 1 beat on its next turn (2-beat cooldown per attacker)"
+      },
+      "lively": {
+        "name": "Lively",
+        "blurb": "Goes wherever the fun is—and fights best in a crowd.",
+        "tier2_name": "Pile On",
+        "tier2_desc": "After a Lively unit attacks, an adjacent Lively ally follows up with an extra hit",
+        "tier4_name": "Gang Up",
+        "tier4_desc": "When 3 different allied units hit the same target within 3 beats, the target is Drowsy for 1 beat"
+      },
+      "nap": {
+        "name": "Nap Club",
+        "blurb": "Yawns are contagious—naps are best taken together.",
+        "tier2_name": "Contagious Yawn",
+        "tier2_desc": "After acting, yawns and makes an adjacent enemy Drowsy for 1 beat",
+        "tier4_name": "Group Nap",
+        "tier4_desc": "At battle start, all allies gain +1 shield and +1 damage on their next attack; yawns add 1 extra beat of Drowsy"
+      },
+      "playdead": {
+        "name": "Play-Dead Pro",
+        "blurb": "Lie down first, and get back up once they let their guard down.",
+        "tier2_name": "Belly Up",
+        "tier2_desc": "The first time each Play-Dead Pro falls, it plays dead for 1 beat (cannot be targeted by single-target attacks), then gets up with 1 HP",
+        "tier3_name": "Play-Dead Link",
+        "tier3_desc": "3 units: nearby Belly Up / wake-and-counter (effect data reserved, not active in this version)"
+      },
+      "soggy": {
+        "name": "Soggy",
+        "blurb": "Leaves a wet trail wherever it goes; even the air feels damp.",
+        "tier2_name": "Slippery Puddle",
+        "tier2_desc": "Leaves a puddle after acting or being hit; stepping on or hitting it causes a slip (Drowsy 1 beat + Wet 2 beats)",
+        "tier3_name": "Shake It Off",
+        "tier3_desc": "At battle start, sprays the two front enemies with Wet for 2 beats and Drowsy for 1 beat; Wet Fluffy units take 1 less damage"
+      },
+      "tangpingxue": {
+        "name": "Lying Flat",
+        "blurb": "Never stand when you can lie down—skipping a turn is also a discipline.",
+        "tier2_name": "Lie-Flat Shield",
+        "tier2_desc": "Gains +1 shield whenever it skips an action (up to 3 times per battle per unit)",
+        "tier3_name": "Lie-Flat Counter",
+        "tier3_desc": "Skipping an action also deals 1 true damage to each of the two front enemies (up to 2 times per battle per unit)"
+      },
+      "tianmingren": {
+        "name": "Fated One",
+        "blurb": "Tough fate—what doesn't kill you makes you luckier.",
+        "tier2_name": "Hard to Kill",
+        "tier2_desc": "The first fatal damage each Fated One takes per battle doesn't kill it; it survives with 1 HP",
+        "tier4_name": "Survivor's Blessing",
+        "tier4_desc": "When Hard to Kill first triggers, that Fated One stretches (next attack +1) and adjacent Fated Ones each gain +1 shield (once per battle for the team)"
+      }
+    }
+  }
+}
