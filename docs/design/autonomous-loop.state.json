@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T14:28:31+08:00",
+  "updated_at": "2026-12-21T15:19:58+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-1-hard",
+    "id": "story-beats",
     "status": "completed",
-    "commit": "cf20f9c",
-    "at": "2026-12-21T14:28:31+08:00"
+    "commit": "5074b28",
+    "at": "2026-12-21T15:19:58+08:00"
   },
   "items": [
     {
@@ -64,7 +64,14 @@
       "id": "story-beats",
       "order": 6,
       "title": "局中叙事节拍（回合/阶段边界短台词/卡片）",
-      "status": "queued"
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/story-beats",
+      "started_at": "2026-12-21T15:00:29+08:00",
+      "commit": "5074b28",
+      "done_at": "2026-12-21T15:19:58+08:00",
+      "note": "局中叙事节拍：beats.json + StoryBeats + StoryBeatToast（非阻塞可点掉）+ 断点不重播；golden 6/6 未变",
+      "tests": 1013
     },
     {
       "id": "unlock-meta",
@@ -119,6 +126,13 @@
       "status": "done",
       "commit": "cf20f9c",
       "tests": 1004
+    },
+    {
+      "at": "2026-12-21T15:19:58+08:00",
+      "id": "story-beats",
+      "status": "done",
+      "commit": "5074b28",
+      "tests": 1013
     }
   ]
 }
