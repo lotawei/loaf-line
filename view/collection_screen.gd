@@ -272,7 +272,7 @@ func _make_journal_card(entry: Dictionary) -> Control:
 
 	var title_l := Label.new()
 	title_l.name = "JournalTitle_%s" % entry_id
-	title_l.text = str(entry.get("title", entry_id))
+	title_l.text = I18n.content_text("meta", entry_id, "title", str(entry.get("title", entry_id)))
 	title_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	title_l.add_theme_color_override(
 		"font_color", UiArt.COL_INK if unlocked else Color(UiArt.COL_INK, 0.55)
@@ -294,7 +294,7 @@ func _make_journal_card(entry: Dictionary) -> Control:
 
 	if unlocked:
 		var body_l := _body_label("JournalBody_%s" % entry_id)
-		body_l.text = str(entry.get("body", ""))
+		body_l.text = I18n.content_text("meta", entry_id, "body", str(entry.get("body", "")))
 		body_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
 		col.add_child(body_l)
 	return card
@@ -335,7 +335,7 @@ func _make_unit_card(unit_id: String) -> Control:
 
 	var name_l := Label.new()
 	name_l.name = "UnitName_%s" % unit_id
-	name_l.text = str(def.get("name", unit_id))
+	name_l.text = I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id)))
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -354,8 +354,11 @@ func _make_unit_card(unit_id: String) -> Control:
 
 	var habit_names: PackedStringArray = PackedStringArray()
 	for hid in def.get("habits", []):
-		var hdef: Dictionary = _catalog.get_habit(str(hid))
-		habit_names.append(str(hdef.get("name", str(hid))))
+		var habit_id := str(hid)
+		var hdef: Dictionary = _catalog.get_habit(habit_id)
+		habit_names.append(
+			I18n.content_text("habits", habit_id, "name", str(hdef.get("name", habit_id)))
+		)
 	var habit_l := Label.new()
 	habit_l.name = "UnitHabit_%s" % unit_id
 	habit_l.text = I18n.t("collection.habit_line", {"names": " · ".join(habit_names)})
@@ -377,19 +380,29 @@ func _make_unit_card(unit_id: String) -> Control:
 	var model := SkillInfoCopy.build(_catalog, unit_id, 1)
 	var skill_name := str(model.get("skill_name", ""))
 	var body := str(model.get("skill_body", ""))
-	var skill1_text := "1★ %s" % body
+	var skill1_text := I18n.t("collection.skill_plain", {"star": 1, "text": body})
 	if skill_name != "":
-		skill1_text = "1★ %s：%s" % [skill_name, body]
+		skill1_text = I18n.t(
+			"collection.skill_named", {"star": 1, "name": skill_name, "body": body}
+		)
 	col.add_child(_skill_label("UnitSkill_%s_1" % unit_id, skill1_text, Color(UiArt.COL_INK, 0.86)))
 	var star2 := str(model.get("star2", ""))
 	if star2 != "":
 		col.add_child(
-			_skill_label("UnitSkill_%s_2" % unit_id, "2★ %s" % star2, Color(UiArt.COL_INK, 0.72))
+			_skill_label(
+				"UnitSkill_%s_2" % unit_id,
+				I18n.t("collection.skill_plain", {"star": 2, "text": star2}),
+				Color(UiArt.COL_INK, 0.72)
+			)
 		)
 	var star3 := str(model.get("star3", ""))
 	if star3 != "":
 		col.add_child(
-			_skill_label("UnitSkill_%s_3" % unit_id, "3★ %s" % star3, UiArt.COL_ACCENT_DK)
+			_skill_label(
+				"UnitSkill_%s_3" % unit_id,
+				I18n.t("collection.skill_plain", {"star": 3, "text": star3}),
+				UiArt.COL_ACCENT_DK
+			)
 		)
 	return card
 
@@ -438,7 +451,7 @@ func _make_item_card(item_id: String) -> Control:
 
 	var name_l := Label.new()
 	name_l.name = "ItemName_%s" % item_id
-	name_l.text = str(def.get("name", item_id))
+	name_l.text = I18n.content_text("items", item_id, "name", str(def.get("name", item_id)))
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -459,10 +472,10 @@ func _make_item_card(item_id: String) -> Control:
 	head.add_child(meta_l)
 
 	var benefit_l := _body_label("ItemBenefit_%s" % item_id)
-	benefit_l.text = str(def.get("benefit", ""))
+	benefit_l.text = I18n.content_text("items", item_id, "benefit", str(def.get("benefit", "")))
 	col.add_child(benefit_l)
 
-	var cost_text := str(def.get("cost", ""))
+	var cost_text := I18n.content_text("items", item_id, "cost", str(def.get("cost", "")))
 	if cost_text != "":
 		var cost_l := _body_label("ItemCost_%s" % item_id)
 		cost_l.text = I18n.t("collection.cost", {"cost": cost_text})
@@ -492,13 +505,13 @@ func _make_habit_card(habit_id: String) -> Control:
 
 	var name_l := Label.new()
 	name_l.name = "HabitName_%s" % habit_id
-	name_l.text = str(def.get("name", habit_id))
+	name_l.text = I18n.content_text("habits", habit_id, "name", str(def.get("name", habit_id)))
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	col.add_child(name_l)
 
 	var desc_l := _body_label("HabitDesc_%s" % habit_id)
-	desc_l.text = str(def.get("blurb", ""))
+	desc_l.text = I18n.content_text("habits", habit_id, "blurb", str(def.get("blurb", "")))
 	desc_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
 	col.add_child(desc_l)
 
@@ -508,14 +521,22 @@ func _make_habit_card(habit_id: String) -> Control:
 			continue
 		var tier: Dictionary = tiers[i]
 		var tier_l := _body_label("HabitTier_%s_%d" % [habit_id, i])
+		var tier_count := int(tier.get("count", 0))
+		var tier_suffix := str(tier_count) if tier_count > 0 else str(i)
+		var tier_name := I18n.content_text(
+			"habits", habit_id, "tier%s_name" % tier_suffix, str(tier.get("name", ""))
+		)
+		var tier_desc := I18n.content_text(
+			"habits", habit_id, "tier%s_desc" % tier_suffix, str(tier.get("desc", ""))
+		)
 		tier_l.text = (
 			I18n
 			. t(
 				"collection.habit_tier",
 				{
-					"count": int(tier.get("count", 0)),
-					"name": str(tier.get("name", "")),
-					"desc": str(tier.get("desc", "")),
+					"count": tier_count,
+					"name": tier_name,
+					"desc": tier_desc,
 				}
 			)
 		)

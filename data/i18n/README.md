@@ -33,7 +33,23 @@
 - `I18n.content_text(kind, id, field, fallback, args = {})`：当前语言有**非空字符串**覆写 → 用覆写（`{name}` 占位符替换，规则同界面文案）；缺表 / 缺条目 / 缺字段 / 空串 / 非字符串 / 表坏 → **原样返回 `fallback`**（调用方给的原数据文本），**不记 `missing_keys()`、不 warn、不吞字**。
 - `I18n.has_content(kind, id, field)` 判断当前语言有没有该字段覆写（发布前缺译扫描用）；`I18n.install_content(locale, dict)` 运行时注入（测试/热更语言包，优先于盘上文件）；`I18n.content_path(locale)` = `res://data/i18n/<locale>/content.json`，读盘走 `GameAssets.exists` + `GameAssets.json` 并按语言缓存（`I18n.reset()` 清）。
 - **只翻文本不翻数字**：`{amount}` / `{target}` 等由 sim/调用方传入，模板里别写死数字。
-- 本期（`i18n-content-text`）只做底座：**没有任何页面接线**，`zh_CN` 无 `content.json` → 全部走 `fallback`，界面逐字不变（golden 6/6）。接线到图鉴/商店/技能面板是下一项 `i18n-content-wire`。
+
+### 接线字段约定（八期 `i18n-content-wire`，2026-12-22）
+
+| kind | id | field | 显示口 |
+| --- | --- | --- | --- |
+| `units` | `unit_id` | `name` | 图鉴棋子名、技能说明面板、货架卡名、`RunNames.unit` / `for_battle` |
+| `skills` | `skill_id` | `name` / `trigger` / `body` / `star2` / `star3` | `SkillInfoCopy.build`、`RunNames.for_battle` 技能名；`body` 的 `{atk}` 由调用方传入 |
+| `items` | `item_id` | `name` / `summary` / `benefit` / `cost` | 图鉴饰品卡、技能面板饰品模型、货架饰品卡、备战席 `BenchRowView.item_label` |
+| `habits` | `habit_id` | `name` / `blurb` / `tier<count>_name` / `tier<count>_desc` | 图鉴羁绊卡/棋子卡羁绊名、`SkillInfoCopy` 习性行与 `habit_tier2_text`（最低档 desc） |
+| `events` | `event_id` | `name` / `summary` / `flavor_accept` / `flavor_skip` | 商店事件条与接受流水（`RunDemoCopy.event_name/event_summary`）、`StoryCopy.event_flavor` |
+| `story` | `unit_id` | `roster_line` | 图鉴台词、结算赛后一句（`StoryCopy.roster_line`） |
+| `meta` | `entry_id` | `title` / `body` | 图鉴「手记」卡（`data/meta/unlocks.json`） |
+| `daily` | `daily_challenge` | `title` | 标题页「今日挑战」（`app_shell.daily_button_text`） |
+
+- 只读显示处套 `content_text`；原字段与规则仍在 `data/*.json`。`zh_CN` 无 `content.json` → 全部 `fallback`，界面逐字不变。
+- 界面模板（`N★ {name}：{body}` / 最低档习性外框 / 「代价：{cost}」）走 `I18n.t`：`collection.skill_named` / `collection.skill_plain` / `skill_info.habit_tier2` / `collection.cost`；`item.kind_*` 用于饰品/零食标签。
+- `RunNames.for_battle` 的名字缓存按 `I18n.locale()` 失效（切语言后重建）。
 
 ## 规则
 
@@ -51,5 +67,7 @@
 - 四期 `i18n-battle-log`：战斗日志模板 `battle.feed.<type>` 与状态/原因/习性名 `battle.status/reason/habit.*`（`view/run_demo_battle_feed.gd`，`FeedbackScheduler.status_label()` 复用同表）、卡片气泡 `battle.bubble.*` / `battle.skip_bubble.*`（`view/feedback_scheduler.gd`）、操作流水 `battle.oplog.*`（`view/run_demo.gd` / `run_demo_copy.gd` / `run_end_chrome.gd` / `run_save_bridge.gd`）、结算称号与理由 `award.title|line.*`（`sim/battle_awards.gd`）。
 - 五期 `i18n-settle-actions`：`sim/run_loop.gd` 结算标题 `settle.title.*`（本场胜利/本场落败/本趟通关/冒险失败）与动作 `settle.action.*`（回商店/再来一局）、创可贴提示 `settle.bandage_copy`（`RunLoop.BANDAGE_COPY_KEY`，`sim/run_memory.gd` + `view/ui_formal_copy.gd` 读）；`view/run_demo_phase.gd` 结算主按钮图标改按相位取（`settle_action_icon(phase)`，不再猜文案「再」字）。
 - 六期 `i18n-locale-persist`：语言偏好存 `GameSave` settings.locale（默认 `zh_CN`，老存档缺字段/垃圾值归一化为默认）；`platform/locale_prefs.gd`（`LocalePrefs`）统一入口——启动 `apply_saved()` 应用（坏/缺表回退默认不崩），切换 `set_locale(id)` 校验有表 → 切 `I18n` → 写盘 → 语言变化时发 `GameEvents` `locale_changed`；`view/app_shell.gd` 启动时应用；只有 `zh_CN` 时界面零变化。
+- 七期 `i18n-content-text`：数据内容文本覆写底座 `I18n.content_text(kind, id, field, fallback, args)` / `has_content` / `install_content` / `content_path`，约定 `data/i18n/<locale>/content.json`（不改界面显示、无消费方）。
+- 八期 `i18n-content-wire`：数据内容文本接线——图鉴（棋子名/台词/技能文案/饰品/羁绊/手记）、技能说明面板（`SkillInfoCopy.build/build_item/item_*`）、商店货架（货架卡名/代价、事件条/接受流水/事件风味、`RunNames`/`BenchRowView` 共用名字口）、每日挑战标题；字段约定见上表。
 
-**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本（覆写底座 `I18n.content_text` + `<locale>/content.json` 已于 `i18n-content-text` 落好，页面接线留下一项）、`data/ui/tutorial.json` 引导步骤正文、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
+**未覆盖**：叙事结局/感悟卡/开场白/节拍（`data/story/endings|habit_cards|intro|beats.json`）、带队人阶段 `name/text`、`data/ui/tutorial.json` 引导步骤正文、`data/combos` 组合名、稀有度/站位/触发枚举标签（`SkillInfoCopy.rarity_label/row_label/TRIGGER_LABEL`）、`data/*` 其它文本、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。

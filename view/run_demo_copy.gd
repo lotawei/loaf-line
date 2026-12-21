@@ -144,3 +144,13 @@ static func settle_log_line(
 			}
 		)
 	)
+
+
+static func event_name(ev: Dictionary) -> String:
+	## 事件名显示口：data/events/<id>.json 的 name 走内容文本覆写（events.<id>.name）。
+	return I18n.content_text("events", str(ev.get("id", "")), "name", str(ev.get("name", "?")))
+
+
+static func event_summary(ev: Dictionary) -> String:
+	## 事件一句话效果：data/events/<id>.json 的 summary 走内容文本覆写（events.<id>.summary）。
+	return I18n.content_text("events", str(ev.get("id", "")), "summary", str(ev.get("summary", "")))

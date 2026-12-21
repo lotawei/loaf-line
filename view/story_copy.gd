@@ -36,9 +36,10 @@ static func beats() -> Dictionary:
 
 
 static func roster_line(unit_id: String) -> String:
-	## 某只棋子的赛后一句；没有返回空串。
+	## 某只棋子的赛后一句；没有返回空串。显示口走内容文本覆写（story.<unit_id>.roster_line）。
 	_load_all()
-	return str(_roster.get(unit_id, ""))
+	var raw := str(_roster.get(unit_id, ""))
+	return I18n.content_text("story", unit_id, "roster_line", raw)
 
 
 static func ending(leader_id: String, won: bool) -> Dictionary:
@@ -232,11 +233,13 @@ static func settle_line(catalog: UnitCatalog, run: RunLoop, report: Dictionary) 
 
 static func event_flavor(event_id: String, accepted: bool) -> String:
 	## 事件接受/跳过后的旁白；没有该事件或没有 flavor 返回空串（不改机制）。
+	## 显示口走内容文本覆写（events.<event_id>.flavor_accept|flavor_skip）。
 	_load_all()
 	var ev: Dictionary = _events.get(event_id, {})
 	if ev.is_empty():
 		return ""
-	return str(ev.get("flavor_accept" if accepted else "flavor_skip", ""))
+	var field := "flavor_accept" if accepted else "flavor_skip"
+	return I18n.content_text("events", event_id, field, str(ev.get(field, "")))
 
 
 static func intro_lines(leader_id: String) -> Array:

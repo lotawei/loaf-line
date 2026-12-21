@@ -25,7 +25,7 @@ func rebuild_event_row() -> void:
 	_demo._shop_sheet.apply_event_action_style(_demo._btn_accept_event)
 	_demo._shop_sheet.apply_event_action_style(_demo._btn_skip_event)
 	_demo._event_label.text = RunDemoCopy.event_line(
-		state, str(ev.get("name", "?")), str(ev.get("summary", ""))
+		state, RunDemoCopy.event_name(ev), RunDemoCopy.event_summary(ev)
 	)
 	_demo._shop_sheet.refresh_event_label_scroll()
 	match state:

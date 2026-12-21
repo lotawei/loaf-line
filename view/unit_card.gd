@@ -778,7 +778,12 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	btn.add_child(band)
 	var name_l := Label.new()
 	name_l.name = "Name"
-	name_l.text = str(offer.get("name", "?"))
+	var display_name := str(offer.get("name", "?"))
+	if unit_id != "":
+		display_name = I18n.content_text("units", unit_id, "name", display_name)
+	elif item_id != "":
+		display_name = I18n.content_text("items", item_id, "name", display_name)
+	name_l.text = display_name
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94))

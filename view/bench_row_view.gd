@@ -86,10 +86,11 @@ static func _attach_habit_badges(btn: Button, habits: Array) -> void:
 
 static func item_label(item_id: String) -> String:
 	if item_id == "":
-		return "饰品"
+		return I18n.t("item.kind_trinket")
 	var items := ItemCatalog.new()
 	items.load_all()
-	return str(items.get_item(item_id).get("name", item_id))
+	var raw := str(items.get_item(item_id).get("name", item_id))
+	return I18n.content_text("items", item_id, "name", raw)
 
 
 static func _mark_loose_item(btn: Button, _selected: bool, item_id: String) -> void:

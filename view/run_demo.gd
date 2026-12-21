@@ -592,7 +592,7 @@ func _on_accept_event() -> void:
 	if _run.accept_shop_event():
 		var ev: Dictionary = _run.shop_event()
 		_append_log(
-			RunDemoCopy.accept_event_log(str(ev.get("name", "?")), str(ev.get("summary", "")))
+			RunDemoCopy.accept_event_log(RunDemoCopy.event_name(ev), RunDemoCopy.event_summary(ev))
 		)
 		_story_echo(ev, true)
 		_refresh_phase()

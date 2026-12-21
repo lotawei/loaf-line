@@ -241,15 +241,19 @@ static func build(
 	var star3 := str(lean.get("star3", ""))
 	var star3_impl := _has_star3_morph(skill)
 	if lean.is_empty():
-		trigger = str(
+		var raw_trigger := str(
 			TRIGGER_LABEL.get(str(skill.get("trigger", "")), str(skill.get("trigger", "")))
 		)
-		body = _generic_skill_body(skill, atk)
-		star3 = _generic_star3(skill)
+		trigger = I18n.content_text("skills", skill_id, "trigger", raw_trigger)
+		var generic_body := _generic_skill_body(skill, atk)
+		body = I18n.content_text("skills", skill_id, "body", generic_body, {"atk": atk})
+		star3 = I18n.content_text("skills", skill_id, "star3", _generic_star3(skill))
 	else:
-		body = body.replace("{atk}", str(atk))
+		trigger = I18n.content_text("skills", skill_id, "trigger", trigger)
+		body = I18n.content_text("skills", skill_id, "body", body, {"atk": atk})
 		if star3 != "" and not star3_impl:
 			star3 = PENDING_STAR3_PREFIX + star3
+		star3 = I18n.content_text("skills", skill_id, "star3", star3)
 	var star3_pending := star3 != "" and not star3_impl
 	var habits_out: Array = []
 	var raw_progress: Variant = opts.get("habit_progress", {})
@@ -258,8 +262,8 @@ static func build(
 		var hdef := catalog.get_habit(habit_id)
 		var row := {
 			"id": habit_id,
-			"name": str(hdef.get("name", habit_id)),
-			"blurb": str(hdef.get("blurb", "")),
+			"name": I18n.content_text("habits", habit_id, "name", str(hdef.get("name", habit_id))),
+			"blurb": I18n.content_text("habits", habit_id, "blurb", str(hdef.get("blurb", ""))),
 			"tier2": habit_tier2_text(hdef),
 		}
 		if typeof(raw_progress) == TYPE_DICTIONARY:
@@ -269,7 +273,7 @@ static func build(
 		habits_out.append(row)
 	var out := {
 		"unit_id": unit_id,
-		"name": str(def.get("name", unit_id)),
+		"name": I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id))),
 		"star": star,
 		"rarity": str(def.get("rarity", "common")),
 		"rarity_label": rarity_label(str(def.get("rarity", "common"))),
@@ -278,10 +282,11 @@ static func build(
 		"hp": hp,
 		"stat_ladder": ladder,
 		"skill_id": skill_id,
-		"skill_name": str(skill.get("name", skill_id)),
+		"skill_name":
+		I18n.content_text("skills", skill_id, "name", str(skill.get("name", skill_id))),
 		"skill_trigger": trigger,
 		"skill_body": body,
-		"star2": STAR2_COPY,
+		"star2": I18n.content_text("skills", skill_id, "star2", STAR2_COPY),
 		"star3": star3,
 		"star3_pending": star3_pending,
 		"habits": habits_out,
@@ -298,26 +303,31 @@ static func build(
 		items.load_all()
 		var item: Dictionary = items.get_item(item_id)
 		out["item_id"] = item_id
-		out["item_name"] = str(item.get("name", item_id))
+		out["item_name"] = I18n.content_text(
+			"items", item_id, "name", str(item.get("name", item_id))
+		)
 		out["item_summary"] = item_summary_text(item_id, str(item.get("summary", "")))
 		out["item_cost"] = item_cost_text(item_id)
 	return out
 
 
 static func item_summary_text(item_id: String, raw: String) -> String:
-	return str(ITEM_SUMMARY_COPY.get(item_id, raw))
+	var fallback := str(ITEM_SUMMARY_COPY.get(item_id, raw))
+	return I18n.content_text("items", item_id, "summary", fallback)
 
 
 static func item_benefit_text(item_id: String) -> String:
 	var items := ItemCatalog.new()
 	items.load_all()
-	return str(items.get_item(item_id).get("benefit", ""))
+	var raw := str(items.get_item(item_id).get("benefit", ""))
+	return I18n.content_text("items", item_id, "benefit", raw)
 
 
 static func item_cost_text(item_id: String) -> String:
 	var items := ItemCatalog.new()
 	items.load_all()
-	return str(items.get_item(item_id).get("cost", ""))
+	var raw := str(items.get_item(item_id).get("cost", ""))
+	return I18n.content_text("items", item_id, "cost", raw)
 
 
 static func item_cost_line(item_id: String) -> String:
@@ -327,7 +337,7 @@ static func item_cost_line(item_id: String) -> String:
 static func cost_line(raw: String) -> String:
 	if raw.strip_edges() == "":
 		return ""
-	return "代价：%s" % raw
+	return I18n.t("collection.cost", {"cost": raw})
 
 
 static func build_item(item_id: String, price: int = -1) -> Dictionary:
@@ -336,12 +346,16 @@ static func build_item(item_id: String, price: int = -1) -> Dictionary:
 	var item: Dictionary = items.get_item(item_id)
 	if item.is_empty():
 		return {}
+	var item_name := I18n.content_text("items", item_id, "name", str(item.get("name", item_id)))
+	var item_benefit := I18n.content_text("items", item_id, "benefit", str(item.get("benefit", "")))
+	var item_cost := I18n.content_text("items", item_id, "cost", str(item.get("cost", "")))
+	var is_trinket := str(item.get("kind", "")) == "trinket"
 	var out := {
 		"unit_id": "",
 		"item_id": item_id,
-		"name": str(item.get("name", item_id)),
+		"name": item_name,
 		"star": 0,
-		"rarity_label": "饰品" if str(item.get("kind", "")) == "trinket" else "零食",
+		"rarity_label": I18n.t("item.kind_trinket" if is_trinket else "item.kind_snack"),
 		"row_label": "",
 		"atk": 0,
 		"hp": 0,
@@ -353,10 +367,10 @@ static func build_item(item_id: String, price: int = -1) -> Dictionary:
 		"star3": "",
 		"star3_pending": false,
 		"habits": [],
-		"item_name": str(item.get("name", item_id)),
+		"item_name": item_name,
 		"item_summary": item_summary_text(item_id, str(item.get("summary", ""))),
-		"item_benefit": str(item.get("benefit", "")),
-		"item_cost": str(item.get("cost", "")),
+		"item_benefit": item_benefit,
+		"item_cost": item_cost,
 	}
 	if price >= 0:
 		out["price"] = price
@@ -408,7 +422,7 @@ static func _generic_star3(skill: Dictionary) -> String:
 
 static func habit_tier2_text(hdef: Dictionary) -> String:
 	## 习性 2 档文案：统一从 data/habits/*.json 的最低档 desc 拼（view 不再硬编码）。
-	## 输出字段名仍是 tier2，既有说明面板与测试接口不变。
+	## 输出字段名仍是 tier2，既有说明面板与测试接口不变；desc 走内容文本覆写（tier<count>_desc）。
 	var best: Dictionary = {}
 	for tier in hdef.get("tiers", []):
 		if typeof(tier) != TYPE_DICTIONARY:
@@ -417,9 +431,12 @@ static func habit_tier2_text(hdef: Dictionary) -> String:
 		if best.is_empty() or int(d.get("count", 0)) < int(best.get("count", 999)):
 			best = d
 	if not best.is_empty():
-		var desc := str(best.get("desc", "")).strip_edges()
-		if desc != "":
-			return "%d 件：%s" % [int(best.get("count", 2)), desc]
+		var count := int(best.get("count", 2))
+		var raw_desc := str(best.get("desc", "")).strip_edges()
+		if raw_desc != "":
+			var habit_id := str(hdef.get("id", ""))
+			var desc := I18n.content_text("habits", habit_id, "tier%d_desc" % count, raw_desc)
+			return I18n.t("skill_info.habit_tier2", {"count": count, "desc": desc})
 	return _generic_habit_tier2(hdef)
 
 
