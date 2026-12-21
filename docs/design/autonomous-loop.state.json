@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T03:56:32+08:00",
+  "updated_at": "2026-12-22T04:40:06+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-en-us-ui",
+    "id": "i18n-content-en-us-1",
     "status": "completed",
-    "commit": "111de86",
-    "at": "2026-12-22T03:56:32+08:00"
+    "commit": "aa47698",
+    "at": "2026-12-22T04:39:53+08:00"
   },
   "items": [
     {
@@ -266,8 +266,23 @@
       "order": 21,
       "title": "国际化续作：英文数据内容翻译切片 1（units / items / habits）",
       "acceptance": "新增 data/i18n/en_US/content.json（schema 见 docs/design/i18n.md §4.6：{schema_version, locale, content:{<kind>:{<id>:{<field>:\"…\"}}}}），先翻非叙事核心三类共 126 字段：units(24 × name) + items(48 × name/summary/benefit/cost) + habits(54 × name/blurb/tier<count>_name/tier<count>_desc)；其余 kind（skills 120 / story 80 / leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）本期留空 → 按约定回退中文原数据文本（不记 missing_keys、不吞字）；zh_CN 无 content.json → 逐字不变、golden 6/6 零像素差异；只翻文本不翻数值、原文里的 {占位符} 原样保留；测试：I18nCoverage.expected_fields 仍 403 且切 en_US 后 covered=126 / missing=277（按 kind 计数断言）、en_US 下图鉴棋子名/饰品/羁绊与商店货架显示英文 + 未翻 kind（技能/事件等）仍回退中文且 missing_keys 空、切回 zh_CN 恢复中文、en_US content.json 每条非空且占位符与中文原文一致、英文值无中文残留；docs/design/i18n.md §4.12 + data/i18n/README.md + AGENTS 同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-en-us-1",
+      "started_at": "2026-12-22T04:32:36+08:00",
+      "commit": "aa47698",
+      "done_at": "2026-12-22T04:39:53+08:00",
+      "note": "en_US content.json 切片 1（units 24 + items 48 + habits 54 = 126 字段），其余回退中文；Coverage covered 126 / missing 277",
+      "tests": 1099
+    },
+    {
+      "id": "i18n-content-en-us-2",
+      "order": 22,
+      "title": "国际化续作：英文数据内容翻译切片 2（skills 120 字段）",
+      "acceptance": "继续补 data/i18n/en_US/content.json：skills（池内 24 只技能 × name|trigger|body|star2|star3 = 120 字段，{atk} 等占位符原样保留，术语对齐 en_US.json 的 enum.trigger.* / battle.status.*）；zh_CN 逐字不变、golden 6/6 零像素差异；未翻 kind 继续回退中文（不记 missing）；测试：I18nCoverage 403 中 covered=246 / missing=157（按 kind 断言）、en_US 下图鉴/技能说明面板/战斗日志的技能名·触发·正文·2★·3★ 英文且 {atk} 数值正确、事件/故事等未翻 kind 仍回退中文且 missing_keys() 空、切回 zh_CN 恢复；英文值非空/占位符与中文原文一致/无中文残留；docs §4.13 + README + AGENTS 同步。",
       "status": "queued",
-      "attempts": 0
+      "attempts": 0,
+      "branch": ""
     }
   ],
   "history": [
@@ -409,6 +424,13 @@
       "status": "done",
       "commit": "111de86",
       "tests": 1094
+    },
+    {
+      "at": "2026-12-22T04:39:53+08:00",
+      "id": "i18n-content-en-us-1",
+      "status": "done",
+      "commit": "aa47698",
+      "tests": 1099
     }
   ]
 }
