@@ -784,6 +784,11 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	elif item_id != "":
 		display_name = I18n.content_text("items", item_id, "name", display_name)
 	name_l.text = display_name
+	## 货架卡宽 116（内宽 108）：长英文名（如 Old Cardboard Box）单行省略，不撑破卡面；
+	## 中文名 2~5 字远短于内宽，画面逐像素不变；完整名在技能说明面板 / tooltip。
+	name_l.clip_text = true
+	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	name_l.tooltip_text = display_name
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	name_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.94))

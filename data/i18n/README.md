@@ -110,4 +110,6 @@
 - 十五期 `i18n-content-en-us-3`：`en_US/content.json` 追加 `story` 切片 3（全量 80 字段 / 55 个 id：roster_line 24 + 结局 12 + 总结 2 + 羁绊彩蛋 4 + 感悟卡 18 + 开场白 6 + 局中节拍 14，`beat_star3.line` 的 `{name}` 保留），其余 kind 仍回退中文（`missing_keys()` 空）；`I18nCoverage` 403 = covered 326 / missing 77（leaders 24、events 20、tutorial 11、meta 10、combos 8、stages 3、daily 1）；`tests/unit/test_i18n_content_en_us_story.gd` 5 条。
 - 十六期 `i18n-content-en-us-4`：`en_US/content.json` 补切片 4 收尾（leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1 = 77 字段；`tutorial/explain.text` 保留 `{rounds}`；`I18nCoverage` 403 = covered 403 / missing 0，CLI `--strict` 退出码 0）；`tests/unit/test_i18n_content_en_us_rest.gd` 4 条。
 
-**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）；`en_US/content.json` 主流程数据内容已 403/403 全覆盖。
+- 十七期 `i18n-en-us-layout`：英文界面真渲染抽帧 `scripts/capture_i18n_en_us.gd`（12 屏 + 溢出扫描，`--out=DIR [--locale=en_US]`）`overflow_total=0`；`view/unit_card.gd` 货架卡名超长（en_US `Old Cardboard Box` 115px > 108px 内宽）改 `clip_text + OVERRUN_TRIM_ELLIPSIS + tooltip_text`（zh_CN 零变化）；`tests/unit/test_i18n_en_us_layout.gd` 5 条（节拍短条 / 设置·带队人·选关按钮与关卡卡 / 商店事件条+24 棋 12 饰品名+技能横幅 / 备战名字签 / StoryOverlay 长句）；残留硬编码中文见队列 `i18n-residual-view-copy`。
+
+**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）；`en_US/content.json` 主流程数据内容已 403/403 全覆盖。视图层仍有少量硬编码中文（联动条标题/货架卡「N 金」与前后排/倒地气泡/手记锁定进度/StoryOverlay 按钮/结算称号棋名/事件 `battle_notice`），列入队列 `i18n-residual-view-copy`。
