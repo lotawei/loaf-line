@@ -173,19 +173,28 @@ const ITEM_SUMMARY_COPY := {
 	"bow": "摇尾巴多吸一次（同一击再按一半吸一轮）。柯基摇摇。",
 }
 
-const TRIGGER_LABEL := {
-	"after_basic_attack": "普攻之后",
-	"on_lethal": "第一次要倒下时",
-	"on_battle_start_or_ally_hurt": "开场，或队友掉血时",
-	"on_front_ally_hit": "己方前排被打中时",
-	"as_action": "轮到自己出手时（代替普攻）",
-	"on_battle_start": "开场时",
-	"before_basic_attack": "普攻之前",
-	"on_ally_faint": "队友阵亡时",
-	"on_hit": "被打中时",
-	"passive": "被动",
-	"on_hit_taken": "被打中时",
+## 触发枚举 → 界面文案 key（zh_CN 值逐字不变；缺条目回退原 trigger id）。
+const TRIGGER_KEY := {
+	"after_basic_attack": "enum.trigger.after_basic_attack",
+	"on_lethal": "enum.trigger.on_lethal",
+	"on_battle_start_or_ally_hurt": "enum.trigger.on_battle_start_or_ally_hurt",
+	"on_front_ally_hit": "enum.trigger.on_front_ally_hit",
+	"as_action": "enum.trigger.as_action",
+	"on_battle_start": "enum.trigger.on_battle_start",
+	"before_basic_attack": "enum.trigger.before_basic_attack",
+	"on_ally_faint": "enum.trigger.on_ally_faint",
+	"on_hit": "enum.trigger.on_hit",
+	"passive": "enum.trigger.passive",
+	"on_hit_taken": "enum.trigger.on_hit_taken",
 }
+
+
+static func trigger_label(trigger_id: String) -> String:
+	## 触发枚举标签走 I18n.t（enum.trigger.*）；未知 id 原样返回不吞字。
+	var key := str(TRIGGER_KEY.get(trigger_id, ""))
+	if key == "" or not I18n.has(key):
+		return trigger_id
+	return I18n.t(key)
 
 
 static func star_multiplier(star: int) -> float:
@@ -200,21 +209,21 @@ static func scaled_stat(base: int, star: int, rarity: String = "common") -> int:
 static func rarity_label(rarity: String) -> String:
 	match rarity:
 		"uncommon":
-			return "少见"
+			return I18n.t("enum.rarity.uncommon")
 		"rare":
-			return "稀有"
+			return I18n.t("enum.rarity.rare")
 		_:
-			return "常见"
+			return I18n.t("enum.rarity.common")
 
 
 static func row_label(preferred_row: String) -> String:
 	match preferred_row:
 		"front":
-			return "前"
+			return I18n.t("enum.row.front")
 		"mid":
-			return "后中"
+			return I18n.t("enum.row.mid")
 		"back":
-			return "后"
+			return I18n.t("enum.row.back")
 		_:
 			return ""
 
@@ -241,9 +250,7 @@ static func build(
 	var star3 := str(lean.get("star3", ""))
 	var star3_impl := _has_star3_morph(skill)
 	if lean.is_empty():
-		var raw_trigger := str(
-			TRIGGER_LABEL.get(str(skill.get("trigger", "")), str(skill.get("trigger", "")))
-		)
+		var raw_trigger := trigger_label(str(skill.get("trigger", "")))
 		trigger = I18n.content_text("skills", skill_id, "trigger", raw_trigger)
 		var generic_body := _generic_skill_body(skill, atk)
 		body = I18n.content_text("skills", skill_id, "body", generic_body, {"atk": atk})
@@ -585,34 +592,71 @@ static func _effect_phrase(eff: Dictionary, atk: int) -> String:
 
 
 static func leader_stage_line(leader_def: Dictionary) -> String:
-	## 带队人卡片阶段摘要：阶段名 + at_round（只读 leader json 的 stages[]）。
+	## 带队人卡片阶段摘要：阶段名 + at_round（只读 leader json 的 stages[]）；
+	## 阶段 name/text 走内容文本覆写（leaders.<leader_id>.stage<N>_name|text，N = 阶段 index）。
 	var raw: Variant = leader_def.get("stages", [])
 	if typeof(raw) != TYPE_ARRAY or (raw as Array).is_empty():
 		return ""
+	var leader_id := str(leader_def.get("id", ""))
 	var parts: Array = []
-	for entry in raw:
+	for pos in (raw as Array).size():
+		var entry: Variant = (raw as Array)[pos]
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var st: Dictionary = entry
-		parts.append("第%d回合 %s" % [int(st.get("at_round", 0)), str(st.get("name", ""))])
+		var index := int(st.get("index", pos + 1))
+		var stage_name := I18n.content_text(
+			"leaders", leader_id, "stage%d_name" % index, str(st.get("name", ""))
+		)
+		(
+			parts
+			. append(
+				(
+					I18n
+					. t(
+						"leader.stage_line_item",
+						{"round": int(st.get("at_round", 0)), "name": stage_name},
+					)
+				)
+			)
+		)
 	if parts.is_empty():
 		return ""
-	return "阶段：" + " · ".join(parts)
+	return I18n.t("leader.stage_line", {"list": I18n.t("leader.stage_line_join").join(parts)})
 
 
 static func leader_stage_tooltip(leader_def: Dictionary) -> String:
 	var raw: Variant = leader_def.get("stages", [])
 	if typeof(raw) != TYPE_ARRAY:
 		return ""
+	var leader_id := str(leader_def.get("id", ""))
 	var lines: Array = []
-	for entry in raw:
+	for pos in (raw as Array).size():
+		var entry: Variant = (raw as Array)[pos]
 		if typeof(entry) != TYPE_DICTIONARY:
 			continue
 		var st: Dictionary = entry
-		lines.append(
-			(
-				"第%d回合 %s：%s"
-				% [int(st.get("at_round", 0)), str(st.get("name", "")), str(st.get("text", ""))]
+		var index := int(st.get("index", pos + 1))
+		var stage_name := I18n.content_text(
+			"leaders", leader_id, "stage%d_name" % index, str(st.get("name", ""))
+		)
+		var stage_text := I18n.content_text(
+			"leaders", leader_id, "stage%d_text" % index, str(st.get("text", ""))
+		)
+		(
+			lines
+			. append(
+				(
+					I18n
+					. t(
+						"leader.stage_tooltip_item",
+						{
+							"round": int(st.get("at_round", 0)),
+							"name": stage_name,
+							"text": stage_text
+						},
+					)
+				)
 			)
 		)
 	return "\n".join(lines)

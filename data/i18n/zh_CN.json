@@ -277,6 +277,27 @@
     "award.line.top_damage": "造成 {value} 伤害",
     "award.line.iron_wall": "承受 {value} 伤害",
     "award.line.slacker": "歇了 {value} 拍",
-    "award.line.healer": "回血 {healed} 护盾 {shielded}"
+    "award.line.healer": "回血 {healed} 护盾 {shielded}",
+    "leader.stage_line": "阶段：{list}",
+    "leader.stage_line_join": " · ",
+    "leader.stage_line_item": "第{round}回合 {name}",
+    "leader.stage_tooltip_item": "第{round}回合 {name}：{text}",
+    "enum.rarity.common": "常见",
+    "enum.rarity.uncommon": "少见",
+    "enum.rarity.rare": "稀有",
+    "enum.row.front": "前",
+    "enum.row.mid": "后中",
+    "enum.row.back": "后",
+    "enum.trigger.after_basic_attack": "普攻之后",
+    "enum.trigger.on_lethal": "第一次要倒下时",
+    "enum.trigger.on_battle_start_or_ally_hurt": "开场，或队友掉血时",
+    "enum.trigger.on_front_ally_hit": "己方前排被打中时",
+    "enum.trigger.as_action": "轮到自己出手时（代替普攻）",
+    "enum.trigger.on_battle_start": "开场时",
+    "enum.trigger.before_basic_attack": "普攻之前",
+    "enum.trigger.on_ally_faint": "队友阵亡时",
+    "enum.trigger.on_hit": "被打中时",
+    "enum.trigger.passive": "被动",
+    "enum.trigger.on_hit_taken": "被打中时"
   }
 }

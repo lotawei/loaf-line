@@ -271,6 +271,31 @@ func _default_data() -> Dictionary:
 	}
 
 
+func _localized_copy(step: Dictionary, copy: Dictionary, stage_key: String) -> Dictionary:
+	## 引导步骤文案走数据内容文本覆写：tutorial.<step_id>.kicker|text|hint；
+	## battle 分阶段 id 为 tutorial.battle.<stage_key>.<field>（缺译回退步骤基础文本，再回退原文）。
+	var out := copy.duplicate()
+	var step_id := str(step.get("id", ""))
+	if step_id == "":
+		return out
+	var sub_id := ""
+	if step_id == "battle" and stage_key != "":
+		sub_id = step_id + "." + stage_key
+	for field in ["kicker", "text", "hint"]:
+		if not out.has(field):
+			continue
+		var raw := str(out.get(field, ""))
+		if raw == "":
+			continue
+		var text := raw
+		if sub_id != "" and I18n.has_content("tutorial", sub_id, field):
+			text = I18n.content_text("tutorial", sub_id, field, raw)
+		else:
+			text = I18n.content_text("tutorial", step_id, field, raw)
+		out[field] = text
+	return out
+
+
 func _format_copy(text: String) -> String:
 	## 文案占位符 {rounds} = 本关通关所需胜场（关卡 rounds.length），引导不写死回合数。
 	if text.find("{rounds}") < 0:
@@ -410,11 +435,13 @@ func _on_catcher_input(event: InputEvent) -> void:
 func _apply_step(step: Dictionary) -> void:
 	_target_rect = Rect2()
 	var copy: Dictionary = step
+	var stage_key := ""
 	if _explicit_rect.size.x > 0.0:
 		_target_rect = _explicit_rect
 	elif str(step.get("id", "")) == "battle":
 		var stage := _battle_stage()
 		_stage_key = stage
+		stage_key = stage
 		var stages: Dictionary = step.get("stages", {}) if step.get("stages") is Dictionary else {}
 		if stages.has(stage) and stages[stage] is Dictionary:
 			copy = _merged_step(step, stages[stage])
@@ -423,6 +450,7 @@ func _apply_step(step: Dictionary) -> void:
 		_target_rect = _canvas_rect(ctrl)
 	else:
 		_target_rect = _resolve_target_rect(step)
+	copy = _localized_copy(step, copy, stage_key)
 	_has_target = _target_rect.size.x > 0.0 and _target_rect.size.y > 0.0
 	_kicker = str(copy.get("kicker", ""))
 	_text = _format_copy(str(copy.get("text", "")))
@@ -440,9 +468,11 @@ func _sync() -> void:
 	var target_rect := _explicit_rect
 	var copy: Dictionary = step
 	var stage_changed := false
+	var stage_key := ""
 	if _explicit_rect.size.x <= 0.0:
 		if _step_id == "battle":
 			var stage := _battle_stage()
+			stage_key = stage
 			if stage != _stage_key:
 				_stage_key = stage
 				stage_changed = true
@@ -458,6 +488,7 @@ func _sync() -> void:
 			target_rect = _canvas_rect(ctrl)
 		else:
 			target_rect = _resolve_target_rect(step)
+	copy = _localized_copy(step, copy, stage_key)
 	var kicker := str(copy.get("kicker", ""))
 	var text := _format_copy(str(copy.get("text", "")))
 	var hint := str(copy.get("hint", ""))

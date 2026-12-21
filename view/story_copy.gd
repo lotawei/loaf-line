@@ -31,8 +31,11 @@ static func reset() -> void:
 
 static func beats() -> Dictionary:
 	## 局中叙事节拍表（data/story/beats.json 的 beats 字段）；缺文件返回 {}。
+	## 显示口走内容文本覆写（story.<beat_id>.speaker|line，见 docs/design/i18n.md §4.8）。
 	_load_all()
-	return _beats.duplicate(true)
+	var out: Dictionary = _beats.duplicate(true)
+	_localize_beats(out)
+	return out
 
 
 static func roster_line(unit_id: String) -> String:
@@ -58,7 +61,13 @@ static func ending(leader_id: String, won: bool) -> Dictionary:
 	var main_text := str(doc.get("main", ""))
 	if main_text == "":
 		return {}
-	return {"main": main_text, "sub": str(doc.get("sub", ""))}
+	var outcome := "run_clear" if won else "run_over"
+	var story_id := "ending_%s_%s" % [outcome, leader_id]
+	var sub_text := str(doc.get("sub", ""))
+	return {
+		"main": I18n.content_text("story", story_id, "main", main_text),
+		"sub": I18n.content_text("story", story_id, "sub", sub_text),
+	}
 
 
 static func lesson(won: bool) -> String:
@@ -67,7 +76,9 @@ static func lesson(won: bool) -> String:
 	var lessons: Variant = _endings.get("lesson", {})
 	if typeof(lessons) != TYPE_DICTIONARY:
 		return ""
-	return str((lessons as Dictionary).get("run_clear" if won else "run_over", ""))
+	var outcome := "run_clear" if won else "run_over"
+	var raw := str((lessons as Dictionary).get(outcome, ""))
+	return I18n.content_text("story", "lesson_" + outcome, "text", raw)
 
 
 static func habit_card(habit_id: String) -> Dictionary:
@@ -76,7 +87,12 @@ static func habit_card(habit_id: String) -> Dictionary:
 	var raw: Variant = _cards.get(habit_id, {})
 	if typeof(raw) != TYPE_DICTIONARY:
 		return {}
-	return (raw as Dictionary).duplicate(true)
+	var out: Dictionary = (raw as Dictionary).duplicate(true)
+	var story_id := "habit_card_" + habit_id
+	for field in ["title", "line"]:
+		if out.has(field):
+			out[field] = I18n.content_text("story", story_id, field, str(out.get(field, "")))
+	return out
 
 
 static func habit_snapshot(catalog: UnitCatalog, run: RunLoop, report: Dictionary) -> Dictionary:
@@ -172,6 +188,8 @@ static func pick_bond_bonus(catalog: UnitCatalog, run: RunLoop, report: Dictiona
 		var text := str(item.get("text", ""))
 		if text == "":
 			continue
+		var story_id := "bond_bonus_" + hid
+		text = I18n.content_text("story", story_id, "text", text)
 		return {"habit_id": hid, "name": _habit_name(catalog, hid), "text": text}
 	return {}
 
@@ -254,7 +272,12 @@ static func intro_lines(leader_id: String) -> Array:
 	var lines: Variant = (raw as Dictionary).get("lines", [])
 	if typeof(lines) != TYPE_ARRAY:
 		return []
-	return (lines as Array).duplicate()
+	var out: Array = []
+	var story_id := "intro_" + leader_id
+	for i in (lines as Array).size():
+		var line := str((lines as Array)[i])
+		out.append(I18n.content_text("story", story_id, "line_%d" % i, line))
+	return out
 
 
 static func _load_all() -> void:
@@ -342,8 +365,42 @@ static func _active_tier(catalog: UnitCatalog, habit_id: String, count: int) -> 
 
 
 static func _habit_name(catalog: UnitCatalog, habit_id: String) -> String:
+	var raw := habit_id
 	if catalog != null:
 		var def: Dictionary = catalog.get_habit(habit_id)
 		if not def.is_empty():
-			return str(def.get("name", habit_id))
-	return habit_id
+			raw = str(def.get("name", habit_id))
+	return I18n.content_text("habits", habit_id, "name", raw)
+
+
+static func _localize_beats(table: Dictionary) -> void:
+	## 节拍表逐条套内容文本覆写（schema 见 §4.8）：
+	##   beat_round_open_<key> / beat_match_point / beat_losing_streak_<losses> / beat_star3。
+	var round_open: Variant = table.get("round_open", null)
+	if typeof(round_open) == TYPE_DICTIONARY:
+		for round_key in (round_open as Dictionary).keys():
+			var entry: Variant = (round_open as Dictionary)[round_key]
+			if typeof(entry) == TYPE_DICTIONARY:
+				_localize_beat_entry(entry as Dictionary, "beat_round_open_%s" % str(round_key))
+	_localize_beat_entry(table.get("match_point", null), "beat_match_point")
+	var streak: Variant = table.get("losing_streak", null)
+	if typeof(streak) == TYPE_ARRAY:
+		for raw in streak:
+			if typeof(raw) != TYPE_DICTIONARY:
+				continue
+			var entry2: Dictionary = raw
+			_localize_beat_entry(entry2, "beat_losing_streak_%d" % int(entry2.get("losses", 0)))
+	_localize_beat_entry(table.get("star3", null), "beat_star3")
+
+
+static func _localize_beat_entry(raw: Variant, story_id: String) -> void:
+	if typeof(raw) != TYPE_DICTIONARY:
+		return
+	var entry: Dictionary = raw
+	for field in ["speaker", "line"]:
+		if not entry.has(field):
+			continue
+		var text := str(entry.get(field, ""))
+		if text == "":
+			continue
+		entry[field] = I18n.content_text("story", story_id, field, text)

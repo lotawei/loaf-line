@@ -44,12 +44,22 @@
 | `habits` | `habit_id` | `name` / `blurb` / `tier<count>_name` / `tier<count>_desc` | 图鉴羁绊卡/棋子卡羁绊名、`SkillInfoCopy` 习性行与 `habit_tier2_text`（最低档 desc） |
 | `events` | `event_id` | `name` / `summary` / `flavor_accept` / `flavor_skip` | 商店事件条与接受流水（`RunDemoCopy.event_name/event_summary`）、`StoryCopy.event_flavor` |
 | `story` | `unit_id` | `roster_line` | 图鉴台词、结算赛后一句（`StoryCopy.roster_line`） |
+| `story` | `ending_<outcome>_<leader_id>` | `main` / `sub` | 整趟结局主副句（`StoryCopy.ending`，`outcome` = `run_clear`/`run_over`） |
+| `story` | `lesson_<outcome>` | `text` | 这一站学会了（`StoryCopy.lesson`） |
+| `story` | `habit_card_<habit_id>` | `title` / `line` | 感悟卡（`StoryCopy.habit_card`/`pick_habit_card`；`color` 不翻） |
+| `story` | `bond_bonus_<habit_id>` | `text` | 羁绊彩蛋句（`StoryCopy.pick_bond_bonus`） |
+| `story` | `intro_<leader_id>` | `line_0`… | 带队人开场白（`StoryCopy.intro_lines`，下标从 0 起） |
+| `story` | `beat_round_open_<key>` / `beat_match_point` / `beat_losing_streak_<losses>` / `beat_star3` | `speaker` / `line` | 局中叙事节拍（`StoryCopy.beats`；`star3.line` 的 `{name}` 原样保留） |
+| `leaders` | `leader_id` | `stage<N>_name` / `stage<N>_text` | 带队人阶段（`SkillInfoCopy.leader_stage_line/tooltip`，N = 阶段 `index`） |
+| `tutorial` | `<step_id>` / `battle.<stage_key>` | `kicker` / `text` / `hint` | 新手引导步骤正文（`TutorialOverlay`；子舞台 `battle.event_pending` / `battle.shop_go` 优先） |
 | `meta` | `entry_id` | `title` / `body` | 图鉴「手记」卡（`data/meta/unlocks.json`） |
 | `daily` | `daily_challenge` | `title` | 标题页「今日挑战」（`app_shell.daily_button_text`） |
 
 - 只读显示处套 `content_text`；原字段与规则仍在 `data/*.json`。`zh_CN` 无 `content.json` → 全部 `fallback`，界面逐字不变。
 - 界面模板（`N★ {name}：{body}` / 最低档习性外框 / 「代价：{cost}」）走 `I18n.t`：`collection.skill_named` / `collection.skill_plain` / `skill_info.habit_tier2` / `collection.cost`；`item.kind_*` 用于饰品/零食标签。
 - `RunNames.for_battle` 的名字缓存按 `I18n.locale()` 失效（切语言后重建）。
+- 九期（`i18n-content-wire-story`）追加：叙事/带队人阶段/引导步骤 见上表后 7 行；枚举标签走界面文案表 `enum.rarity.*` / `enum.row.*` / `enum.trigger.*`（`SkillInfoCopy.rarity_label/row_label/trigger_label`，未知触发 id 原样返回）；带队人阶段行模板 `leader.stage_line|stage_line_join|stage_line_item|stage_tooltip_item`。
+- **缺译扫描**：`I18nCoverage.expected_fields()` / `missing_for_current()` / `summary_for_current()`（`core/i18n_coverage.gd`，按上表遍历 data 得出 386 条期望字段）；CLI `Godot --headless --path . -s scripts/i18n_content_scan.gd -- --locale=en_US [--json] [--strict] [--limit=N]`。zh_CN 原文在 `data/*.json` 不需要 `content.json`，扫描面向其它语言。
 
 ## 规则
 
@@ -69,5 +79,6 @@
 - 六期 `i18n-locale-persist`：语言偏好存 `GameSave` settings.locale（默认 `zh_CN`，老存档缺字段/垃圾值归一化为默认）；`platform/locale_prefs.gd`（`LocalePrefs`）统一入口——启动 `apply_saved()` 应用（坏/缺表回退默认不崩），切换 `set_locale(id)` 校验有表 → 切 `I18n` → 写盘 → 语言变化时发 `GameEvents` `locale_changed`；`view/app_shell.gd` 启动时应用；只有 `zh_CN` 时界面零变化。
 - 七期 `i18n-content-text`：数据内容文本覆写底座 `I18n.content_text(kind, id, field, fallback, args)` / `has_content` / `install_content` / `content_path`，约定 `data/i18n/<locale>/content.json`（不改界面显示、无消费方）。
 - 八期 `i18n-content-wire`：数据内容文本接线——图鉴（棋子名/台词/技能文案/饰品/羁绊/手记）、技能说明面板（`SkillInfoCopy.build/build_item/item_*`）、商店货架（货架卡名/代价、事件条/接受流水/事件风味、`RunNames`/`BenchRowView` 共用名字口）、每日挑战标题；字段约定见上表。
+- 九期 `i18n-content-wire-story`：叙事（结局/总结/感悟卡/开场白/节拍/羁绊彩蛋，`StoryCopy`）、带队人阶段 `name/text`（`SkillInfoCopy.leader_stage_line/tooltip`）、引导步骤正文（`TutorialOverlay` 含 `battle.event_pending`/`shop_go` 子舞台）、枚举标签改 `I18n.t`（`enum.rarity|row|trigger.*`，zh_CN 逐字不变）、缺译扫描 `I18nCoverage` + `scripts/i18n_content_scan.gd`。
 
-**未覆盖**：叙事结局/感悟卡/开场白/节拍（`data/story/endings|habit_cards|intro|beats.json`）、带队人阶段 `name/text`、`data/ui/tutorial.json` 引导步骤正文、`data/combos` 组合名、稀有度/站位/触发枚举标签（`SkillInfoCopy.rarity_label/row_label/TRIGGER_LABEL`）、`data/*` 其它文本、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
+**未覆盖**：`data/combos` 组合名、`data/*` 其它展示文本、真实翻译 `content.json`（en_US 等未补译）、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
