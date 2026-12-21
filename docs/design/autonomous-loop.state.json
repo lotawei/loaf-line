@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T13:50:00+08:00",
+  "updated_at": "2026-12-21T14:28:31+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "park-ranger",
+    "id": "stage-1-hard",
     "status": "completed",
-    "commit": "0e5e941",
-    "at": "2026-12-21T13:34:59+08:00"
+    "commit": "cf20f9c",
+    "at": "2026-12-21T14:28:31+08:00"
   },
   "items": [
     {
@@ -54,7 +54,11 @@
       "id": "stage-1-hard",
       "order": 5,
       "title": "可选困难关 stage_1_hard（温和版）+ 解锁",
-      "status": "queued"
+      "status": "done",
+      "commit": "cf20f9c",
+      "done_at": "2026-12-21T14:28:31+08:00",
+      "note": "困难关 stage_1_hard（order 3 / hard / unlock_after=stage_1）+ stages_unlocked_by 解锁 + 选关页困难标识；中后期 0.30~0.55 在带",
+      "tests": 1004
     },
     {
       "id": "story-beats",
@@ -82,9 +86,39 @@
     }
   ],
   "history": [
-    {"at": "2026-12-21T11:20:00+08:00", "id": "stage-2", "status": "done", "commit": "5963729"},
-    {"at": "2026-12-21T11:35:00+08:00", "id": "collection", "status": "done", "commit": "e2503d5", "tests": 976},
-    {"at": "2026-12-21T12:40:00+08:00", "id": "daily-challenge", "status": "done", "commit": "b62c62f", "tests": 989},
-    {"at": "2026-12-21T13:34:59+08:00", "id": "park-ranger", "status": "done", "commit": "0e5e941", "tests": 991}
+    {
+      "at": "2026-12-21T11:20:00+08:00",
+      "id": "stage-2",
+      "status": "done",
+      "commit": "5963729"
+    },
+    {
+      "at": "2026-12-21T11:35:00+08:00",
+      "id": "collection",
+      "status": "done",
+      "commit": "e2503d5",
+      "tests": 976
+    },
+    {
+      "at": "2026-12-21T12:40:00+08:00",
+      "id": "daily-challenge",
+      "status": "done",
+      "commit": "b62c62f",
+      "tests": 989
+    },
+    {
+      "at": "2026-12-21T13:34:59+08:00",
+      "id": "park-ranger",
+      "status": "done",
+      "commit": "0e5e941",
+      "tests": 991
+    },
+    {
+      "at": "2026-12-21T14:28:31+08:00",
+      "id": "stage-1-hard",
+      "status": "done",
+      "commit": "cf20f9c",
+      "tests": 1004
+    }
   ]
 }
