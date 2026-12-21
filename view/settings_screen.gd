@@ -17,6 +17,7 @@ var _bgm_value_label: Label
 var _haptic_on: bool = true
 var _haptic_on_btn: Button
 var _haptic_off_btn: Button
+var _locale_buttons: Dictionary = {}
 
 
 func build(parent: Control, hooks: Dictionary) -> Control:
@@ -41,6 +42,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(16, 1.0))
 	col.add_child(title_card)
 	var title := Label.new()
+	title.name = "SettingsTitle"
 	title.text = I18n.t("settings.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
@@ -87,6 +89,10 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	_haptic_on_btn.pressed.connect(func() -> void: _set_haptics(true, hooks))
 	_haptic_off_btn.pressed.connect(func() -> void: _set_haptics(false, hooks))
 
+	## 语言选择行：只有存在第二种可用语言时才加进布局（当前仅 zh_CN → 画面逐像素不变）。
+	if I18n.available_locales().size() > 1:
+		rows.add_child(_build_language_row())
+
 	var back := Button.new()
 	back.name = "BtnSettingsBack"
 	back.text = I18n.t("settings.back")
@@ -112,6 +118,55 @@ func refresh() -> void:
 	_refresh_bgm_value()
 	_haptic_on = GameSave.new().haptics_enabled()
 	_refresh_haptic()
+	_refresh_locale_buttons()
+
+
+func _build_language_row() -> Control:
+	## 语言行：每个可用语言一枚按钮（名字读 I18n.locale_name），选中走 LocalePrefs 统一入口；
+	## 语言真的变化时 locale_changed 会让外壳重建整页，所以这里不手动改其它行文案。
+	var row := HBoxContainer.new()
+	row.name = "LanguageRow"
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
+	var label := Label.new()
+	label.name = "LanguageLabel"
+	label.text = I18n.t("settings.language")
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	label.add_theme_color_override("font_color", UiArt.COL_INK)
+	row.add_child(label)
+	var options := HBoxContainer.new()
+	options.name = "LanguageOptions"
+	options.add_theme_constant_override("separation", 0)
+	row.add_child(options)
+	for raw_id in I18n.available_locales():
+		var locale_id := str(raw_id)
+		if locale_id == "":
+			continue
+		var btn := Button.new()
+		btn.name = "BtnLocale_%s" % locale_id
+		btn.text = I18n.locale_name(locale_id)
+		btn.custom_minimum_size = Vector2(96, 44)
+		btn.pressed.connect(_on_locale_pressed.bind(locale_id))
+		options.add_child(btn)
+		_locale_buttons[locale_id] = btn
+	_refresh_locale_buttons()
+	return row
+
+
+func _on_locale_pressed(locale_id: String) -> void:
+	## 统一入口：校验有表 → 切 I18n → 写 settings.locale → 变化时发 locale_changed。
+	if LocalePrefs.set_locale(locale_id):
+		_refresh_locale_buttons()
+
+
+func _refresh_locale_buttons() -> void:
+	if _locale_buttons.is_empty():
+		return
+	var current := I18n.locale()
+	for raw_id in _locale_buttons.keys():
+		var locale_id := str(raw_id)
+		var btn: Button = _locale_buttons[raw_id]
+		UiArt.style_button(btn, "primary" if locale_id == current else "paper")
 
 
 func _toggle_button(node_name: String) -> Button:

@@ -25,17 +25,39 @@ var _daily_mode: bool = false
 var _pending_daily_date: String = ""
 ## 开场叙事浮层（只在「标题→选带队人→开新局」时弹；断点续玩 / 直接进 run_demo 不经过）。
 var _story_overlay: StoryOverlay
+var _locale_event_handle: int = 0
 
 
 func _ready() -> void:
 	super._ready()
 	_load_saved_settings()
+	_locale_event_handle = GameEvents.subscribe(
+		LocalePrefs.EVENT_LOCALE_CHANGED, _on_locale_changed, "app_shell"
+	)
 	_run_host = Control.new()
 	_run_host.name = "RunHost"
 	_run_host.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_run_host.visible = false
 	add_child(_run_host)
+	_build_static_pages()
+	_show_title()
+	## 命令行 `-- --route=<id>`：显式要求进调试页时不预热主流程重资产，直接切路由。
+	var cli_route := GameRouter.cli_route()
+	if cli_route != "" and cli_route != GameRouter.ROUTE_MAIN:
+		_handle_cli_route(cli_route)
+		return
+	_prewarm_run_assets()
 
+
+func _on_route_exit() -> void:
+	## 离开场景树（切路由 / 被释放）退订语言事件。
+	if _locale_event_handle > 0:
+		GameEvents.unsubscribe(_locale_event_handle)
+		_locale_event_handle = 0
+
+
+func _build_static_pages() -> void:
+	## 搭标题 / 设置 / 带队人 / 选关四个静态页（全部在 build 时按当前 locale 取文案）。
 	(
 		TitleScreen
 		. new()
@@ -76,13 +98,49 @@ func _ready() -> void:
 	_stage_select = _stage_select_screen.build(
 		self, {"on_back": _on_stage_back, "on_depart": _on_stage_depart}
 	)
-	_show_title()
-	## 命令行 `-- --route=<id>`：显式要求进调试页时不预热主流程重资产，直接切路由。
-	var cli_route := GameRouter.cli_route()
-	if cli_route != "" and cli_route != GameRouter.ROUTE_MAIN:
-		_handle_cli_route(cli_route)
+
+
+func _on_locale_changed(_payload: Dictionary) -> void:
+	## LocalePrefs 切语言后按新 locale 重建静态页（标题 / 设置 / 带队人 / 选关）。
+	_rebuild_static_pages()
+
+
+func _rebuild_static_pages() -> void:
+	## 只重建静态页并保持当前可见页；局内 run_demo（_run_host）不重建，
+	## 避免丢当前局/战斗中状态——局内文案按开局时语言显示，回标题后即新语言。
+	var show_title := is_on_title()
+	var show_settings := is_on_settings()
+	var show_leader := is_on_leader()
+	var show_stage := is_on_stage_select()
+	_dismiss_story()
+	for node in [_title, _settings, _leader, _stage_select]:
+		_detach_control(node as Control)
+	_title = null
+	_settings = null
+	_leader = null
+	_stage_select = null
+	_settings_screen = null
+	_leader_screen = null
+	_stage_select_screen = null
+	_build_static_pages()
+	_title.visible = show_title
+	_settings.visible = show_settings
+	_leader.visible = show_leader
+	_stage_select.visible = show_stage
+	if show_settings:
+		_settings_screen.refresh()
+	elif show_stage:
+		_stage_select_screen.refresh(GameSave.new().load_meta())
+	_refresh_continue_entries()
+
+
+static func _detach_control(node: Control) -> void:
+	if node == null or not is_instance_valid(node):
 		return
-	_prewarm_run_assets()
+	var parent := node.get_parent()
+	if parent != null:
+		parent.remove_child(node)
+	node.queue_free()
 
 
 func _handle_cli_route(route: String) -> void:

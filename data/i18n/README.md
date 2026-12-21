@@ -66,6 +66,13 @@
 - 十期（`i18n-content-wire-combos`）追加：组合名 `combos.<id>.name`、`leaders.<id>.name|passive` 与阶段横幅复用 `stage<N>_name|text`、`stages.<id>.name`；`LeaderScreen` 起始棋子名复用 `units.<starter_unit_id>.name`（再套 `leader.starter` 模板）。
 - **缺译扫描**：`I18nCoverage.expected_fields()` / `missing_for_current()` / `summary_for_current()`（`core/i18n_coverage.gd`，按上表遍历 data 得出 403 条期望字段）；CLI `Godot --headless --path . -s scripts/i18n_content_scan.gd -- --locale=en_US [--json] [--strict] [--limit=N]`。zh_CN 原文在 `data/*.json` 不需要 `content.json`，扫描面向其它语言。
 
+## 语言切换 UI（十一期 `i18n-language-switch-ui`，2026-12-22）
+
+- 设置页「语言」行（`view/settings_screen.gd`）只在 `I18n.available_locales().size() > 1` 时出现（当前仅 `zh_CN` → 不占位、画面逐像素不变）；选项名读 `I18n.locale_name(locale_id)`（盘上表顶层 `name`，例如 `zh_CN` = 「简体中文」；`install_table` 注入表用字符串条目 `"locale.name"`，都没有回退 locale id）。
+- 选中走 `LocalePrefs.set_locale(id)`（校验有表 → 切 `I18n` → 写 `GameSave` settings.locale → 语言变化时 emit `GameEvents` `locale_changed`）。
+- `view/app_shell.gd` 与 `view/collection.gd` 订阅 `locale_changed`：重建静态页（标题/设置/带队人/选关，保持当前可见页）与图鉴组件（保持当前标签），离开场景树退订；局内 `run_demo` 不重建（回标题后即新语言）。
+- 必须为第二种语言同时补 `data/i18n/<locale>.json`（含 `name`）+ `index.json.locales` 加项 + `data/i18n/<locale>/content.json` 内容覆写，否则界面会出现半中半英（缺译回退原文）。
+
 ## 规则
 
 - key 用点分命名（`title.start` / `leader.title` / `settle.quote`），按「区域.用途」分组；值必须是**非空字符串**。

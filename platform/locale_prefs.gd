@@ -10,7 +10,8 @@ extends RefCounted
 ##   - 切换：LocalePrefs.set_locale(id)——只有存在文案表的语言才成功；成功后写回 settings.locale，
 ##     语言真的变化时发 GameEvents.emit(&"locale_changed", {"locale", "previous"})；
 ##     坏输入返回 false，当前语言与存档都不动。
-##   - 设置页语言选择行 / 页面订阅 locale_changed 自动重建留后续（见 docs/design/i18n.md §5）。
+##   - 设置页语言选择行（`view/settings_screen.gd`，仅 available_locales() > 1 时显示）与页面刷新
+##     已接（见 docs/design/i18n.md §4.10）：app_shell / collection 订阅 locale_changed 重建静态页与图鉴。
 
 const EVENT_LOCALE_CHANGED := &"locale_changed"
 

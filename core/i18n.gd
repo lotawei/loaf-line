@@ -69,6 +69,22 @@ static func locale() -> String:
 	return _locale
 
 
+static func locale_name(locale_id: String) -> String:
+	## 语言自称（设置页语言选项显示名）：优先读该语言表 name 字段；
+	## 运行时注入表没有顶层 name，认表内 "locale.name" 条目；都没有回退 locale id（不吞字）。
+	if locale_id == "":
+		return ""
+	if _installed.has(locale_id):
+		var label := _lookup(locale_id, "locale.name")
+		return label if label != "" else locale_id
+	var path := I18N_DIR + locale_id + ".json"
+	if not GameAssets.exists(path):
+		return locale_id
+	var doc := GameAssets.json(path)
+	var value := str(doc.get("name", ""))
+	return value if value != "" else locale_id
+
+
 static func set_locale(locale_id: String) -> bool:
 	## 切到有文案表的语言；表不存在返回 false 且保持当前语言。
 	if not _has_table(locale_id):
