@@ -17,8 +17,9 @@
 - 缺 key：回退默认语言 → 仍缺则原样返回 key（界面可见缺口）并记入 `I18n.missing_keys()`，同一 key 只 `push_warning` 一次。
 - 读取层是 `core/i18n.gd`（`I18n`，走 `GameAssets.json` 缓存）；设计/边界/风险见 `docs/design/i18n.md`。
 
-## 当前覆盖（试点，2026-12-21）
+## 当前覆盖（2026-12-21）
 
-标题页（`view/title_screen.gd`）、标题动态文案（`app_shell.gd` 继续上一局摘要 / 今日挑战日期与最佳）、带队人页（`view/leader_screen.gd` 静态标题与按钮/起始行）、结算叙事层（`view/story_settle_panel.gd` 的「赛后一句」「感悟卡」「羁绊彩蛋」）与整趟结束「回标题」（`view/run_end_chrome.gd`）。
+- 一期 `i18n-foundation`：标题页（`view/title_screen.gd`）、标题动态文案（`app_shell.gd` 继续上一局摘要 / 今日挑战日期与最佳）、带队人页（`view/leader_screen.gd` 静态标题与按钮/起始行）、结算叙事层（`view/story_settle_panel.gd` 的「赛后一句」「感悟卡」「羁绊彩蛋」）与整趟结束「回标题」（`view/run_end_chrome.gd`）。
+- 二期 `i18n-pages`：设置页（`settings.*`，`view/settings_screen.gd`）、商店货架/事件条/按钮提示（`shop.*` + `item.kind_*`；`ShopSheet.cta_auto()/cta_start()/shelf_tip()` 静态函数、`view/run_demo_shop_view.gd`、`view/run_demo_copy.gd`）、图鉴静态标签（`collection.*`，`CollectionScreen.tab_label()`）、引导「跳过」按钮（`tutorial.*`）、结算统计行 `settle.stats`。
 
-**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本、其它页面/战斗日志/新手引导（见 `docs/design/i18n.md` 后续项）。
+**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本、`data/ui/tutorial.json` 引导步骤正文、战斗日志/技能面板/结算称号/顶栏菜单/选关页等剩余 view 文案、语言切换 UI 与设置持久化（见 `docs/design/i18n.md` 后续项）。

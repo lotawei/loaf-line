@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T18:48:11+08:00",
+  "updated_at": "2026-12-21T19:05:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-foundation",
+    "id": "i18n-pages",
     "status": "completed",
-    "commit": "3027fd2",
-    "at": "2026-12-21T18:48:11+08:00"
+    "commit": "dc96e24",
+    "at": "2026-12-21T19:05:11+08:00"
   },
   "items": [
     {
@@ -113,8 +113,23 @@
       "id": "i18n-pages",
       "order": 10,
       "title": "国际化续作：其余界面文案 key 化试点（设置/商店/图鉴/引导）",
+      "status": "done",
+      "acceptance": "把设置面板、商店事件条/提示、图鉴、新手引导等剩余 view 硬编码中文按现有 I18n 机制 key 化（data/i18n/zh_CN.json 增 key），中文输出逐字不变；golden 6/6 零差异（若某屏文案不动则无需 update）；缺 key 记录零增长；测试覆盖至少两屏随 set_locale/install_table 切换；数据内容文本（units/skills/story 等）与语言切换 UI 仍留后续",
+      "attempts": 1,
+      "branch": "auto/i18n-pages",
+      "started_at": "2026-12-21T18:56:59+08:00",
+      "commit": "dc96e24",
+      "done_at": "2026-12-21T19:05:11+08:00",
+      "note": "设置/商店事件条与提示/图鉴/引导跳过文案 key 化 + 3 条切语言测试；中文逐字不变 golden 6/6",
+      "tests": 1036
+    },
+    {
+      "id": "i18n-battle-pages",
+      "order": 11,
+      "title": "国际化续作：战斗/结算/技能面板与顶栏菜单文案 key 化",
       "status": "queued",
-      "acceptance": "把设置面板、商店事件条/提示、图鉴、新手引导等剩余 view 硬编码中文按现有 I18n 机制 key 化（data/i18n/zh_CN.json 增 key），中文输出逐字不变；golden 6/6 零差异（若某屏文案不动则无需 update）；缺 key 记录零增长；测试覆盖至少两屏随 set_locale/install_table 切换；数据内容文本（units/skills/story 等）与语言切换 UI 仍留后续"
+      "acceptance": "沿用 core/i18n.gd + data/i18n/zh_CN.json：把战斗页/战斗日志/技能说明面板/结算称号与统计/顶栏环形菜单/选关页等剩余 view 静态中文 key 化（数据内容文本与非静态拼接留后续），中文逐字不变、golden 6/6 零差异、缺 key 零增长；至少两屏补 set_locale/install_table 切换测试；不引入新插件",
+      "attempts": 0
     }
   ],
   "history": [
@@ -179,6 +194,13 @@
       "status": "done",
       "commit": "3027fd2",
       "tests": 1033
+    },
+    {
+      "at": "2026-12-21T19:05:11+08:00",
+      "id": "i18n-pages",
+      "status": "done",
+      "commit": "dc96e24",
+      "tests": 1036
     }
   ]
 }

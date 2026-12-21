@@ -52,8 +52,8 @@
 
 - 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- **国际化（`data/i18n/index.json` + `data/i18n/zh_CN.json` + `core/i18n.gd`）**：界面文案走 `I18n.t("key", {"name": ...})`（点分 key、`{name}` 占位符、缺 key 回退默认 `zh_CN` 再原样返回 key 并记 `missing_keys()`），表经 `GameAssets.json` 读、不依赖 view/sim；当前只有 zh_CN、默认输出逐字不变（golden 6/6）；已试点标题页/标题动态文案/带队人页/结算叙事（`settle.*`）/整趟结束「回标题」；`set_locale/install_table` 预留语言切换（暂无切换 UI 与设置持久化）；data 内容文本（棋子/技能/事件/故事等）尚未 key 化，设计与风险见 `docs/design/i18n.md`、表说明 `data/i18n/README.md`。
-- 测试：`./scripts/run_tests.sh`（GUT headless，当前 1033 条）。迭代时可用 `-gselect=test_x`（脚本名，不是路径）只跑相关脚本；合并前/合后跑全量，CI 也会跑。
+- **国际化（`data/i18n/index.json` + `data/i18n/zh_CN.json` + `core/i18n.gd`）**：界面文案走 `I18n.t("key", {"name": ...})`（点分 key、`{name}` 占位符、缺 key 回退默认 `zh_CN` 再原样返回 key 并记 `missing_keys()`），表经 `GameAssets.json` 读、不依赖 view/sim；当前只有 zh_CN、默认输出逐字不变（golden 6/6）；已试点标题页/标题动态文案/带队人页/结算叙事（`settle.*`）/整趟结束「回标题」/设置页/商店货架与事件条（`ShopSheet.cta_auto()/cta_start()/shelf_tip()` 静态函数 + `RunDemoCopy`）/图鉴 `CollectionScreen.tab_label()`/引导跳过按钮；`set_locale/install_table` 预留语言切换（暂无切换 UI 与设置持久化）；data 内容文本（棋子/技能/事件/故事等）尚未 key 化，设计与风险见 `docs/design/i18n.md`、表说明 `data/i18n/README.md`。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 1036 条）。迭代时可用 `-gselect=test_x`（脚本名，不是路径）只跑相关脚本；合并前/合后跑全量，CI 也会跑。
 - Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
 - 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。
