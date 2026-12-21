@@ -2,7 +2,8 @@
   "schema_version": 1,
   "default": "zh_CN",
   "locales": [
-    "zh_CN"
+    "zh_CN",
+    "en_US"
   ],
   "note": "国际化语言索引：default = 未指定/缺 key 时的回退语言；locales 列出可切换的语言（对应 data/i18n/<locale>.json）。加新语言 = 加一份表 + 这里加一项，再在 set_locale 调用处切。"
 }

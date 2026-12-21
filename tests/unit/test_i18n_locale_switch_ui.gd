@@ -87,25 +87,32 @@ func test_i18n_locale_name_reads_table_name_and_falls_back() -> void:
 
 
 func test_settings_hides_language_row_when_only_one_locale() -> void:
-	assert_eq(I18n.available_locales().size(), 1, "当前只有 zh_CN 一种语言")
+	## 盘上已注册 zh_CN + en_US；用 override 模拟单语言索引，守住「>1 语言才显示」的条件。
+	I18n.override_available_locales_for_tests(["zh_CN"])
+	assert_eq(I18n.available_locales().size(), 1, "override 后只有 zh_CN 一种语言")
 	var shell := await _open_shell()
 	(shell.find_child("BtnSettings", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	assert_true(shell.is_on_settings())
-	assert_null(shell.find_child("LanguageRow", true, false), "只有一种语言时不显示语言行（画面零变化）")
+	assert_null(shell.find_child("LanguageRow", true, false), "只有一种语言时不显示语言行")
 	assert_eq((shell.find_child("SettingsTitle", true, false) as Label).text, "设置")
 	assert_eq(I18n.locale(), "zh_CN")
 
 
-func test_old_save_without_locale_stays_chinese_without_language_row() -> void:
+func test_old_save_without_locale_boots_chinese_with_language_row() -> void:
+	## 老存档缺 locale → 默认 zh_CN；盘上 zh_CN + en_US 注册后设置页出现语言行（两个选项）。
 	GameSave.new().store.save("settings", {"sfx_muted": false})
 	var shell := await _open_shell()
 	assert_eq((shell.find_child("TitleMain", true, false) as Label).text, "趴趴战线")
 	(shell.find_child("BtnSettings", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
-	assert_null(shell.find_child("LanguageRow", true, false), "老存档仍单语言、不显示语言行")
 	assert_eq(I18n.locale(), "zh_CN")
 	assert_eq(I18n.missing_keys(), [])
+	assert_not_null(shell.find_child("LanguageRow", true, false), "多语言时显示语言行")
+	assert_eq(
+		(shell.find_child("BtnLocale_zh_CN", true, false) as Button).text, "简体中文", "选项名读语言表 name"
+	)
+	assert_eq((shell.find_child("BtnLocale_en_US", true, false) as Button).text, "English")
 
 
 func test_language_row_switches_persists_and_rebuilds_settings_and_title() -> void:

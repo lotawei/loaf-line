@@ -7,7 +7,7 @@ extends RefCounted
 ## 读取走 GameAssets.json（缓存 + 导出包安全）；当前语言缺 key 回退默认语言 zh_CN，
 ## 再缺就原样返回 key 并记入 missing_keys()（界面可见缺口，测试/巡检可断言）。
 ## 格式化占位符统一用 {name}：I18n.t("title.continue_summary", {"round": 3, "hearts": 5})。
-## 运行时切换语言：I18n.set_locale("en_US")；目前只有 zh_CN 表，其它语言后补。
+## 运行时切换语言：I18n.set_locale("en_US")；盘上已有 zh_CN / en_US 两份界面文案表，加新语言见 data/i18n/README.md。
 ## 数据内容文本（棋子/技能/饰品/事件/故事/引导…）不写进界面文案表，而是覆写表：
 ##   data/i18n/<locale>/content.json = {schema_version, locale, content: {<kind>: {<id>: {<field>: "..."}}}}
 ##   查表 I18n.content_text(kind, id, field, fallback, args)：当前语言缺译/空串/表坏 → 原样返回调用方给的原数据文本
@@ -25,6 +25,7 @@ static var _content_tables: Dictionary = {}
 static var _content_installed: Dictionary = {}
 static var _missing: Dictionary = {}
 static var _warned: Dictionary = {}
+static var _locales_override: Array = []
 
 
 static func reset() -> void:
@@ -36,6 +37,7 @@ static func reset() -> void:
 	_content_installed.clear()
 	_missing.clear()
 	_warned.clear()
+	_locales_override.clear()
 
 
 static func default_locale() -> String:
@@ -44,7 +46,14 @@ static func default_locale() -> String:
 	return value if value != "" else FALLBACK_LOCALE
 
 
+static func override_available_locales_for_tests(locales: Array) -> void:
+	## 测试隔离 / 单语言画面回归：非空时 available_locales() 只返回这份名单；传 [] 取消（reset() 也会清）。
+	_locales_override = locales.duplicate()
+
+
 static func available_locales() -> Array:
+	if not _locales_override.is_empty():
+		return _locales_override.duplicate()
 	var index := GameAssets.json(INDEX_PATH)
 	var out: Array = []
 	var raw: Variant = index.get("locales", [])

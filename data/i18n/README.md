@@ -1,6 +1,6 @@
 # 国际化文案表（`data/i18n/`）
 
-界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前只有简体中文 `zh_CN.json`，其它语言先留口子。
+界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前有简体中文 `zh_CN.json`（默认/回退语言）与英文 `en_US.json` 两份界面文案表（各 297 key），其它语言按同结构再补。
 
 ## 文件
 
@@ -8,6 +8,7 @@
 | --- | --- |
 | `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
 | `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
+| `en_US.json` | 英文界面文案表（297 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
 | `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；当前只有 `zh_CN` 原文在 `data/*.json`，尚无任何 `content.json`。 |
 
 ## 数据内容文本覆写（`<locale>/content.json`，2026-12-21 底座）
@@ -73,6 +74,13 @@
 - `view/app_shell.gd` 与 `view/collection.gd` 订阅 `locale_changed`：重建静态页（标题/设置/带队人/选关，保持当前可见页）与图鉴组件（保持当前标签），离开场景树退订；局内 `run_demo` 不重建（回标题后即新语言）。
 - 必须为第二种语言同时补 `data/i18n/<locale>.json`（含 `name`）+ `index.json.locales` 加项 + `data/i18n/<locale>/content.json` 内容覆写，否则界面会出现半中半英（缺译回退原文）。
 
+## 语言切换 UI 与英文界面文案（十一/十二期）
+
+- 设置页「语言」行（`view/settings_screen.gd`）只在 `I18n.available_locales().size() > 1` 时出现；现在 `index.json.locales = ["zh_CN", "en_US"]` → 默认出现，选项名读 `I18n.locale_name(locale_id)`（`简体中文` / `English`）。选中走 `LocalePrefs.set_locale(id)`（校验有表 → 切 `I18n` → 写 `GameSave` settings.locale → 变化时 emit `locale_changed`）；`app_shell` / `view/collection.gd` 订阅并重建静态页（标题/设置/带队人/选关）与图鉴（保持当前标签），局内 `run_demo` 不重建（回标题即新语言）。
+- 单语言 `>1` 条件回归用 `I18n.override_available_locales_for_tests(["zh_CN"])` 模拟（仅测试用，`I18n.reset()` 清）。
+- **`en_US.json` 边界**：只翻界面文案表 `I18n.t` 的 297 key（占位符 `{name}` 与 zh_CN 一致、富文本 `[color]` 标签保留、值里不残留中文）；棋子/技能/饰品/事件/故事/带队人名/关卡名等**数据内容**仍读 `data/*.json` → 英文下暂回退中文原文（`I18n.content_text` 不记 `missing_keys()`），发布英文前要补 `data/i18n/en_US/content.json`（`I18nCoverage` 403 条）。
+- 加新语言必须同时补 `data/i18n/<locale>.json`（含 `name`）+ `index.json.locales` 加项；`data/i18n/<locale>/content.json` 内容覆写另算，否则界面会出现半中半英（缺译回退原文）。
+
 ## 规则
 
 - key 用点分命名（`title.start` / `leader.title` / `settle.quote`），按「区域.用途」分组；值必须是**非空字符串**。
@@ -95,4 +103,7 @@
 
 - 十期 `i18n-content-wire-combos`：组合名（`RunNames.for_battle` → 战斗日志组合行）、带队人名字/被动/起始棋子名（`LeaderScreen`、`app_shell` 开场白 speaker）、阶段横幅（`LeaderRuntime.stage_notice` 带 `leader_id`，`run_demo_phase` 读 `content_text`）、关卡名（`StageSelectScreen` 卡名/锁定提示）；`I18nCoverage` 补 combos/stages/leaders.name|passive（386 → 403）。
 
-**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）、真实翻译 `content.json`（en_US 等未补译）、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
+- 十一期 `i18n-language-switch-ui`：`I18n.locale_name`（盘上表 `name`/注入表 `locale.name`/回退 id）、设置页语言行（>1 语言才显示，`BtnLocale_<id>`）、`app_shell`/`collection` 订阅 `locale_changed` 重建静态页/图鉴；`tests/unit/test_i18n_locale_switch_ui.gd` 8 条。
+- 十二期 `i18n-en-us-ui`：新增 `data/i18n/en_US.json`（297 key 全量英文）+ `index.json.locales` 注册 `en_US`（默认仍 `zh_CN`）→ 语言行真实出现、可中英互切；en_US 暂无 `content.json`，数据内容按约定回退中文原文（不记 missing），`I18nCoverage` 仍 403 条；`tests/unit/test_i18n_en_us.gd` 7 条。
+
+**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）、真实翻译 `content.json`（en_US 数据内容未补译，界面文案表已翻）（见 `docs/design/i18n.md` 后续项）。
