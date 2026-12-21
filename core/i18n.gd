@@ -8,6 +8,10 @@ extends RefCounted
 ## 再缺就原样返回 key 并记入 missing_keys()（界面可见缺口，测试/巡检可断言）。
 ## 格式化占位符统一用 {name}：I18n.t("title.continue_summary", {"round": 3, "hearts": 5})。
 ## 运行时切换语言：I18n.set_locale("en_US")；目前只有 zh_CN 表，其它语言后补。
+## 数据内容文本（棋子/技能/饰品/事件/故事/引导…）不写进界面文案表，而是覆写表：
+##   data/i18n/<locale>/content.json = {schema_version, locale, content: {<kind>: {<id>: {<field>: "..."}}}}
+##   查表 I18n.content_text(kind, id, field, fallback, args)：当前语言缺译/空串/表坏 → 原样返回调用方给的原数据文本
+##   （不记 missing_keys()、不 warn、不吞字）；数值/名字由调用方经 args 传入，只翻模板不翻数字。
 ## 设计/边界见 docs/design/i18n.md。
 
 const I18N_DIR := "res://data/i18n/"
@@ -17,6 +21,8 @@ const FALLBACK_LOCALE := "zh_CN"
 static var _locale: String = ""
 static var _tables: Dictionary = {}
 static var _installed: Dictionary = {}
+static var _content_tables: Dictionary = {}
+static var _content_installed: Dictionary = {}
 static var _missing: Dictionary = {}
 static var _warned: Dictionary = {}
 
@@ -26,6 +32,8 @@ static func reset() -> void:
 	_locale = ""
 	_tables.clear()
 	_installed.clear()
+	_content_tables.clear()
+	_content_installed.clear()
 	_missing.clear()
 	_warned.clear()
 
@@ -94,6 +102,34 @@ static func t(key: String, args: Dictionary = {}) -> String:
 	return _format(text, args)
 
 
+static func content_text(
+	kind: String, id: String, field: String, fallback: String, args: Dictionary = {}
+) -> String:
+	## 数据内容文本覆写查表：当前语言有非空覆写 → 用覆写（可带 {name} 占位符）；
+	## 缺译 / 空串 / 非字符串 / 表坏 → 原样用 fallback（调用方给的原数据文本），不记 missing_keys()。
+	var override_text := _content_lookup(locale(), kind, id, field)
+	var template := override_text if override_text != "" else fallback
+	return _format(template, args)
+
+
+static func has_content(kind: String, id: String, field: String) -> bool:
+	## 当前语言对 (kind, id, field) 是否有非空内容文本覆写。
+	return _content_lookup(locale(), kind, id, field) != ""
+
+
+static func install_content(locale_id: String, content: Dictionary) -> void:
+	## 运行时注入某语言的内容文本覆写表（测试 / 后续热更语言包）；优先于 data/i18n/<locale>/content.json。
+	if locale_id == "":
+		return
+	_content_installed[locale_id] = content.duplicate(true)
+	_content_tables.erase(locale_id)
+
+
+static func content_path(locale_id: String) -> String:
+	## 内容文本覆写表路径约定：data/i18n/<locale>/content.json
+	return I18N_DIR + locale_id + "/content.json"
+
+
 static func missing_keys() -> Array:
 	var out: Array = _missing.keys()
 	out.sort()
@@ -152,6 +188,44 @@ static func _table_for(locale_id: String) -> Dictionary:
 	if typeof(raw) == TYPE_DICTIONARY:
 		table = raw as Dictionary
 	_tables[locale_id] = table
+	return table
+
+
+static func _content_lookup(locale_id: String, kind: String, id: String, field: String) -> String:
+	if locale_id == "" or kind == "" or id == "" or field == "":
+		return ""
+	var table := _content_for(locale_id)
+	var by_kind: Variant = table.get(kind, null)
+	if typeof(by_kind) != TYPE_DICTIONARY:
+		return ""
+	var entry: Variant = (by_kind as Dictionary).get(id, null)
+	if typeof(entry) != TYPE_DICTIONARY:
+		return ""
+	var value: Variant = (entry as Dictionary).get(field, null)
+	if typeof(value) != TYPE_STRING:
+		return ""
+	return str(value)
+
+
+static func _content_for(locale_id: String) -> Dictionary:
+	if _content_installed.has(locale_id):
+		var injected: Variant = _content_installed[locale_id]
+		if typeof(injected) == TYPE_DICTIONARY:
+			return injected as Dictionary
+		return {}
+	if _content_tables.has(locale_id):
+		var cached: Variant = _content_tables[locale_id]
+		if typeof(cached) == TYPE_DICTIONARY:
+			return cached as Dictionary
+		return {}
+	var table: Dictionary = {}
+	var path := content_path(locale_id)
+	if GameAssets.exists(path):
+		var doc := GameAssets.json(path)
+		var raw: Variant = doc.get("content", {})
+		if typeof(raw) == TYPE_DICTIONARY:
+			table = raw as Dictionary
+	_content_tables[locale_id] = table
 	return table
 
 

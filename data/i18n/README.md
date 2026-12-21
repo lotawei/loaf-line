@@ -8,6 +8,32 @@
 | --- | --- |
 | `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
 | `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
+| `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；当前只有 `zh_CN` 原文在 `data/*.json`，尚无任何 `content.json`。 |
+
+## 数据内容文本覆写（`<locale>/content.json`，2026-12-21 底座）
+
+棋子名/技能文案/饰品/事件/故事等**数据内容**不并进 `zh_CN.json` 的 `strings`，而是单独一份覆写表，按数据条目嵌套，查表走 `core/i18n.gd` 的 `I18n.content_text`：
+
+```json
+{
+  "schema_version": 1,
+  "locale": "en_US",
+  "content": {
+    "units":  { "capybara_soothe": { "name": "Capybara Soothe", "blurb": "…" } },
+    "skills": { "soothe_rain": { "name": "Soothe Rain", "desc": "Grants {amount} shield to {target}." } },
+    "items":  { "<item_id>": { "name": "…", "benefit": "…", "cost": "…" } },
+    "habits": { "<habit_id>": { "name": "…", "desc": "…", "tier2_name": "…", "tier2_desc": "…" } },
+    "events": { "<event_id>": { "title": "…", "desc": "…" } },
+    "story":  { "<id>": { "<field>": "…" } }
+  }
+}
+```
+
+- `kind` = 数据类目（`data/<kind>/` 目录名）；`id` = 条目 id；`field` = 单层文本字段名（不解析点路径，嵌套字段拍平成 `tier2_name` 这类键）。
+- `I18n.content_text(kind, id, field, fallback, args = {})`：当前语言有**非空字符串**覆写 → 用覆写（`{name}` 占位符替换，规则同界面文案）；缺表 / 缺条目 / 缺字段 / 空串 / 非字符串 / 表坏 → **原样返回 `fallback`**（调用方给的原数据文本），**不记 `missing_keys()`、不 warn、不吞字**。
+- `I18n.has_content(kind, id, field)` 判断当前语言有没有该字段覆写（发布前缺译扫描用）；`I18n.install_content(locale, dict)` 运行时注入（测试/热更语言包，优先于盘上文件）；`I18n.content_path(locale)` = `res://data/i18n/<locale>/content.json`，读盘走 `GameAssets.exists` + `GameAssets.json` 并按语言缓存（`I18n.reset()` 清）。
+- **只翻文本不翻数字**：`{amount}` / `{target}` 等由 sim/调用方传入，模板里别写死数字。
+- 本期（`i18n-content-text`）只做底座：**没有任何页面接线**，`zh_CN` 无 `content.json` → 全部走 `fallback`，界面逐字不变（golden 6/6）。接线到图鉴/商店/技能面板是下一项 `i18n-content-wire`。
 
 ## 规则
 
@@ -26,4 +52,4 @@
 - 五期 `i18n-settle-actions`：`sim/run_loop.gd` 结算标题 `settle.title.*`（本场胜利/本场落败/本趟通关/冒险失败）与动作 `settle.action.*`（回商店/再来一局）、创可贴提示 `settle.bandage_copy`（`RunLoop.BANDAGE_COPY_KEY`，`sim/run_memory.gd` + `view/ui_formal_copy.gd` 读）；`view/run_demo_phase.gd` 结算主按钮图标改按相位取（`settle_action_icon(phase)`，不再猜文案「再」字）。
 - 六期 `i18n-locale-persist`：语言偏好存 `GameSave` settings.locale（默认 `zh_CN`，老存档缺字段/垃圾值归一化为默认）；`platform/locale_prefs.gd`（`LocalePrefs`）统一入口——启动 `apply_saved()` 应用（坏/缺表回退默认不崩），切换 `set_locale(id)` 校验有表 → 切 `I18n` → 写盘 → 语言变化时发 `GameEvents` `locale_changed`；`view/app_shell.gd` 启动时应用；只有 `zh_CN` 时界面零变化。
 
-**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本、`data/ui/tutorial.json` 引导步骤正文、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
+**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本（覆写底座 `I18n.content_text` + `<locale>/content.json` 已于 `i18n-content-text` 落好，页面接线留下一项）、`data/ui/tutorial.json` 引导步骤正文、语言切换 UI（设置页语言选择行与订阅 `locale_changed` 重建页面）（见 `docs/design/i18n.md` 后续项）。
