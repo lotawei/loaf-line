@@ -45,14 +45,15 @@
 - **带队人局内阶段**（`data/leaders/*.json` 的 `stages[]`，`at_round` 1/3/5，`sim/leader_runtime.gd`）：每阶段是完整效果快照，后阶段覆盖前阶段；`battle_start_shield` 支持 `scope`（缺省 `all` / `back_all` / `back_support`）+ `skills` 白名单 + `extra_slots`（统一走 `LeaderRuntime._matching_units`，不写 `if unit_id`）。`park_ranger` 阶段 2/3 已从空转的 `back_support_ready`（`_charged` 只被 `act_interval>1` 的技能消费，24 池没有）改为 `battle_start_shield`（阶段 2 `scope=back_support` +1 护盾、阶段 3 `scope=back_all` +1 护盾）；阶段 1 仍是 `back_support_ready`（零行为变化，未改）。
 - **局中叙事节拍（`data/story/beats.json` + `view/story_beats.gd` + `view/story_beat_toast.gd`）**：回合开始（`round_open` 1/3/final，末段 `round_index >= wins_to_clear` 用 final）/ 赛点（`match_point`，差一胜通关）/ 连败（`losing_streak` 2/3 档，赢一场清零）/ 3★ 达成（`star3:<unit_id>`，`{name}` 替换显示名）我方视角短句（<=32 字）；短条压在羁绊条下沿与棋盘上沿之间、2.8s 自动淡出、可点掉、不挡操作、不进战斗日志；每个 key 每局只出一次，`RunSaveBridge` 把 `story_beats{seen,loss_streak}` 并入 run 断点快照、恢复 `suppress_for_resume` 不重播（老快照亦然）；不改 `RunLoop` 规则；抽帧 `scripts/capture_story_beats.gd`；`visual_capture.gd` 拍稳态前清掉临时短条（golden 6/6 不变）。
 - **局外解锁（`data/meta/unlocks.json` + `core/unlock_table.gd` + `GameSave.meta.unlocks`）**：按 meta 累计计数（`runs_cleared` / `runs_lost` / `runs_started` / `daily_cleared`）解锁图鉴「手记」彩蛋（5 条，纯内容 / 不给金币掉落属性，3 位带队人与 24 只棋子始终默认可用）；真值来源 = 计数派生（`UnlockTable.is_satisfied`，老存档缺 `unlocks` 字段也认），`meta.unlocks` 只记已登记（已提示）id；`GameSave.finish_run()` 返回本次新解锁、`sync_unlocks()` 给每日挑战补登记；`RunSaveBridge` → `run_demo.queue_unlock_toasts()` 复用 `StoryBeatToast` 短条「新解锁 手记 · <标题>」；图鉴第四标签「手记 N/M」（锁定卡不透明纸底「未解锁 · 还差 N 次…」/ 解锁卡立绘+正文）；抽帧 `scripts/capture_unlock_meta.gd`；详见 `data/meta/README.md`。
-- **架构底座**：`core/`（GameAssets / RngStreams / GameScheduler / GameEvents / StageService / DailyChallenge，不依赖 view/sim）；货架抽卡归 `sim/shop_roller.gd`（1110 行 run_loop）；随机机制扩展点 `sim/roll_modifier.gd` + `data/roll_modifiers/`（默认空 modifiers 零影响），设计见 `docs/design/architecture-foundations.md` 与 `docs/design/random-strategy-hooks.md`；`GameScheduler` 已有生产客户：`view/run_demo_battle_playback.gd` 的施法前摇（`tag="cast"`，可暂停/倍速/测试步进），新延迟照它接，别再手写 `elapsed_ms`。
+- **架构底座**：`core/`（GameAssets / RngStreams / GameScheduler / GameEvents / StageService / DailyChallenge / I18n，不依赖 view/sim）；货架抽卡归 `sim/shop_roller.gd`（1110 行 run_loop）；随机机制扩展点 `sim/roll_modifier.gd` + `data/roll_modifiers/`（默认空 modifiers 零影响），设计见 `docs/design/architecture-foundations.md` 与 `docs/design/random-strategy-hooks.md`；`GameScheduler` 已有生产客户：`view/run_demo_battle_playback.gd` 的施法前摇（`tag="cast"`，可暂停/倍速/测试步进），新延迟照它接，别再手写 `elapsed_ms`。
 - **合入 `main` 须用户本人明确同意。** 禁止直推 `main`。
 
 ## 开发流程
 
 - 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- 测试：`./scripts/run_tests.sh`（GUT headless，当前 1026 条）。迭代时可用 `-gselect=test_x`（脚本名，不是路径）只跑相关脚本；合并前/合后跑全量，CI 也会跑。
+- **国际化（`data/i18n/index.json` + `data/i18n/zh_CN.json` + `core/i18n.gd`）**：界面文案走 `I18n.t("key", {"name": ...})`（点分 key、`{name}` 占位符、缺 key 回退默认 `zh_CN` 再原样返回 key 并记 `missing_keys()`），表经 `GameAssets.json` 读、不依赖 view/sim；当前只有 zh_CN、默认输出逐字不变（golden 6/6）；已试点标题页/标题动态文案/带队人页/结算叙事（`settle.*`）/整趟结束「回标题」；`set_locale/install_table` 预留语言切换（暂无切换 UI 与设置持久化）；data 内容文本（棋子/技能/事件/故事等）尚未 key 化，设计与风险见 `docs/design/i18n.md`、表说明 `data/i18n/README.md`。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 1033 条）。迭代时可用 `-gselect=test_x`（脚本名，不是路径）只跑相关脚本；合并前/合后跑全量，CI 也会跑。
 - Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
 - 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。

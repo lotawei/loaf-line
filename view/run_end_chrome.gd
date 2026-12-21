@@ -33,7 +33,7 @@ static func build(settle_panel: VBoxContainer, on_back_title: Callable) -> void:
 
 	var back := Button.new()
 	back.name = "BtnBackToTitle"
-	back.text = "回标题"
+	back.text = I18n.t("run_end.back_title")
 	back.visible = false
 	back.custom_minimum_size = Vector2(220, 48)
 	UiArt.set_button_icon(back, "home")

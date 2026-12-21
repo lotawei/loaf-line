@@ -281,7 +281,7 @@ func _play_story_intro(leader_id: String) -> void:
 		"lines": lines,
 		"art_unit_id": str(def.get("starter_unit_id", "")),
 		"accent": _leader_accent(leader_id),
-		"cta": "出发",
+		"cta": I18n.t("leader.go"),
 	}
 	_dismiss_story()
 	var overlay := StoryOverlay.new()
@@ -338,10 +338,11 @@ func _refresh_continue_entries() -> void:
 	## 标题页 / 带队人页的「继续上一局」：有可续玩存档才显示，带回合与血量摘要。
 	var snap: Dictionary = GameSave.new().load_run()
 	var available := RunSnapshot.can_resume(snap)
-	var text := "继续上一局"
+	var text := I18n.t("title.continue")
 	if available:
-		text = (
-			"继续上一局 · 第 %d 回合 · %d 心" % [int(snap.get("round_index", 1)), int(snap.get("hearts", 0))]
+		text = I18n.t(
+			"title.continue_summary",
+			{"round": int(snap.get("round_index", 1)), "hearts": int(snap.get("hearts", 0))}
 		)
 	var title_btn := _title.find_child("BtnContinueRun", true, false) as Button
 	if title_btn != null:
@@ -372,10 +373,13 @@ static func daily_button_text(date_key: String, best: Dictionary) -> String:
 	if parts.size() == 3:
 		short_date = "%s-%s" % [parts[1], parts[2]]
 	if best.is_empty():
-		return "%s · %s" % [title, short_date]
+		return I18n.t("title.daily_with_date", {"title": title, "date": short_date})
 	if bool(best.get("cleared", false)):
-		return "%s · %s · 今日最佳 通关" % [title, short_date]
-	return "%s · %s · 今日最佳 第%d回合" % [title, short_date, int(best.get("rounds", 0))]
+		return I18n.t("title.daily_best_cleared", {"title": title, "date": short_date})
+	return I18n.t(
+		"title.daily_best_round",
+		{"title": title, "date": short_date, "round": int(best.get("rounds", 0))}
+	)
 
 
 func _current_daily_date() -> String:

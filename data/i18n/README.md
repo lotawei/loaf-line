@@ -1,0 +1,24 @@
+# 国际化文案表（`data/i18n/`）
+
+界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前只有简体中文 `zh_CN.json`，其它语言先留口子。
+
+## 文件
+
+| 文件 | 作用 |
+| --- | --- |
+| `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
+| `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
+
+## 规则
+
+- key 用点分命名（`title.start` / `leader.title` / `settle.quote`），按「区域.用途」分组；值必须是**非空字符串**。
+- 插值统一写 `{name}`，调用 `I18n.t("settle.quote", {"text": "睡饱了"})` → `「睡饱了」`；不要写 `%d` / `%s`（语序和类型交给调用方传字符串/数字）。
+- 中文标点、括号、空格**原样保留在模板里**（例如 `"title.daily_best_round": "{title} · {date} · 今日最佳 第{round}回合"`），改模板会改画面 → 要同步 `visual_check --update`。
+- 缺 key：回退默认语言 → 仍缺则原样返回 key（界面可见缺口）并记入 `I18n.missing_keys()`，同一 key 只 `push_warning` 一次。
+- 读取层是 `core/i18n.gd`（`I18n`，走 `GameAssets.json` 缓存）；设计/边界/风险见 `docs/design/i18n.md`。
+
+## 当前覆盖（试点，2026-12-21）
+
+标题页（`view/title_screen.gd`）、标题动态文案（`app_shell.gd` 继续上一局摘要 / 今日挑战日期与最佳）、带队人页（`view/leader_screen.gd` 静态标题与按钮/起始行）、结算叙事层（`view/story_settle_panel.gd` 的「赛后一句」「感悟卡」「羁绊彩蛋」）与整趟结束「回标题」（`view/run_end_chrome.gd`）。
+
+**未覆盖**：`data/units|skills|leaders|items|habits|events|story/*.json` 里的内容文本、其它页面/战斗日志/新手引导（见 `docs/design/i18n.md` 后续项）。

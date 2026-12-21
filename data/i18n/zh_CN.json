@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "locale": "zh_CN",
+  "name": "简体中文",
+  "strings": {
+    "title.main": "趴趴战线",
+    "title.sub": "Loaf Line",
+    "title.start": "开始冒险",
+    "title.daily": "今日挑战",
+    "title.continue": "继续上一局",
+    "title.collection": "图鉴",
+    "title.settings": "设置",
+    "title.continue_summary": "继续上一局 · 第 {round} 回合 · {hearts} 心",
+    "title.daily_with_date": "{title} · {date}",
+    "title.daily_best_cleared": "{title} · {date} · 今日最佳 通关",
+    "title.daily_best_round": "{title} · {date} · 今日最佳 第{round}回合",
+    "leader.title": "带队人",
+    "leader.starter": "起始：{name}",
+    "leader.back": "返回",
+    "leader.go": "出发",
+    "leader.continue": "继续上一局",
+    "settle.caption": "赛后一句",
+    "settle.quote": "「{text}」",
+    "settle.habit_card": "感悟卡 · {title}",
+    "settle.bond_bonus": "羁绊彩蛋 · {name}：{text}",
+    "run_end.back_title": "回标题"
+  }
+}

@@ -43,7 +43,7 @@ static func _refresh_settle(
 	var line := StoryCopy.settle_line(catalog, run, report)
 	if line.is_empty():
 		return
-	var caption := _label("赛后一句", "caption", UiArt.COL_WOOD_DK)
+	var caption := _label(I18n.t("settle.caption"), "caption", UiArt.COL_WOOD_DK)
 	caption.name = "StorySettleCaption"
 	box.add_child(caption)
 	var card := PanelContainer.new()
@@ -67,7 +67,9 @@ static func _refresh_settle(
 	name_label.name = "StorySettleName"
 	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(name_label)
-	var quote := _label("「%s」" % str(line.get("text", "")), "body", UiArt.COL_INK)
+	var quote := _label(
+		I18n.t("settle.quote", {"text": str(line.get("text", ""))}), "body", UiArt.COL_INK
+	)
 	quote.name = "StorySettleQuote"
 	quote.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	quote.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -106,7 +108,10 @@ static func _refresh_ending(
 		box.add_child(_habit_card(card))
 	var bond := StoryCopy.pick_bond_bonus(catalog, run, report)
 	if not bond.is_empty():
-		var bond_text := "羁绊彩蛋 · %s：%s" % [str(bond.get("name", "")), str(bond.get("text", ""))]
+		var bond_text := I18n.t(
+			"settle.bond_bonus",
+			{"name": str(bond.get("name", "")), "text": str(bond.get("text", ""))}
+		)
 		var bond_label := _label(bond_text, "caption", UiArt.COL_ACCENT_DK)
 		bond_label.name = "StoryBondBonus"
 		bond_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -132,7 +137,9 @@ static func _habit_card(card: Dictionary) -> Control:
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	col.add_theme_constant_override("separation", 0)
 	row.add_child(col)
-	var title := _label("感悟卡 · %s" % str(card.get("title", "")), "body", UiArt.COL_INK)
+	var title := _label(
+		I18n.t("settle.habit_card", {"title": str(card.get("title", ""))}), "body", UiArt.COL_INK
+	)
 	title.name = "StoryHabitCardTitle"
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	col.add_child(title)

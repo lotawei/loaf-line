@@ -38,7 +38,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var title_l := Label.new()
 	title_l.name = "TitleMain"
-	title_l.text = "趴趴战线"
+	title_l.text = I18n.t("title.main")
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("title"))
 	title_l.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -46,7 +46,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var sub := Label.new()
 	sub.name = "TitleSub"
-	sub.text = "Loaf Line"
+	sub.text = I18n.t("title.sub")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	sub.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
@@ -57,7 +57,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var start := Button.new()
 	start.name = "BtnStartAdventure"
-	start.text = "开始冒险"
+	start.text = I18n.t("title.start")
 	start.custom_minimum_size = Vector2(0, 56)
 	UiArt.set_button_icon(start, "go")
 	UiArt.style_button(start, "primary")
@@ -67,7 +67,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	## 每日挑战入口：文案（日期 + 今日最佳）由 app_shell 刷新。
 	var daily := Button.new()
 	daily.name = "BtnDailyChallenge"
-	daily.text = "今日挑战"
+	daily.text = I18n.t("title.daily")
 	daily.custom_minimum_size = Vector2(0, 52)
 	daily.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(daily, "paper")
@@ -81,7 +81,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	## 有断点存档时才显示（app_shell 刷新显隐与摘要文本）；无存档时不占布局、不影响标题页视觉。
 	var cont := Button.new()
 	cont.name = "BtnContinueRun"
-	cont.text = "继续上一局"
+	cont.text = I18n.t("title.continue")
 	cont.visible = false
 	cont.custom_minimum_size = Vector2(0, 52)
 	UiArt.set_button_icon(cont, "go")
@@ -95,7 +95,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var collection := Button.new()
 	collection.name = "BtnCollection"
-	collection.text = "图鉴"
+	collection.text = I18n.t("title.collection")
 	collection.custom_minimum_size = Vector2(0, 48)
 	collection.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(collection, "paper")
@@ -108,7 +108,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var settings := Button.new()
 	settings.name = "BtnSettings"
-	settings.text = "设置"
+	settings.text = I18n.t("title.settings")
 	settings.custom_minimum_size = Vector2(0, 48)
 	settings.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(settings, "paper")

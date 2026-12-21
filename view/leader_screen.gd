@@ -56,7 +56,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	col.add_child(title_card)
 	var title := Label.new()
 	title.name = "LeaderTitle"
-	title.text = "带队人"
+	title.text = I18n.t("leader.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -65,7 +65,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	## 有断点存档时才显示（app_shell 刷新显隐与摘要文本）；无存档时不占布局。
 	_btn_continue = Button.new()
 	_btn_continue.name = "BtnLeaderContinue"
-	_btn_continue.text = "继续上一局"
+	_btn_continue.text = I18n.t("leader.continue")
 	_btn_continue.visible = false
 	_btn_continue.custom_minimum_size = Vector2(0, 52)
 	UiArt.set_button_icon(_btn_continue, "go")
@@ -112,7 +112,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var back := Button.new()
 	back.name = "BtnLeaderBack"
-	back.text = "返回"
+	back.text = I18n.t("leader.back")
 	back.custom_minimum_size = Vector2(140, 48)
 	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
@@ -125,7 +125,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	_btn_go = Button.new()
 	_btn_go.name = "BtnLeaderGo"
-	_btn_go.text = "出发"
+	_btn_go.text = I18n.t("leader.go")
 	_btn_go.custom_minimum_size = Vector2(140, 48)
 	_btn_go.disabled = true
 	UiArt.set_button_icon(_btn_go, "go")
@@ -195,7 +195,7 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 
 	var starter_l := Label.new()
 	starter_l.name = "LeaderStarter_%s" % leader_id
-	starter_l.text = "起始：%s" % str(def.get("starter_name", starter))
+	starter_l.text = I18n.t("leader.starter", {"name": str(def.get("starter_name", starter))})
 	starter_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
 	text_col.add_child(starter_l)

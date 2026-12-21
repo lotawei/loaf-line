@@ -91,4 +91,5 @@
 1. ✅ 第二关 stage_2 与选关（2026-12-21 自主循环：`stage_2` + 解锁存档 + 选关页 `stage_select`）
 2. ✅ 图鉴（2026-12-21：`collection` 路由，24 棋子 / 12 饰品 / 9 羁绊）与 ✅ 每日挑战（2026-12-21：日期 seed + 当日最佳 `meta.daily_best`，本地最佳；全球同题排行需服务端/账号，待拍板）；✅ 局外解锁（2026-12-21 自主循环：`data/meta/unlocks.json` + `core/unlock_table.gd` 5 条图鉴「手记」彩蛋，`meta.unlocks` 持久化，结算短条「新解锁」提示，图鉴第四标签「手记 N/M」；纯内容不卖数值，保留 3 位带队人默认可用）
 3. ✅ 辅助位带队人 park_ranger 阶段 2/3 空效果已修（2026-12-21 自主循环：改为 `battle_start_shield` 后排辅助 → 后排三格各 +1 护盾）；✅ 可选困难关 `stage_1_hard`「午睡公园·加练场」已上（2026-12-21 自主循环：`hard`/`unlock_after` 数据字段 + 通关 stage_1 解锁 + 选关页困难标识，中后期 0.30~0.55 在带）；叙事节拍已上（2026-12-21 自主循环：`data/story/beats.json` + `view/story_beats.gd` + 非阻塞可点掉短条 `view/story_beat_toast.gd`，回合开始/赛点/连败/3★，断点不重播）
-4. 无 IAP / 无试玩切分 / 无商店素材；iOS 真机未验收（BGM、特效、安全区实机表现）
+4. ✅ 国际化基础已落（2026-12-21 自主循环：`core/i18n.gd` + `data/i18n/{index,zh_CN}.json`，标题/标题动态/带队人/结算叙事试点 key 化，中文逐字不变、golden 6/6；`set_locale` 留语言切换口子；数据内容文本与其他页面待后续按页迁移，见 `docs/design/i18n.md`）
+5. 无 IAP / 无试玩切分 / 无商店素材；iOS 真机未验收（BGM、特效、安全区实机表现）

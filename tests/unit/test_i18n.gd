@@ -1,0 +1,165 @@
+extends GutTest
+
+## 国际化底座（core/i18n.gd）：文案表 schema、读取/回退、占位符、运行时切语言与标题/领队试点。
+## 中文默认（zh_CN）必须与现有显示逐字一致（golden 6/6 由 visual_check 另守）。
+
+const I18N_INDEX := "res://data/i18n/index.json"
+const ZH_CN_PATH := "res://data/i18n/zh_CN.json"
+const PILOT_KEYS := [
+	"title.main",
+	"title.sub",
+	"title.start",
+	"title.daily",
+	"title.continue",
+	"title.collection",
+	"title.settings",
+	"title.continue_summary",
+	"title.daily_with_date",
+	"title.daily_best_cleared",
+	"title.daily_best_round",
+	"leader.title",
+	"leader.starter",
+	"leader.back",
+	"leader.go",
+	"leader.continue",
+	"settle.caption",
+	"settle.quote",
+	"settle.habit_card",
+	"settle.bond_bonus",
+	"run_end.back_title",
+]
+
+
+func before_each() -> void:
+	I18n.reset()
+
+
+func after_each() -> void:
+	I18n.reset()
+
+
+func test_zh_cn_table_schema_valid() -> void:
+	var doc := GameAssets.json(ZH_CN_PATH)
+	assert_false(doc.is_empty(), "data/i18n/zh_CN.json 必须存在且是字典")
+	assert_eq(int(doc.get("schema_version", 0)), 1, "schema_version = 1")
+	assert_eq(str(doc.get("locale", "")), "zh_CN", "locale 字段与文件名一致")
+	assert_true(str(doc.get("name", "")) != "", "name 给语言切换 UI 用")
+	var strings: Variant = doc.get("strings", null)
+	assert_eq(typeof(strings), TYPE_DICTIONARY, "strings 必须是字典")
+	if typeof(strings) != TYPE_DICTIONARY:
+		return
+	var table: Dictionary = strings
+	assert_true(table.size() >= PILOT_KEYS.size(), "至少覆盖试点 key")
+	for key in PILOT_KEYS:
+		assert_true(table.has(key), "缺试点 key：%s" % key)
+	for raw_key in table.keys():
+		var key := str(raw_key)
+		assert_true(key.find(".") > 0 and key == key.strip_edges(), "key 用点分命名且无空白：%s" % key)
+		var value: Variant = table[raw_key]
+		assert_eq(typeof(value), TYPE_STRING, "文案必须是字符串：%s" % key)
+		assert_true(str(value) != "", "文案不能为空：%s" % key)
+
+
+func test_index_lists_default_and_available_locales() -> void:
+	var index := GameAssets.json(I18N_INDEX)
+	assert_eq(int(index.get("schema_version", 0)), 1, "index schema_version = 1")
+	assert_eq(I18n.default_locale(), "zh_CN", "默认语言中文")
+	var locales := I18n.available_locales()
+	assert_true(locales.has("zh_CN"), "可用语言至少含 zh_CN")
+	assert_true(locales.has(I18n.default_locale()), "默认语言必在列表里")
+	assert_eq(I18n.locale(), "zh_CN", "未显式切换时用默认语言")
+
+
+func test_t_returns_chinese_and_replaces_placeholders() -> void:
+	assert_eq(I18n.t("title.main"), "趴趴战线")
+	assert_eq(I18n.t("title.sub"), "Loaf Line")
+	assert_eq(I18n.t("title.start"), "开始冒险")
+	assert_eq(I18n.t("title.settings"), "设置")
+	assert_eq(I18n.t("leader.title"), "带队人")
+	assert_eq(I18n.t("leader.starter", {"name": "柯基摇摇"}), "起始：柯基摇摇")
+	assert_eq(I18n.t("title.continue_summary", {"round": 3, "hearts": 5}), "继续上一局 · 第 3 回合 · 5 心")
+	assert_eq(
+		I18n.t("title.daily_best_round", {"title": "今日挑战", "date": "12-21", "round": 3}),
+		"今日挑战 · 12-21 · 今日最佳 第3回合"
+	)
+	assert_eq(I18n.t("settle.quote", {"text": "睡饱了"}), "「睡饱了」")
+	assert_eq(I18n.t("settle.bond_bonus", {"name": "午睡", "text": "一起打盹"}), "羁绊彩蛋 · 午睡：一起打盹")
+	## 未提供的占位符原样保留，不吞字。
+	assert_eq(I18n.t("settle.quote"), "「{text}」")
+
+
+func test_missing_key_returns_key_and_is_recorded() -> void:
+	assert_false(I18n.has("nope.not_here"), "has 对缺 key 返回 false")
+	assert_true(I18n.has("title.main"), "has 对存在的 key 返回 true")
+	assert_eq(I18n.t("nope.not_here"), "nope.not_here", "缺 key 原样返回 key，界面可见缺口")
+	assert_eq(I18n.missing_keys(), ["nope.not_here"], "missing_keys 记录缺口供测试/巡检")
+	I18n.reset()
+	assert_eq(I18n.missing_keys(), [], "reset 清空缺失记录")
+
+
+func test_set_locale_rejects_unknown_locale() -> void:
+	assert_false(I18n.set_locale("xx_XX"), "没有文案表的语言不能切")
+	assert_eq(I18n.locale(), "zh_CN", "当前语言保持不变")
+	assert_true(I18n.set_locale("zh_CN"), "切回已有语言成功")
+
+
+func test_runtime_locale_switch_falls_back_to_default() -> void:
+	## 预留语言切换：安装一份测试语言包（缺 title.settings），缺 key 回退到默认中文。
+	I18n.install_table("en_US", {"title.main": "Loaf Line", "title.start": "Start Adventure"})
+	assert_true(I18n.set_locale("en_US"), "已安装的语言可切换")
+	assert_eq(I18n.locale(), "en_US")
+	assert_eq(I18n.t("title.main"), "Loaf Line", "用当前语言表")
+	assert_eq(I18n.t("title.settings"), "设置", "当前语言缺 key 回退默认语言 zh_CN")
+	assert_eq(I18n.missing_keys(), [], "回退命中不算缺失")
+	assert_true(I18n.has("title.settings"), "has 也认可回退")
+	assert_true(I18n.set_locale("zh_CN"))
+	assert_eq(I18n.t("title.main"), "趴趴战线")
+
+
+func test_title_and_leader_screen_follow_locale() -> void:
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"title.main": "Loaf Line",
+				"title.sub": "Nap Battle",
+				"title.start": "Start Adventure",
+				"title.daily": "Daily",
+				"title.continue": "Continue",
+				"title.collection": "Collection",
+				"title.settings": "Settings",
+				"leader.title": "Leaders",
+				"leader.starter": "Starter: {name}",
+				"leader.back": "Back",
+				"leader.go": "Go",
+				"leader.continue": "Continue",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var host := Control.new()
+	add_child_autofree(host)
+	var hooks := {
+		"on_start": func() -> void: pass,
+		"on_settings": func() -> void: pass,
+		"on_continue": func() -> void: pass,
+		"on_collection": func() -> void: pass,
+		"on_daily": func() -> void: pass,
+		"on_back": func() -> void: pass,
+		"on_depart": func(_id: String) -> void: pass,
+	}
+	var title := TitleScreen.new().build(host, hooks)
+	assert_eq((title.find_child("TitleMain", true, false) as Label).text, "Loaf Line")
+	assert_eq((title.find_child("TitleSub", true, false) as Label).text, "Nap Battle")
+	assert_eq(
+		(title.find_child("BtnStartAdventure", true, false) as Button).text, "Start Adventure"
+	)
+	assert_eq((title.find_child("BtnSettings", true, false) as Button).text, "Settings")
+	var leader := LeaderScreen.new().build(host, hooks)
+	assert_eq((leader.find_child("LeaderTitle", true, false) as Label).text, "Leaders")
+	assert_eq((leader.find_child("BtnLeaderBack", true, false) as Button).text, "Back")
+	assert_eq((leader.find_child("BtnLeaderGo", true, false) as Button).text, "Go")
+	var starter := leader.find_child("LeaderStarter_warm_pad_keeper", true, false) as Label
+	assert_not_null(starter)
+	assert_true(starter.text.begins_with("Starter: "), "带队人起始行走占位符模板")

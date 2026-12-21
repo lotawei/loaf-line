@@ -34,6 +34,7 @@ data/ → core/ → sim/ → platform/ → view/
 | **RngStreams** | `core/rng_streams.gd` | 新随机系统（老虎机 / 指定棋子 / 概率必出 / 每日挑战） | `stream(master_seed, name)->RandomNumberGenerator`、`derive_seed(master_seed, name)->int`（31 位稳定派生：FNV-1a 32 + 32 位混洗）、`next_int(rng, lo, hi)`（闭区间） |
 | **GameScheduler** | `core/game_scheduler.gd` | 可暂停 / 倍速 / 手动步进的延迟与周期任务；view 用 `_process(delta)` 统一驱动；测试固定秒数 `advance()` | `schedule(delay, callable, tag="")->int`、`schedule_repeating(interval, callable, repeat_count=-1, tag="")->int`、`cancel(id)`、`cancel_tag(tag)`、`clear()`、`reset()`、`has_pending()`、`pending_count()`、`now()`、`advance(dt, speed=1.0, paused=false)->int` |
 | **GameEvents** | `core/game_events.gd` | 解耦跨模块通知（路由切换、后续存档/解锁/页面刷新） | `subscribe(event: StringName, callable, tag="")->int`、`unsubscribe(handle)`、`emit(event, payload={})->int`、`clear()`、`subscriber_count(event)`；回调内退订安全 |
+| **I18n** | `core/i18n.gd` + `data/i18n/` | 界面文案 key 外置（中文默认）；新页面/新文案不再写死中文 | `t(key, args={})->String`（`{name}` 占位符；缺 key 回退 `zh_CN` → 原样返回 key 并记 `missing_keys()`）、`has(key)`、`locale()`、`set_locale(id)->bool`、`default_locale()`、`available_locales()`、`install_table(locale, strings)`（运行时语言包/测试）、`missing_keys()`、`reset()`；设计/风险见 `docs/design/i18n.md` |
 | **StageService** | `core/stage_service.gd` | 选关 / 默认关 / 关卡列表 / 解锁 / 下一关 / 加载缓存 | `stage_ids()`、`has_stage(id)`、`all_stage_meta(meta={})`、`load_stage(id)`（缓存 + 深拷贝，委托 StageCatalog）、`default_stage_id()`（`stage_1`）、`current_stage_id()` / `select(id)`、`next_stage_id(after_id, ids=[])`、`is_unlocked(id, meta)`、`unlock_stage(meta, id)->Dictionary`（纯函数）、`route_args(id)`、`clear_cache()`、`reset_for_tests()` |
 | **GameRouter + BaseScene** | `view/game_router.gd`、`view/base_scene.gd` | 新页面 / 调试页 / 页面间跳转与参数 | 见 `docs/design/routing-and-debug-pages.md`；成功导航会 `emit(&"route_changed", {route, previous, args, via})` |
 | **Sfx / Bgm** | `view/sfx.gd`、`view/bgm.gd` | 音效与跨场景 BGM | 现有接口不变；后续读音频资源可改用 `GameAssets.audio` |
@@ -90,7 +91,8 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 5. **新关卡 / 选关 / 下一关走 `StageService`**：加关只需 `data/stages/runs/<id>.json` + `runs/index.json` 顺序；
    `StageService.select(id)` 后 `RunLoop.new(catalog)` / `load_stage_tables()` 自动用当前关；显式传参优先。
    解锁状态由调用方把 GameSave meta（`unlocked_stages`）传给 `is_unlocked/all_stage_meta/unlock_stage`，服务本身不读存档。
-6. **不要为了用而用**：零行为变化优先；高风险或 RNG 顺序敏感处保持原样，只列迁移清单后续再做。
+6. **界面文案走 `I18n.t("key")`**（表在 `data/i18n/<locale>.json`，中文默认；插值用 `{name}` 占位符，不要把中文写死在 `view/*.gd`）。新增 key 必须同步 `data/i18n/zh_CN.json` 与测试；数据内容文本（棋子/技能/事件/故事）暂不在表内，见 `docs/design/i18n.md`。
+7. **不要为了用而用**：零行为变化优先；高风险或 RNG 顺序敏感处保持原样，只列迁移清单后续再做。
 
 ## 4. 已迁移 / 后续可迁清单
 
