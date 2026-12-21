@@ -4,7 +4,7 @@ extends RefCounted
 ## 应用层存档视图：设置 / 元进度（新手引导、战绩计数）/ 进行中的一趟。
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
-##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100)}
+##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100), locale}
 ##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round, unlocked_stages, daily_best, unlocks}
 ##   daily_best → {YYYY-MM-DD: {cleared, rounds, stars, leader, score}}（每日挑战当日最佳，独立于主线 run 槽）
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
@@ -16,11 +16,14 @@ const RUN_SCHEMA := 1
 
 ## bgm_volume 默认 60：比音效（0 dB / 100%）轻，旧存档缺字段时也落这个值。
 const DEFAULT_BGM_VOLUME := 60
+## locale 只存用户偏好；是否可用（有表）由 LocalePrefs 在应用时判定，坏值回退默认。
+const DEFAULT_LOCALE := "zh_CN"
 const DEFAULT_SETTINGS := {
 	"sfx_muted": false,
 	"haptics": true,
 	"bgm_enabled": true,
 	"bgm_volume": DEFAULT_BGM_VOLUME,
+	"locale": DEFAULT_LOCALE,
 }
 const DEFAULT_META := {
 	"tutorial_done": false,
@@ -53,6 +56,7 @@ func load_settings() -> Dictionary:
 	out["haptics"] = _as_bool(d.get("haptics", true), true)
 	out["bgm_enabled"] = _as_bool(d.get("bgm_enabled", true), true)
 	out["bgm_volume"] = _as_volume(d.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME)
+	out["locale"] = _as_locale(d.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE)
 	return out
 
 
@@ -63,6 +67,7 @@ func save_settings(settings: Dictionary) -> Error:
 		"bgm_enabled": _as_bool(settings.get("bgm_enabled", true), true),
 		"bgm_volume":
 		_as_volume(settings.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME),
+		"locale": _as_locale(settings.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE),
 	}
 	return store.save(SLOT_SETTINGS, clean)
 
@@ -104,6 +109,17 @@ func bgm_volume() -> int:
 func set_bgm_volume(percent: int) -> void:
 	var settings := load_settings()
 	settings["bgm_volume"] = clampi(percent, 0, 100)
+	save_settings(settings)
+
+
+func locale() -> String:
+	return str(load_settings().get("locale", DEFAULT_LOCALE))
+
+
+func set_locale(locale_id: String) -> void:
+	## 只写偏好（规范化空串/垃圾值为默认）；真正切换语言并通知走 LocalePrefs.set_locale。
+	var settings := load_settings()
+	settings["locale"] = locale_id
 	save_settings(settings)
 
 
@@ -263,6 +279,14 @@ static func _as_bool(value: Variant, fallback: bool) -> bool:
 	if typeof(value) == TYPE_BOOL:
 		return bool(value)
 	return fallback
+
+
+static func _as_locale(value: Variant, fallback: String) -> String:
+	## 语言偏好只做形状归一化（非空字符串、去首尾空白）；是否有表由 LocalePrefs 判定。
+	if typeof(value) != TYPE_STRING:
+		return fallback
+	var locale_id := str(value).strip_edges()
+	return locale_id if locale_id != "" else fallback
 
 
 static func _as_volume(value: Variant, fallback: int) -> int:

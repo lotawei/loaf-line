@@ -100,9 +100,11 @@ func _apply_cli_route(route: String) -> void:
 
 
 func _load_saved_settings() -> void:
-	## 启动时把存档里的设置应用到全局音效 / 背景音乐（触觉壳在 run_demo 启动时读取同一份设置）。
+	## 启动时把存档里的设置应用到全局音效 / 背景音乐 / 语言
+	## （触觉壳在 run_demo 启动时读取同一份设置；语言坏值/缺表由 LocalePrefs 回退默认）。
 	var settings: Dictionary = GameSave.new().load_settings()
 	Sfx.muted = bool(settings.get("sfx_muted", false))
+	LocalePrefs.apply_saved()
 	var bgm := Bgm.shared()
 	if bgm != null:
 		bgm.reload_settings()
