@@ -59,7 +59,7 @@ func build(host: Control) -> void:
 
 	_title = Label.new()
 	_title.name = "ExitConfirmTitle"
-	_title.text = "回主页？"
+	_title.text = I18n.t("battle_exit.home_title")
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	_title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -67,7 +67,7 @@ func build(host: Control) -> void:
 
 	_note = Label.new()
 	_note.name = "ExitConfirmNote"
-	_note.text = "回主页会离开本趟冒险，进度不保留。"
+	_note.text = I18n.t("battle_exit.home_note")
 	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
@@ -76,7 +76,7 @@ func build(host: Control) -> void:
 
 	_resume_btn = Button.new()
 	_resume_btn.name = "BtnExitConfirmResume"
-	_resume_btn.text = "继续冒险"
+	_resume_btn.text = I18n.t("battle_exit.resume")
 	_resume_btn.custom_minimum_size = Vector2(0, 50)
 	_resume_btn.pressed.connect(close)
 	UiArt.set_button_icon(_resume_btn, "go")
@@ -85,7 +85,7 @@ func build(host: Control) -> void:
 
 	_confirm_btn = Button.new()
 	_confirm_btn.name = "BtnExitConfirmHome"
-	_confirm_btn.text = "回主页"
+	_confirm_btn.text = I18n.t("battle_exit.home_confirm")
 	_confirm_btn.custom_minimum_size = Vector2(0, 48)
 	_confirm_btn.pressed.connect(_confirm)
 	UiArt.set_button_icon(_confirm_btn, "home")
@@ -141,14 +141,14 @@ func _open_confirm(kind: String) -> void:
 	_kind = kind
 	_demo._playing = false
 	if kind == "quit":
-		_title.text = "退出游戏？"
-		_note.text = "退出会关闭游戏，下次启动可在标题页「继续上一局」。"
-		_confirm_btn.text = "退出游戏"
+		_title.text = I18n.t("battle_exit.quit_title")
+		_note.text = I18n.t("battle_exit.quit_note")
+		_confirm_btn.text = I18n.t("battle_exit.quit_confirm")
 		UiArt.set_button_icon(_confirm_btn, "exit")
 	else:
-		_title.text = "回主页？"
-		_note.text = "回主页会离开本趟冒险，进度不保留。"
-		_confirm_btn.text = "回主页"
+		_title.text = I18n.t("battle_exit.home_title")
+		_note.text = I18n.t("battle_exit.home_note")
+		_confirm_btn.text = I18n.t("battle_exit.home_confirm")
 		UiArt.set_button_icon(_confirm_btn, "home")
 	UiArt.style_button(_confirm_btn, "paper")
 	_overlay.visible = true

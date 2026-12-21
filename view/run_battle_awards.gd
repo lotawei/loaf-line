@@ -19,7 +19,7 @@ static func build(settle_panel: VBoxContainer) -> Control:
 	box.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	var title := Label.new()
 	title.name = "BattleAwardsTitle"
-	title.text = "本场之最"
+	title.text = I18n.t("settle.awards_title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))

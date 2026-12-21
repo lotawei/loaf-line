@@ -18,10 +18,16 @@ const OPTION_ANGLES := [155.0, 133.3, 111.7, 90.0]
 const ARC_PAD_DEG := 6.0
 const OPEN_SEC := 0.2
 const OPTIONS := [
-	{"id": "settings", "label": "设置", "icon": "settings", "style": "paper"},
-	{"id": "home", "label": "回主页", "icon": "home", "style": "paper"},
-	{"id": "quit", "label": "退出", "icon": "power", "style": "danger"},
-	{"id": "reserved", "label": "预留", "icon": "plus", "style": "muted", "disabled": true},
+	{"id": "settings", "label_key": "settings.title", "icon": "settings", "style": "paper"},
+	{"id": "home", "label_key": "top_menu.home", "icon": "home", "style": "paper"},
+	{"id": "quit", "label_key": "top_menu.quit", "icon": "power", "style": "danger"},
+	{
+		"id": "reserved",
+		"label_key": "top_menu.reserved",
+		"icon": "plus",
+		"style": "muted",
+		"disabled": true
+	},
 ]
 
 var _demo: Node
@@ -202,7 +208,7 @@ func _make_option(spec: Dictionary) -> Button:
 	var disabled := bool(spec.get("disabled", false))
 	if disabled:
 		btn.disabled = true
-		btn.tooltip_text = "以后再扩展：这里留一个空位"
+		btn.tooltip_text = I18n.t("top_menu.reserved_tip")
 	_style_circle(btn, OPTION_SIZE, _option_palette(str(spec.get("style", "paper"))))
 	var col := VBoxContainer.new()
 	col.name = "Content"
@@ -224,7 +230,7 @@ func _make_option(spec: Dictionary) -> Button:
 	col.add_child(icon)
 	var label := Label.new()
 	label.name = "Label"
-	label.text = str(spec.get("label", ""))
+	label.text = I18n.t(str(spec.get("label_key", "")))
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
@@ -251,7 +257,7 @@ func _build_settings() -> void:
 	col.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	card.add_child(col)
 	var title := Label.new()
-	title.text = "设置"
+	title.text = I18n.t("settings.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -283,7 +289,7 @@ func _build_settings() -> void:
 	col.add_child(_haptic_btn)
 	var close_btn := Button.new()
 	close_btn.name = "BtnSettingsClose"
-	close_btn.text = "关闭"
+	close_btn.text = I18n.t("top_menu.close")
 	close_btn.custom_minimum_size = Vector2(0, 50)
 	close_btn.pressed.connect(close)
 	UiArt.set_button_icon(close_btn, "back")
@@ -297,7 +303,7 @@ func _build_bgm_volume_row() -> Control:
 	row.name = "TopMenuBgmVolumeRow"
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	var label := Label.new()
-	label.text = "音量"
+	label.text = I18n.t("top_menu.volume")
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	label.add_theme_color_override("font_color", UiArt.COL_INK)
 	row.add_child(label)
@@ -329,7 +335,7 @@ func _build_main_button() -> void:
 	_main_btn = Button.new()
 	_main_btn.name = "BtnTopMenu"
 	_main_btn.text = ""
-	_main_btn.tooltip_text = "功能菜单"
+	_main_btn.tooltip_text = I18n.t("top_menu.menu_tip")
 	_main_btn.focus_mode = Control.FOCUS_NONE
 	_main_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var rect := RunDemoLayout.menu_button_rect()
@@ -410,13 +416,26 @@ func _set_main_icon(icon_name: String) -> void:
 		_main_icon.texture = UiIcons.texture(icon_name, UiArt.COL_PAPER_HI)
 
 
+func _toggle_text(label_key: String, on: bool) -> String:
+	return (
+		I18n
+		. t(
+			"top_menu.toggle",
+			{
+				"label": I18n.t(label_key),
+				"state": I18n.t("settings.on" if on else "settings.off"),
+			}
+		)
+	)
+
+
 func _sound_text() -> String:
-	return "音效：关" if Sfx.muted else "音效：开"
+	return _toggle_text("settings.sfx", not Sfx.muted)
 
 
 func _bgm_text() -> String:
 	var bgm := Bgm.shared()
-	return "音乐：开" if bgm != null and bgm.enabled else "音乐：关"
+	return _toggle_text("settings.bgm", bgm != null and bgm.enabled)
 
 
 func _haptics_on() -> bool:
@@ -426,7 +445,7 @@ func _haptics_on() -> bool:
 
 
 func _haptic_text() -> String:
-	return "震动：开" if _haptics_on() else "震动：关"
+	return _toggle_text("settings.haptic", _haptics_on())
 
 
 # —— 交互 ——

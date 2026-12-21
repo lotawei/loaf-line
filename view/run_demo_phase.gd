@@ -43,7 +43,9 @@ func refresh() -> void:
 		_demo._shop_sheet.phase.text = RunDemoCopy.shop_phase_line(
 			int(snap["round_index"]), _demo._run.shop_event_resolved()
 		)
-	_demo._skill_banner.set_idle_text("VS · 第 %d 回合" % int(snap["round_index"]))
+	_demo._skill_banner.set_idle_text(
+		I18n.t("battle.vs_round", {"round": int(snap["round_index"])})
+	)
 	_demo._skill_stage.visible = phase != RunLoop.Phase.SHOP
 	_demo._board_block.visible = (
 		phase == RunLoop.Phase.SHOP
@@ -128,7 +130,7 @@ func _enter_battle() -> void:
 	_demo._beat_timer = 0.0
 	_demo._playback.cancel_cast()
 	_demo._playing = not _demo._paused
-	_demo._btn_pause.text = "暂停"
+	_demo._btn_pause.text = I18n.t("battle.pause")
 	_demo._highlight.clear()
 	_demo._status_overlay.clear()
 	_demo._bubble_text.clear()
@@ -192,7 +194,9 @@ func show_settle() -> void:
 		_demo._run.last_battle_report
 	)
 	var actions: Array = _demo._run.settle_actions()
-	_demo._settle_btn.text = str(actions[0]) if not actions.is_empty() else "回商店"
+	_demo._settle_btn.text = (
+		str(actions[0]) if not actions.is_empty() else I18n.t("settle.fallback_action")
+	)
 	var settle_icon := "refresh" if _demo._settle_btn.text.find("再") >= 0 else "back"
 	UiArt.set_button_icon(_demo._settle_btn, settle_icon)
 	UiArt.style_button(_demo._settle_btn, "primary")
@@ -221,11 +225,11 @@ func _consume_leader_stage_notice() -> void:
 	if stage.is_empty():
 		return
 	var index := int(stage.get("index", 0))
-	var prefix := "带队人阶段"
+	var prefix := I18n.t("leader.stage_prefix")
 	if index == 2:
-		prefix = "带队人觉醒"
+		prefix = I18n.t("leader.stage_awaken")
 	elif index == 3:
-		prefix = "带队人强化"
+		prefix = I18n.t("leader.stage_boost")
 	var title := "%s：%s" % [prefix, str(stage.get("name", ""))]
 	var text := str(stage.get("text", ""))
 	_demo._toast_show(title, text)

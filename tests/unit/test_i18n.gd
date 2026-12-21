@@ -271,3 +271,75 @@ func test_shop_sheet_and_copy_strings_follow_locale() -> void:
 	assert_eq(RunDemoCopy.event_line("pending", "Nap", "zz"), "Event · Nap: zz")
 	assert_eq(RunDemoCopy.shop_phase_line(2, false), "Round 2 · Pending")
 	assert_eq(I18n.missing_keys(), [])
+
+
+func test_stage_select_screen_follows_locale() -> void:
+	StageService.reset_for_tests()
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"stage.title": "Choose Stage",
+				"stage.back": "Back",
+				"stage.go": "Go",
+				"stage.summary_normal":
+				"Stop {order} · {rounds} rounds · {hearts} hearts · {events}",
+				"stage.summary_event": "{count} events",
+				"stage.summary_no_events": "No shop events",
+				"stage.locked_named": "Locked · clear {name} to unlock",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var host := Control.new()
+	add_child_autofree(host)
+	var screen := StageSelectScreen.new()
+	var root := screen.build(
+		host, {"on_back": func() -> void: pass, "on_depart": func(_id: String) -> void: pass}
+	)
+	screen.refresh({})
+	assert_eq((root.find_child("StageSelectTitle", true, false) as Label).text, "Choose Stage")
+	assert_eq((root.find_child("BtnStageBack", true, false) as Button).text, "Back")
+	assert_eq((root.find_child("BtnStageGo", true, false) as Button).text, "Go")
+	var meta1 := root.find_child("StageMeta_stage_1", true, false) as Label
+	assert_true(meta1.text.begins_with("Stop 1 · 6 rounds"), "关卡摘要随语言切换：%s" % meta1.text)
+	var lock2 := root.find_child("StageLock_stage_2", true, false) as Label
+	assert_true(lock2.text.begins_with("Locked · clear "), "锁定提示随语言切换：%s" % lock2.text)
+	assert_eq(I18n.missing_keys(), [])
+	StageService.reset_for_tests()
+
+
+func test_top_menu_follows_locale() -> void:
+	SaveStore.set_shared(MemorySaveStore.new())
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"settings.title": "Settings",
+				"settings.sfx": "Sound",
+				"settings.on": "On",
+				"settings.off": "Off",
+				"top_menu.home": "Home",
+				"top_menu.quit": "Quit",
+				"top_menu.reserved": "Reserved",
+				"top_menu.menu_tip": "Menu",
+				"top_menu.toggle": "{label}: {state}",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var host := Control.new()
+	add_child_autofree(host)
+	var menu := TopMenu.new()
+	menu.build(host)
+	var home := host.find_child("TopMenuItem_home", true, false) as Button
+	assert_not_null(home)
+	assert_eq((home.find_child("Label", true, false) as Label).text, "Home", "环形菜单圆钮文案随语言切换")
+	var main_btn := host.find_child("BtnTopMenu", true, false) as Button
+	assert_eq(main_btn.tooltip_text, "Menu")
+	menu.open()
+	assert_true(menu.is_open())
+	assert_eq(I18n.missing_keys(), [])
+	SaveStore.set_shared(MemorySaveStore.new())

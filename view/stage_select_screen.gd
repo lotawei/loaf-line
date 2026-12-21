@@ -60,7 +60,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	col.add_child(title_card)
 	var title := Label.new()
 	title.name = "StageSelectTitle"
-	title.text = "选择关卡"
+	title.text = I18n.t("stage.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -90,7 +90,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	var back := Button.new()
 	back.name = "BtnStageBack"
-	back.text = "返回"
+	back.text = I18n.t("stage.back")
 	back.custom_minimum_size = Vector2(140, 48)
 	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
@@ -103,7 +103,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	_btn_go = Button.new()
 	_btn_go.name = "BtnStageGo"
-	_btn_go.text = "出发"
+	_btn_go.text = I18n.t("stage.go")
 	_btn_go.custom_minimum_size = Vector2(140, 48)
 	_btn_go.disabled = true
 	UiArt.set_button_icon(_btn_go, "go")
@@ -269,7 +269,7 @@ static func _card_style(_stage_id: String, selected: bool, locked: bool = false)
 static func _stage_summary(stage_id: String, order: int) -> String:
 	var stage := StageService.load_stage(stage_id)
 	if stage.is_empty():
-		return "第 %d 站" % order
+		return I18n.t("stage.summary_station", {"order": order})
 	var rounds := 0
 	var raw_rounds: Variant = stage.get("rounds", [])
 	if typeof(raw_rounds) == TYPE_ARRAY:
@@ -291,10 +291,19 @@ static func _stage_summary(stage_id: String, order: int) -> String:
 		if typeof(enabled) == TYPE_ARRAY:
 			events = (enabled as Array).size()
 		per_round = int((events_cfg as Dictionary).get("per_round", 0))
-	var event_text := "事件 %d 条" % events if per_round > 0 and events > 0 else "无商店事件"
+	var event_text := (
+		I18n.t("stage.summary_event", {"count": events})
+		if per_round > 0 and events > 0
+		else I18n.t("stage.summary_no_events")
+	)
 	if bool(stage.get("hard", false)):
-		return "困难 · %d 回合 · %d 心 · %s" % [rounds, hearts, event_text]
-	return "第 %d 站 · %d 回合 · %d 心 · %s" % [order, rounds, hearts, event_text]
+		return I18n.t(
+			"stage.summary_hard", {"rounds": rounds, "hearts": hearts, "events": event_text}
+		)
+	return I18n.t(
+		"stage.summary_normal",
+		{"order": order, "rounds": rounds, "hearts": hearts, "events": event_text}
+	)
 
 
 static func _lock_hint(entry: Dictionary, metas: Array, index: int) -> String:
@@ -306,8 +315,8 @@ static func _lock_hint(entry: Dictionary, metas: Array, index: int) -> String:
 	if prev_name == "" and index > 0:
 		prev_name = str((metas[index - 1] as Dictionary).get("name", ""))
 	if prev_name == "":
-		return "未解锁 · 通关上一关解锁"
-	return "未解锁 · 通关「%s」解锁" % prev_name
+		return I18n.t("stage.locked_prev")
+	return I18n.t("stage.locked_named", {"name": prev_name})
 
 
 static func _emblem_unit_id(stage_id: String) -> String:

@@ -76,7 +76,7 @@ func _left_pill() -> void:
 	box.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	pill.add_child(box)
 	var title := Label.new()
-	title.text = "趴趴战线"
+	title.text = I18n.t("title.main")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -195,9 +195,11 @@ func refresh(snap: Dictionary) -> void:
 	var interest := int(snap.get("interest", 0))
 	_max_hearts = int(snap.get("max_hearts", RunEconomy.starting_hearts()))
 	_apply_hearts(hearts)
-	_wins.text = "胜 %d/%d" % [wins, int(snap.get("wins_to_clear", 0))]
+	_wins.text = I18n.t(
+		"hud.wins", {"wins": wins, "wins_to_clear": int(snap.get("wins_to_clear", 0))}
+	)
 	_interest.text = "+%d" % interest
-	_round.text = "第 %d 回合" % int(snap["round_index"])
+	_round.text = I18n.t("hud.round", {"round": int(snap["round_index"])})
 	_gold.text = str(int(snap["gold"]))
 
 

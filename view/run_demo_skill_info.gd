@@ -56,7 +56,7 @@ func open_bench_slot(index: int) -> void:
 			return
 		_present(SkillInfoCopy.build_item(item_id), "readonly", ItemArt.texture_for(item_id))
 		return
-	_show_piece(piece, "readonly", "我方")
+	_show_piece(piece, "readonly", I18n.t("skill_info.side_player"))
 
 
 func open_field_slot(slot: int) -> void:
@@ -69,7 +69,7 @@ func open_field_slot(slot: int) -> void:
 		return
 	_shop_offer_index = -1
 	_apply_dock()
-	_show_piece(run.field_piece(slot), "readonly", "我方")
+	_show_piece(run.field_piece(slot), "readonly", I18n.t("skill_info.side_player"))
 
 
 func open_slot_detail(is_player: bool, slot: int) -> void:
@@ -136,7 +136,7 @@ func show_enemy_slot(slot: int) -> void:
 		return
 	_shop_offer_index = -1
 	_apply_dock()
-	_show_piece(piece, "readonly", "敌方")
+	_show_piece(piece, "readonly", I18n.t("skill_info.side_enemy"))
 
 
 func show_battle_slot(is_player: bool, slot: int) -> void:
@@ -151,7 +151,8 @@ func show_battle_slot(is_player: bool, slot: int) -> void:
 	var star := _guess_star(unit)
 	var opts := {
 		"hp_now": unit.hp,
-		"side_label": "我方" if is_player else "敌方",
+		"side_label":
+		I18n.t("skill_info.side_player") if is_player else I18n.t("skill_info.side_enemy"),
 		"habit_progress": _habit_progress(),
 	}
 	var item_id := unit.item_id()

@@ -394,7 +394,7 @@ func _build_ui() -> void:
 	_battle_bar.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_root.add_child(_battle_bar)
 	_btn_pause = Button.new()
-	_btn_pause.text = "暂停"
+	_btn_pause.text = I18n.t("battle.pause")
 	_btn_pause.custom_minimum_size = Vector2(104, 44)
 	_btn_pause.pressed.connect(_toggle_pause)
 	UiArt.set_button_icon(_btn_pause, "pause")
@@ -402,14 +402,14 @@ func _build_ui() -> void:
 	_battle_bar.add_child(_btn_pause)
 	_btn_speed = Button.new()
 	_btn_speed.text = "×1"
-	_btn_speed.tooltip_text = "战斗速度（1× / 2× / 3×）"
+	_btn_speed.tooltip_text = I18n.t("battle.speed_tooltip")
 	_btn_speed.custom_minimum_size = Vector2(88, 44)
 	_btn_speed.pressed.connect(_on_speed_pressed)
 	UiArt.set_button_icon(_btn_speed, "speed")
 	UiArt.style_button(_btn_speed, "ghost_light")
 	_battle_bar.add_child(_btn_speed)
 	_btn_log = Button.new()
-	_btn_log.text = "日志"
+	_btn_log.text = I18n.t("battle.log")
 	_btn_log.custom_minimum_size = Vector2(104, 44)
 	_btn_log.pressed.connect(_toggle_log)
 	UiArt.set_button_icon(_btn_log, "log")
@@ -427,7 +427,7 @@ func _build_ui() -> void:
 	_settle_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
 	_settle_card.add_child(_settle_panel)
 	var kicker := Label.new()
-	kicker.text = "战斗结算"
+	kicker.text = I18n.t("settle.kicker")
 	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	kicker.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	kicker.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
@@ -465,21 +465,21 @@ func _build_ui() -> void:
 	_pause_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	_pause_card.add_child(_pause_panel)
 	var pause_title := Label.new()
-	pause_title.text = "暂停"
+	pause_title.text = I18n.t("battle.pause")
 	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pause_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	pause_title.add_theme_color_override("font_color", UiArt.COL_INK)
 	_pause_panel.add_child(pause_title)
 	var btn_resume := Button.new()
-	btn_resume.text = "继续"
+	btn_resume.text = I18n.t("battle.resume")
 	btn_resume.custom_minimum_size = Vector2(0, 50)
 	btn_resume.pressed.connect(_on_resume_from_pause)
 	UiArt.set_button_icon(btn_resume, "go")
 	UiArt.style_button(btn_resume, "primary")
 	_pause_panel.add_child(btn_resume)
 	var btn_forfeit := Button.new()
-	btn_forfeit.text = "放弃本场"
-	btn_forfeit.tooltip_text = "放弃本场（掉 1 心）"
+	btn_forfeit.text = I18n.t("battle.forfeit")
+	btn_forfeit.tooltip_text = I18n.t("battle.forfeit_tooltip")
 	btn_forfeit.custom_minimum_size = Vector2(0, 48)
 	btn_forfeit.pressed.connect(_on_forfeit_battle)
 	UiArt.set_button_icon(btn_forfeit, "exit")
@@ -540,8 +540,8 @@ func queue_unlock_toasts(ids: Array) -> void:
 			. show_beat(
 				{
 					"key": "unlock:%s" % str(entry.get("id", "")),
-					"speaker": "新解锁",
-					"line": "手记 · %s" % str(entry.get("title", "")),
+					"speaker": I18n.t("story.unlock_speaker"),
+					"line": I18n.t("story.unlock_line", {"title": str(entry.get("title", ""))}),
 				},
 				_story_beat_top_y()
 			)
@@ -691,7 +691,7 @@ func _on_shop_cta() -> void:
 		_on_auto_place()
 		return
 	if not _run.shop_event_resolved():
-		_event_label.text = "请先接受或跳过商店事件再开战"
+		_event_label.text = I18n.t("battle.event_block_go")
 		_shop_sheet.refresh_event_label_scroll()
 		return
 	_on_fight()
@@ -750,7 +750,7 @@ func _on_bench_empty_pressed() -> void:
 		_clear_selection()
 		_refresh_phase()
 	else:
-		_toast_show("备战席已满，无法撤回")
+		_toast_show(I18n.t("battle.bench_full_toast"))
 
 
 func _on_enemy_slot_pressed(_slot: int) -> void:
@@ -887,7 +887,7 @@ func _toggle_log() -> void:
 	## 只切显隐与按钮文案：不触发相位刷新（否则会重置事件游标并全量重放战斗历史）。
 	_log_enabled = not _log_enabled
 	if _btn_log != null:
-		_btn_log.text = "日志 开" if _log_enabled else "日志 关"
+		_btn_log.text = I18n.t("battle.log_on" if _log_enabled else "battle.log_off")
 	var phase := int(_run.snapshot()["phase"])
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	_log.text = "\n".join(_log_lines)
@@ -911,7 +911,7 @@ func _on_resume_from_pause() -> void:
 	_playing = true
 	_pause_card.visible = false
 	_battle_bar.visible = true
-	_btn_pause.text = "暂停"
+	_btn_pause.text = I18n.t("battle.pause")
 	_append_log("继续")
 
 

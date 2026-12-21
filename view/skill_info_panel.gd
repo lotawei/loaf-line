@@ -95,7 +95,7 @@ func show_model(model: Dictionary, mode: String, portrait: Texture2D = null) -> 
 	_paint(model, portrait)
 	_buy_btn.visible = mode == "shop" and model.has("price") and str(model.get("unit_id", "")) != ""
 	if _buy_btn.visible:
-		_buy_btn.text = "买入 %d 金" % int(model.get("price", 1))
+		_buy_btn.text = I18n.t("skill_info.buy", {"price": int(model.get("price", 1))})
 	_foot_hint.text = _hint_for(mode)
 	## 提到最前，盖住棋盘上沿，但不盖底栏（靠位置）
 	move_to_front()
@@ -115,9 +115,9 @@ func close_panel() -> void:
 func _hint_for(mode: String) -> String:
 	match mode:
 		"shop":
-			return "点遮罩或「关闭」返回 · 长按货架卡仍是冻结"
+			return I18n.t("skill_info.hint_shop")
 		_:
-			return "只读说明 · 点遮罩或「关闭」返回 · 底层点击已锁定"
+			return I18n.t("skill_info.hint_readonly")
 
 
 func _build() -> void:
@@ -174,7 +174,7 @@ func _build() -> void:
 	head_col.add_child(_title)
 
 	_close_btn = Button.new()
-	_close_btn.text = "关闭"
+	_close_btn.text = I18n.t("skill_info.close")
 	_close_btn.focus_mode = Control.FOCUS_NONE
 	_close_btn.custom_minimum_size = Vector2(72, 36)
 	UiArt.style_button(_close_btn, "ghost")
@@ -226,9 +226,15 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	_add_chip(tags, str(model.get("rarity_label", "")), Color(UiArt.COL_CREAM, 1.0))
 	var row := str(model.get("row_label", ""))
 	if row != "":
-		_add_chip(tags, "推荐站位 %s" % row, Color(UiArt.COL_TEAL, 0.25))
+		_add_chip(
+			tags, I18n.t("skill_info.recommended_row", {"row": row}), Color(UiArt.COL_TEAL, 0.25)
+		)
 	if model.has("price") and _mode == "shop":
-		_add_chip(tags, "%d金" % int(model["price"]), Color(UiArt.COL_ACCENT, 0.30))
+		_add_chip(
+			tags,
+			I18n.t("skill_info.price_chip", {"price": int(model["price"])}),
+			Color(UiArt.COL_ACCENT, 0.30)
+		)
 	elif str(model.get("side_label", "")) != "":
 		_add_chip(tags, str(model.get("side_label", "")), Color(UiArt.COL_LEAF, 0.30))
 	for h in model.get("habits", []):
@@ -240,15 +246,17 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 		stats.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
 		_body.add_child(stats)
 		var atk_l := Label.new()
-		atk_l.text = "攻击 %d" % int(model.get("atk", 0))
+		atk_l.text = I18n.t("skill_info.atk", {"atk": int(model.get("atk", 0))})
 		atk_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		atk_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(atk_l)
 		var hp_l := Label.new()
 		if model.has("hp_now"):
-			hp_l.text = "生命 %d/%d" % [int(model["hp_now"]), int(model.get("hp", 0))]
+			hp_l.text = I18n.t(
+				"skill_info.hp_now", {"hp_now": int(model["hp_now"]), "hp": int(model.get("hp", 0))}
+			)
 		else:
-			hp_l.text = "生命 %d" % int(model.get("hp", 0))
+			hp_l.text = I18n.t("skill_info.hp", {"hp": int(model.get("hp", 0))})
 		hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		hp_l.add_theme_color_override("font_color", UiArt.COL_INK)
 		stats.add_child(hp_l)
@@ -270,18 +278,18 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var skill_name := str(model.get("skill_name", ""))
 	if skill_name != "":
 		var sk_title := Label.new()
-		sk_title.text = "技能 · %s" % skill_name
+		sk_title.text = I18n.t("skill_info.title", {"name": skill_name})
 		sk_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		sk_title.add_theme_color_override("font_color", UiArt.COL_ACCENT)
 		_body.add_child(sk_title)
 		var trig := Label.new()
-		trig.text = "触发：%s" % str(model.get("skill_trigger", ""))
+		trig.text = I18n.t("skill_info.trigger", {"trigger": str(model.get("skill_trigger", ""))})
 		trig.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 		trig.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(trig)
 		var one_star := Label.new()
 		one_star.name = "Star1Label"
-		one_star.text = "1★ 基础效果"
+		one_star.text = I18n.t("skill_info.star1")
 		one_star.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 		one_star.add_theme_color_override("font_color", Color(UiArt.COL_ACCENT, 0.85))
 		_body.add_child(one_star)
@@ -324,7 +332,7 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	var habits: Array = model.get("habits", [])
 	if not habits.is_empty():
 		var h_title := Label.new()
-		h_title.text = "习性（同习性凑够件数才生效）"
+		h_title.text = I18n.t("skill_info.habit_title")
 		h_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 		h_title.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		_body.add_child(h_title)
@@ -345,7 +353,14 @@ func _paint(model: Dictionary, portrait: Texture2D) -> void:
 	if str(model.get("item_name", "")) != "" and str(model.get("unit_id", "")) != "":
 		var item_l := Label.new()
 		item_l.text = (
-			"饰品 · %s：%s" % [str(model.get("item_name", "")), str(model.get("item_summary", ""))]
+			I18n
+			. t(
+				"skill_info.item_line",
+				{
+					"name": str(model.get("item_name", "")),
+					"summary": str(model.get("item_summary", "")),
+				}
+			)
 		)
 		item_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		item_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
@@ -376,12 +391,14 @@ func _habit_progress_label(hd: Dictionary) -> Label:
 	var is_active := active_tier >= first_need and active_tier > 0
 	var suffix := ""
 	if is_active:
-		suffix = " · 已激活"
+		suffix = I18n.t("skill_info.habit_active_suffix")
 	elif first_need - count == 1:
-		suffix = " · 差1"
+		suffix = I18n.t("skill_info.habit_one_short_suffix")
 	var label := Label.new()
 	label.name = "HabitProgress_%s" % str(hd.get("id", ""))
-	label.text = "当前队伍：%d/%d%s" % [count, first_need, suffix]
+	label.text = I18n.t(
+		"skill_info.habit_progress", {"count": count, "need": first_need, "suffix": suffix}
+	)
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 	if is_active:
 		label.add_theme_color_override("font_color", UiArt.COL_LEAF_DK)
