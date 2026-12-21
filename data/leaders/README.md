@@ -21,11 +21,17 @@
 | bath_lifeguard | 1 | 1 | 开张大吉 | 开场我方后中一滩水 |
 | bath_lifeguard | 2 | 3 | 正好开张 | 开场我方后中、后左各一滩水 |
 | bath_lifeguard | 3 | 5 | 满池热汤 | 我方后排三格各一滩水，开场我方每只 +1 护盾 |
-| park_ranger | 1 | 1 | 省去热身 | 我方后排摇尾巴 / 望风 / 合唱第一拍已充能 |
-| park_ranger | 2 | 3 | 后排先手 | 我方后排辅助技能（摇尾巴 / 望风 / 合唱）第一拍已充能，后中格不管什么技能也一起充能 |
-| park_ranger | 3 | 5 | 全队先手 | 全场五格技能第一拍已充能 |
+| park_ranger | 1 | 1 | 省去热身 | 我方后排摇尾巴 / 望风 / 合唱第一拍已充能（阶段 1 现状不变；24 池暂无 `act_interval>1` 技能消费方） |
+| park_ranger | 2 | 3 | 巡护辅助 | 开场我方后排辅助棋子（摇尾巴 / 望风 / 合唱）各 +1 护盾 |
+| park_ranger | 3 | 5 | 整排巡护 | 开场我方后排三格各 +1 护盾 |
 | warm_pad_keeper | 1 | 1 | 货架保底 | 每回合商店至少 1 件零食或小饰品（任意 kind） |
 | warm_pad_keeper | 2 | 3 | 双份保底 | 每回合商店至少 1 件零食，再加 1 件随机的零食或小饰品（不同 id） |
 | warm_pad_keeper | 3 | 5 | 零食配饰品 | 每回合商店至少 1 件零食 + 1 件饰品 |
 
 `affinity` 当前只做图鉴展示提示，不影响抽卡 / 敌阵；`unlock` v1 三位全是 `default`；`exclusive_item_id` v1 全为空。
+
+### 效果原语（`sim/leader_runtime.gd`）
+
+- `battle_start_shield`：`params` 支持 `side`（`player` 缺省 / `enemy`）、`amount`、`scope`（`all` 缺省 = 该方五格；`back_all` = 后排三格；`back_support` = 后排三格 + 技能白名单）、`skills`（数组白名单；`scope=back_support` 缺省 `tail_guard / lookout / chorus_distract`）、`extra_slots`（额外豁免格名，如 `back_middle`）。统一走 `LeaderRuntime._matching_units`，不写 `if unit_id`。
+- `back_support_ready`：同上 `scope / skills / extra_slots`，效果是 `_set_charged(true)`（只被 `act_interval > 1` 的技能消费；**当前 24 池没有这类技能**，`heavy_yawn` 不在池）。
+- `park_ranger` 阶段 2/3 于 2026-12-21 从 `back_support_ready`（空转）换成 `battle_start_shield`（阶段 2 `scope=back_support`、阶段 3 `scope=back_all`，各 +1 护盾）；阶段 1 保留原 `back_support_ready` 不动（零行为变化契约）。

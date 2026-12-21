@@ -257,10 +257,36 @@ static func _apply_back_support_ready(battle: Battle, params: Dictionary) -> voi
 	var raw_extra: Variant = params.get("extra_slots", [])
 	if typeof(raw_extra) == TYPE_ARRAY:
 		extra_slots = raw_extra
-	var slots: Array = []
+	## 热身 = _set_charged；绝不挂 bandage_first_skill（会清 item_id 并跳过普攻）。
+	for unit in _matching_units(battle, Battle.Side.PLAYER, scope, skills, extra_slots):
+		unit._set_charged(true)
+
+
+static func _apply_battle_start_shield(battle: Battle, params: Dictionary) -> void:
+	## 开场护盾：scope 缺省 all（该方全场五格）；back_all / back_support 可配合 skills 白名单 / extra_slots。
+	var side := Battle.Side.PLAYER
+	if str(params.get("side", "player")) == "enemy":
+		side = Battle.Side.ENEMY
+	var amount := int(params.get("amount", 1))
+	if amount <= 0:
+		return
+	var scope := str(params.get("scope", "all"))
+	var skills: Variant = params.get("skills", "all")
+	if typeof(skills) != TYPE_ARRAY and str(skills) == "all" and scope == "back_support":
+		skills = BACK_SUPPORT_SKILLS
+	var extra_slots: Array = []
+	var raw_extra: Variant = params.get("extra_slots", [])
+	if typeof(raw_extra) == TYPE_ARRAY:
+		extra_slots = raw_extra
+	for unit in _matching_units(battle, side, scope, skills, extra_slots):
+		unit._add_shield(amount)
+
+
+static func _scope_slots(scope: String) -> Array:
+	## 通用格位范围：all = 全场五格；back_all / back_support = 后排三格（其余返回空）。
 	match scope:
 		"all":
-			slots = [
+			return [
 				Board.Slot.FRONT_LEFT,
 				Board.Slot.FRONT_RIGHT,
 				Board.Slot.BACK_LEFT,
@@ -268,41 +294,36 @@ static func _apply_back_support_ready(battle: Battle, params: Dictionary) -> voi
 				Board.Slot.BACK_RIGHT,
 			]
 		"back_all", "back_support":
-			slots = [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]
-		_:
-			return
-	for slot in slots:
-		var unit: Combatant = battle.get_combatant(Battle.Side.PLAYER, int(slot))
+			return [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]
+	return []
+
+
+static func _slot_key(slot: int) -> String:
+	for key in SLOT_NAMES.keys():
+		if int(SLOT_NAMES[key]) == int(slot):
+			return str(key)
+	return ""
+
+
+static func _matching_units(
+	battle: Battle, side: int, scope: String, skills: Variant, extra_slots: Array
+) -> Array:
+	## 范围内存活单位；skills 为数组时只留白名单技能，extra_slots 是额外豁免的格名（如 back_middle）。
+	var out: Array = []
+	for slot in _scope_slots(scope):
+		var unit: Combatant = battle.get_combatant(side, int(slot))
 		if unit == null or not unit.is_alive():
 			continue
-		var slot_name := ""
-		for key in SLOT_NAMES.keys():
-			if int(SLOT_NAMES[key]) == int(slot):
-				slot_name = str(key)
-				break
-		var in_extra := slot_name != "" and extra_slots.has(slot_name)
+		var slot_key := _slot_key(int(slot))
+		var in_extra: bool = slot_key != "" and extra_slots.has(slot_key)
 		if (
 			typeof(skills) == TYPE_ARRAY
 			and not (skills as Array).has(unit.skill_id)
 			and not in_extra
 		):
 			continue
-		## 热身 = _set_charged；绝不挂 bandage_first_skill（会清 item_id 并跳过普攻）。
-		unit._set_charged(true)
-
-
-static func _apply_battle_start_shield(battle: Battle, params: Dictionary) -> void:
-	var side := Battle.Side.PLAYER
-	if str(params.get("side", "player")) == "enemy":
-		side = Battle.Side.ENEMY
-	var amount := int(params.get("amount", 1))
-	if amount <= 0:
-		return
-	for slot in Board.SLOT_COUNT:
-		var unit: Combatant = battle.get_combatant(side, slot)
-		if unit == null or not unit.is_alive():
-			continue
-		unit._add_shield(amount)
+		out.append(unit)
+	return out
 
 
 static func _has_offer_of_kind(run: RunLoop, kind: String) -> bool:

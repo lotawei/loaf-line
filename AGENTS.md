@@ -42,6 +42,7 @@
 - **羁绊/习性 9 条**（`data/habits/`）：按**不重复 `unit_id`** 计数；每只 1 旧习性，新 6 只再加 1 哲学羁绊；显示文案读 data，不写死在 view。
 - **饰品** 12 件（含 `park_bench` 公园长椅 / `morning_fan` 晨练扇），每只最多 1 件（`MAX_ITEMS_PER_UNIT = 1`）。事件 5 条全开（box_delivery / nap_bell / catnip_tea / shower / treat_sale；`stage_1.json` events.enabled 由 StageTables 收窄抽取池）。
 - **每日挑战（`core/daily_challenge.gd` + `data/daily/daily.json`）**：`DailyChallenge.seed_for_date("YYYY-MM-DD")` = `RngStreams.derive_seed(20261221, "daily/" + date)`（同日期同 seed，主线仍 `start_run(1)`）；本地日期按系统时区（`today_date_key()`，`date_key_for_unix` 可测跨日边界）；当日最佳写 `meta.daily_best{date: {cleared, rounds, stars, leader, score}}`（`GameSave.daily_best/record_daily_result`，只升不降、最多留 30 天）；**每日挑战不写/不清主线 `run` 槽、不记 `runs_*`、不解锁关卡**，回标题/再来一局也不清主线断点；标题「今日挑战」先选带队人再直接按日期 seed 开固定关卡（`stage_1`），不走选关页；抽帧脚本 `scripts/capture_daily_title.gd`；详见 `data/daily/README.md`。
+- **带队人局内阶段**（`data/leaders/*.json` 的 `stages[]`，`at_round` 1/3/5，`sim/leader_runtime.gd`）：每阶段是完整效果快照，后阶段覆盖前阶段；`battle_start_shield` 支持 `scope`（缺省 `all` / `back_all` / `back_support`）+ `skills` 白名单 + `extra_slots`（统一走 `LeaderRuntime._matching_units`，不写 `if unit_id`）。`park_ranger` 阶段 2/3 已从空转的 `back_support_ready`（`_charged` 只被 `act_interval>1` 的技能消费，24 池没有）改为 `battle_start_shield`（阶段 2 `scope=back_support` +1 护盾、阶段 3 `scope=back_all` +1 护盾）；阶段 1 仍是 `back_support_ready`（零行为变化，未改）。
 - **架构底座**：`core/`（GameAssets / RngStreams / GameScheduler / GameEvents / StageService / DailyChallenge，不依赖 view/sim）；货架抽卡归 `sim/shop_roller.gd`（1110 行 run_loop）；随机机制扩展点 `sim/roll_modifier.gd` + `data/roll_modifiers/`（默认空 modifiers 零影响），设计见 `docs/design/architecture-foundations.md` 与 `docs/design/random-strategy-hooks.md`。
 - **合入 `main` 须用户本人明确同意。** 禁止直推 `main`。
 
@@ -49,7 +50,7 @@
 
 - 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- 测试：`./scripts/run_tests.sh`（GUT headless，当前 989 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 991 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
 - Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
 - 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。

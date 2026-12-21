@@ -122,21 +122,22 @@
 `avg_star3` / `avg_star2` = 单局峰值同时持有的 3★ / 2★ 棋子数（2★ 不含已合上去的 3★）。
 同 seed 可复现；`tests/unit/test_star_rate_probe.gd` 锁 40 局基线 0.900 与 ≥30% 验收线。
 
-基线（stage_1 · 24 池 · 2 合 1 · 6 回合 / 6 胜 / 5 心；每行 seed 1~40 + 41~80 共 80 局）：
+基线（stage_1 · 24 池 · 2 合 1 · 6 回合 / 6 胜 / 5 心；每行 seed 1~40 + 41~80 共 80 局）；
+`park_ranger` 三行为 2026-12-21 阶段 2/3 改 `battle_start_shield`（back_support → back_all 各 +1）后复测，其余行仍为 2026-12 初值：
 
 | 事件策略 | 带队人 | 3★ 出现率 | 人均 3★ | 人均 2★ | 通关率 |
 | --- | --- | --- | --- | --- | --- |
 | skip | 无 | 0.887 | 1.688 | 7.912 | 0.775 |
 | skip | bath_lifeguard | 0.900 | 1.613 | 7.850 | 0.787 |
-| skip | park_ranger | 0.838 | 1.750 | 7.400 | 0.850 |
+| skip | park_ranger | 0.875 | 1.762 | 7.625 | 0.787 |
 | skip | warm_pad_keeper | 0.562 | 0.662 | 5.888 | 0.713 |
 | accept | 无 | 0.838 | 1.587 | 7.800 | 0.688 |
 | accept | bath_lifeguard | 0.863 | 1.562 | 7.987 | 0.775 |
-| accept | park_ranger | 0.812 | 1.750 | 7.862 | 0.650 |
+| accept | park_ranger | 0.787 | 1.700 | 7.938 | 0.613 |
 | accept | warm_pad_keeper | 0.338 | 0.388 | 4.575 | 0.537 |
 | random | 无 | 0.912 | 1.650 | 7.862 | 0.713 |
 | random | bath_lifeguard | 0.887 | 1.575 | 7.875 | 0.762 |
-| random | park_ranger | 0.900 | 1.762 | 7.900 | 0.738 |
+| random | park_ranger | 0.887 | 1.725 | 8.025 | 0.738 |
 | random | warm_pad_keeper | 0.487 | 0.575 | 4.912 | 0.637 |
 
 - 4 档合计（320 局）：skip 3★ 出现率 **0.797**（255/320，人均 3★ 1.428 / 2★ 7.263）；
@@ -204,6 +205,27 @@
   带带队人时 R3 的 0.66~0.70 主要是 `skip` 基线本身已贴在带边（bath 0.662 / park 0.650 80 局均值），不是事件白给的抬升；
   warm 的 `accept` 后期偏低（R6 0.388，比 skip 低 0.16）来自 accept 每回合固定花 1 金 + 自动买下只防不攻的旧纸箱，
   挤占了「保底货架」的买棋预算，`random`（约一半事件跳过）回到 0.537。seed 81~160 换一组 80 局复跑同样贴平 skip。
+
+### 带队人 `park_ranger` 阶段 2/3 改护盾后复测（2026-12-21）
+
+背景：24 池没有 `act_interval > 1` 的技能，`back_support_ready` 的 `_charged` 空转 → `park_ranger` 阶段 2/3 换成
+`battle_start_shield`（阶段 2 `scope=back_support` +1 前排不上；阶段 3 `scope=back_all` +1）。阶段 1 不变；无带队人基线逐字节未变。
+
+`balance_probe --leader=park_ranger --stage=stage_1 --limit=40`（seed 1~40 + 41~80 合并 80 局，改动前 → 改动后）：
+
+| 策略 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- |
+| skip 前 | 0.625 | 0.650 | 0.500 | 0.438 | 0.588 |
+| skip 后 | 0.625 | 0.650 | 0.513 | 0.500 | 0.600 |
+| accept 前 | 0.600 | 0.663 | 0.425 | 0.375 | 0.513 |
+| accept 后 | 0.600 | 0.663 | 0.425 | 0.425 | 0.500 |
+| random 前 | 0.600 | 0.688 | 0.500 | 0.400 | 0.513 |
+| random 后 | 0.600 | 0.688 | 0.500 | 0.475 | 0.525 |
+
+- 改动后中后期（R5 / R6）三策略全部 ≤ 0.65；R3 的 0.65（skip）/ 0.66（accept）/ 0.69（random）是**改动前就有的贴边/越带**
+  （采样噪声，见上一节说明），本次没有变差。
+- 试过但超带（skip 80 局均值）：阶段 2 `back_all` + 阶段 3 `all`（我方五格）→ R6 0.725；阶段 2 `back_all` + 阶段 3 `back_all amount=2` → R6 0.650（seed 1~40 单独 0.750）。
+- 复跑：`Godot --headless --path . -s scripts/balance_probe.gd -- --leader=park_ranger --limit=40 --seed-start=<1|41> --stage=stage_1 --event-policy=<skip|accept|random>`。
 
 ### 第二关 `stage_2` 基线（2026-12-21）
 

@@ -198,7 +198,10 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 	_assert_effects("bath_lifeguard", 6, [puddle3, shield])
 	_assert_effects("bath_lifeguard", 8, [puddle3, shield])
 
-	## 公园巡查员：R1~R2 后排辅助三技能；R3~R4 后排辅助 + 后中一格；R5 起全场五格。
+	## 公园巡查员：R1~R2 后排辅助三技能预充能（阶段 1 现状不变）；
+	## R3~R4 开场后排辅助棋子（摇尾巴/望风/合唱）各 +1 护盾；R5 起开场后排三格各 +1 护盾。
+	## 2026-12-21：24 池没有 act_interval>1 的技能，`back_support_ready` 的 `_charged` 空转，
+	## 阶段 2/3 换成 24 池真生效的 `battle_start_shield`（scope 过滤，数据驱动）。
 	var ready1 := {
 		"type": "back_support_ready",
 		"params":
@@ -207,23 +210,21 @@ func test_active_stages_and_effects_exact_for_all_leaders() -> void:
 			"skills": ["tail_guard", "lookout", "chorus_distract"],
 		},
 	}
-	var ready2 := {
-		"type": "back_support_ready",
-		"params":
-		{
-			"scope": "back_all",
-			"skills": ["tail_guard", "lookout", "chorus_distract"],
-			"extra_slots": ["back_middle"],
-		},
+	var shield_support := {
+		"type": "battle_start_shield",
+		"params": {"side": "player", "amount": 1.0, "scope": "back_support"},
 	}
-	var ready3 := {"type": "back_support_ready", "params": {"scope": "all", "skills": "all"}}
+	var shield_back := {
+		"type": "battle_start_shield",
+		"params": {"side": "player", "amount": 1.0, "scope": "back_all"},
+	}
 	_assert_effects("park_ranger", 1, [ready1])
 	_assert_effects("park_ranger", 2, [ready1])
-	_assert_effects("park_ranger", 3, [ready2])
-	_assert_effects("park_ranger", 4, [ready2])
-	_assert_effects("park_ranger", 5, [ready3])
-	_assert_effects("park_ranger", 6, [ready3])
-	_assert_effects("park_ranger", 8, [ready3])
+	_assert_effects("park_ranger", 3, [shield_support])
+	_assert_effects("park_ranger", 4, [shield_support])
+	_assert_effects("park_ranger", 5, [shield_back])
+	_assert_effects("park_ranger", 6, [shield_back])
+	_assert_effects("park_ranger", 8, [shield_back])
 
 	## 暖垫店长：R1~R2 一件任意；R3~R4 一件零食保底 + 一件随机；R5 起一件零食 + 一件饰品。
 	var shop1 := {"type": "shop_guaranteed_item", "params": {"count": 1.0, "kinds": "any"}}
@@ -283,9 +284,10 @@ func test_bath_lifeguard_battle_stage_effects_exact() -> void:
 
 func test_park_ranger_battle_stage_effects_exact() -> void:
 	var def := _def("park_ranger")
-	## 阶段 1：只后排辅助三技能（摇尾巴 / 合唱）预充能；后排攻击位、前排不充能。
+	## 阶段 1（现状不变）：只后排辅助三技能（摇尾巴 / 合唱）预充能；不加护盾。
 	var b1 := _battle_with_team()
 	_assert_all_uncharged(b1, "起始未充能")
+	var shields1: Array = _player_shields(b1)
 	LeaderRuntime.apply_battle_effects(b1, def, 1)
 	_assert_charged(b1, Board.Slot.BACK_LEFT, true, "摇尾巴预充能")
 	_assert_charged(b1, Board.Slot.BACK_MIDDLE, true, "合唱预充能")
@@ -293,23 +295,204 @@ func test_park_ranger_battle_stage_effects_exact() -> void:
 	_assert_charged(b1, Board.Slot.FRONT_LEFT, false, "前排不预充能")
 	_assert_charged(b1, Board.Slot.FRONT_RIGHT, false, "前排不预充能")
 	_assert_no_bandage_first_skill(b1)
+	assert_eq(_player_shields(b1), shields1, "阶段 1 不加护盾")
 
-	## 阶段 2：后排辅助技能 + 后中一格预充能；后排攻击位、前排不充能。
+	## 阶段 2：开场我方后排辅助棋子（摇尾巴 / 合唱）各 +1 护盾；后排非辅助与前排、敌方不加。
 	var b2 := _battle_with_team()
+	var shields2: Array = _player_shields(b2)
+	var enemy_shield2 := b2.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)._shield_value()
 	LeaderRuntime.apply_battle_effects(b2, def, 3)
-	_assert_charged(b2, Board.Slot.BACK_LEFT, true, "后左（摇尾巴辅助）")
-	_assert_charged(b2, Board.Slot.BACK_MIDDLE, true, "后中（合唱辅助 + 额外格）")
-	_assert_charged(b2, Board.Slot.BACK_RIGHT, false, "阶段 2 后排非辅助技能不预充能")
-	_assert_charged(b2, Board.Slot.FRONT_LEFT, false, "阶段 2 前排不充能")
-	_assert_charged(b2, Board.Slot.FRONT_RIGHT, false, "阶段 2 前排不充能")
+	var shields2_after: Array = _player_shields(b2)
+	assert_eq(int(shields2_after[2]), int(shields2[2]) + 1, "阶段 2 后左摇尾巴 +1 护盾")
+	assert_eq(int(shields2_after[3]), int(shields2[3]) + 1, "阶段 2 后中合唱 +1 护盾")
+	assert_eq(int(shields2_after[4]), int(shields2[4]), "阶段 2 后右非辅助技能不加")
+	assert_eq(int(shields2_after[0]), int(shields2[0]), "阶段 2 前左不加护盾")
+	assert_eq(int(shields2_after[1]), int(shields2[1]), "阶段 2 前右不加护盾")
+	assert_eq(
+		b2.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)._shield_value(),
+		enemy_shield2,
+		"阶段 2 敌方不加护盾"
+	)
+	_assert_all_uncharged(b2, "阶段 2 不再挂空转的预充能")
 	_assert_no_bandage_first_skill(b2)
 
-	## 阶段 3：全场五格技能全部预充能。
+	## 阶段 3：开场我方后排三格各 +1 护盾（比阶段 2 多覆盖后右）；前排与敌方不加。
 	var b3 := _battle_with_team()
+	var shields3: Array = _player_shields(b3)
+	var enemy_shield3 := b3.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)._shield_value()
 	LeaderRuntime.apply_battle_effects(b3, def, 5)
-	for slot in Board.SLOT_COUNT:
-		_assert_charged(b3, slot, true, "阶段 3 全场第 %d 格" % slot)
+	var shields3_after: Array = _player_shields(b3)
+	for slot_idx in [2, 3, 4]:
+		assert_eq(
+			int(shields3_after[slot_idx]),
+			int(shields3[slot_idx]) + 1,
+			"阶段 3 后排第 %d 格 +1 护盾" % slot_idx
+		)
+	assert_eq(int(shields3_after[0]), int(shields3[0]), "阶段 3 前左不加护盾")
+	assert_eq(int(shields3_after[1]), int(shields3[1]), "阶段 3 前右不加护盾")
+	assert_eq(
+		b3.get_combatant(Battle.Side.ENEMY, Board.Slot.FRONT_LEFT)._shield_value(),
+		enemy_shield3,
+		"阶段 3 敌方不加护盾"
+	)
+	_assert_all_uncharged(b3, "阶段 3 不再挂空转的预充能")
 	_assert_no_bandage_first_skill(b3)
+
+
+func test_battle_start_shield_scope_filter_is_data_driven() -> void:
+	## 通用原语：battle_start_shield 支持 scope（all / back_all / back_support）+ skills 白名单 + extra_slots；
+	## 缺省 scope=all（bath_lifeguard 阶段 3 的旧写法不加 scope 也走全场）。不写 if unit_id。
+	var back_support_def := {
+		"stages":
+		[
+			{
+				"index": 1,
+				"at_round": 1,
+				"effects":
+				[
+					{
+						"type": "battle_start_shield",
+						"params": {"side": "player", "amount": 1, "scope": "back_support"},
+					},
+				],
+			},
+		],
+	}
+	var b := _battle_with_team()
+	var before: Array = _player_shields(b)
+	LeaderRuntime.apply_battle_effects(b, back_support_def, 1)
+	var after: Array = _player_shields(b)
+	## back_support 默认白名单 = tail_guard / lookout / chorus_distract：
+	## 后左柯基（摇尾巴）+ 后中麻雀（合唱）各 +1；后排仓鼠（招待）与前排不加。
+	assert_eq(int(after[2]), int(before[2]) + 1, "后左摇尾巴 +1 护盾")
+	assert_eq(int(after[3]), int(before[3]) + 1, "后中合唱 +1 护盾")
+	assert_eq(int(after[4]), int(before[4]), "后排非辅助技能不加护盾")
+	assert_eq(int(after[0]), int(before[0]), "前左不加护盾")
+	assert_eq(int(after[1]), int(before[1]), "前右不加护盾")
+
+	## scope=back_all + extra_slots：白名单技能 + 额外格都覆盖。
+	var back_extra_def := {
+		"stages":
+		[
+			{
+				"index": 1,
+				"at_round": 1,
+				"effects":
+				[
+					{
+						"type": "battle_start_shield",
+						"params":
+						{
+							"side": "player",
+							"amount": 1,
+							"scope": "back_all",
+							"skills": ["tail_guard"],
+							"extra_slots": ["back_middle"],
+						},
+					},
+				],
+			},
+		],
+	}
+	var b_extra := _battle_with_team()
+	var before_extra: Array = _player_shields(b_extra)
+	LeaderRuntime.apply_battle_effects(b_extra, back_extra_def, 1)
+	var after_extra: Array = _player_shields(b_extra)
+	assert_eq(int(after_extra[2]), int(before_extra[2]) + 1, "白名单尾巴护盾")
+	assert_eq(int(after_extra[3]), int(before_extra[3]) + 1, "extra_slots 后中也有护盾")
+	assert_eq(int(after_extra[4]), int(before_extra[4]), "后排未命中格不加")
+
+	## scope=all + amount=2：全场五格各 +2。
+	var all_def := {
+		"stages":
+		[
+			{
+				"index": 1,
+				"at_round": 1,
+				"effects":
+				[
+					{
+						"type": "battle_start_shield",
+						"params": {"side": "player", "amount": 2, "scope": "all"},
+					},
+				],
+			},
+		],
+	}
+	var b_all := _battle_with_team()
+	var before_all: Array = _player_shields(b_all)
+	LeaderRuntime.apply_battle_effects(b_all, all_def, 1)
+	var after_all: Array = _player_shields(b_all)
+	for i in 5:
+		assert_eq(int(after_all[i]), int(before_all[i]) + 2, "scope=all 第 %d 格 +2" % i)
+
+
+func test_park_ranger_run_round_boundaries_battle_effects() -> void:
+	## 端到端：R1~R2 阶段 1 无护盾；R2→R3 阶段 2 后排三格 +1；R4→R5 阶段 3 全场 +1。
+	var run := _loop()
+	run.start_run(7)
+	assert_true(run.apply_leader("park_ranger"))
+	if str(run.shop_event().get("state", "")) == "pending":
+		run.skip_shop_event()
+	run.debug("add_bench", {"unit_id": "otter_towel", "star": 1})
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "corgi_wiggle":
+			run.place_from_bench(i, Board.Slot.BACK_LEFT)
+			break
+	for i in run.bench_count():
+		if str(run.bench_piece(i).get("unit_id", "")) == "otter_towel":
+			run.place_from_bench(i, Board.Slot.FRONT_LEFT)
+			break
+
+	for round_idx in [1, 2]:
+		assert_eq(int(run.snapshot()["round_index"]), round_idx)
+		assert_eq(int(run._leader_stage_index), 1, "R%d 仍阶段 1" % round_idx)
+		assert_true(_begin_round_battle(run))
+		assert_eq(
+			_slot_shield(run.battle(), Board.Slot.FRONT_LEFT), 0, "R%d 阶段 1 前排无护盾" % round_idx
+		)
+		assert_eq(_slot_shield(run.battle(), Board.Slot.BACK_LEFT), 0, "R%d 阶段 1 后排无护盾" % round_idx)
+		run.debug("finish_battle", {"won": true})
+		if int(run.snapshot()["phase"]) == RunLoop.Phase.SETTLE:
+			assert_true(run.return_to_shop())
+
+	## R3：阶段 2 → 后排辅助柯基 +1 护盾，前排水獭不加。
+	assert_eq(int(run.snapshot()["round_index"]), 3)
+	assert_eq(int(run._leader_stage_index), 2, "R2→R3 切到阶段 2")
+	assert_eq(int(LeaderRuntime.take_stage_notice(run).get("index", 0)), 2, "R3 发出阶段 2 通知")
+	assert_true(_begin_round_battle(run))
+	assert_eq(_slot_shield(run.battle(), Board.Slot.BACK_LEFT), 1, "R3 阶段 2 后排 +1 护盾")
+	assert_eq(_slot_shield(run.battle(), Board.Slot.FRONT_LEFT), 0, "R3 阶段 2 前排不加")
+	var corgi_r3 := run.battle().get_combatant(Battle.Side.PLAYER, Board.Slot.BACK_LEFT)
+	assert_not_null(corgi_r3)
+	assert_false(corgi_r3._is_charged(), "阶段 2 不再挂空转预充能")
+	run.debug("finish_battle", {"won": true})
+	if int(run.snapshot()["phase"]) == RunLoop.Phase.SETTLE:
+		assert_true(run.return_to_shop())
+
+	## R4：仍阶段 2；R4 → R5 切阶段 3 → 开场后排三格各 +1 护盾。
+	assert_eq(int(run.snapshot()["round_index"]), 4)
+	assert_eq(int(run._leader_stage_index), 2, "R4 仍阶段 2")
+	assert_true(_begin_round_battle(run))
+	assert_eq(_slot_shield(run.battle(), Board.Slot.BACK_LEFT), 1, "R4 阶段 2 后排 +1")
+	assert_eq(_slot_shield(run.battle(), Board.Slot.FRONT_LEFT), 0, "R4 阶段 2 前排不加")
+	run.debug("finish_battle", {"won": true})
+	if int(run.snapshot()["phase"]) == RunLoop.Phase.SETTLE:
+		assert_true(run.return_to_shop())
+
+	assert_eq(int(run.snapshot()["round_index"]), 5)
+	assert_eq(int(run._leader_stage_index), 3, "R4→R5 切到阶段 3")
+	assert_eq(int(LeaderRuntime.take_stage_notice(run).get("index", 0)), 3, "R5 发出阶段 3 通知")
+	assert_true(_begin_round_battle(run))
+	assert_eq(_slot_shield(run.battle(), Board.Slot.BACK_LEFT), 1, "R5 阶段 3 后排 +1")
+	assert_eq(_slot_shield(run.battle(), Board.Slot.FRONT_LEFT), 0, "R5 阶段 3 前排不加（只后排三格）")
+
+
+func _slot_shield(battle: Battle, slot: int) -> int:
+	var unit := battle.get_combatant(Battle.Side.PLAYER, slot)
+	if unit == null:
+		return -1
+	return unit._shield_value()
 
 
 func _player_shields(battle: Battle) -> Array:

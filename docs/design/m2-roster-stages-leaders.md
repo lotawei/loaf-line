@@ -454,6 +454,16 @@ data/roster/
 | 2 觉醒 | 3 | 后排**所有**技能第一拍已充能 | `back_support_ready {scope:"back_all", skills:"all"}` | **参数化**（去掉技能白名单，仅后排 3 格） | 中：后排攻击位也提前放技能 |
 | 3 强化 | 6 | **全场 5 格**开场已充能 | `back_support_ready {scope:"all", skills:"all"}` | **参数化**（遍历 5 格） | **高**：全队首拍技能爆发。预案：若 probe 胜率 > 0.60，退到「后排全 + 前排最左 1 格」 |
 
+> **2026-12-21 落地修正（自主循环 `park-ranger`）**：上表阶段 2/3 的「预充能」规划在 24 池里是**空效果**——`_charged` 只被 `act_interval > 1` 的技能消费，而池内 24 只都 `act_interval = 1`（只有池外 `heavy_yawn` 是 2）。实际落地改为（`data/leaders/park_ranger.json`，`at_round` 仍 1 / 3 / 5）：
+>
+> | 阶段 | at_round | 名称 | 效果 |
+> | --- | --- | --- | --- |
+> | 1 | 1 | 省去热身 | 原 `back_support_ready`（`scope=back_support` + 三技能白名单）**不变** |
+> | 2 | 3 | 巡护辅助 | `battle_start_shield {side:"player", amount:1, scope:"back_support"}` → 后排辅助棋子（摇尾巴 / 望风 / 合唱）各 +1 护盾 |
+> | 3 | 5 | 整排巡护 | `battle_start_shield {side:"player", amount:1, scope:"back_all"}` → 后排三格各 +1 护盾 |
+>
+> `battle_start_shield` 新增通用 `scope / skills / extra_slots` 过滤（`LeaderRuntime._matching_units`，缺省 `scope=all` 与旧行为逐字节一致）。**试过但超带**：阶段 2 `back_all` + 阶段 3 `all`（我方五格）→ 80 局均值 R6 0.725（>0.65）；阶段 2 `back_all` + 阶段 3 `back_all ×2` → R6 0.650 贴上限（seed1-40 单独 0.750）；最终取 `back_support → back_all` 各 +1：R5 0.500 / R6 0.600，R3 0.650 与改动前一致（见 `data/balance/README.md`）。
+
 ### 暖垫店长 `warm_pad_keeper`（起始：呼噜棉棉）
 
 | 阶段 | at_round | 效果 | effect / params | 实现分类 | 平衡风险 |
