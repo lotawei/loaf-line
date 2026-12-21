@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T04:40:06+08:00",
+  "updated_at": "2026-12-22T05:21:01+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-en-us-1",
+    "id": "i18n-content-en-us-2",
     "status": "completed",
-    "commit": "aa47698",
-    "at": "2026-12-22T04:39:53+08:00"
+    "commit": "7682609",
+    "at": "2026-12-22T05:21:01+08:00"
   },
   "items": [
     {
@@ -280,9 +280,22 @@
       "order": 22,
       "title": "国际化续作：英文数据内容翻译切片 2（skills 120 字段）",
       "acceptance": "继续补 data/i18n/en_US/content.json：skills（池内 24 只技能 × name|trigger|body|star2|star3 = 120 字段，{atk} 等占位符原样保留，术语对齐 en_US.json 的 enum.trigger.* / battle.status.*）；zh_CN 逐字不变、golden 6/6 零像素差异；未翻 kind 继续回退中文（不记 missing）；测试：I18nCoverage 403 中 covered=246 / missing=157（按 kind 断言）、en_US 下图鉴/技能说明面板/战斗日志的技能名·触发·正文·2★·3★ 英文且 {atk} 数值正确、事件/故事等未翻 kind 仍回退中文且 missing_keys() 空、切回 zh_CN 恢复；英文值非空/占位符与中文原文一致/无中文残留；docs §4.13 + README + AGENTS 同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-en-us-2",
+      "started_at": "2026-12-22T05:11:06+08:00",
+      "commit": "7682609",
+      "done_at": "2026-12-22T05:21:01+08:00",
+      "note": "en_US/content.json 切片 2：skills 24×5=120 字段，covered 246/missing 157",
+      "tests": 1104
+    },
+    {
+      "id": "i18n-content-en-us-3",
+      "order": 23,
+      "title": "国际化续作：英文数据内容翻译切片 3（story 80 字段）",
+      "acceptance": "继续补 data/i18n/en_US/content.json：story 全量 80 字段（roster_line 24 只 + ending_<outcome>_<leader_id>.main|sub 3 领队×2 结局×2 字段 + lesson_run_clear|run_over.text + bond_bonus_<habit>.text 9 + habit_card_<habit>.title|line 9×2 + intro_<leader_id>.line_0|1 3×2 + beat_*.speaker|line，{name} 占位符原样保留）；术语与 en_US.json 的 battle.habit.* / settle.* / enum.* 对齐；zh_CN 逐字不变、golden 6/6 零像素差异；未翻 kind 继续回退中文（不记 missing）；测试：I18nCoverage 403 中 covered=326 / missing=77（按 kind 断言：story 80/0，余 leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）、en_US 下结算叙事屏（赛后一句/结局/感悟卡/羁绊彩蛋）与局中叙事节拍英文且 {name} 正确、其余未翻 kind 仍回退中文且 missing_keys() 空、切回 zh_CN 恢复；英文值非空/占位符与中文原文一致/无中文残留；docs §4.14 + README + AGENTS 同步。",
       "status": "queued",
-      "attempts": 0,
-      "branch": ""
+      "attempts": 0
     }
   ],
   "history": [
@@ -431,6 +444,13 @@
       "status": "done",
       "commit": "aa47698",
       "tests": 1099
+    },
+    {
+      "at": "2026-12-22T05:21:01+08:00",
+      "id": "i18n-content-en-us-2",
+      "status": "done",
+      "commit": "7682609",
+      "tests": 1104
     }
   ]
 }
