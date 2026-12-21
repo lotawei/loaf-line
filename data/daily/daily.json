@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "daily_challenge",
+  "title": "今日挑战",
+  "stage_id": "stage_1",
+  "score": {
+    "clear_bonus": 1000,
+    "win": 100,
+    "round": 10,
+    "star": 15,
+    "heart": 5
+  },
+  "note": "每日挑战：同一天固定 seed（DailyChallenge.seed_for_date）+ 当日最佳记录；独立于主线存档，只写 meta.daily_best。"
+}

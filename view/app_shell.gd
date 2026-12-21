@@ -20,6 +20,9 @@ var _run_demo: Node
 var _pending_leader_id: String = ""
 var _pending_stage_id: String = ""
 var _pending_resume_snapshot: Dictionary = {}
+## 每日挑战流程：选完带队人直接按日期 seed 开局（不走选关页、不记主线开局计数）。
+var _daily_mode: bool = false
+var _pending_daily_date: String = ""
 ## 开场叙事浮层（只在「标题→选带队人→开新局」时弹；断点续玩 / 直接进 run_demo 不经过）。
 var _story_overlay: StoryOverlay
 
@@ -43,6 +46,7 @@ func _ready() -> void:
 				"on_settings": _on_open_settings,
 				"on_continue": _on_continue_run,
 				"on_collection": _on_open_collection,
+				"on_daily": _on_open_daily_challenge,
 			}
 		)
 	)
@@ -222,7 +226,27 @@ func _on_leader_depart(leader_id: String) -> void:
 	## 选完带队人 → 选关页（标题 → 带队人 → 选关 → run）；真正开局在 _on_stage_depart。
 	_pending_leader_id = leader_id
 	_pending_resume_snapshot = {}
+	if _daily_mode:
+		_start_daily_run()
+		return
 	_show_stage_select()
+
+
+func _on_open_daily_challenge() -> void:
+	## 标题「今日挑战」：先选带队人，再直接用当日 seed 开局（固定关卡来自 data/daily/daily.json）。
+	_daily_mode = true
+	_show_leader()
+
+
+func _start_daily_run() -> void:
+	_daily_mode = false
+	var stage_id := DailyChallenge.stage_id()
+	if not StageService.has_stage(stage_id):
+		stage_id = StageService.default_stage_id()
+	_pending_daily_date = DailyChallenge.today_date_key()
+	_pending_stage_id = stage_id
+	StageService.select(stage_id)
+	_after_leader_pick()
 
 
 func _on_stage_back() -> void:
@@ -236,6 +260,7 @@ func _on_stage_depart(stage_id: String) -> void:
 	if not StageService.has_stage(stage_id) or not StageService.is_unlocked(stage_id, meta):
 		return
 	_pending_stage_id = stage_id
+	_pending_daily_date = ""
 	StageService.select(stage_id)
 	GameSave.new().record_run_started()
 	_after_leader_pick()
@@ -300,6 +325,7 @@ func _on_continue_run() -> void:
 		return
 	_pending_leader_id = ""
 	_pending_stage_id = ""
+	_pending_daily_date = ""
 	_pending_resume_snapshot = snap
 	var snap_stage := str(snap.get("stage_id", ""))
 	if snap_stage != "" and StageService.has_stage(snap_stage):
@@ -326,6 +352,37 @@ func _refresh_continue_entries() -> void:
 		if leader_btn != null:
 			leader_btn.visible = available
 			leader_btn.text = text
+	_refresh_daily_entry()
+
+
+func _refresh_daily_entry() -> void:
+	## 标题「今日挑战」：显示今天日期与今日最佳（没有成绩只显示日期）。
+	var btn := _title.find_child("BtnDailyChallenge", true, false) as Button
+	if btn == null:
+		return
+	var today := DailyChallenge.today_date_key()
+	btn.text = daily_button_text(today, GameSave.new().daily_best(today))
+
+
+static func daily_button_text(date_key: String, best: Dictionary) -> String:
+	## 例：今日挑战 · 12-21 / 今日挑战 · 12-21 · 今日最佳 通关 / … 今日最佳 第3回合
+	var title := DailyChallenge.title()
+	var short_date := date_key
+	var parts := date_key.split("-")
+	if parts.size() == 3:
+		short_date = "%s-%s" % [parts[1], parts[2]]
+	if best.is_empty():
+		return "%s · %s" % [title, short_date]
+	if bool(best.get("cleared", false)):
+		return "%s · %s · 今日最佳 通关" % [title, short_date]
+	return "%s · %s · 今日最佳 第%d回合" % [title, short_date, int(best.get("rounds", 0))]
+
+
+func _current_daily_date() -> String:
+	## 当前这趟是否是每日挑战（run_demo._daily_date 非空）；主线为空串。
+	if _run_demo != null and is_instance_valid(_run_demo):
+		return str(_run_demo.get("_daily_date"))
+	return ""
 
 
 func _enter_run() -> void:
@@ -338,6 +395,8 @@ func _enter_run() -> void:
 				_pending_resume_snapshot = {}
 				_refresh_continue_entries()
 				return
+		elif _pending_daily_date != "":
+			_run_demo.start_daily(_pending_daily_date, _pending_leader_id, _pending_stage_id)
 		else:
 			if _pending_stage_id != "" and _run_demo._run._stage_id != _pending_stage_id:
 				## 预建的 run_demo 默认跑 stage_1：选了别的关就换表并重开一趟（同关不重开，省一次首屏）。
@@ -354,14 +413,17 @@ func _enter_run() -> void:
 		_run_demo.name = "RunDemo"
 		if resuming:
 			_run_demo.pending_resume_snapshot = _pending_resume_snapshot.duplicate(true)
-		elif _pending_leader_id != "":
-			_run_demo.pending_leader_id = _pending_leader_id
+		else:
+			_run_demo.pending_daily_date = _pending_daily_date
+			if _pending_leader_id != "":
+				_run_demo.pending_leader_id = _pending_leader_id
 		if _run_demo.has_signal("exit_to_title"):
 			_run_demo.exit_to_title.connect(_on_exit_to_title)
 		if _run_demo.has_signal("replay_requested"):
 			_run_demo.replay_requested.connect(_on_replay_requested)
 		_run_host.add_child(_run_demo)
 	_pending_resume_snapshot = {}
+	_pending_daily_date = ""
 	_apply_saved_settings_to_run()
 	_title.visible = false
 	_settings.visible = false
@@ -393,8 +455,10 @@ func _on_open_collection() -> void:
 
 
 func _on_exit_to_title() -> void:
-	## 回主页（含局内顶部菜单确认）结束本趟：清掉进行中的断点存档。
-	GameSave.new().clear_run()
+	## 回主页（含局内顶部菜单确认）结束本趟：清掉进行中的断点存档
+	## （每日挑战不写主线 run 槽，也不能清掉进行中的主线断点）。
+	if _current_daily_date() == "":
+		GameSave.new().clear_run()
 	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
@@ -403,17 +467,23 @@ func _on_exit_to_title() -> void:
 
 
 func _on_replay_requested() -> void:
-	## 整趟结束「再来一局」：回到带队人选择页。
-	GameSave.new().clear_run()
+	## 整趟结束「再来一局」：回到带队人选择页；每日挑战保持每日模式（同一日期 seed）。
+	var was_daily := _current_daily_date() != ""
+	if not was_daily:
+		GameSave.new().clear_run()
 	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
 	_pending_stage_id = ""
+	_pending_daily_date = ""
+	_daily_mode = was_daily
 	_show_leader()
 
 
 func _show_title() -> void:
 	_dismiss_story()
+	_daily_mode = false
+	_pending_daily_date = ""
 	_title.visible = true
 	_settings.visible = false
 	_leader.visible = false
@@ -435,6 +505,7 @@ func _show_leader() -> void:
 
 func _show_stage_select() -> void:
 	_dismiss_story()
+	_daily_mode = false
 	_stage_select_screen.refresh(GameSave.new().load_meta())
 	_title.visible = false
 	_settings.visible = false

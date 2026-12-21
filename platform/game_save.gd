@@ -5,7 +5,8 @@ extends RefCounted
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
 ##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100)}
-##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round, unlocked_stages}
+##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round, unlocked_stages, daily_best}
+##   daily_best → {YYYY-MM-DD: {cleared, rounds, stars, leader, score}}（每日挑战当日最佳，独立于主线 run 槽）
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
 const SLOT_SETTINGS := "settings"
@@ -28,6 +29,7 @@ const DEFAULT_META := {
 	"runs_lost": 0,
 	"best_round": 0,
 	"unlocked_stages": [],
+	"daily_best": {},
 }
 
 var store: SaveStore
@@ -117,6 +119,7 @@ func load_meta() -> Dictionary:
 	for key in ["runs_started", "runs_cleared", "runs_lost", "best_round"]:
 		out[key] = maxi(_as_int(d.get(key, 0), 0), 0)
 	out["unlocked_stages"] = _as_stage_list(d.get("unlocked_stages", []))
+	out["daily_best"] = DailyChallenge.normalize_best_map(d.get("daily_best", {}))
 	return out
 
 
@@ -128,6 +131,7 @@ func save_meta(meta: Dictionary) -> Error:
 		"runs_lost": maxi(_as_int(meta.get("runs_lost", 0), 0), 0),
 		"best_round": maxi(_as_int(meta.get("best_round", 0), 0), 0),
 		"unlocked_stages": _as_stage_list(meta.get("unlocked_stages", [])),
+		"daily_best": DailyChallenge.normalize_best_map(meta.get("daily_best", {})),
 	}
 	return store.save(SLOT_META, clean)
 
@@ -167,6 +171,31 @@ func finish_run(cleared: bool, round_index: int, stage_id: String = "") -> void:
 
 func is_stage_unlocked(stage_id: String) -> bool:
 	return StageService.is_unlocked(stage_id, load_meta())
+
+
+# —— 每日挑战当日最佳（只写 meta.daily_best，不碰主线 run 槽与战绩）——
+
+
+func daily_best(date_key: String) -> Dictionary:
+	## 某天的最佳记录；没有 / 坏数据 → {}。
+	if date_key == "":
+		return {}
+	var best_map: Dictionary = load_meta().get("daily_best", {})
+	if not best_map.has(date_key):
+		return {}
+	var raw: Variant = best_map.get(date_key, {})
+	return DailyChallenge.normalize_record(raw)
+
+
+func record_daily_result(date_key: String, record: Dictionary) -> Dictionary:
+	## 合并当日最佳（只升不降）并落盘；返回保存后的当日记录（未替换时即旧记录）。
+	if date_key == "":
+		return {}
+	var meta := load_meta()
+	meta = DailyChallenge.merge_best(meta, date_key, record)
+	save_meta(meta)
+	var best_map: Dictionary = meta.get("daily_best", {})
+	return DailyChallenge.normalize_record(best_map.get(date_key, {}))
 
 
 # —— 进行中的一趟（断点续玩）——

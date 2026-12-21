@@ -42,6 +42,9 @@ const BATTLE_EXIT_SCRIPT := preload("res://view/battle_exit.gd")
 
 var pending_leader_id: String = ""
 var pending_resume_snapshot: Dictionary = {}
+## 每日挑战：非空 = 日期键 YYYY-MM-DD（换日期 seed、不写主线 run 槽、只记 meta.daily_best）。
+var pending_daily_date: String = ""
+var _daily_date: String = ""
 var _catalog: UnitCatalog
 var _run: RunLoop
 var _save_bridge: RunSaveBridge
@@ -181,7 +184,16 @@ func _ready() -> void:
 	_hud_layer.add_child(_tutorial)
 	_canvas.child_order_changed.connect(_queue_keep_hud_on_top)
 	_keep_hud_on_top()
+	_daily_date = pending_daily_date
 	_save_bridge.start_or_resume(pending_resume_snapshot, pending_leader_id)
+
+
+func start_daily(date_key: String, leader_id: String, stage_id: String) -> void:
+	## 每日挑战开局（标题页预建实例直接复用）：固定日期 seed + 关卡表 + 带队人。
+	_daily_date = date_key
+	if stage_id != "" and stage_id != _run._stage_id:
+		_run.load_stage_tables(stage_id)
+	_save_bridge.start_or_resume({}, leader_id)
 
 
 func _cache_idle_textures() -> void:

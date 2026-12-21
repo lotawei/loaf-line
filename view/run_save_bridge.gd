@@ -29,15 +29,24 @@ func toggle_sfx_muted() -> void:
 
 func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:
 	## 新开一趟（start_run + 可选带队人），或从断点快照恢复；两者最后都刷新相位。
+	## 每日挑战按日期 seed 开局（DailyChallenge.seed_for_date），主线仍固定 seed 1。
 	_demo._run_end_recorded = false
 	if not snapshot.is_empty() and RunSnapshot.restore(_demo._run, snapshot):
 		_reset_transient()
 		_demo._refresh_phase()
 		return
-	_demo._run.start_run(1)
+	var daily_date := _daily_date()
+	var seed_value := DailyChallenge.seed_for_date(daily_date) if daily_date != "" else 1
+	_demo._run.start_run(seed_value)
 	if leader_id != "":
 		_demo._run.apply_leader(leader_id)
 	_demo._refresh_phase()
+
+
+func _daily_date() -> String:
+	## 当前这趟是否为每日挑战（run_demo._daily_date 记日期键；主线为空串）。
+	var raw: Variant = _demo.get("_daily_date")
+	return str(raw) if raw != null else ""
 
 
 func restore(snapshot: Dictionary) -> bool:
@@ -58,6 +67,15 @@ func save_breakpoint() -> void:
 		return
 	var phase := int(snap.get("phase", -1))
 	var game_save := GameSave.new()
+	var daily_date := _daily_date()
+	if daily_date != "":
+		## 每日挑战独立于主线存档：不写/不清 run 槽，只在整趟通关/失败时合并当日最佳。
+		if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+			if bool(_demo._run_end_recorded):
+				return
+			_demo._run_end_recorded = true
+			game_save.record_daily_result(daily_date, _daily_record(run, phase))
+		return
 	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
 		game_save.save_run(RunSnapshot.capture(run))
 	elif phase == RunLoop.Phase.SETTLE:
@@ -71,6 +89,32 @@ func save_breakpoint() -> void:
 			int(snap.get("round_index", 1)),
 			str(snap.get("stage_id", run._stage_id))
 		)
+
+
+func _daily_record(run: RunLoop, phase: int) -> Dictionary:
+	## 一局每日挑战的事实快照 → DailyChallenge 记录（星级 = 场上 + 备战席棋子星级总和）。
+	var snap: Dictionary = run.snapshot()
+	var stars := 0
+	for slot in Board.SLOT_COUNT:
+		var field_piece: Dictionary = run.field_piece(slot)
+		if not field_piece.is_empty():
+			stars += int(field_piece.get("star", 1))
+	for index in run.bench_count():
+		var bench_piece: Dictionary = run.bench_piece(index)
+		stars += int(bench_piece.get("star", 1))
+	return (
+		DailyChallenge
+		. make_record(
+			{
+				"cleared": phase == RunLoop.Phase.RUN_CLEAR,
+				"wins": int(snap.get("wins", 0)),
+				"rounds": int(snap.get("round_index", 1)),
+				"stars": stars,
+				"hearts": int(snap.get("hearts", 0)),
+				"leader": str(snap.get("leader_id", "")),
+			}
+		)
+	)
 
 
 func _reset_transient() -> void:
