@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T01:46:39+08:00",
+  "updated_at": "2026-12-22T02:30:54+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-wire-story",
+    "id": "i18n-content-wire-combos",
     "status": "completed",
-    "commit": "95126da",
-    "at": "2026-12-22T01:46:39+08:00"
+    "commit": "d2c2509",
+    "at": "2026-12-22T02:30:54+08:00"
   },
   "items": [
     {
@@ -226,8 +226,14 @@
       "order": 18,
       "title": "国际化续作：组合名等剩余数据内容文本接线 + 缺译扫描补 combos",
       "acceptance": "沿用 §4.6 底座 + §4.7/§4.8 字段约定：data/combos/<id>.json 的 name 走 I18n.content_text(kind=combos, id, field=name, 原数据文本)（显示口如 RunNames 组合名与战斗日志共用；规则仍读原表）；grep data/ 确认其它尚未接线的展示文本（除 combos 外）能低风险接线则一并接，接不了的在 docs/design/i18n.md 写清清单；I18nCoverage.expected_fields 补 combos.<id>.name（计数断言同步）与新增字段；zh_CN 逐字回退原文、golden 6/6 零像素差异、缺 key 零增长；en_US 覆写后组合名英文 + 缺译回退测试；docs/design/i18n.md §4.9 + data/i18n/README.md + AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-wire-combos",
+      "started_at": "2026-12-22T02:25:33+08:00",
+      "commit": "d2c2509",
+      "done_at": "2026-12-22T02:30:54+08:00",
+      "note": "组合名/带队人名·被动·起始棋子/阶段横幅/关卡名接 content_text；缺译扫描补 combos/stages/leaders.name|passive（403 条）；next: i18n-language-switch-ui",
+      "tests": 1079
     },
     {
       "id": "i18n-language-switch-ui",
@@ -356,6 +362,13 @@
       "status": "done",
       "commit": "95126da",
       "tests": 1076
+    },
+    {
+      "at": "2026-12-22T02:30:54+08:00",
+      "id": "i18n-content-wire-combos",
+      "status": "done",
+      "commit": "d2c2509",
+      "tests": 1079
     }
   ]
 }
