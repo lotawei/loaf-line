@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "note": "局中叙事节拍（StoryBeats）：回合开始 / 赛点 / 连败 / 3★ 达成的我方视角短句，<=32 字；由 view/story_beats.gd 按 key 每局触发一次，view/story_beat_toast.gd 非阻塞短条展示（可点掉）；断点恢复不重播。",
+  "beats": {
+    "round_open": {
+      "1": {
+        "speaker": "小队长",
+        "line": "慢慢来，先把第一回合站好。"
+      },
+      "3": {
+        "speaker": "小队长",
+        "line": "走到半路了，喘口气，别乱了阵脚。"
+      },
+      "final": {
+        "speaker": "小队长",
+        "line": "最后一段路，稳稳走完就行。"
+      }
+    },
+    "match_point": {
+      "speaker": "小队长",
+      "line": "再赢这一场，今天就能收工回家了。"
+    },
+    "losing_streak": [
+      {
+        "losses": 2,
+        "speaker": "小队长",
+        "line": "连输两场不丢人，挪个位置再试试。"
+      },
+      {
+        "losses": 3,
+        "speaker": "小队长",
+        "line": "输三场了，先别硬撑，想想谁该歇歇。"
+      }
+    ],
+    "star3": {
+      "speaker": "训练员",
+      "line": "{name} 升到三星了，这下真有排面。"
+    }
+  }
+}

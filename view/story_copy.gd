@@ -15,6 +15,7 @@ static var _endings: Dictionary = {}
 static var _cards: Dictionary = {}
 static var _intro: Dictionary = {}
 static var _events: Dictionary = {}
+static var _beats: Dictionary = {}
 
 
 static func reset() -> void:
@@ -25,6 +26,13 @@ static func reset() -> void:
 	_cards = {}
 	_intro = {}
 	_events = {}
+	_beats = {}
+
+
+static func beats() -> Dictionary:
+	## 局中叙事节拍表（data/story/beats.json 的 beats 字段）；缺文件返回 {}。
+	_load_all()
+	return _beats.duplicate(true)
 
 
 static func roster_line(unit_id: String) -> String:
@@ -255,6 +263,11 @@ static func _load_all() -> void:
 	_cards = _load_cards()
 	_intro = _read_dict(STORY_DIR.path_join("intro.json"))
 	_events = _load_events()
+	var beats_doc := _read_dict(STORY_DIR.path_join("beats.json"))
+	var beats_raw: Variant = beats_doc.get("beats", {})
+	_beats = (
+		(beats_raw as Dictionary).duplicate(true) if typeof(beats_raw) == TYPE_DICTIONARY else {}
+	)
 
 
 static func _load_roster() -> Dictionary:

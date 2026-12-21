@@ -151,6 +151,9 @@ func _capture_run(screen: String) -> void:
 				guard += 1
 			demo._refresh_phase()
 			_free_final_settle_frame(demo)
+	## 画面回归只拍稳态：局中叙事节拍短条是 2.8s 临时浮条，拍前收掉（它由 capture_story_beats.gd 单独抽帧）。
+	if demo._story_beat_toast != null:
+		demo._story_beat_toast.clear()
 	await _shot(demo, screen)
 	demo.queue_free()
 	await process_frame

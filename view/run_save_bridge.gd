@@ -33,11 +33,16 @@ func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:
 	_demo._run_end_recorded = false
 	if not snapshot.is_empty() and RunSnapshot.restore(_demo._run, snapshot):
 		_reset_transient()
+		_restore_story_beats(snapshot)
 		_demo._refresh_phase()
 		return
 	var daily_date := _daily_date()
 	var seed_value := DailyChallenge.seed_for_date(daily_date) if daily_date != "" else 1
 	_demo._run.start_run(seed_value)
+	if _demo._story_beats != null:
+		_demo._story_beats.reset()
+	if _demo._story_beat_toast != null:
+		_demo._story_beat_toast.clear()
 	if leader_id != "":
 		_demo._run.apply_leader(leader_id)
 	_demo._refresh_phase()
@@ -55,6 +60,7 @@ func restore(snapshot: Dictionary) -> bool:
 		return false
 	_demo._run_end_recorded = false
 	_reset_transient()
+	_restore_story_beats(snapshot)
 	_demo._refresh_phase()
 	return true
 
@@ -77,7 +83,11 @@ func save_breakpoint() -> void:
 			game_save.record_daily_result(daily_date, _daily_record(run, phase))
 		return
 	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
-		game_save.save_run(RunSnapshot.capture(run))
+		var snapshot: Dictionary = RunSnapshot.capture(run)
+		## 叙事节拍已播出 key / 连败计数跟着断点走（sim 快照不认这个键，恢复时由本类读出）。
+		if _demo._story_beats != null:
+			snapshot["story_beats"] = _demo._story_beats.state()
+		game_save.save_run(snapshot)
 	elif phase == RunLoop.Phase.SETTLE:
 		game_save.clear_run()
 	elif phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
@@ -117,6 +127,17 @@ func _daily_record(run: RunLoop, phase: int) -> Dictionary:
 	)
 
 
+func _restore_story_beats(snapshot: Dictionary) -> void:
+	## 断点恢复：读回已播节拍 + 连败计数，并按当前进度压制（不重播）。
+	var beats: StoryBeats = _demo._story_beats
+	if beats == null:
+		return
+	beats.restore(snapshot.get("story_beats", {}))
+	beats.suppress_for_resume(_demo._run)
+	if _demo._story_beat_toast != null:
+		_demo._story_beat_toast.clear()
+
+
 func _reset_transient() -> void:
 	## 恢复断点前清掉表现层临时态（选中、日志、特效、技能浮层、相位缓存），避免串上一趟。
 	var d: Node = _demo
@@ -135,6 +156,10 @@ func _reset_transient() -> void:
 	d._float_ttl.clear()
 	d._log_lines.clear()
 	d._settle_key = ""
+	if d._story_beats != null:
+		d._story_beats.reset()
+	if d._story_beat_toast != null:
+		d._story_beat_toast.clear()
 	if d._skill_info != null:
 		d._skill_info.close_panel()
 	if d._phase != null:

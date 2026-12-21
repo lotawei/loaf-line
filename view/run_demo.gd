@@ -135,6 +135,9 @@ var _playback: RunDemoBattlePlayback
 var _battle_exit: RefCounted
 ## 买饰品的自动穿戴提示条（2.5s 淡出）；逻辑在 view/item_equip_toast.gd
 var _toast: ItemEquipToast
+## 局中叙事节拍：触发逻辑 view/story_beats.gd，非阻塞短条 view/story_beat_toast.gd
+var _story_beats: StoryBeats
+var _story_beat_toast: StoryBeatToast
 ## 新手引导（第一局）：遮罩挖洞 + 光圈 + 气泡；逻辑在 view/tutorial_overlay.gd
 var _tutorial: TutorialOverlay
 ## 顶部「我方羁绊」条：已激活 / 差 1 / 详情 / 首次凑成横幅；逻辑在 view/synergy_bar.gd
@@ -209,6 +212,7 @@ func _process(delta: float) -> void:
 	_vfx.tick_shake(delta)
 	_skill_banner.tick(delta)
 	_toast.tick(delta)
+	_story_beat_toast.tick(delta)
 	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
 	RunDemoBattleFeed.tick_bubbles(_float_text, _float_ttl, delta)
 	var phase := int(_run.snapshot()["phase"])
@@ -305,6 +309,9 @@ func _build_ui() -> void:
 	RunDemoLayout.place(_hud_bar, RunDemoLayout.HUD_RECT)
 	_toast = ItemEquipToast.make()
 	_canvas.add_child(_toast)
+	_story_beats = StoryBeats.new()
+	_story_beat_toast = StoryBeatToast.make()
+	_canvas.add_child(_story_beat_toast)
 
 	## —— 棋盘（商店 / 战斗共用）：自包含战斗模块，固定逻辑像素定位（见 ArenaBoard） ——
 	var arena: Dictionary = (
@@ -504,7 +511,31 @@ func _keep_hud_on_top() -> void:
 func _refresh_phase() -> void:
 	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
 	_phase.refresh()
+	_sync_story_beats()
 	_save_bridge.save_breakpoint()
+
+
+func _sync_story_beats() -> void:
+	## 局中叙事节拍：只读 run 快照，播不挡操作的短条（文案在 data/story/beats.json）。
+	## 放在 _phase.refresh() 之后，这样首次凑成羁绊横幅已在播时短条能自动避让。
+	if _story_beats == null or _story_beat_toast == null:
+		return
+	var phase := int(_run.snapshot()["phase"])
+	var won := bool(_run.settle_info().get("won", false))
+	for beat in _story_beats.on_phase(_run, phase, _catalog, won):
+		_story_beat_toast.show_beat(beat, _story_beat_top_y())
+
+
+func _story_beat_top_y() -> float:
+	## 短条压在羁绊条下沿与棋盘上沿之间的空白带；羁绊横幅同时在播就下移一格避让。
+	var phase := int(_run.snapshot()["phase"])
+	var bar_bottom := SynergyBar.SHOP_RECT.end.y
+	if phase != RunLoop.Phase.SHOP:
+		bar_bottom = SynergyBar.LINEUP_RECT.end.y
+	var top := bar_bottom + 2.0
+	if _synergy_bar != null and _synergy_bar.is_banner_active():
+		top += 72.0
+	return top
 
 
 func restore_run(state: Dictionary) -> bool:
