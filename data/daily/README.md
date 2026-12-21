@@ -6,7 +6,7 @@
 
 ## 规则（全在 `core/daily_challenge.gd` 纯函数，可单测）
 
-- **日期键**：本地日期 `YYYY-MM-DD`（`today_date_key()` 取系统时区偏移；`date_key_for_unix(unix, offset_minutes)` 可测跨日/时区边界）。
+- **日期键**：本地日期 `YYYY-MM-DD`（`today_date_key()` 取系统时区偏移；`date_key_for_unix(unix, offset_minutes)` 可测跨日/时区边界）；`override_today(date_key)` 只给测试/抽帧固定「今天」（空串/非法值恢复系统当天）——`scripts/visual_capture.gd` 固定 `VISUAL_CAPTURE_DATE = 2026-12-21`，否则标题页「今日挑战 · MM-DD」跨天会让 title golden 每天变。
 - **seed**：`seed_for_date(date_key)` = `RngStreams.derive_seed(MASTER_SEED, "daily/" + date_key)`（31 位非负，0 回落 1）。同日期永远同序列；主线开局仍用 `start_run(1)`，互不影响。
 - **记录**：`meta.daily_best[date] = {cleared, rounds, stars, leader, score}`。
   `score = (cleared ? clear_bonus : 0) + wins*win + rounds*round + stars*star + hearts*heart`；

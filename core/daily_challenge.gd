@@ -26,6 +26,8 @@ const DEFAULT_RULES := {
 	},
 }
 
+static var _today_override: String = ""
+
 
 ## 规则配置：缺文件 / 缺字段回落默认值（不全信外部 JSON）。
 static func rules() -> Dictionary:
@@ -69,8 +71,16 @@ static func date_key_for_unix(unix_time: int, utc_offset_minutes: int) -> String
 	)
 
 
-## 系统本地日期键（按系统时区，不按 UTC）。
+## 测试 / 抽帧用：把「今天」固定成某日期键（"YYYY-MM-DD"）；空串或非法值恢复系统时区当天。
+## 只为可重复的 visual golden（标题「今日挑战 · MM-DD」跨天会变）与跨日测试，正常流程不调用。
+static func override_today(date_key: String) -> void:
+	_today_override = date_key if _is_date_key(date_key) else ""
+
+
+## 系统本地日期键（按系统时区，不按 UTC）；override_today 设了固定日期时优先用它。
 static func today_date_key() -> String:
+	if _today_override != "":
+		return _today_override
 	var tz := Time.get_time_zone_from_system()
 	var bias := _as_int(tz.get("bias", 0), 0)
 	return date_key_for_unix(int(Time.get_unix_time_from_system()), bias)

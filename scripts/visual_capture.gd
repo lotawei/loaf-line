@@ -11,6 +11,8 @@ extends SceneTree
 ## 渲染和布局照常，星晕停在 _age = 0；结算卡弹入 tween 也停住，再统一按终值定格。
 
 const SCREENS := ["title", "leader", "shop", "lineup", "battle", "settle"]
+## 标题页「今日挑战 · MM-DD」带系统日期：抽帧固定成这一天，golden 才能跨天稳定（改它 = 改 title golden）。
+const VISUAL_CAPTURE_DATE := "2026-12-21"
 const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 const APP_SHELL_SCENE := preload("res://view/app_shell.tscn")
 
@@ -25,6 +27,7 @@ func _init() -> void:
 func _run() -> void:
 	## 截图回归固定用内存存档：不读写真实 user://，也避免本机已有存档让标题页多出「继续上一局」。
 	SaveStore.set_shared(MemorySaveStore.new())
+	DailyChallenge.override_today(VISUAL_CAPTURE_DATE)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())

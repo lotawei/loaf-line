@@ -17,6 +17,7 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	DailyChallenge.override_today("")
 	StageService.reset_for_tests()
 	SaveStore.set_shared(MemorySaveStore.new())
 
@@ -82,6 +83,19 @@ func test_today_date_key_matches_system_local_date() -> void:
 	assert_eq(key[7], "-")
 	assert_true(key.is_valid_int() == false, "日期键不是纯数字")
 	assert_eq(key, Time.get_date_string_from_system(false), "用系统本地日期（非 UTC）")
+
+
+func test_override_today_pins_date_and_bad_or_empty_input_restores_system_date() -> void:
+	DailyChallenge.override_today("2026-12-21")
+	assert_eq(DailyChallenge.today_date_key(), "2026-12-21", "抽帧/测试可把「今天」固定成某天（visual golden 跨天稳定）")
+	DailyChallenge.override_today("2026-12-21 ")
+	assert_eq(
+		DailyChallenge.today_date_key(), Time.get_date_string_from_system(false), "非法日期键恢复系统时区当天"
+	)
+	DailyChallenge.override_today("")
+	assert_eq(
+		DailyChallenge.today_date_key(), Time.get_date_string_from_system(false), "空串恢复系统时区当天"
+	)
 
 
 func test_rules_are_data_driven() -> void:
