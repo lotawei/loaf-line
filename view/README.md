@@ -6,7 +6,7 @@
 
 ## 启动外壳与界面契约
 
-`project.godot` 主场景是 `app_shell.tscn`：标题（开始冒险 / 今日挑战 / 图鉴 / 设置）→ 带队人 → 选关 → 一趟 `run_demo.tscn`。今日挑战（标题 `BtnDailyChallenge`）选完带队人直接按日期 seed 开局（`DailyChallenge` + `data/daily/daily.json`），不走选关页，不覆盖主线断点，只更新 `meta.daily_best`。图鉴页走路由 `collection`（`CollectionScreen`：棋子 24 / 饰品 12 / 羁绊 9 三标签，全数据驱动，`-- --route=collection` 可开）。
+`project.godot` 主场景是 `app_shell.tscn`：标题（开始冒险 / 今日挑战 / 图鉴 / 设置）→ 带队人 → 选关 → 一趟 `run_demo.tscn`。今日挑战（标题 `BtnDailyChallenge`）选完带队人直接按日期 seed 开局（`DailyChallenge` + `data/daily/daily.json`），不走选关页，不覆盖主线断点，只更新 `meta.daily_best`。图鉴页走路由 `collection`（`CollectionScreen`：棋子 24 / 饰品 12 / 羁绊 9 / 手记 5（局外解锁彩蛋）四标签，全数据驱动，`-- --route=collection` 可开）。
 对齐美化稿四屏：**商店 → 上阵 → 战场 → 结算**。正式对战场设计视口 **720×1560**。备战席一排水平滚动，软溢出仍在同一排。
 
 全局 UI 字体：`res://view/ui_theme.tres`（Noto Sans SC + Symbols2，SIL OFL；见 `fonts/README.md`）。

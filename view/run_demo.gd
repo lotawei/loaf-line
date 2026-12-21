@@ -526,6 +526,28 @@ func _sync_story_beats() -> void:
 		_story_beat_toast.show_beat(beat, _story_beat_top_y())
 
 
+func queue_unlock_toasts(ids: Array) -> void:
+	## 局外解锁（图鉴「手记」彩蛋）新解锁提示：复用叙事节拍短条（非阻塞、2.8s 淡出、可点掉）。
+	## 只在 RUN_CLEAR / RUN_OVER 结算相位由 RunSaveBridge 触发；文案只读 UnlockTable 数据。
+	if _story_beat_toast == null:
+		return
+	for raw_id in ids:
+		var entry := UnlockTable.entry(str(raw_id))
+		if entry.is_empty():
+			continue
+		(
+			_story_beat_toast
+			. show_beat(
+				{
+					"key": "unlock:%s" % str(entry.get("id", "")),
+					"speaker": "新解锁",
+					"line": "手记 · %s" % str(entry.get("title", "")),
+				},
+				_story_beat_top_y()
+			)
+		)
+
+
 func _story_beat_top_y() -> float:
 	## 短条压在羁绊条下沿与棋盘上沿之间的空白带；羁绊横幅同时在播就下移一格避让。
 	var phase := int(_run.snapshot()["phase"])

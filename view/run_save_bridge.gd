@@ -81,6 +81,7 @@ func save_breakpoint() -> void:
 				return
 			_demo._run_end_recorded = true
 			game_save.record_daily_result(daily_date, _daily_record(run, phase))
+			_notify_unlocks(game_save.sync_unlocks())
 		return
 	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
 		var snapshot: Dictionary = RunSnapshot.capture(run)
@@ -94,11 +95,19 @@ func save_breakpoint() -> void:
 		if bool(_demo._run_end_recorded):
 			return
 		_demo._run_end_recorded = true
-		game_save.finish_run(
+		var new_ids: Array = game_save.finish_run(
 			phase == RunLoop.Phase.RUN_CLEAR,
 			int(snap.get("round_index", 1)),
 			str(snap.get("stage_id", run._stage_id))
 		)
+		_notify_unlocks(new_ids)
+
+
+func _notify_unlocks(ids: Array) -> void:
+	## 局外解锁（图鉴「手记」彩蛋）：有新解锁就交给 run_demo 的短条提示（只提示，不改规则）。
+	if ids.is_empty() or _demo == null or not _demo.has_method("queue_unlock_toasts"):
+		return
+	_demo.queue_unlock_toasts(ids)
 
 
 func _daily_record(run: RunLoop, phase: int) -> Dictionary:

@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "note": "局外解锁（纯内容，不卖数值）：按 meta 累计计数解锁图鉴「手记」彩蛋条目；不给金币/掉落/属性/新棋子数值加成，3 位带队人与 24 只棋子始终默认可用。require.metric 从 meta 派生（runs_cleared/runs_lost/runs_started/daily_cleared），count 为门槛；解锁记录写 meta.unlocks（只增不减）。",
+  "metrics": {
+    "runs_cleared": { "label": "通关", "unit": "次" },
+    "runs_lost": { "label": "失败", "unit": "次" },
+    "runs_started": { "label": "出发", "unit": "次" },
+    "daily_cleared": { "label": "每日挑战通关", "unit": "次" }
+  },
+  "entries": [
+    {
+      "id": "first_clear",
+      "title": "第一篇手记",
+      "body": "铃响过第一声，你把一整条战线走到了最后。",
+      "unit_id": "snore_cotton",
+      "require": { "metric": "runs_cleared", "count": 1 }
+    },
+    {
+      "id": "clear_3",
+      "title": "河堤常客",
+      "body": "三趟走下来，晚风都认得你的脚步声了。",
+      "unit_id": "otter_towel",
+      "require": { "metric": "runs_cleared", "count": 3 }
+    },
+    {
+      "id": "clear_5",
+      "title": "加练场的老熟人",
+      "body": "汗没白流，栏杆外的晚霞记得每一次出发。",
+      "unit_id": "corgi_wiggle",
+      "require": { "metric": "runs_cleared", "count": 5 }
+    },
+    {
+      "id": "daily_first",
+      "title": "今日不迟到",
+      "body": "同一个日子、同一套阵容，你把它赢下来了。",
+      "unit_id": "sparrow_chorus",
+      "require": { "metric": "daily_cleared", "count": 1 }
+    },
+    {
+      "id": "lost_3",
+      "title": "输了也要吃饭",
+      "body": "翻车三次，也先泡个热水再说别的。",
+      "unit_id": "capybara_drift",
+      "require": { "metric": "runs_lost", "count": 3 }
+    }
+  ]
+}

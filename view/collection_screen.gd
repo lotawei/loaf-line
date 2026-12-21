@@ -1,16 +1,20 @@
 class_name CollectionScreen
 extends RefCounted
 
-## 图鉴页组件（collection 路由页复用）：三标签「棋子 / 饰品 / 羁绊」全数据驱动。
+## 图鉴页组件（collection 路由页复用）：四标签「棋子 / 饰品 / 羁绊 / 手记」全数据驱动。
 ## 棋子：24 池内棋子（立绘 / 名字 / 稀有度 · 价格 / 羁绊 / 赛后一句 / 1★·2★·3★ 技能文案）；
 ## 饰品：data/items/*.json 全量（图标 / 名字 / 类型 · 价格 / benefit / cost）；
-## 羁绊：data/habits/*.json 全量（名字 / blurb / 两档效果）。
-## 只读数据 + 传入 hooks（on_back），不读写存档；滚动条隐藏（无灰色条）。
+## 羁绊：data/habits/*.json 全量（名字 / blurb / 两档效果）；
+## 手记：data/meta/unlocks.json 局外解锁彩蛋（解锁判定读 hooks.meta 派生；未解锁显示进度提示）。
+## 只读数据 + 传入 hooks（on_back / meta），不读写存档；滚动条隐藏（无灰色条）。
 
-const TABS := ["units", "items", "habits"]
-const TAB_LABELS := {"units": "棋子", "items": "饰品", "habits": "羁绊"}
+const TABS := ["units", "items", "habits", "journal"]
+const TAB_LABELS := {"units": "棋子", "items": "饰品", "habits": "羁绊", "journal": "手记"}
 const TAB_BUTTON_NAMES := {
-	"units": "BtnTab_units", "items": "BtnTab_items", "habits": "BtnTab_habits"
+	"units": "BtnTab_units",
+	"items": "BtnTab_items",
+	"habits": "BtnTab_habits",
+	"journal": "BtnTab_journal",
 }
 
 var _root: Control
@@ -21,6 +25,7 @@ var _list: VBoxContainer
 var _tab_buttons: Dictionary = {}
 var _current_tab: String = "units"
 var _hooks: Dictionary = {}
+var _meta: Dictionary = {}
 var _catalog: UnitCatalog
 var _items: ItemCatalog
 
@@ -28,6 +33,8 @@ var _items: ItemCatalog
 func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_hooks = hooks
 	_current_tab = "units"
+	var raw_meta: Variant = hooks.get("meta", {})
+	_meta = raw_meta if typeof(raw_meta) == TYPE_DICTIONARY else {}
 	_catalog = UnitCatalog.new()
 	_catalog.load_all()
 	_items = ItemCatalog.new()
@@ -159,9 +166,23 @@ func _refresh_tabs() -> void:
 		if btn == null:
 			continue
 		var active := str(tab_id) == _current_tab
-		btn.text = "%s %d" % [str(TAB_LABELS[tab_id]), _tab_count(str(tab_id))]
+		btn.text = _tab_text(str(tab_id))
 		btn.set_meta("tab_active", active)
 		UiArt.style_button(btn, "primary" if active else "paper")
+
+
+func _tab_text(tab: String) -> String:
+	## 手记标签显示「已解锁/总数」；其余标签显示条目数（沿用旧文案格式）。
+	if tab == "journal":
+		return (
+			"%s %d/%d"
+			% [
+				str(TAB_LABELS[tab]),
+				UnlockTable.unlocked_count(_meta),
+				UnlockTable.entries().size()
+			]
+		)
+	return "%s %d" % [str(TAB_LABELS[tab]), _tab_count(tab)]
 
 
 func _tab_count(tab: String) -> int:
@@ -172,6 +193,8 @@ func _tab_count(tab: String) -> int:
 			return _items.all_ids().size()
 		"habits":
 			return _catalog.habit_ids().size()
+		"journal":
+			return UnlockTable.entries().size()
 	return 0
 
 
@@ -189,6 +212,82 @@ func _rebuild_list() -> void:
 		"habits":
 			for habit_id in _catalog.habit_ids():
 				_list.add_child(_make_habit_card(str(habit_id)))
+		"journal":
+			var entries := UnlockTable.entries()
+			if entries.is_empty():
+				var empty_l := _body_label("JournalEmpty")
+				empty_l.text = "还没有手记。"
+				_list.add_child(empty_l)
+			for entry in entries:
+				_list.add_child(_make_journal_card(entry))
+
+
+func _make_journal_card(entry: Dictionary) -> Control:
+	## 局外解锁「手记」卡：已解锁 = 立绘 + 标题 + 「已解锁」+ 彩蛋正文；
+	## 未解锁 = 不透明纸底卡 + 标题（弱化色）+ 「未解锁 · 还差 N 次通关」（进度派生自 meta）。
+	var entry_id := str(entry.get("id", ""))
+	var unlocked := UnlockTable.is_unlocked(entry, _meta)
+	var card := PanelContainer.new()
+	card.name = "JournalCard_%s" % entry_id
+	card.mouse_filter = Control.MOUSE_FILTER_PASS
+	if unlocked:
+		card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
+	else:
+		card.add_theme_stylebox_override(
+			"panel",
+			UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.97), UiThemeConfig.radius("lg"), 16)
+		)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
+	card.add_child(row)
+
+	var unit_id := str(entry.get("unit_id", ""))
+	if unlocked and unit_id != "":
+		var sprite := TextureRect.new()
+		sprite.name = "JournalSprite_%s" % entry_id
+		sprite.custom_minimum_size = Vector2(84, 84)
+		sprite.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tex := UnitSprites.load_idle_texture(unit_id)
+		sprite.texture_filter = UnitArtFlat.filter_for(tex)
+		if tex != null:
+			sprite.texture = tex
+		row.add_child(sprite)
+
+	var col := VBoxContainer.new()
+	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
+	row.add_child(col)
+
+	var title_l := Label.new()
+	title_l.name = "JournalTitle_%s" % entry_id
+	title_l.text = str(entry.get("title", entry_id))
+	title_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
+	title_l.add_theme_color_override(
+		"font_color", UiArt.COL_INK if unlocked else Color(UiArt.COL_INK, 0.55)
+	)
+	col.add_child(title_l)
+
+	var status_l := Label.new()
+	status_l.name = "JournalStatus_%s" % entry_id
+	status_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	if unlocked:
+		status_l.text = "已解锁"
+		status_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
+	else:
+		status_l.text = "未解锁 · %s" % UnlockTable.progress_text(entry, _meta)
+		status_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.9))
+	col.add_child(status_l)
+
+	if unlocked:
+		var body_l := _body_label("JournalBody_%s" % entry_id)
+		body_l.text = str(entry.get("body", ""))
+		body_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
+		col.add_child(body_l)
+	return card
 
 
 func _make_unit_card(unit_id: String) -> Control:
