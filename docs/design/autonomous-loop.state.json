@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T00:10:40+08:00",
+  "updated_at": "2026-12-22T01:01:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-text",
+    "id": "i18n-content-wire",
     "status": "completed",
-    "commit": "bd5964c",
-    "at": "2026-12-22T00:10:40+08:00"
+    "commit": "8b85863",
+    "at": "2026-12-22T01:01:56+08:00"
   },
   "items": [
     {
@@ -198,6 +198,20 @@
       "order": 16,
       "title": "国际化续作：数据内容文本接线（图鉴/商店/技能面板）",
       "acceptance": "接 docs/design/i18n.md §4.6 底座（I18n.content_text + data/i18n/<locale>/content.json）：把图鉴（棋子名/台词/技能文案/饰品/羁绊）、商店货架与技能说明面板的数据文本显示口套成 I18n.content_text(kind, id, field, 原数据文本)——字段仍读 data 原表，只在取显示文本处套一层，不改 sim 规则与数值；SkillInfoCopy 这类「模板+数值」拆成模板来自 i18n、数值来自 sim（不能翻译数字）；中文逐字不变、golden 6/6 零像素差异、缺 key 零增长；注入 en_US content 表后有测试覆盖至少两屏（图鉴 + 技能面板/商店）英文显示与缺译回退中文原值。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-wire",
+      "started_at": "2026-12-22T00:54:55+08:00",
+      "commit": "8b85863",
+      "done_at": "2026-12-22T01:01:56+08:00",
+      "note": "数据内容文本接线：图鉴/技能面板/商店货架/事件/手记/每日标题接 I18n.content_text（zh_CN 逐字回退，golden 0 差异）",
+      "tests": 1072
+    },
+    {
+      "id": "i18n-content-wire-story",
+      "order": 17,
+      "title": "国际化续作：数据内容文本接线（叙事/带队人/引导/枚举标签 + 缺译扫描）",
+      "acceptance": "沿用 §4.6 底座 + §4.7 字段约定：StoryCopy 的 ending/lesson/habit_card/intro/beats 走 I18n.content_text(kind=story, ...)（schema/字段名写进 docs/design/i18n.md 与 data/i18n/README.md，终局/感悟卡/开场白/节拍仍按现有中文逐字回退）；SkillInfoCopy.leader_stage_line/leader_stage_tooltip 的带队人阶段 name/text 走 leaders.<leader_id>.stage<N>_name|text；引导步骤正文（data/ui/tutorial.json）走 ui.tutorial.<field>；稀有度/站位/触发枚举标签（rarity_label/row_label/TRIGGER_LABEL）改 I18n.t（zh_CN 值逐字不变）；新增缺译扫描工具（遍历各 data 条目用 I18n.has_content 输出缺失清单，带单测/可 CLI 运行）。中文逐字不变、golden 6/6 零像素差异、缺 key 零增长；注入 en_US 覆写后至少两屏（结算叙事 + 带队人/引导）英文 + 缺译回退测试。",
       "status": "queued",
       "attempts": 0
     }
@@ -306,6 +320,13 @@
       "status": "done",
       "commit": "bd5964c",
       "tests": 1066
+    },
+    {
+      "at": "2026-12-22T01:01:56+08:00",
+      "id": "i18n-content-wire",
+      "status": "done",
+      "commit": "8b85863",
+      "tests": 1072
     }
   ]
 }
