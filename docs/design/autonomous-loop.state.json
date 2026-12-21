@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T01:01:56+08:00",
+  "updated_at": "2026-12-22T01:46:39+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-wire",
+    "id": "i18n-content-wire-story",
     "status": "completed",
-    "commit": "8b85863",
-    "at": "2026-12-22T01:01:56+08:00"
+    "commit": "95126da",
+    "at": "2026-12-22T01:46:39+08:00"
   },
   "items": [
     {
@@ -212,6 +212,28 @@
       "order": 17,
       "title": "国际化续作：数据内容文本接线（叙事/带队人/引导/枚举标签 + 缺译扫描）",
       "acceptance": "沿用 §4.6 底座 + §4.7 字段约定：StoryCopy 的 ending/lesson/habit_card/intro/beats 走 I18n.content_text(kind=story, ...)（schema/字段名写进 docs/design/i18n.md 与 data/i18n/README.md，终局/感悟卡/开场白/节拍仍按现有中文逐字回退）；SkillInfoCopy.leader_stage_line/leader_stage_tooltip 的带队人阶段 name/text 走 leaders.<leader_id>.stage<N>_name|text；引导步骤正文（data/ui/tutorial.json）走 ui.tutorial.<field>；稀有度/站位/触发枚举标签（rarity_label/row_label/TRIGGER_LABEL）改 I18n.t（zh_CN 值逐字不变）；新增缺译扫描工具（遍历各 data 条目用 I18n.has_content 输出缺失清单，带单测/可 CLI 运行）。中文逐字不变、golden 6/6 零像素差异、缺 key 零增长；注入 en_US 覆写后至少两屏（结算叙事 + 带队人/引导）英文 + 缺译回退测试。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-wire-story",
+      "started_at": "2026-12-22T01:40:11+08:00",
+      "commit": "95126da",
+      "done_at": "2026-12-22T01:46:39+08:00",
+      "note": "StoryCopy ending/lesson/habit_card/bond_bonus/intro_lines/beats + leaders stage<N>_name|text + tutorial 步骤/子舞台 + enum.* 标签走 I18n；新增 I18nCoverage 缺译扫描 (386 字段) + scripts/i18n_content_scan.gd",
+      "tests": 1076
+    },
+    {
+      "id": "i18n-content-wire-combos",
+      "order": 18,
+      "title": "国际化续作：组合名等剩余数据内容文本接线 + 缺译扫描补 combos",
+      "acceptance": "沿用 §4.6 底座 + §4.7/§4.8 字段约定：data/combos/<id>.json 的 name 走 I18n.content_text(kind=combos, id, field=name, 原数据文本)（显示口如 RunNames 组合名与战斗日志共用；规则仍读原表）；grep data/ 确认其它尚未接线的展示文本（除 combos 外）能低风险接线则一并接，接不了的在 docs/design/i18n.md 写清清单；I18nCoverage.expected_fields 补 combos.<id>.name（计数断言同步）与新增字段；zh_CN 逐字回退原文、golden 6/6 零像素差异、缺 key 零增长；en_US 覆写后组合名英文 + 缺译回退测试；docs/design/i18n.md §4.9 + data/i18n/README.md + AGENTS 同步。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "i18n-language-switch-ui",
+      "order": 19,
+      "title": "国际化续作：设置页语言选择行 + locale_changed 刷新页面",
+      "acceptance": "设置页新增「语言」行：仅当 I18n.available_locales().size() > 1 时显示（当前只有 zh_CN → 设置页画面逐像素不变、golden 6/6）；选项来自 I18n.available_locales()（名称读 data/i18n 表的 name），点击调 LocalePrefs.set_locale（校验有表→切 I18n→写 GameSave settings.locale→语言变化 emit locale_changed）；view/app_shell.gd 监听 GameEvents locale_changed 后重建/刷新当前静态页面（标题/设置/带队人/图鉴/选关等靠 I18n.t 与 content_text 的屏不残留旧语言，明确 run_demo 局内刷新边界并测试不崩）；测试：注入 en_US 文案表(必要界面 key)+content 后 available_locales 含两语言 → 设置页出现语言行、点选 en_US 写盘 + 页面文字即时英文、切回 zh_CN 恢复中文；老存档缺 locale 启动仍 zh_CN 且不显示语言行；docs/design/i18n.md §4.10 + data/i18n/README.md + AGENTS 同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -327,6 +349,13 @@
       "status": "done",
       "commit": "8b85863",
       "tests": 1072
+    },
+    {
+      "at": "2026-12-22T01:46:39+08:00",
+      "id": "i18n-content-wire-story",
+      "status": "done",
+      "commit": "95126da",
+      "tests": 1076
     }
   ]
 }
