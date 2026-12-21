@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T03:09:02+08:00",
+  "updated_at": "2026-12-22T03:56:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-language-switch-ui",
+    "id": "i18n-en-us-ui",
     "status": "completed",
-    "commit": "4777753",
-    "at": "2026-12-22T03:09:02+08:00"
+    "commit": "111de86",
+    "at": "2026-12-22T03:56:32+08:00"
   },
   "items": [
     {
@@ -254,6 +254,18 @@
       "order": 20,
       "title": "国际化续作：英文界面文案表 en_US.json + 注册（语言切换可用）",
       "acceptance": "新增 data/i18n/en_US.json（schema 同 zh_CN：schema_version/locale/name=English/strings 全量 key 英文翻译）并在 data/i18n/index.json 的 locales 注册 en_US（默认仍 zh_CN）；zh_CN 画面逐字不变、golden 6/6 零差异；测试：en_US 覆盖 zh_CN 全部 key（无缺 key 回退）、I18n.set_locale(\"en_US\") 后标题/设置/带队人/选关/结算等已 key 化屏无 missing_keys、设置页语言行出现并可中英互切、数据内容（content.json 未翻）按约定回退中文不崩；脚本校验 en_US strings 与 zh_CN key 集合一致（新增 scripts 或测试内断言）+ 缺译扫描仍只面向 content；docs/design/i18n.md §4.11 + data/i18n/README.md + AGENTS 同步（说明英文为界面文案、数据内容待后续）。",
+      "status": "done",
+      "attempts": 0,
+      "commit": "111de86",
+      "done_at": "2026-12-22T03:56:32+08:00",
+      "note": "en_US.json 297 key + index 注册；设置页语言行中英互切；content 回退中文；新测试 7 条",
+      "tests": 1094
+    },
+    {
+      "id": "i18n-content-en-us-1",
+      "order": 21,
+      "title": "国际化续作：英文数据内容翻译切片 1（units / items / habits）",
+      "acceptance": "新增 data/i18n/en_US/content.json（schema 见 docs/design/i18n.md §4.6：{schema_version, locale, content:{<kind>:{<id>:{<field>:\"…\"}}}}），先翻非叙事核心三类共 126 字段：units(24 × name) + items(48 × name/summary/benefit/cost) + habits(54 × name/blurb/tier<count>_name/tier<count>_desc)；其余 kind（skills 120 / story 80 / leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）本期留空 → 按约定回退中文原数据文本（不记 missing_keys、不吞字）；zh_CN 无 content.json → 逐字不变、golden 6/6 零像素差异；只翻文本不翻数值、原文里的 {占位符} 原样保留；测试：I18nCoverage.expected_fields 仍 403 且切 en_US 后 covered=126 / missing=277（按 kind 计数断言）、en_US 下图鉴棋子名/饰品/羁绊与商店货架显示英文 + 未翻 kind（技能/事件等）仍回退中文且 missing_keys 空、切回 zh_CN 恢复中文、en_US content.json 每条非空且占位符与中文原文一致、英文值无中文残留；docs/design/i18n.md §4.12 + data/i18n/README.md + AGENTS 同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -390,6 +402,13 @@
       "status": "done",
       "commit": "4777753",
       "tests": 1087
+    },
+    {
+      "at": "2026-12-22T03:56:32+08:00",
+      "id": "i18n-en-us-ui",
+      "status": "done",
+      "commit": "111de86",
+      "tests": 1094
     }
   ]
 }
