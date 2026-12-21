@@ -223,6 +223,176 @@
         "tier4_name": "Survivor's Blessing",
         "tier4_desc": "When Hard to Kill first triggers, that Fated One stretches (next attack +1) and adjacent Fated Ones each gain +1 shield (once per battle for the team)"
       }
+    },
+    "skills": {
+      "yawn": {
+        "name": "Yawn",
+        "trigger": "After basic attack",
+        "body": "After a basic attack, yawns and makes one front enemy in the same column Drowsy for 1 beat: it skips its next action.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "The yawn spreads to the enemy's entire front row; gains 1 Shield."
+      },
+      "play_dead": {
+        "name": "Belly-Up Play Dead",
+        "trigger": "First time about to fall",
+        "body": "The first time its HP hits 0, rolls belly-up and Plays Dead for 1 beat, untargetable during it; then gets back up with 1 HP. Once per battle.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "If an enemy attack misses while it is Playing Dead, it gets up immediately and that attacker becomes Hesitant for 1 beat."
+      },
+      "share_treat": {
+        "name": "Share the Treats",
+        "trigger": "At battle start, or when an ally is hurt",
+        "body": "At battle start and whenever an ally is hurt, heals the ally with the lowest HP for 1 (can be itself).",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Heals the two lowest-HP allies for 1 each, and heals itself for 1."
+      },
+      "tail_guard": {
+        "name": "Wiggle Tail",
+        "trigger": "When a front ally is hit",
+        "body": "When a front ally is hit, wiggles its tail and absorbs half of that damage; the front ally only takes the other half.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Covers two front allies at once and flings 25% of the absorbed damage back at the attacker."
+      },
+      "wet_towel": {
+        "name": "Wet Towel",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "On its turn, swings a wet towel at one front enemy for damage equal to its own ATK and leaves a puddle there. Current damage {atk}.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Swings the towel twice (both hits use its own ATK), then gains damage -1 for 1 beat."
+      },
+      "chorus_distract": {
+        "name": "Chorus Distraction",
+        "trigger": "After basic attack",
+        "body": "After a basic attack, sings and makes the enemy it just hit Miss-Prone for 1 beat: its next action misses for sure.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Turns the trio into a full chorus, making the enemy's entire front row Miss-Prone for 1 beat."
+      },
+      "learned_helplessness": {
+        "name": "Learned Helplessness",
+        "trigger": "Passive (when the enemy keeps failing)",
+        "body": "When the enemy fails to knock out anyone in 3 actions in a row, the enemy that made the 3rd action becomes Hesitant for 1 beat: it skips its next action.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Sighs after only 2 consecutive enemy misses, making the acting enemy Hesitant for 1 beat."
+      },
+      "sacrifice_shield": {
+        "name": "Unity of Knowledge and Action",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "Drains 30% of the nearest ally's current HP (rounded down, at least 1, never below 1 HP) and converts it into an equal amount of Shield plus +1; with no ally or a low-HP ally, gains +1 Shield for itself instead.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Drain rises to 35% and the Shield bonus increases to +2."
+      },
+      "blend_in": {
+        "name": "Blend In",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "Its attack becomes the average ATK of all units alive (rounded down, at least 1); enters Blend In for 2 beats: cannot be picked by single-target effects, row and all-target effects still hit; if it is the last one left, gains +1 Shield.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Blend In lasts 3 beats, and after averaging it also gains +1 Shield."
+      },
+      "curse_envy": {
+        "name": "Out of Place",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "Targets the enemy carrying a trinket (or the highest-ATK enemy if none), applying Out of Place for 3 beats: before each action it loses 6% max HP (4% without a trinket), and its 2nd action is skipped for 1 beat.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Out of Place lasts for 4 target actions, and its 2nd and 4th actions are each skipped for 1 beat."
+      },
+      "fool_immunity": {
+        "name": "Wisdom in Folly",
+        "trigger": "Passive",
+        "body": "Looks like it knows everything but fights purely by fate: immune to Drowsy, Hesitant, Lured, and Miss-Prone; basic attacks pick a living enemy by a fixed hash, never the same one two beats in a row.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Fated Strike still reaches all enemies and it stays immune to control; gains 1 Shield at battle start."
+      },
+      "lay_flat": {
+        "name": "Wu Wei",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "Flops onto a soft pad and enters Wu Wei for 2 beats: skips its own action each turn, takes -1 damage per beat, and gives each adjacent living ally +1 Shield.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "While lying flat, adjacent allies gain +2 Shield per beat and it gains an extra +1 Shield."
+      },
+      "over_work": {
+        "name": "Overdoing It",
+        "trigger": "Passive (tracks the whole board)",
+        "body": "Tracks total damage dealt and taken across the board: with at least 2 units alive, the sole highest damage dealer deals ×0.7 damage and the sole highest damage taker receives ×1.3 damage (rounded up); ties are not penalized, and beat 1 is exempt.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "The Overdoing It modifiers become ×0.6 damage dealt and ×1.4 damage taken."
+      },
+      "link_water": {
+        "name": "Even-Handed",
+        "trigger": "At battle start",
+        "body": "At battle start, links the two distinct allies with the highest and lowest HP: damage taken is split 50/50 (primary target rounded up), and healing received is split 50/50 too; the link breaks for good if either falls, Plays Dead, or hides.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Both linked allies gain +1 Shield at battle start, and both halves of every split round up."
+      },
+      "karma_debt": {
+        "name": "Karma Comes Around",
+        "trigger": "Passive (settles on beat 4)",
+        "body": "For the first 3 beats, records the raw damage of every hit taken as debt; on beat 4, collects debt ×1.2 as true damage from the highest-ATK enemy (at least 1, at most half the target's max HP, ignoring Shield and damage reduction). Once per battle.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Debt multiplier rises to 1.5 and the cap rises to 70% of the target's max HP."
+      },
+      "fortune": {
+        "name": "Fortune and Misfortune",
+        "trigger": "Passive (when taking a heavy hit)",
+        "body": "A single raw hit of at least 40% of its max HP (and at least 2) counts as a heavy hit; fortune and misfortune alternate: the 1st heavy hit grants Shield equal to 2× the damage before it lands; the 2nd heavy hit takes +50% damage (rounded up).",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "The heavy-hit threshold drops to 30% of max HP, and the fortune Shield rises to 3× the damage."
+      },
+      "enlighten": {
+        "name": "Like Water",
+        "trigger": "Passive (when half the team has fallen)",
+        "body": "When at most half of its deployed team remains (team size at least 2), finds enlightenment once: heals to full and enters Like Water for 2 beats, untargetable by single-target effects during it; after 2 beats, deals 1 true damage to each of the two front enemy slots and heals itself for 1.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "When Like Water ends, it deals 2 true damage to each front enemy and heals itself for 2."
+      },
+      "blur_counter": {
+        "name": "Blissful Confusion",
+        "trigger": "Passive",
+        "body": "Out of every 5 single-target hits taken, the 2nd and 4th are always dodged (no HP or Shield loss); out of every 5 basic attacks, the 2nd and 4th always miss (still costs the action). Row attacks, true damage, and active skills are exempt.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Dodges and misses now happen 3 out of every 5 times (the 1st, 3rd, and 5th)."
+      },
+      "hoard_charge": {
+        "name": "Hoard and Charge",
+        "trigger": "Passive (banks actions)",
+        "body": "Banks 1 stack every 3 actions completed; its 4th basic attack deals +2 damage, then counting starts over.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Banks a stack every 2 actions; its 3rd basic attack deals +3 damage."
+      },
+      "misstep_swing": {
+        "name": "Blessing in Disguise",
+        "trigger": "Passive (when an ally falls)",
+        "body": "Whenever an ally falls, its next basic attack deals +1 damage (stacks, cleared after one attack).",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Each ally loss adds +2 damage to its next basic attack."
+      },
+      "head_in_sand": {
+        "name": "Head in Sand",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "First buries its head in the sand for 1 beat: untargetable by single-target effects during it (row and all-target effects still hit); next beat it comes up and attacks the enemy front row for +2 damage.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Also gains 1 Shield while buried, and its next attack deals +3 damage."
+      },
+      "last_man": {
+        "name": "Nothing to Lose",
+        "trigger": "Passive (when low on HP)",
+        "body": "While its HP is at most one third of max HP, basic attacks deal +1 damage.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "While its HP is at most half of max HP, basic attacks deal +2 damage."
+      },
+      "extra_step": {
+        "name": "Gilding the Lily",
+        "trigger": "On its turn (instead of basic attack)",
+        "body": "Deals its own ATK +1 damage to the enemy front row, but becomes Hesitant for 1 beat: skips its next action outright.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "The bonus damage rises to +2, still only Hesitant for 1 beat."
+      },
+      "still_counter": {
+        "name": "Counter in Stillness",
+        "trigger": "Passive (when skipping an action)",
+        "body": "Banks 1 stack for each beat skipped; its next basic attack deals +1 damage per stack, up to 2 stacks, cleared after attacking.",
+        "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
+        "star3": "Banks up to 3 stacks."
+      }
     }
   }
 }

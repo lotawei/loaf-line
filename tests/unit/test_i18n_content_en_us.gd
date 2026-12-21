@@ -1,14 +1,14 @@
 extends GutTest
 
-## 英文数据内容翻译切片 1（队列 `i18n-content-en-us-1`）：
-## 盘上 data/i18n/en_US/content.json 覆盖 units(24 name) + items(12×4=48) + habits(9×6=54) 共 126 字段；
+## 英文数据内容翻译切片 1+2（队列 `i18n-content-en-us-1` / `i18n-content-en-us-2`）：
+## 盘上 data/i18n/en_US/content.json 覆盖 units(24 name) + items(12×4=48) + habits(9×6=54) + skills(24×5=120) 共 246 字段；
 ## 其余 kind 留空按约定回退中文原文（不记 missing_keys）、zh_CN 逐字不变；
-## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 403 = covered 126 + missing 277。
+## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 403 = covered 246 + missing 157。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
 const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
 const PLACEHOLDER_RE := "\\{[a-zA-Z_]+\\}"
-const TRANSLATED_KINDS := ["units", "items", "habits"]
+const TRANSLATED_KINDS := ["units", "items", "habits", "skills"]
 
 
 func before_each() -> void:
@@ -66,10 +66,11 @@ func test_en_us_content_schema_has_only_slice1_kinds() -> void:
 	kinds.sort()
 	var expected_kinds := TRANSLATED_KINDS.duplicate()
 	expected_kinds.sort()
-	assert_eq(kinds, expected_kinds, "切片 1 只翻 units / items / habits，其余 kind 留空")
+	assert_eq(kinds, expected_kinds, "切片 1+2 只翻 units / items / habits / skills，其余 kind 留空")
 	assert_eq((content as Dictionary).get("units", {}).size(), 24)
 	assert_eq((content as Dictionary).get("items", {}).size(), 12)
 	assert_eq((content as Dictionary).get("habits", {}).size(), 9)
+	assert_eq((content as Dictionary).get("skills", {}).size(), 24)
 
 
 func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
@@ -93,7 +94,7 @@ func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
 				if raw != "":
 					assert_eq(_placeholders(text), _placeholders(raw), "占位符集合与中文原文一致：%s" % key)
 				total += 1
-	assert_eq(total, 126, "切片 1 翻译字段总数 = 24 + 48 + 54")
+	assert_eq(total, 246, "切片 1+2 翻译字段总数 = 24 + 48 + 54 + 120")
 
 
 func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
@@ -103,9 +104,9 @@ func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 126, "covered = units 24 + items 48 + habits 54")
+	assert_eq(int(summary.get("covered", 0)), 246, "covered = 24 + 48 + 54 + skills 120")
 	var missing: Array = summary.get("missing", [])
-	assert_eq(missing.size(), 277, "missing = 403 - 126")
+	assert_eq(missing.size(), 157, "missing = 403 - 246")
 	var covered_by_kind: Dictionary = {}
 	for raw in expected:
 		var entry: Dictionary = raw
@@ -115,12 +116,13 @@ func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_eq(int(covered_by_kind.get("units", 0)), 24, "units 覆盖 24/24")
 	assert_eq(int(covered_by_kind.get("items", 0)), 48, "items 覆盖 48/48")
 	assert_eq(int(covered_by_kind.get("habits", 0)), 54, "habits 覆盖 54/54")
-	assert_eq(covered_by_kind.size(), 3, "其它 kind 一个字段都不翻")
+	assert_eq(int(covered_by_kind.get("skills", 0)), 120, "skills 覆盖 120/120")
+	assert_eq(covered_by_kind.size(), 4, "其它 kind 一个字段都不翻")
 	var missing_by_kind := _expect_keys_per_kind(missing)
 	assert_false(missing_by_kind.has("units"), "units 无缺译")
 	assert_false(missing_by_kind.has("items"), "items 无缺译")
 	assert_false(missing_by_kind.has("habits"), "habits 无缺译")
-	assert_eq(int(missing_by_kind.get("skills", 0)), 120, "skills 120 仍缺")
+	assert_false(missing_by_kind.has("skills"), "skills 无缺译")
 	assert_eq(int(missing_by_kind.get("story", 0)), 80, "story 80 仍缺")
 	assert_eq(int(missing_by_kind.get("leaders", 0)), 24, "leaders 24 仍缺")
 	assert_eq(int(missing_by_kind.get("events", 0)), 20, "events 20 仍缺")
@@ -153,7 +155,7 @@ func test_en_us_reads_disk_content_and_zh_cn_restores_raw_text() -> void:
 		tier3_desc.begins_with("At battle start, sprays the two front enemies with Wet"), tier3_desc
 	)
 	assert_true(tier3_desc.find("Wet Fluffy units take 1 less damage") >= 0, tier3_desc)
-	assert_eq(I18n.content_text("skills", "wet_towel", "name", "湿毛巾"), "湿毛巾", "未翻 kind 回退原数据文本")
+	assert_eq(I18n.content_text("events", "nap_bell", "name", "集体午睡铃"), "集体午睡铃", "未翻 kind 回退原数据文本")
 	assert_eq(I18n.missing_keys(), [], "数据内容覆写/回退都不记界面 missing_keys")
 	assert_true(I18n.set_locale("zh_CN"))
 	assert_false(I18n.has_content("units", "snore_cotton", "name"))
@@ -176,7 +178,12 @@ func test_en_us_collection_and_skill_panel_show_translated_names_with_chinese_fa
 	assert_true(habit_label.text.find("Soggy") >= 0, "棋子卡羁绊名英文：%s" % habit_label.text)
 	var skill_label := root.find_child("UnitSkill_otter_towel_1", true, false) as Label
 	assert_not_null(skill_label)
-	assert_true(skill_label.text.find("湿毛巾") >= 0, "技能名未翻（切片 2）回退中文：%s" % skill_label.text)
+	assert_true(
+		skill_label.text.find("Wet Towel") >= 0, "技能名走 en_US content.json：%s" % skill_label.text
+	)
+	assert_true(
+		skill_label.text.find("Current damage 2.") >= 0, "技能正文英文含 {atk} 数值：%s" % skill_label.text
+	)
 	(root.find_child("BtnTab_items", true, false) as Button).pressed.emit()
 	var item_name := root.find_child("ItemName_yarn_ball", true, false) as Label
 	assert_not_null(item_name)
@@ -194,7 +201,7 @@ func test_en_us_collection_and_skill_panel_show_translated_names_with_chinese_fa
 	var tier1 := root.find_child("HabitTier_soggy_1", true, false) as Label
 	assert_not_null(tier1)
 	assert_true(tier1.text.find("Shake It Off") >= 0, "3 档名英文：%s" % tier1.text)
-	## 技能说明面板：数据模型也读盘上英文（棋子名/饰品名），技能正文回退中文
+	## 技能说明面板：数据模型也读盘上英文（棋子名/饰品名/技能名·触发·正文·2★·3★）
 	var catalog := UnitCatalog.new()
 	catalog.load_all()
 	var model := SkillInfoCopy.build(catalog, "otter_towel", 1, {"item_id": "yarn_ball"})
@@ -202,4 +209,12 @@ func test_en_us_collection_and_skill_panel_show_translated_names_with_chinese_fa
 	assert_eq(str(model.get("item_name", "")), "Yarn Ball")
 	assert_eq(str(model.get("item_summary", "")).find("Rolls forward one slot"), 0)
 	assert_eq(str((model.get("habits", [])[0] as Dictionary).get("name", "")), "Soggy")
+	assert_eq(str(model.get("skill_name", "")), "Wet Towel")
+	assert_eq(str(model.get("skill_trigger", "")), "On its turn (instead of basic attack)")
+	assert_true(str(model.get("skill_body", "")).find("Current damage 2.") >= 0)
+	assert_eq(
+		str(model.get("star2", "")),
+		"Skill presentation upgrade: the cast banner and skill effects are more eye-catching."
+	)
+	assert_true(str(model.get("star3", "")).begins_with("Swings the towel twice"))
 	assert_eq(I18n.missing_keys(), [], "图鉴/面板英文无界面缺 key")

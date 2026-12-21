@@ -9,7 +9,7 @@
 | `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
 | `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
 | `en_US.json` | 英文界面文案表（297 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
-| `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；`zh_CN` 原文在 `data/*.json` 不建此表；现有 `en_US/content.json` 为切片 1（units 24 `name` + items 12×4 + habits 9×6 = 126 字段），其余 kind 缺译回退中文。 |
+| `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；`zh_CN` 原文在 `data/*.json` 不建此表；现有 `en_US/content.json` 为切片 1+2（units 24 `name` + items 12×4 + habits 9×6 + skills 24×5 = 246 字段），其余 kind 缺译回退中文。 |
 
 ## 数据内容文本覆写（`<locale>/content.json`，2026-12-21 底座）
 
@@ -78,7 +78,7 @@
 
 - 设置页「语言」行（`view/settings_screen.gd`）只在 `I18n.available_locales().size() > 1` 时出现；现在 `index.json.locales = ["zh_CN", "en_US"]` → 默认出现，选项名读 `I18n.locale_name(locale_id)`（`简体中文` / `English`）。选中走 `LocalePrefs.set_locale(id)`（校验有表 → 切 `I18n` → 写 `GameSave` settings.locale → 变化时 emit `locale_changed`）；`app_shell` / `view/collection.gd` 订阅并重建静态页（标题/设置/带队人/选关）与图鉴（保持当前标签），局内 `run_demo` 不重建（回标题即新语言）。
 - 单语言 `>1` 条件回归用 `I18n.override_available_locales_for_tests(["zh_CN"])` 模拟（仅测试用，`I18n.reset()` 清）。
-- **`en_US.json` 边界**：只翻界面文案表 `I18n.t` 的 297 key（占位符 `{name}` 与 zh_CN 一致、富文本 `[color]` 标签保留、值里不残留中文）；棋子/饰品/羁绊名与饰品文案已由 `data/i18n/en_US/content.json` 切片 1 覆写（126 字段）；技能/事件/故事/带队人名/关卡名等其余**数据内容**仍读 `data/*.json` → 英文下暂回退中文原文（`I18n.content_text` 不记 `missing_keys()`），发布英文前要把 `en_US/content.json` 补全（`I18nCoverage` 403 条，当前 covered 126 / missing 277）。
+- **`en_US.json` 边界**：只翻界面文案表 `I18n.t` 的 297 key（占位符 `{name}` 与 zh_CN 一致、富文本 `[color]` 标签保留、值里不残留中文）；棋子/饰品/羁绊与池内 24 个技能文案已由 `data/i18n/en_US/content.json` 切片 1+2 覆写（246 字段）；事件/故事/带队人名/关卡名等其余**数据内容**仍读 `data/*.json` → 英文下暂回退中文原文（`I18n.content_text` 不记 `missing_keys()`），发布英文前要把 `en_US/content.json` 补全（`I18nCoverage` 403 条，当前 covered 246 / missing 157）。
 - 加新语言必须同时补 `data/i18n/<locale>.json`（含 `name`）+ `index.json.locales` 加项；`data/i18n/<locale>/content.json` 内容覆写另算，否则界面会出现半中半英（缺译回退原文）。
 
 ## 规则
@@ -106,5 +106,6 @@
 - 十一期 `i18n-language-switch-ui`：`I18n.locale_name`（盘上表 `name`/注入表 `locale.name`/回退 id）、设置页语言行（>1 语言才显示，`BtnLocale_<id>`）、`app_shell`/`collection` 订阅 `locale_changed` 重建静态页/图鉴；`tests/unit/test_i18n_locale_switch_ui.gd` 8 条。
 - 十二期 `i18n-en-us-ui`：新增 `data/i18n/en_US.json`（297 key 全量英文）+ `index.json.locales` 注册 `en_US`（默认仍 `zh_CN`）→ 语言行真实出现、可中英互切；en_US 暂无 `content.json`，数据内容按约定回退中文原文（不记 missing），`I18nCoverage` 仍 403 条；`tests/unit/test_i18n_en_us.gd` 7 条。
 - 十三期 `i18n-content-en-us-1`：新增 `data/i18n/en_US/content.json` 切片 1（units 24 `name` + items 48 字段 + habits 54 字段 = 126），其余 kind 留空回退中文（`missing_keys()` 空）；`I18nCoverage` 403 = covered 126 / missing 277（skills 120、story 80、leaders 24、events 20、tutorial 11、meta 10、combos 8、stages 3、daily 1）；`tests/unit/test_i18n_content_en_us.gd` 5 条。
+- 十四期 `i18n-content-en-us-2`：`en_US/content.json` 追加 `skills` 切片 2（池内 24 技能 × `name|trigger|body|star2|star3` = 120 字段，`{atk}` 占位符保留、术语对齐 `enum.trigger.*` / `battle.status.*`），其余 kind 仍回退中文（`missing_keys()` 空）；`I18nCoverage` 403 = covered 246 / missing 157（story 80、leaders 24、events 20、tutorial 11、meta 10、combos 8、stages 3、daily 1）；`tests/unit/test_i18n_content_en_us_skills.gd` 5 条。
 
-**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）、`en_US/content.json` 剩 277 字段（skills/story/leaders/events/tutorial/meta/combos/stages/daily 仍回退中文，见 `docs/design/i18n.md` 后续项）。
+**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）、`en_US/content.json` 剩 157 字段（story/leaders/events/tutorial/meta/combos/stages/daily 仍回退中文，见 `docs/design/i18n.md` 后续项）。

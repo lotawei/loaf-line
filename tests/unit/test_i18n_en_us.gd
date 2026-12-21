@@ -201,13 +201,16 @@ func test_collection_tabs_in_en_us_have_no_missing_keys() -> void:
 
 func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> void:
 	assert_true(I18n.set_locale("en_US"))
-	assert_true(GameAssets.exists(I18n.content_path("en_US")), "切片 1 已补 en_US/content.json")
+	assert_true(GameAssets.exists(I18n.content_path("en_US")), "切片 1+2 已补 en_US/content.json")
 	assert_true(I18n.has_content("units", "capybara_drift", "name"))
 	assert_eq(I18n.content_text("units", "capybara_drift", "name", "水豚随波"), "Capybara Drift")
+	assert_true(I18n.has_content("skills", "blend_in", "body"))
+	assert_true(
+		I18n.content_text("skills", "blend_in", "body", "原始技能说明", {"atk": 5}).find("Blend In") >= 0,
+		"技能正文（切片 2）已翻英文"
+	)
 	assert_eq(
-		I18n.content_text("skills", "blend_in", "body", "原始技能说明", {"atk": 5}),
-		"原始技能说明",
-		"未翻 kind 回退原数据文本且不吞占位符数值"
+		I18n.content_text("events", "nap_bell", "name", "集体午睡铃"), "集体午睡铃", "未翻 kind 回退原数据文本且不吞数值"
 	)
 	assert_eq(I18n.missing_keys(), [], "内容文本回退不记界面缺 key")
 	var expected := I18nCoverage.expected_fields()
@@ -215,5 +218,5 @@ func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> v
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 126, "切片 1 覆盖 units 24 + items 48 + habits 54")
-	assert_eq((summary.get("missing", []) as Array).size(), 277)
+	assert_eq(int(summary.get("covered", 0)), 246, "切片 1+2 覆盖 126 + skills 120")
+	assert_eq((summary.get("missing", []) as Array).size(), 157)
