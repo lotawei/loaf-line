@@ -5,7 +5,7 @@ extends RefCounted
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
 ##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100)}
-##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round}
+##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round, unlocked_stages}
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
 const SLOT_SETTINGS := "settings"
@@ -27,6 +27,7 @@ const DEFAULT_META := {
 	"runs_cleared": 0,
 	"runs_lost": 0,
 	"best_round": 0,
+	"unlocked_stages": [],
 }
 
 var store: SaveStore
@@ -115,6 +116,7 @@ func load_meta() -> Dictionary:
 	out["tutorial_done"] = _as_bool(d.get("tutorial_done", false), false)
 	for key in ["runs_started", "runs_cleared", "runs_lost", "best_round"]:
 		out[key] = maxi(_as_int(d.get(key, 0), 0), 0)
+	out["unlocked_stages"] = _as_stage_list(d.get("unlocked_stages", []))
 	return out
 
 
@@ -125,6 +127,7 @@ func save_meta(meta: Dictionary) -> Error:
 		"runs_cleared": maxi(_as_int(meta.get("runs_cleared", 0), 0), 0),
 		"runs_lost": maxi(_as_int(meta.get("runs_lost", 0), 0), 0),
 		"best_round": maxi(_as_int(meta.get("best_round", 0), 0), 0),
+		"unlocked_stages": _as_stage_list(meta.get("unlocked_stages", [])),
 	}
 	return store.save(SLOT_META, clean)
 
@@ -145,16 +148,25 @@ func record_run_started() -> void:
 	save_meta(meta)
 
 
-func finish_run(cleared: bool, round_index: int) -> void:
+func finish_run(cleared: bool, round_index: int, stage_id: String = "") -> void:
 	## 整趟结束（通关/失败）：记入 meta 并清掉进行中的一趟。
+	## 通关时按关卡索引解锁下一关（stage_id 为空 = 旧调用方，不解锁）。
 	var meta := load_meta()
 	if cleared:
 		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
+		if stage_id != "":
+			var next_id := StageService.next_stage_id(stage_id)
+			if next_id != "":
+				meta = StageService.unlock_stage(meta, next_id)
 	else:
 		meta["runs_lost"] = int(meta.get("runs_lost", 0)) + 1
 	meta["best_round"] = maxi(int(meta.get("best_round", 0)), round_index)
 	save_meta(meta)
 	clear_run()
+
+
+func is_stage_unlocked(stage_id: String) -> bool:
+	return StageService.is_unlocked(stage_id, load_meta())
 
 
 # —— 进行中的一趟（断点续玩）——
@@ -184,6 +196,18 @@ func has_run() -> bool:
 
 func clear_run() -> Error:
 	return store.clear(SLOT_RUN)
+
+
+static func _as_stage_list(value: Variant) -> Array:
+	## 解锁关卡列表归一化：只留非空字符串、去重、保持顺序；缺字段/垃圾值 → []。
+	var out: Array = []
+	if typeof(value) != TYPE_ARRAY:
+		return out
+	for entry in value as Array:
+		var stage_id := str(entry).strip_edges()
+		if stage_id != "" and not out.has(stage_id):
+			out.append(stage_id)
+	return out
 
 
 static func _as_bool(value: Variant, fallback: bool) -> bool:

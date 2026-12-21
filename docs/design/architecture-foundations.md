@@ -122,7 +122,7 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
   （如 `RngStreams.stream(master_seed, "slot:%s:round_%d" % [stage_id, round_index])`），
   输出「候选/指定结果」交给商店层；不得调用 `RunLoop._rng` / 战斗 RNG，不改变默认抽卡路径的消耗次数。
   具体策略接口与数据表在下一篇设计文档定义，本篇只锁定边界：**现有流程默认行为不变，策略不命中时完全走旧逻辑**。
-- **第二关 / 选关**：落 `data/stages/runs/stage_2.json` + `index.json` 追加 `stage_2`；`StageService.stage_ids()/all_stage_meta()/next_stage_id()`
-  自动生效，解锁用 `GameSave` meta 的 `unlocked_stages`（`unlock_stage` 纯函数生成新 meta），入口用 `StageService.route_args(id)` 交给 Router（UI 后续接）。
+- **第二关 / 选关（已落地 2026-12-21）**：`data/stages/runs/stage_2.json` + `index.json` 追加 `stage_2`；`StageService.stage_ids()/all_stage_meta()/next_stage_id()`
+  自动生效，解锁用 `GameSave` meta 的 `unlocked_stages`（`unlock_stage` 纯函数生成新 meta）；入口 `StageSelectScreen`（主流程 标题→带队人→选关）与路由 `stage_select`（`StageService.route_args(id)`）。
 - **跨模块通知**：新页面/新服务用 `GameEvents` 的 StringName 事件解耦；订阅方记得在退出时 `unsubscribe`。
 - **计时/演出编排**：需要暂停、倍速、可手动步进的新逻辑统一走 `GameScheduler`，不要新增 `Engine.time_scale` 依赖。

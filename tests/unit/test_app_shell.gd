@@ -76,6 +76,11 @@ func test_leader_depart_enters_shop_with_starter() -> void:
 	assert_false(go.disabled)
 	go.pressed.emit()
 	await get_tree().process_frame
+	assert_true(shell.is_on_stage_select(), "选完带队人先到选关页")
+	(shell.find_child("StageCard_stage_1", true, false) as Control).gui_input.emit(_fake_click())
+	await get_tree().process_frame
+	(shell.find_child("BtnStageGo", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_true(shell.is_in_run())
 	var demo: Node = shell.find_child("RunDemo", true, false)
@@ -226,6 +231,10 @@ func _start_run_via_leader(shell: Node, leader_id: String) -> void:
 	card.gui_input.emit(_fake_click())
 	await get_tree().process_frame
 	(shell.find_child("BtnLeaderGo", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
+	(shell.find_child("StageCard_stage_1", true, false) as Control).gui_input.emit(_fake_click())
+	await get_tree().process_frame
+	(shell.find_child("BtnStageGo", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
 	await get_tree().process_frame
 

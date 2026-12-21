@@ -11,6 +11,7 @@ extends RefCounted
 static func capture(run: RunLoop) -> Dictionary:
 	return {
 		"schema": 1,
+		"stage_id": run._stage_id,
 		"phase": run._phase,
 		"gold": run._gold,
 		"hearts": run._hearts,
@@ -85,6 +86,7 @@ static func restore(run: RunLoop, state: Variant) -> bool:
 	if not can_resume(state):
 		return false
 	var d: Dictionary = state
+	_restore_stage(run, str(d.get("stage_id", "")))
 	run._phase = resume_phase(_safe_int(d.get("phase", RunLoop.Phase.SHOP), RunLoop.Phase.SHOP))
 	run._gold = maxi(_safe_int(d.get("gold", RunEconomy.starting_gold()), 0), 0)
 	run._hearts = maxi(_safe_int(d.get("hearts", RunEconomy.starting_hearts()), 0), 0)
@@ -138,6 +140,17 @@ static func restore(run: RunLoop, state: Variant) -> bool:
 	if run._phase == RunLoop.Phase.SHOP and run._shop.is_empty():
 		run._roll_shop()
 	return true
+
+
+static func _restore_stage(run: RunLoop, stage_id: String) -> void:
+	## 旧快照没有 stage_id → 留默认关（stage_1）；关卡 id 非法（旧/坏档）也不换表，
+	## 避免 load_stage_tables 断言把存档恢复打崩。阶段表先换再恢复状态，后续回合读表才对。
+	var target := stage_id.strip_edges()
+	if target == "" or target == run._stage_id:
+		return
+	if not StageService.has_stage(target):
+		return
+	run.load_stage_tables(target)
 
 
 static func _max_piece_uid(run: RunLoop) -> int:

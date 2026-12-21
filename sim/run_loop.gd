@@ -190,6 +190,7 @@ func _advance_leader_stage() -> void:
 
 func snapshot() -> Dictionary:
 	return {
+		"stage_id": _stage_id,
 		"phase": _phase,
 		"gold": _gold,
 		"hearts": _hearts,

@@ -18,7 +18,7 @@
   - `data/habits` 系伤
   - `data/combos` 组合
   - `data/events` 商店事件
-  - `data/stages` 组合测试关；`data/stages/runs/` 正式关卡（`stage_1.json` + `index.json`）
+  - `data/stages` 组合测试关；`data/stages/runs/` 正式关卡（`stage_1.json` / `stage_2.json` + `index.json`）
   - `data/roster` 池子表（`pool_24.json` / `reserve.json`）
   - `data/balance` 系数层：经济常量与全局乘区（`sim/balance.gd` 是唯一公式入口，见该目录 README）
 - **`tests/`**：GUT 单测；规则以模拟层测试为第一证明，不要只靠手玩。

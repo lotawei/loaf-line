@@ -3,7 +3,7 @@ extends SceneTree
 ## 开场剧情浮层真渲染截图（人工过目用，与 golden 无关）：
 ##   <leader>_line1.png / <leader>_line2.png   三位带队人各自开场第 1 / 2 句
 ##   after_finish_shop.png                     「出发」后浮层摘除、露出第一回合商店
-## 走真实 app_shell 路径：_on_leader_depart(leader_id) → 进入 run_demo + 弹 StoryOverlay。
+## 走真实 app_shell 路径：_on_leader_depart(leader_id) → 选关(_on_stage_depart("stage_1")) → 进入 run_demo + 弹 StoryOverlay。
 ## 用法：
 ##   godot --path . -s scripts/capture_story_intro.gd -- --out=/Users/work/loaf-line-artifacts/story-intro
 ## 冻结手段同 scripts/visual_capture.gd：root 720×1560、Engine.time_scale=0、SceneTree.paused=true。
@@ -42,6 +42,8 @@ func _capture_leader(leader_id: String) -> void:
 	root.add_child(shell)
 	await process_frame
 	shell._on_leader_depart(leader_id)
+	await process_frame
+	shell._on_stage_depart("stage_1")
 	await process_frame
 	await process_frame
 	var overlay: StoryOverlay = shell._story_overlay

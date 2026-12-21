@@ -28,14 +28,14 @@
 
 ## 官方入口
 
-- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 继续上一局 / 开始冒险 → 带队人 → `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
+- 官方启动外壳：`view/app_shell.tscn`（`project.godot` 的 `main_scene`）。标题 → 设置 / 继续上一局 / 开始冒险 → 带队人 → 选关（`StageSelectScreen`，新路由 `stage_select`）→ `view/run_demo.tscn` 四屏（商店 → 上阵 → 战场 → 结算）。一趟玩法以 `run_demo` 为准；新壳层 UI 拆独立脚本，不要继续往 `run_demo.gd` 堆。
 - 旧 `view/main.gd` / `view/main.tscn` 已删除，不要再造第二个入口或副本。
 
 ## 已锁定，不要自行改
 
 - 引擎：**Godot 4**（4.7+，当前 4.7.2）。换引擎需用户拍板。
 - 棋盘：五格前 2 后 3，敌上玩下；`preferred_row` 的 `mid` 是职能，不是第三排；出手顺序前左 → 前右 → 后左 → 后中 → 后右。
-- 流程：商店同屏布阵（空场主按钮「一键上阵」→ 有棋后变「开始本回合」直接开战；旧 LINEUP 中间页已取消）；商店事件须先接受或跳过才能开战；开战至少 1 只；回商店保留阵型；先点再点手势；一局 **5 心、6 胜通关**（`stage_1` 覆盖 `starting_hearts: 5`，`rounds.length` = 6；2 合 1 升星 `economy.json: merge_copies = 2`，卖价低于重攒成本）。
+- 流程：商店同屏布阵（空场主按钮「一键上阵」→ 有棋后变「开始本回合」直接开战；旧 LINEUP 中间页已取消）；商店事件须先接受或跳过才能开战；开战至少 1 只；回商店保留阵型；先点再点手势；一局 **5 心、6 胜通关**（`stage_1` 覆盖 `starting_hearts: 5`，`rounds.length` = 6；2 合 1 升星 `economy.json: merge_copies = 2`，卖价低于重攒成本）。**两关**：`stage_1` 午睡公园·第一站（5 事件）/ `stage_2` 夕照河堤·第二站（4 事件、敌阵/权重更硬，orders 1→2，通关 `stage_1` 解锁下一关写入 meta `unlocked_stages`；断点快照带 `stage_id`）。旧快照无 `stage_id` 回落 `stage_1`。
 - **美术**：扁平矢量、**无描边**、纯平色；棋子 512 合成 + 部件拆件（`art/units_flat/`，说明 `art/units_flat/README.md`）；UI 皮肤 `docs/design/flat-ui-spec.md` + `data/ui/theme.json`。棋子精灵不透明（不许染色/压暗），**卡片/格位/光环/图标不许描边**。旧像素 64×64（`art/units/`）只作兜底，不属于当前美术契约。
 - **商店池 24 只**（`data/roster/pool_24.json`，`RunLoop.lean_unit_ids()` 读表）：旧 6（呼噜棉棉、负鼠翻车、仓鼠腮帮、柯基摇摇、水獭毛巾、麻雀合唱）+ 处世哲学 B1/B2/B3 各 6 只 = 24 只（12 common / 8 uncommon / 4 rare）；价格按 `rarity_price` 1/2/3 金，稀有度权重逐回合在 `data/stages/runs/stage_1.json`（6 档：R1 88/10/2 → R6 54/31/15）。`data/roster/reserve.json` 是不进池的备用名单（18 只旧无图数据 + 6 只未选 B3 名字）。
 - **技能星阶**：`data/skills/*.json` 的 `by_star`（2★ 只做表现升级；3★ 用 `by_star["3"].effects` 字段覆盖，池内 24 只均已实装；「（3★ 升级待实装）」前缀仅作新增角色兜底，补上 `by_star["3"]` 自动摘掉）；`UnitCatalog.get_skill_for_star(skill_id, star)` 是唯一入口。
@@ -48,7 +48,7 @@
 
 - 从 `main` 开 `feat/` / `fix/` / `test/` / `art/` / `docs/` 分支 → PR，禁止直推 `main`。
 - 先写失败测试再实现；测试与 lint 都通过才算完。
-- 测试：`./scripts/run_tests.sh`（GUT headless，当前 953 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
+- 测试：`./scripts/run_tests.sh`（GUT headless，当前 969 条）。迭代时可用 `-gselect=res://tests/unit/test_x.gd` 只跑相关文件；合并前/合后跑全量，CI 也会跑。
 - Lint：`./scripts/lint.sh`（`gdformat --check` + `gdlint`）；视觉回归 `./scripts/visual_check.sh --check`；数值 `scripts/balance_probe.gd`。
 - 动画时序以已验收的动画表为契约；模拟层只提供钩子，表现层绑定，不为单只角色改规则来迁就坏表。
 - 文案必须与实现一致：不做假回血/假反馈；显示效果原文，不做「强/弱」主观评分。

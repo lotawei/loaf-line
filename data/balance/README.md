@@ -205,6 +205,21 @@
   warm 的 `accept` 后期偏低（R6 0.388，比 skip 低 0.16）来自 accept 每回合固定花 1 金 + 自动买下只防不攻的旧纸箱，
   挤占了「保底货架」的买棋预算，`random`（约一半事件跳过）回到 0.537。seed 81~160 换一组 80 局复跑同样贴平 skip。
 
+### 第二关 `stage_2` 基线（2026-12-21）
+
+`stage_2` = 夕照河堤·第二站（6 回合 / 5 心 / 4 事件；敌阵与权重更硬：权重 90/9/1 → 56/31/13）。
+基线单独入库 `tests/fixtures/balance/stage_2_seed1_40_{,_summary,accept_summary,random_summary}.csv`（不动 stage_1 基线），
+由 `tests/unit/test_stage_2_balance.gd` 锁逐字节 + 验收带（无带队人 R2~R6）。
+
+| 策略 | R1 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| skip | 1.000 | 0.500 | 0.525 | 0.425 | 0.550 | 0.575 |
+| accept | 0.975 | 0.625 | 0.550 | 0.450 | 0.350 | 0.400 |
+| random | 0.975 | 0.575 | 0.525 | 0.450 | 0.525 | 0.450 |
+
+验收带与 stage_1 同（无带队人中后期 0.35~0.65）；全在带内，整体比 stage_1 略难（R4 0.425 vs 0.525）。
+复跑命令：`Godot --headless --path . -s scripts/balance_probe.gd -- --stage=stage_2 --limit=40 --seed-start=1 --event-policy=<skip|accept|random>`。
+
 判读规则：
 
 1. 任一回合掉出验收带 → 要么改回去，要么先跟策划确认「这一回合就是要更难/更易」，再**主动**改这张表和验收带，别偷偷把带子挪宽。

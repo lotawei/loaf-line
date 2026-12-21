@@ -250,4 +250,8 @@ func _start_run_via_leader(shell: Node, leader_id: String) -> void:
 	await get_tree().process_frame
 	(shell.find_child("BtnLeaderGo", true, false) as Button).pressed.emit()
 	await get_tree().process_frame
+	(shell.find_child("StageCard_stage_1", true, false) as Control).gui_input.emit(_fake_click())
+	await get_tree().process_frame
+	(shell.find_child("BtnStageGo", true, false) as Button).pressed.emit()
+	await get_tree().process_frame
 	await get_tree().process_frame

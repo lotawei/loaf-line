@@ -13,9 +13,12 @@ var _settings: Control
 var _settings_screen: SettingsScreen
 var _leader: Control
 var _leader_screen: LeaderScreen
+var _stage_select: Control
+var _stage_select_screen: StageSelectScreen
 var _run_host: Control
 var _run_demo: Node
 var _pending_leader_id: String = ""
+var _pending_stage_id: String = ""
 var _pending_resume_snapshot: Dictionary = {}
 ## 开场叙事浮层（只在「标题→选带队人→开新局」时弹；断点续玩 / 直接进 run_demo 不经过）。
 var _story_overlay: StoryOverlay
@@ -63,6 +66,11 @@ func _ready() -> void:
 		)
 	)
 	_leader = get_node("LeaderScreen") as Control
+
+	_stage_select_screen = StageSelectScreen.new()
+	_stage_select = _stage_select_screen.build(
+		self, {"on_back": _on_stage_back, "on_depart": _on_stage_depart}
+	)
 	_show_title()
 	## 命令行 `-- --route=<id>`：显式要求进调试页时不预热主流程重资产，直接切路由。
 	var cli_route := GameRouter.cli_route()
@@ -170,7 +178,17 @@ func _prepare_run_node() -> void:
 
 
 func is_on_title() -> bool:
-	return _title != null and _title.visible and not is_in_run() and not is_on_leader()
+	return (
+		_title != null
+		and _title.visible
+		and not is_in_run()
+		and not is_on_leader()
+		and not is_on_stage_select()
+	)
+
+
+func is_on_stage_select() -> bool:
+	return _stage_select != null and _stage_select.visible
 
 
 func is_on_settings() -> bool:
@@ -200,12 +218,28 @@ func _on_leader_back() -> void:
 
 
 func _on_leader_depart(leader_id: String) -> void:
+	## 选完带队人 → 选关页（标题 → 带队人 → 选关 → run）；真正开局在 _on_stage_depart。
 	_pending_leader_id = leader_id
 	_pending_resume_snapshot = {}
+	_show_stage_select()
+
+
+func _on_stage_back() -> void:
+	## 选关页返回带队人页：不保留上次选择（与带队人页返回标题同规则）。
+	_pending_leader_id = ""
+	_show_leader()
+
+
+func _on_stage_depart(stage_id: String) -> void:
+	var meta: Dictionary = GameSave.new().load_meta()
+	if not StageService.has_stage(stage_id) or not StageService.is_unlocked(stage_id, meta):
+		return
+	_pending_stage_id = stage_id
+	StageService.select(stage_id)
 	GameSave.new().record_run_started()
 	_after_leader_pick()
 	## 新开一局才弹开场（覆盖在刚进入的商店上，关掉后才是可操作的商店）。
-	_play_story_intro(leader_id)
+	_play_story_intro(_pending_leader_id)
 
 
 func _play_story_intro(leader_id: String) -> void:
@@ -264,7 +298,11 @@ func _on_continue_run() -> void:
 		_refresh_continue_entries()
 		return
 	_pending_leader_id = ""
+	_pending_stage_id = ""
 	_pending_resume_snapshot = snap
+	var snap_stage := str(snap.get("stage_id", ""))
+	if snap_stage != "" and StageService.has_stage(snap_stage):
+		StageService.select(snap_stage)
 	_enter_run()
 	_pending_resume_snapshot = {}
 
@@ -300,6 +338,11 @@ func _enter_run() -> void:
 				_refresh_continue_entries()
 				return
 		else:
+			if _pending_stage_id != "" and _run_demo._run._stage_id != _pending_stage_id:
+				## 预建的 run_demo 默认跑 stage_1：选了别的关就换表并重开一趟（同关不重开，省一次首屏）。
+				_run_demo._run.load_stage_tables(_pending_stage_id)
+				_run_demo._run.start_run(1)
+				_run_demo._run_end_recorded = false
 			if _pending_leader_id != "":
 				_run_demo._run.apply_leader(_pending_leader_id)
 			if _run_demo.has_method("_refresh_phase"):
@@ -322,6 +365,7 @@ func _enter_run() -> void:
 	_title.visible = false
 	_settings.visible = false
 	_leader.visible = false
+	_stage_select.visible = false
 	_run_host.visible = true
 
 
@@ -329,6 +373,7 @@ func _on_open_settings() -> void:
 	_title.visible = false
 	_settings.visible = true
 	_leader.visible = false
+	_stage_select.visible = false
 	_run_host.visible = false
 	## 局内环形菜单 / M 键可能改过开关；打开设置页先回读并回填当前值。
 	var bgm := Bgm.shared()
@@ -347,6 +392,7 @@ func _on_exit_to_title() -> void:
 	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
+	_pending_stage_id = ""
 	_show_title()
 
 
@@ -356,6 +402,7 @@ func _on_replay_requested() -> void:
 	_pending_resume_snapshot = {}
 	_clear_run()
 	_pending_leader_id = ""
+	_pending_stage_id = ""
 	_show_leader()
 
 
@@ -364,6 +411,7 @@ func _show_title() -> void:
 	_title.visible = true
 	_settings.visible = false
 	_leader.visible = false
+	_stage_select.visible = false
 	_run_host.visible = false
 	_refresh_continue_entries()
 
@@ -374,8 +422,19 @@ func _show_leader() -> void:
 	_title.visible = false
 	_settings.visible = false
 	_leader.visible = true
+	_stage_select.visible = false
 	_run_host.visible = false
 	_refresh_continue_entries()
+
+
+func _show_stage_select() -> void:
+	_dismiss_story()
+	_stage_select_screen.refresh(GameSave.new().load_meta())
+	_title.visible = false
+	_settings.visible = false
+	_leader.visible = false
+	_stage_select.visible = true
+	_run_host.visible = false
 
 
 func _clear_run() -> void:

@@ -102,6 +102,12 @@ func _run() -> void:
 		card.gui_input.emit(_fake_click())
 	await _frames(2)
 	(shell2.find_child("BtnLeaderGo", true, false) as Button).pressed.emit()
+	await _frames(2)
+	var stage_card := shell2.find_child("StageCard_stage_1", true, false) as Control
+	if stage_card != null:
+		stage_card.gui_input.emit(_fake_click())
+	await _frames(1)
+	(shell2.find_child("BtnStageGo", true, false) as Button).pressed.emit()
 	await _frames(3)
 	_expect(shell2.is_in_run(), "已进入一局")
 	_expect(_bgm.enabled and _bgm.volume_percent == 35, "跨场景（标题→带队人→局内）BGM 设置保持")

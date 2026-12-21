@@ -72,7 +72,7 @@ func test_assets_json_normalizes_relative_and_res_paths() -> void:
 	assert_eq(GameAssets.normalize_path("  data/a.json  "), "res://data/a.json")
 	assert_eq(GameAssets.normalize_path(""), "")
 	var parsed := GameAssets.json("data/stages/runs/index.json")
-	assert_eq(parsed, {"schema_version": 1.0, "stages": ["stage_1"]})
+	assert_eq(parsed, {"schema_version": 1.0, "stages": ["stage_1", "stage_2"]})
 	assert_true(GameAssets.exists("data/stages/runs/index.json"))
 	assert_true(GameAssets.exists(STAGE_ONE))
 	assert_false(GameAssets.exists("data/no_such_file.json"))
@@ -178,7 +178,7 @@ func test_assets_clear_cache_forgets_cache_and_error_dedupe() -> void:
 
 func test_stage_catalog_outputs_match_old_behavior() -> void:
 	var catalog := StageCatalog.new()
-	assert_eq(catalog.load_stage_index(), ["stage_1"])
+	assert_eq(catalog.load_stage_index(), ["stage_1", "stage_2"])
 	var stage := catalog.load_run_stage("stage_1")
 	assert_false(stage.is_empty())
 	assert_eq(str(stage.get("id", "")), "stage_1")
@@ -528,19 +528,25 @@ func test_router_emits_route_changed_on_success_only() -> void:
 
 
 func test_stage_service_lists_default_and_meta() -> void:
-	assert_eq(StageService.stage_ids(), ["stage_1"])
+	assert_eq(StageService.stage_ids(), ["stage_1", "stage_2"])
 	assert_eq(StageService.default_stage_id(), "stage_1")
 	assert_eq(StageService.current_stage_id(), "stage_1")
 	assert_true(StageService.has_stage("stage_1"))
-	assert_false(StageService.has_stage("stage_2"))
+	assert_true(StageService.has_stage("stage_2"))
+	assert_false(StageService.has_stage("stage_ghost"))
 	assert_false(StageService.has_stage(""))
 	var metas := StageService.all_stage_meta()
-	assert_eq(metas.size(), 1)
+	assert_eq(metas.size(), 2)
 	assert_eq(metas[0]["id"], "stage_1")
 	assert_eq(metas[0]["name"], "午睡公园·第一站")
 	assert_eq(metas[0]["order"], 1)
 	assert_eq(metas[0]["unlocked"], true)
-	assert_eq(StageService.load_stage("stage_2"), {}, "未知关卡返回空字典且不报错")
+	assert_eq(metas[1]["id"], "stage_2")
+	assert_eq(metas[1]["order"], 2)
+	assert_eq(metas[1]["unlocked"], false, "第二关默认锁定，需通关第一关解锁")
+	var unlocked_meta := StageService.all_stage_meta({"unlocked_stages": ["stage_2"]})
+	assert_eq(unlocked_meta[1]["unlocked"], true)
+	assert_eq(StageService.load_stage("stage_ghost"), {}, "未知关卡返回空字典且不报错")
 	assert_eq(get_errors().size(), 0)
 
 
@@ -574,9 +580,11 @@ func test_stage_service_load_cache_and_delegation() -> void:
 func test_stage_service_select_and_reset() -> void:
 	assert_true(StageService.select("stage_1"))
 	assert_eq(StageService.current_stage_id(), "stage_1")
-	assert_false(StageService.select("stage_2"), "未知关卡不可选")
+	assert_true(StageService.select("stage_2"))
+	assert_eq(StageService.current_stage_id(), "stage_2")
+	assert_false(StageService.select("stage_ghost"), "未知关卡不可选")
 	assert_false(StageService.select(""))
-	assert_eq(StageService.current_stage_id(), "stage_1", "失败选择不改当前关")
+	assert_eq(StageService.current_stage_id(), "stage_2", "失败选择不改当前关")
 	StageService.reset_for_tests()
 	assert_eq(StageService.current_stage_id(), "stage_1")
 
@@ -596,13 +604,15 @@ func test_stage_service_unlock_pure_and_next_stage() -> void:
 		{"unlocked_stages": ["stage_x", "stage_2"]}
 	)
 	assert_eq(StageService.unlock_stage(meta, ""), {})
-	assert_eq(StageService.next_stage_id("stage_1"), "", "当前索引只有 stage_1，没有下一关")
+	assert_eq(StageService.next_stage_id("stage_1"), "stage_2", "索引里 stage_1 的下一关是 stage_2")
+	assert_eq(StageService.next_stage_id("stage_2"), "", "最后一关没有下一关")
 	assert_eq(StageService.next_stage_id("stage_1", ["stage_1", "stage_2"]), "stage_2")
 	assert_eq(StageService.next_stage_id("stage_2", ["stage_1", "stage_2"]), "")
 	assert_eq(StageService.next_stage_id("ghost", ["stage_1", "stage_2"]), "")
 	assert_eq(StageService.next_stage_id("", ["stage_1", "stage_2"]), "")
 	assert_eq(StageService.route_args("stage_1"), {"stage_id": "stage_1"})
-	assert_eq(StageService.route_args("stage_2"), {})
+	assert_eq(StageService.route_args("stage_2"), {"stage_id": "stage_2"})
+	assert_eq(StageService.route_args("stage_ghost"), {})
 
 
 func test_run_loop_default_stage_is_stage_1_and_explicit_wins() -> void:

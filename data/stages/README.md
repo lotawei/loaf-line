@@ -12,8 +12,11 @@
 
 正式关卡在 `data/stages/runs/` 子目录，避免被组合关加载器当成第 9 个组合关：
 
-- `runs/index.json`：顺序索引 `{ "schema_version": 1, "stages": ["stage_1"] }`；`order` 与索引顺序一致。
-- `runs/stage_1.json`：正式关 1（**6 回合 / 6 胜**，`unit_pool: pool_24`，`economy.overrides.starting_hearts: 5`）。结构：
+- `runs/index.json`：顺序索引 `{ "schema_version": 1, "stages": ["stage_1", "stage_2"] }`；`order` 与索引顺序一致。
+- `runs/stage_1.json`：正式关 1「午睡公园·第一站」（**6 回合 / 6 胜**，`unit_pool: pool_24`，`economy.overrides.starting_hearts: 5`，5 条事件全开）。
+- `runs/stage_2.json`：正式关 2「夕照河堤·第二站」（`order: 2`，同样 **6 回合 / 5 心**，事件裁为 4 条：box_delivery / nap_bell / shower / treat_sale；敌阵（R4~R6 五只多 2★）与货架权重更硬：90/9/1 → 56/31/13）。**解锁**：`StageService.is_unlocked(id, meta)` 判 `order <= 1` 或 `meta.unlocked_stages` 含该 id；通关时 `GameSave.finish_run(cleared, round_index, stage_id)` 按 `StageService.next_stage_id` 解锁下一关。断点快照带 `stage_id`（`RunSnapshot.restore` 换回对应关卡表；旧快照/坏 id 不崩）。选关页见 `view/stage_select_screen.gd` + 路由 `stage_select`。
+
+正式关结构：
   - `schema_version` / `id`（与文件名一致）/ `name` / `order` / `unit_pool`（`data/roster/<id>.json`）
   - `economy.overrides`：可选白名单（`starting_gold, gold_per_round, gold_per_win, starting_hearts, reroll_cost, interest_per_stack, interest_cap, sell_refund_floor`）；**禁止** `wins_to_clear`、`shop_slot_count`、`bench_slot_count`、`rarity_price`
   - `events`：可选 `enabled`（事件 id 列表，必须存在且 `enabled: true`；运行时可抽事件 = 本列表 ∩ data 里 `enabled:true`，缺省 = 全部已启用事件；`stage_1` 列全 5 条）/ `per_round`（0 或 1）

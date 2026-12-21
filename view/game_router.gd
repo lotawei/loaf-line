@@ -8,6 +8,7 @@ extends RefCounted
 ## 详细约定见 docs/design/routing-and-debug-pages.md。
 
 const ROUTE_MAIN := "main"
+const ROUTE_STAGE_SELECT := "stage_select"
 const ROUTE_DEBUG_VFX := "debug_vfx"
 const ROUTE_DEBUG_MOTION := "debug_motion"
 ## 路由表：路由 id → 场景路径 + 元信息（title 给文档/调试看；debug 标记调试页）。
@@ -16,6 +17,12 @@ const ROUTES := {
 	{
 		"scene": "res://view/app_shell.tscn",
 		"title": "主流程外壳",
+		"debug": false,
+	},
+	"stage_select":
+	{
+		"scene": "res://view/stage_select.tscn",
+		"title": "选关页",
 		"debug": false,
 	},
 	"debug_vfx":

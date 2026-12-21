@@ -66,7 +66,11 @@ func save_breakpoint() -> void:
 		if bool(_demo._run_end_recorded):
 			return
 		_demo._run_end_recorded = true
-		game_save.finish_run(phase == RunLoop.Phase.RUN_CLEAR, int(snap.get("round_index", 1)))
+		game_save.finish_run(
+			phase == RunLoop.Phase.RUN_CLEAR,
+			int(snap.get("round_index", 1)),
+			str(snap.get("stage_id", run._stage_id))
+		)
 
 
 func _reset_transient() -> void:

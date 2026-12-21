@@ -42,6 +42,7 @@
 | 路由 id | 场景 | title | debug | 说明 |
 | --- | --- | --- | --- | --- |
 | `main` | `res://view/app_shell.tscn` | 主流程外壳 | false | 官方启动外壳（`project.godot` 的 `main_scene` 未改） |
+| `stage_select` | `res://view/stage_select.tscn` | 选关页 | false | 选关页（复用 `StageSelectScreen` 组件，与主流程 标题→带队人→选关 同一实现；`-- --route=stage_select` 可开） |
 | `debug_vfx` | `res://view/debug/debug_vfx_lab.tscn` | 技能特效调试台 · 24 只 | true | 调试页：24 只池内棋子的技能元素特效同页循环播放 |
 | `debug_motion` | `res://view/debug/debug_motion_lab.tscn` | 分件动作调试台 · 24 只 | true | 调试页：24 只池内棋子的分件签名动作（UnitRig）同页五态 / 单态循环播放 |
 
