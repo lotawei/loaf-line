@@ -24,7 +24,7 @@
 - 改玩法数值 → 跑 `scripts/balance_probe.gd`（skip / accept / random × seed 1~40，必要时 seed 41~80）并更新 `tests/fixtures/balance/*.csv` 与带内断言；改经济/星级获取 → 跑 `scripts/star_rate_probe.gd`。只动 stage_1 数据也会动基线；不要 pick ours/theirs，整合树重跑。
 - 改画面/表现 → `./scripts/visual_check.sh --check`；有意改画面才 `--update` 并**抽帧 + vision 复核**关键屏，同时在日志里写明哪几屏变了、为什么（golden 目录 `/Users/work/loaf-line-artifacts/visual-check/golden/` 所有 worktree 共用，合并前确认不是别人覆盖的）。
 - `AGENTS.md` 是受保护文件：子代理写入会被拦；由主代理或 cron 代理用脚本 patch（如 python 精确替换），提交说明写清同步了什么。
-- 测试脚本解析失败不会让 GUT 退出非 0：必须核对 `Tests` 总数 ≥ 基线（当前 991）+ 本次新增，并 `grep "Failed to load script\|Ignoring script"`。
+- 测试脚本解析失败不会让 GUT 退出非 0：必须核对 `Tests` 总数 ≥ 基线（当前 1004）+ 本次新增，并 `grep "Failed to load script\|Ignoring script"`。
 - 已知坑：`tests/fixtures/balance/` 的 `.csv.import` 是 `--import` 生成的未跟踪噪声，`git add` 只列具体文件，提交前 `git diff --cached --name-only | grep -E '\.(import|uid|translation)$'` 必须为空；`git push` 若报 `127.0.0.1:7890`，用
   `git -c http.proxy= -c https.proxy= -c "http.https://github.com.proxy=" push origin main`（本机全局 git 配了 URL 专用代理）。
 - 不允许 force push / 改写已推送历史；合并只做 fast-forward / `--no-ff` 到 main 后普通 push。
@@ -56,7 +56,7 @@
 | 2 | `collection` | 图鉴页（24 棋子 + 12 饰品 + 9 羁绊） | 新路由 `collection`（BaseScene；`-- --route=collection`）；24 棋子卡：立绘（扁平合成图）、名字、稀有度/价格、1★/2★/3★ 技文案（复用 `view/skill_info_copy.gd`，不再有「待实装」）、羁绊、台词/小传（复用 `data/story/roster_lines.json`，无则仅显示已有）；12 饰品：图标/名字/benefit/cost/价格（读 `data/items/*.json`）；9 羁绊两档效果（读 `data/habits/*.json`）；标签切换/筛选（至少 棋子/饰品/羁绊 三页或分区），可滚动但无灰色滚动条；测试（页面节点/数据驱动、路由注册）+ 抽帧 vision 复核；入口从标题或环形菜单可达，不破 golden（必要时更新并说明）。未见剪影规则如做，需要存档 meta `seen_units` 且默认不锁死已有体验（若复杂先全展示，把收集做成后续项）。 | done 2026-12-21（见 §5） |
 | 3 | `daily-challenge` | 每日挑战（固定日期种子 + 当日最佳记录） | 确定性 seed 函数（如 `DailyChallenge.seed_for_date("YYYY-MM-DD")`，跨日边界/时区本地日期测试）；独立于主线存档：`daily_best{date: {cleared, rounds, stars, leader, score}}` 入 meta/save，不覆盖进行中的主线；标题入口「今日挑战」（显示日期与今日最佳）；开新局用 daily seed 并对齐随机命名流约定（不改变主线 seed 结果）；战绩结算/失败都能记录最佳（只升不降）；测试含 seed 稳定性、读写、跨日重置。 | done 2026-12-21（见 §5） |
 | 4 | `park-ranger` | 修 `park_ranger` 阶段 2 空效果 | 现状 `_charged` 无 24 池消费方（仅 `act_interval>1` 技能用），阶段 2 实际空转；读 `sim/leader_runtime.gd` + `data/leaders/park_ranger.json` + `docs/design/m2-roster-stages-leaders.md`；换成一个 24 池真生效的通用原语（如每回合给后排辅助/最弱友军 1 护盾或 +1 充能类，数据驱动，不写 if unit_id），保留阶段 1 不变；补单测区分阶段 1/2；跑 `balance_probe --leader=park_ranger` 中后期 ≤0.65 且不越带，必要时更新该 leader 基线说明；文档同步。 | done 2026-12-21（见 §5） |
-| 5 | `stage-1-hard` | 可选困难关 `stage_1_hard`（温和版）+ 解锁 | clone stage_1 → `stage_1_hard`（order 3 或标 hard=true，敌阵更强/权重更硬，6 回合 5 心），过关 stage_1 解锁；选关页展示（依赖 stage-2 的 UI）；`balance_probe --stage=stage_1_hard` 基线在合理带（中后期 0.30~0.55）并写文档；测试+golden 视改动。 | queued |
+| 5 | `stage-1-hard` | 可选困难关 `stage_1_hard`（温和版）+ 解锁 | clone stage_1 → `stage_1_hard`（order 3 或标 hard=true，敌阵更强/权重更硬，6 回合 5 心），过关 stage_1 解锁；选关页展示（依赖 stage-2 的 UI）；`balance_probe --stage=stage_1_hard` 基线在合理带（中后期 0.30~0.55）并写文档；测试+golden 视改动。 | done 2026-12-21（见 §5） |
 | 6 | `story-beats` | 局中叙事节拍（回合/阶段边界的短台词/卡片） | 数据驱动 `data/story/*`（回合开始/连败/决赛/3★ 达成等短句，可跳过）；轻量非阻塞浮层/toast（复用 StoryOverlay 或新短句组件）；只在我方视角、不挡操作；断点恢复不重播；测试数据覆盖与触发一次；画面改动抽帧复核。 | queued |
 | 7 | `unlock-meta` | 局外解锁（内容，不卖数值） | 按通关次数/首次通关解锁内容（例如第 2/3 位带队人可选解锁或图鉴彩蛋/困难关/每日挑战徽章），**保留现有 3 位领队默认可用**（老存档兼容或默认全开只加新内容）；meta 持久化 + UI 锁定/解锁提示；不引入付费/数值成长；测试。实现前先读 commercial-plan §2/§3 再定最小切口。 | queued |
 | 8 | `scheduler-adopt` | 生产时序接入 `GameScheduler` + 技术债清理 | 把一处真实延迟/重复时序（如调试页或结算/演出队列）从手写 timer 切到 `GameScheduler`（可暂停/倍速/测试步进），行为与画面不变（golden 6/6）；清理 `docs/review` 残留 / 过期文档链接（grep 验证无引用）；测试。 | queued |

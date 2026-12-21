@@ -242,6 +242,24 @@
 验收带与 stage_1 同（无带队人中后期 0.35~0.65）；全在带内，整体比 stage_1 略难（R4 0.425 vs 0.525）。
 复跑命令：`Godot --headless --path . -s scripts/balance_probe.gd -- --stage=stage_2 --limit=40 --seed-start=1 --event-policy=<skip|accept|random>`。
 
+### 困难关 `stage_1_hard` 基线（2026-12-21）
+
+`stage_1_hard` = 午睡公园·加练场（可选困难关，`hard: true`、`unlock_after: stage_1`；6 回合 / 5 心 / 3 事件
+box_delivery / nap_bell / shower；敌阵 R1 3 只、R2~R6 五只且 2★ 更多（星数 5→7→8→8→8→9），权重 92/7/1 → 58/30/12）。
+基线单独入库 `tests/fixtures/balance/stage_1_hard_seed1_40_{,_summary,accept_summary,random_summary}.csv`（不动 stage_1 / stage_2 基线），
+由 `tests/unit/test_stage_1_hard_balance.gd` 锁逐字节 + 验收带。
+
+| 策略 | R1 | R2 | R3 | R4 | R5 | R6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| skip | 1.000 | 0.500 | 0.375 | 0.450 | 0.500 | 0.350 |
+| accept | 0.975 | 0.650 | 0.425 | 0.450 | 0.325 | 0.425 |
+| random | 0.975 | 0.575 | 0.475 | 0.550 | 0.400 | 0.375 |
+
+验收带（无带队人，困难关温和版）：R1 0.90~1.00 / R2 0.45~0.70 / R3 0.35~0.62 / **R4~R6 中后期 0.30~0.55**（比 stage_1 的 0.35~0.65 更紧）。
+seed 41~80 复跑（skip）同样在带：R1 1.000，中后期 .30~.50。
+试过更硬的版本（R4 2★ 河狸 / R5 2★ 獾）→ skip 与 accept 的 R4 都掉到 0.275（跌出 0.30 下限），已回调到现表。
+复跑命令：`Godot --headless --path . -s scripts/balance_probe.gd -- --stage=stage_1_hard --limit=40 --seed-start=1 --event-policy=<skip|accept|random>`。
+
 判读规则：
 
 1. 任一回合掉出验收带 → 要么改回去，要么先跟策划确认「这一回合就是要更难/更易」，再**主动**改这张表和验收带，别偷偷把带子挪宽。
