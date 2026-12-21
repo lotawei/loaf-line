@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T21:40:16+08:00",
+  "updated_at": "2026-12-22T00:10:40+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-locale-persist",
+    "id": "i18n-content-text",
     "status": "completed",
-    "commit": "9b4782d",
-    "at": "2026-12-21T21:40:16+08:00"
+    "commit": "bd5964c",
+    "at": "2026-12-22T00:10:40+08:00"
   },
   "items": [
     {
@@ -184,6 +184,20 @@
       "order": 15,
       "title": "国际化续作：数据内容文本底座（不改界面显示）",
       "acceptance": "接 docs/design/i18n.md §5.1：在 core/i18n.gd + data/i18n/ 上补「数据内容文本」覆写查表（先写清 schema：data/i18n/<locale>/content.json 或 content.<kind>.<id>.<field>）；当前语言缺译回退原数据文本（不记 missing、不吞字），数值仍由 sim 传入、只翻名字/模板；读表走 GameAssets、core 不依赖 view/sim；本周期不改任何 UI 消费方（中文逐字不变、golden 6/6 零差异）；新增 tests/unit/test_i18n_content.gd（注入 en_US 覆写验证棋子名/技能名与技能文案替换、缺译回退原值、坏/空表不崩）。接线具体页面下一项。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-content-text",
+      "started_at": "2026-12-21T23:59:50+08:00",
+      "commit": "bd5964c",
+      "done_at": "2026-12-22T00:10:40+08:00",
+      "note": "数据内容文本覆写底座 I18n.content_text + data/i18n/<locale>/content.json（不改 UI，中文零变化）；另修 visual_capture 抽帧固定日期（b91370b）",
+      "tests": 1066
+    },
+    {
+      "id": "i18n-content-wire",
+      "order": 16,
+      "title": "国际化续作：数据内容文本接线（图鉴/商店/技能面板）",
+      "acceptance": "接 docs/design/i18n.md §4.6 底座（I18n.content_text + data/i18n/<locale>/content.json）：把图鉴（棋子名/台词/技能文案/饰品/羁绊）、商店货架与技能说明面板的数据文本显示口套成 I18n.content_text(kind, id, field, 原数据文本)——字段仍读 data 原表，只在取显示文本处套一层，不改 sim 规则与数值；SkillInfoCopy 这类「模板+数值」拆成模板来自 i18n、数值来自 sim（不能翻译数字）；中文逐字不变、golden 6/6 零像素差异、缺 key 零增长；注入 en_US content 表后有测试覆盖至少两屏（图鉴 + 技能面板/商店）英文显示与缺译回退中文原值。",
       "status": "queued",
       "attempts": 0
     }
@@ -285,6 +299,13 @@
       "status": "done",
       "commit": "9b4782d",
       "tests": 1056
+    },
+    {
+      "at": "2026-12-22T00:10:40+08:00",
+      "id": "i18n-content-text",
+      "status": "done",
+      "commit": "bd5964c",
+      "tests": 1066
     }
   ]
 }
