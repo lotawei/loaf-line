@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T06:41:02+08:00",
+  "updated_at": "2026-12-22T07:24:45+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-content-en-us-4",
+    "id": "i18n-en-us-layout",
     "status": "completed",
-    "commit": "cad967b",
-    "at": "2026-12-22T06:41:02+08:00"
+    "commit": "aaacf4d",
+    "at": "2026-12-22T07:24:45+08:00"
   },
   "items": [
     {
@@ -320,8 +320,12 @@
       "order": 25,
       "title": "国际化续作：英文界面实机抽帧与溢出排查",
       "acceptance": "按 docs/design/i18n.md §6 风险：locale=en_US 下真渲染抽帧（不能 headless；root.content_scale_mode=DISABLED）覆盖标题/设置/带队人/选关/图鉴/商店-事件条/战斗日志-技能面板/结算等屏，逐屏检查按钮/卡片/短条文本溢出、截断、撑高、换行；明确的溢出做最小修复（autowrap/最小宽度/字号按语言取）且 zh_CN golden 6/6 保持零像素差异；新增 scripts/capture_i18n_en_us.gd（支持 locale 参数或固定 en_US）+ 用 macOS Vision OCR 核对关键屏英文文本完整；测试：至少 2 个固定宽组件在 en_US 下不溢出（按钮文本宽度 ≤ 容器）/截断行为断言；不影响规则/数据；docs §4.16 + README + AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "aaacf4d",
+      "done_at": "2026-12-22T07:24:45+08:00",
+      "note": "英文界面真渲染抽帧 12 屏+溢出扫描 overflow_total=0；货架卡英文长名省略号修复；test_i18n_en_us_layout 5 条；队列补 i18n-residual-view-copy",
+      "tests": 1118
     },
     {
       "id": "i18n-residual-view-copy",
@@ -499,6 +503,13 @@
       "status": "done",
       "commit": "cad967b",
       "tests": 1113
+    },
+    {
+      "at": "2026-12-22T07:24:45+08:00",
+      "id": "i18n-en-us-layout",
+      "status": "done",
+      "commit": "aaacf4d",
+      "tests": 1118
     }
   ]
 }
