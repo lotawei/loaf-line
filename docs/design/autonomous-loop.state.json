@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T19:43:39+08:00",
+  "updated_at": "2026-12-21T20:23:58+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-battle-pages",
+    "id": "i18n-battle-log",
     "status": "completed",
-    "commit": "856aea4",
-    "at": "2026-12-21T19:43:39+08:00"
+    "commit": "3214064",
+    "at": "2026-12-21T20:23:58+08:00"
   },
   "items": [
     {
@@ -141,8 +141,22 @@
       "id": "i18n-battle-log",
       "order": 12,
       "title": "国际化续作：战斗日志/状态名与结算称号理由收口",
-      "status": "queued",
+      "status": "done",
       "acceptance": "沿用 core/i18n.gd + data/i18n/zh_CN.json：把 view/run_demo_battle_feed.gd 日志模板与状态/原因/习性名、view/run_demo.gd 操作流水日志、view/feedback_scheduler.gd 状态短标签、sim/battle_awards.gd 称号与理由（模板+数值，改由 view 取 key 或 sim 调 I18n.t）key 化；中文逐字不变、golden 6/6 零差异、缺 key 零增长；补 set_locale/install_table 切换测试；数据内容文本与语言切换 UI 仍留后续",
+      "attempts": 1,
+      "branch": "auto/i18n-battle-log",
+      "started_at": "2026-12-21T20:14:53+08:00",
+      "commit": "3214064",
+      "done_at": "2026-12-21T20:23:58+08:00",
+      "note": "战斗日志模板/状态原因习性名/操作流水/结算称号理由 key 化 + 4 条切语言测试；中文逐字不变 golden 6/6",
+      "tests": 1042
+    },
+    {
+      "id": "i18n-settle-actions",
+      "order": 13,
+      "title": "国际化续作：结算标题/动作与伤退提示收口",
+      "acceptance": "沿用 core/i18n.gd + data/i18n/zh_CN.json：把 sim/run_loop.gd 的结算标题（本场胜利/本场落败/本趟通关/冒险失败）、settle_actions（回商店/再来一局）、BANDAGE_COPY 提示按 I18n.t key 化；view/run_demo_phase.gd 用中文子串 find(\"再\") 选结算按钮图标的脆弱判断改成按 phase/结算结果取；中文逐字不变、golden 6/6 零差异、缺 key 零增长；补 set_locale/install_table 切换测试；数据内容文本与语言切换 UI 仍留后续",
+      "status": "queued",
       "attempts": 0,
       "branch": ""
     }
@@ -223,6 +237,13 @@
       "status": "done",
       "commit": "856aea4",
       "tests": 1038
+    },
+    {
+      "at": "2026-12-21T20:23:58+08:00",
+      "id": "i18n-battle-log",
+      "status": "done",
+      "commit": "3214064",
+      "tests": 1042
     }
   ]
 }
