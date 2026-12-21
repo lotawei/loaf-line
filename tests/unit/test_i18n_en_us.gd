@@ -3,7 +3,7 @@ extends GutTest
 ## 英文界面文案表 data/i18n/en_US.json + index.json 注册（队列 `i18n-en-us-ui`）。
 ## 盘上两份界面文案表（zh_CN / en_US）：key 集合与占位符一致、en_US 值无中文残留；
 ## 设置页语言行出现并可中英互切、已 key 化静态页在 en_US 下零 missing_keys；
-## 数据内容 content.json 切片 1（units / items / habits）已翻，其余 kind 回退中文原文（不记 missing）；
+## 数据内容 content.json 切片 1+2+3（units / items / habits / skills / story）已翻，其余 kind 回退中文原文（不记 missing）；
 ## I18nCoverage 403（covered 126 / missing 277）。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
@@ -201,7 +201,7 @@ func test_collection_tabs_in_en_us_have_no_missing_keys() -> void:
 
 func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> void:
 	assert_true(I18n.set_locale("en_US"))
-	assert_true(GameAssets.exists(I18n.content_path("en_US")), "切片 1+2 已补 en_US/content.json")
+	assert_true(GameAssets.exists(I18n.content_path("en_US")), "切片 1+2+3 已补 en_US/content.json")
 	assert_true(I18n.has_content("units", "capybara_drift", "name"))
 	assert_eq(I18n.content_text("units", "capybara_drift", "name", "水豚随波"), "Capybara Drift")
 	assert_true(I18n.has_content("skills", "blend_in", "body"))
@@ -218,5 +218,5 @@ func test_en_us_content_translates_units_items_habits_and_rest_falls_back() -> v
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 246, "切片 1+2 覆盖 126 + skills 120")
-	assert_eq((summary.get("missing", []) as Array).size(), 157)
+	assert_eq(int(summary.get("covered", 0)), 326, "切片 1+2+3 覆盖 126 + skills 120 + story 80")
+	assert_eq((summary.get("missing", []) as Array).size(), 77)

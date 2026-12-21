@@ -1,14 +1,15 @@
 extends GutTest
 
-## 英文数据内容翻译切片 1+2（队列 `i18n-content-en-us-1` / `i18n-content-en-us-2`）：
-## 盘上 data/i18n/en_US/content.json 覆盖 units(24 name) + items(12×4=48) + habits(9×6=54) + skills(24×5=120) 共 246 字段；
+## 英文数据内容翻译切片 1+2+3（队列 `i18n-content-en-us-1` / `-2` / `-3`）：
+## 盘上 data/i18n/en_US/content.json 覆盖 units(24 name) + items(12×4=48) + habits(9×6=54) +
+## skills(24×5=120) + story(80) 共 326 字段；
 ## 其余 kind 留空按约定回退中文原文（不记 missing_keys）、zh_CN 逐字不变；
-## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 403 = covered 246 + missing 157。
+## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 403 = covered 326 + missing 77。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
 const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
 const PLACEHOLDER_RE := "\\{[a-zA-Z_]+\\}"
-const TRANSLATED_KINDS := ["units", "items", "habits", "skills"]
+const TRANSLATED_KINDS := ["units", "items", "habits", "skills", "story"]
 
 
 func before_each() -> void:
@@ -66,11 +67,14 @@ func test_en_us_content_schema_has_only_slice1_kinds() -> void:
 	kinds.sort()
 	var expected_kinds := TRANSLATED_KINDS.duplicate()
 	expected_kinds.sort()
-	assert_eq(kinds, expected_kinds, "切片 1+2 只翻 units / items / habits / skills，其余 kind 留空")
+	assert_eq(
+		kinds, expected_kinds, "切片 1+2+3 只翻 units / items / habits / skills / story，其余 kind 留空"
+	)
 	assert_eq((content as Dictionary).get("units", {}).size(), 24)
 	assert_eq((content as Dictionary).get("items", {}).size(), 12)
 	assert_eq((content as Dictionary).get("habits", {}).size(), 9)
 	assert_eq((content as Dictionary).get("skills", {}).size(), 24)
+	assert_eq((content as Dictionary).get("story", {}).size(), 55, "story 55 个 id（24+6+2+4+9+3+7）")
 
 
 func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
@@ -94,7 +98,7 @@ func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
 				if raw != "":
 					assert_eq(_placeholders(text), _placeholders(raw), "占位符集合与中文原文一致：%s" % key)
 				total += 1
-	assert_eq(total, 246, "切片 1+2 翻译字段总数 = 24 + 48 + 54 + 120")
+	assert_eq(total, 326, "切片 1+2+3 翻译字段总数 = 24 + 48 + 54 + 120 + 80")
 
 
 func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
@@ -104,9 +108,9 @@ func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
 	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 246, "covered = 24 + 48 + 54 + skills 120")
+	assert_eq(int(summary.get("covered", 0)), 326, "covered = 24 + 48 + 54 + skills 120 + story 80")
 	var missing: Array = summary.get("missing", [])
-	assert_eq(missing.size(), 157, "missing = 403 - 246")
+	assert_eq(missing.size(), 77, "missing = 403 - 326")
 	var covered_by_kind: Dictionary = {}
 	for raw in expected:
 		var entry: Dictionary = raw
@@ -117,13 +121,14 @@ func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_eq(int(covered_by_kind.get("items", 0)), 48, "items 覆盖 48/48")
 	assert_eq(int(covered_by_kind.get("habits", 0)), 54, "habits 覆盖 54/54")
 	assert_eq(int(covered_by_kind.get("skills", 0)), 120, "skills 覆盖 120/120")
-	assert_eq(covered_by_kind.size(), 4, "其它 kind 一个字段都不翻")
+	assert_eq(int(covered_by_kind.get("story", 0)), 80, "story 覆盖 80/80")
+	assert_eq(covered_by_kind.size(), 5, "其它 kind 一个字段都不翻")
 	var missing_by_kind := _expect_keys_per_kind(missing)
 	assert_false(missing_by_kind.has("units"), "units 无缺译")
 	assert_false(missing_by_kind.has("items"), "items 无缺译")
 	assert_false(missing_by_kind.has("habits"), "habits 无缺译")
 	assert_false(missing_by_kind.has("skills"), "skills 无缺译")
-	assert_eq(int(missing_by_kind.get("story", 0)), 80, "story 80 仍缺")
+	assert_false(missing_by_kind.has("story"), "story 无缺译")
 	assert_eq(int(missing_by_kind.get("leaders", 0)), 24, "leaders 24 仍缺")
 	assert_eq(int(missing_by_kind.get("events", 0)), 20, "events 20 仍缺")
 

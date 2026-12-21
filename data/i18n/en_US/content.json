@@ -393,6 +393,198 @@
         "star2": "Skill presentation upgrade: the cast banner and skill effects are more eye-catching.",
         "star3": "Banks up to 3 stacks."
       }
+    },
+    "story": {
+      "snore_cotton": {
+        "roster_line": "A yawn isn't laziness—it's sharing half my drowsiness with you."
+      },
+      "possum_flop": {
+        "roster_line": "Tripping isn't shameful—I'll lie here a bit, then flip back over."
+      },
+      "hamster_cheek": {
+        "roster_line": "The fuller my cheeks, the more I have to share—and the lighter my heart."
+      },
+      "corgi_wiggle": {
+        "roster_line": "A little tail wiggle costs nothing, and cuts my road in half."
+      },
+      "otter_towel": {
+        "roster_line": "Wet is wet—I was made to get wet anyway."
+      },
+      "sparrow_chorus": {
+        "roster_line": "One of me is no racket; a whole flock is what makes spring."
+      },
+      "shiba_sigh": {
+        "roster_line": "A sigh costs nothing; once my breath is easy I can eat again."
+      },
+      "snakehead_guard": {
+        "roster_line": "Someone behind me needs guarding, so the water temperature doesn't matter."
+      },
+      "capybara_drift": {
+        "roster_line": "However the water flows, I'll close my eyes for a while first."
+      },
+      "fox_envy": {
+        "roster_line": "Envious as I am, I'll never admit defeat out loud."
+      },
+      "owl_tilt": {
+        "roster_line": "When I can't figure it out, I tilt my head and look from another angle."
+      },
+      "whale_float": {
+        "roster_line": "Lying flat isn't giving up—it's saving strength for the next step."
+      },
+      "beaver_grind": {
+        "roster_line": "Every extra bite counts; a dam isn't built in a day."
+      },
+      "raccoon_balance": {
+        "roster_line": "I keep both ends in mind, but first my own feet must be steady."
+      },
+      "weasel_karma": {
+        "roster_line": "I can settle the score slowly; I just can't carry the grudge."
+      },
+      "pig_fortune": {
+        "roster_line": "Eating well is a blessing—share a bite and it tastes even better."
+      },
+      "dolphin_grace": {
+        "roster_line": "To carry others across I must cross first; when the wave comes, I swim with it."
+      },
+      "mole_blur": {
+        "roster_line": "When I can't see clearly, I walk straighter."
+      },
+      "squirrel_hoard": {
+        "roster_line": "What I hoard isn't acorns—it's tomorrow's courage."
+      },
+      "pony_misstep": {
+        "roster_line": "One stumble, and I remember which stone is slippery."
+      },
+      "ostrich_cover": {
+        "roster_line": "I put my head down, and when the wind passes I lift it again."
+      },
+      "badger_grit": {
+        "roster_line": "I hold on not to show off, but because I know someone stands behind me."
+      },
+      "snake_extra": {
+        "roster_line": "One extra stroke doesn't hurt—I do it because I feel like it."
+      },
+      "snail_wait": {
+        "roster_line": "Slow is fast for me; what can't be rushed can't be rushed."
+      },
+      "ending_run_clear_bath_lifeguard": {
+        "main": "The water has receded, and you're still standing.",
+        "sub": "The bath lifeguard pats your shoulder: what lasts to the last moment isn't strength—it's a steady heart."
+      },
+      "ending_run_clear_park_ranger": {
+        "main": "The park's lamp will stay lit for you the longest.",
+        "sub": "The park ranger pockets the whistle: bringing every one of them to the finish is harder than running fast."
+      },
+      "ending_run_clear_warm_pad_keeper": {
+        "main": "The warm pad is still hot, and the story ends here.",
+        "sub": "The warm pad keeper hands you hot tea: whoever warms up the days never fears the cold, wherever they go."
+      },
+      "ending_run_over_bath_lifeguard": {
+        "main": "The pool has gone cold, but the towel is still here.",
+        "sub": "The bath lifeguard wrings out the towel: even a lifeguard has moments they can't reach; rest up and come back."
+      },
+      "ending_run_over_park_ranger": {
+        "main": "The last lamp still lit for you, too.",
+        "sub": "The park ranger notes this stop: patrolling isn't never getting lost—it's still walking on after getting lost."
+      },
+      "ending_run_over_warm_pad_keeper": {
+        "main": "The warm pad has cooled, but the stove is still warm.",
+        "sub": "The warm pad keeper adds a log to the fire: a day not won doesn't stop tonight from being a good sleep."
+      },
+      "lesson_run_clear": {
+        "text": "What this stop taught: walk each step steady, and the finish will come on its own."
+      },
+      "lesson_run_over": {
+        "text": "What this stop taught: losing this match doesn't mean losing the whole road."
+      },
+      "bond_bonus_laoyoutiao": {
+        "text": "A thicker skin makes the day less prickly."
+      },
+      "bond_bonus_nap": {
+        "text": "Yawns are contagious—the whole line slows down."
+      },
+      "bond_bonus_glutton": {
+        "text": "Every dried fish you share will come back when it matters."
+      },
+      "bond_bonus_tangpingxue": {
+        "text": "Lying flat isn't surrender; it's saving strength for the next step."
+      },
+      "habit_card_fluffy": {
+        "title": "Shedding Is Kindness",
+        "line": "What blocked the hit was me taking it for you."
+      },
+      "habit_card_glutton": {
+        "title": "Have a Bite",
+        "line": "With food in your mouth there's room in your heart for others."
+      },
+      "habit_card_laoyoutiao": {
+        "title": "A Thicker Skin",
+        "line": "Only when you can pass the buck does your heart have room for what matters."
+      },
+      "habit_card_lively": {
+        "title": "Noise Has Echoes",
+        "line": "One voice shouting doesn't count; a crowd answering does."
+      },
+      "habit_card_nap": {
+        "title": "Yawn in Formation",
+        "line": "Yawns are contagious—only by slowing down do we go far."
+      },
+      "habit_card_playdead": {
+        "title": "Lying Down Is a Move Too",
+        "line": "Only with your belly up can you see the clouds clearly."
+      },
+      "habit_card_soggy": {
+        "title": "Steady Even When Wet",
+        "line": "A puddle mirrors the sky—and yourself."
+      },
+      "habit_card_tangpingxue": {
+        "title": "The Art of Lying Flat",
+        "line": "It's not refusing to get up; it's saving enough strength to rise."
+      },
+      "habit_card_tianmingren": {
+        "title": "A Steady Heart Beats a Hard Fate",
+        "line": "Surviving the worst means taking every turn as the best arrangement."
+      },
+      "intro_bath_lifeguard": {
+        "line_0": "Stop one of Nap Park starts in a pool of warm water.",
+        "line_1": "The lifeguard hands you a towel: if the water turns cold, don't push—you can walk on while wet."
+      },
+      "intro_park_ranger": {
+        "line_0": "The whistle hasn't sounded yet, and the leaves are already clapping for you.",
+        "line_1": "The ranger points to the back row: don't rush; see the road clearly, then step."
+      },
+      "intro_warm_pad_keeper": {
+        "line_0": "The sun has just warmed half the pad—a fine time to set off.",
+        "line_1": "The keeper tucks a small snack into your hand: eat when hungry, rest when sleepy—the road is long."
+      },
+      "beat_round_open_1": {
+        "speaker": "Squad Leader",
+        "line": "Take it slow—plant your feet for the first round."
+      },
+      "beat_round_open_3": {
+        "speaker": "Squad Leader",
+        "line": "Halfway there; catch your breath, don't lose your footing."
+      },
+      "beat_round_open_final": {
+        "speaker": "Squad Leader",
+        "line": "Last stretch—just walk it steady."
+      },
+      "beat_match_point": {
+        "speaker": "Squad Leader",
+        "line": "Win this one and you can call it a day."
+      },
+      "beat_losing_streak_2": {
+        "speaker": "Squad Leader",
+        "line": "Two losses is no shame—shift your spots and try again."
+      },
+      "beat_losing_streak_3": {
+        "speaker": "Squad Leader",
+        "line": "Three losses in a row—don't force it; think about who needs a rest."
+      },
+      "beat_star3": {
+        "speaker": "Trainer",
+        "line": "{name} upgraded to three stars—now that's some serious presence."
+      }
     }
   }
 }
