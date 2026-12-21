@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-21T17:00:39+08:00",
+  "updated_at": "2026-12-21T18:48:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "scheduler-adopt",
+    "id": "i18n-foundation",
     "status": "completed",
-    "commit": "1d89342",
-    "at": "2026-12-21T17:00:39+08:00"
+    "commit": "3027fd2",
+    "at": "2026-12-21T18:48:11+08:00"
   },
   "items": [
     {
@@ -100,7 +100,21 @@
       "id": "i18n-foundation",
       "order": 9,
       "title": "国际化基础（文案 key 外置，中文默认）",
-      "status": "queued"
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-foundation",
+      "started_at": "2026-12-21T17:36:56+08:00",
+      "commit": "3027fd2",
+      "done_at": "2026-12-21T18:48:11+08:00",
+      "note": "core/i18n.gd + data/i18n zh_CN 表 + 标题/带队人/结算叙事试点 key 化，中文逐字不变",
+      "tests": 1033
+    },
+    {
+      "id": "i18n-pages",
+      "order": 10,
+      "title": "国际化续作：其余界面文案 key 化试点（设置/商店/图鉴/引导）",
+      "status": "queued",
+      "acceptance": "把设置面板、商店事件条/提示、图鉴、新手引导等剩余 view 硬编码中文按现有 I18n 机制 key 化（data/i18n/zh_CN.json 增 key），中文输出逐字不变；golden 6/6 零差异（若某屏文案不动则无需 update）；缺 key 记录零增长；测试覆盖至少两屏随 set_locale/install_table 切换；数据内容文本（units/skills/story 等）与语言切换 UI 仍留后续"
     }
   ],
   "history": [
@@ -158,6 +172,13 @@
       "status": "done",
       "commit": "1d89342",
       "tests": 1026
+    },
+    {
+      "at": "2026-12-21T18:48:11+08:00",
+      "id": "i18n-foundation",
+      "status": "done",
+      "commit": "3027fd2",
+      "tests": 1033
     }
   ]
 }
