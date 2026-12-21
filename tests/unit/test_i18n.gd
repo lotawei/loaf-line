@@ -163,3 +163,111 @@ func test_title_and_leader_screen_follow_locale() -> void:
 	var starter := leader.find_child("LeaderStarter_warm_pad_keeper", true, false) as Label
 	assert_not_null(starter)
 	assert_true(starter.text.begins_with("Starter: "), "带队人起始行走占位符模板")
+
+
+func _collect_label_texts(root: Node) -> Array:
+	var out: Array = []
+	for node in root.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label != null and label.text != "":
+			out.append(label.text)
+	return out
+
+
+func test_settings_screen_follows_locale() -> void:
+	SaveStore.set_shared(MemorySaveStore.new())
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"settings.title": "Settings",
+				"settings.sfx": "Sound",
+				"settings.bgm": "Music",
+				"settings.haptic": "Vibration",
+				"settings.bgm_volume": "Music Volume",
+				"settings.back": "Back",
+				"settings.on": "On",
+				"settings.off": "Off",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var host := Control.new()
+	add_child_autofree(host)
+	var root := SettingsScreen.new().build(host, {"on_back": func() -> void: pass})
+	assert_eq((root.find_child("BtnSettingsBack", true, false) as Button).text, "Back")
+	assert_eq((root.find_child("BtnSfxOn", true, false) as Button).text, "On")
+	assert_eq((root.find_child("BtnSfxOff", true, false) as Button).text, "Off")
+	var texts := _collect_label_texts(root)
+	assert_true(texts.has("Settings"), "设置页标题随语言切换")
+	assert_true(texts.has("Sound"), "音效行标签随语言切换")
+	assert_true(texts.has("Music Volume"), "音乐音量行标签随语言切换")
+	assert_eq(I18n.missing_keys(), [], "设置页不产生缺 key")
+	SaveStore.set_shared(MemorySaveStore.new())
+
+
+func test_collection_screen_follows_locale() -> void:
+	GameRouter.reset_for_tests()
+	GameRouter.scene_switch_enabled = false
+	StoryCopy.reset()
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"collection.title": "Collection",
+				"collection.back": "Back",
+				"collection.tab_units": "Units",
+				"collection.tab_items": "Items",
+				"collection.tab_habits": "Bonds",
+				"collection.tab_journal": "Journal",
+				"collection.unlocked": "Unlocked",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var host := Control.new()
+	add_child_autofree(host)
+	var root := CollectionScreen.new().build(host, {"meta": {}, "on_back": func() -> void: pass})
+	assert_eq((root.find_child("CollectionTitle", true, false) as Label).text, "Collection")
+	assert_eq((root.find_child("BtnCollectionBack", true, false) as Button).text, "Back")
+	assert_true(
+		(root.find_child("BtnTab_units", true, false) as Button).text.begins_with("Units "),
+		"棋子标签随语言切换且保留数量"
+	)
+	assert_true(
+		(root.find_child("BtnTab_journal", true, false) as Button).text.begins_with("Journal "),
+		"手记标签随语言切换且保留计数"
+	)
+	assert_eq(I18n.missing_keys(), [], "图鉴不缺 key（未翻译内容回退 zh_CN 不算缺失）")
+	assert_eq(CollectionScreen.tab_label("habits"), "Bonds")
+	GameRouter.reset_for_tests()
+	StoryCopy.reset()
+
+
+func test_shop_sheet_and_copy_strings_follow_locale() -> void:
+	assert_eq(ShopSheet.cta_auto(), "一键上阵")
+	assert_eq(ShopSheet.cta_start(), "开始本回合")
+	assert_eq(RunDemoCopy.sell_label(false, 0), "出售")
+	(
+		I18n
+		. install_table(
+			"en_US",
+			{
+				"shop.cta_auto": "Deploy",
+				"shop.cta_start": "Start Round",
+				"shop.sell": "Sell",
+				"shop.event_line": "Event · {name}: {summary}",
+				"shop.phase_line": "Round {round} · {status}",
+				"shop.event_pending": "Pending",
+			}
+		)
+	)
+	assert_true(I18n.set_locale("en_US"))
+	assert_eq(ShopSheet.cta_auto(), "Deploy")
+	assert_eq(ShopSheet.cta_start(), "Start Round")
+	assert_eq(RunDemoCopy.sell_label(false, 0), "Sell")
+	assert_eq(RunDemoCopy.event_line("pending", "Nap", "zz"), "Event · Nap: zz")
+	assert_eq(RunDemoCopy.shop_phase_line(2, false), "Round 2 · Pending")
+	assert_eq(I18n.missing_keys(), [])

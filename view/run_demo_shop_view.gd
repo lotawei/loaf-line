@@ -13,7 +13,7 @@ func setup(demo: Node) -> void:
 func rebuild_event_row() -> void:
 	var ev: Dictionary = _demo._run.shop_event()
 	if ev.is_empty():
-		_demo._event_label.text = "本回合无商店事件"
+		_demo._event_label.text = I18n.t("shop.no_event")
 		_demo._btn_accept_event.visible = false
 		_demo._btn_skip_event.visible = false
 		_demo._shop_sheet.refresh_event_label_scroll()
@@ -71,16 +71,22 @@ func refresh_shop_actions() -> void:
 	var resolved := run.shop_event_resolved()
 	var can_auto := can_auto_place(run)
 	if has_field:
-		sheet.go.text = ShopSheet.CTA_START
-		sheet.go.tooltip_text = "先接受或跳过商店事件再开战" if not resolved else "开始本回合：直接开战"
+		sheet.go.text = ShopSheet.cta_start()
+		sheet.go.tooltip_text = (
+			I18n.t("shop.tooltip_go_resolve") if not resolved else I18n.t("shop.tooltip_go_ready")
+		)
 		UiArt.set_button_icon(sheet.go, "fight")
 		sheet.go.disabled = not resolved
 		sheet.auto.visible = true
 		sheet.auto.disabled = not can_auto
-		sheet.auto.tooltip_text = ("把备战席战力最高的棋子自动填进空位" if can_auto else "没有可上阵的棋（备战席空着，或棋盘已满）")
+		sheet.auto.tooltip_text = (
+			I18n.t("shop.tooltip_auto") if can_auto else I18n.t("shop.tooltip_auto_full")
+		)
 	else:
-		sheet.go.text = ShopSheet.CTA_AUTO
-		sheet.go.tooltip_text = ("把备战席战力最高的棋子自动填进空位" if can_auto else "备战席里没有可上阵的棋子：先买一只")
+		sheet.go.text = ShopSheet.cta_auto()
+		sheet.go.tooltip_text = (
+			I18n.t("shop.tooltip_auto") if can_auto else I18n.t("shop.tooltip_auto_empty")
+		)
 		UiArt.set_button_icon(sheet.go, "deploy")
 		sheet.go.disabled = not can_auto
 		sheet.auto.visible = false
@@ -107,7 +113,11 @@ func rebuild_shop() -> void:
 			hint = RunDemoGestures.preferred_row_hint(_demo._catalog, unit_id)
 			offer["habits"] = _demo._catalog.get_unit(unit_id).get("habits", [])
 		elif item_id != "":
-			hint = "零食" if item_id == "dried_fish" else "饰品"
+			hint = (
+				I18n.t("item.kind_snack")
+				if item_id == "dried_fish"
+				else I18n.t("item.kind_trinket")
+			)
 			offer["cost"] = SkillInfoCopy.item_cost_text(item_id)
 		var btn: Button = UnitCard.shop_offer_button(
 			offer, _demo._idle_textures.get(unit_id, null), hint

@@ -95,10 +95,6 @@ class FenceCard:
 ## 事件决策按钮固定矮高，避免按下换边距把整行撑抖。
 const EVENT_ACTION_SIZE := Vector2(100.0, 28.0)
 const EVENT_SKIP_SIZE := Vector2(72.0, 28.0)
-const CTA_AUTO := "一键上阵"
-const CTA_START := "开始本回合"
-## 顶部轻量小字提示（替代原来的货架标题 + 独立提示行，不再占垂直空间）。
-const SHELF_TIP := "点一张买入 · 长按冻结"
 
 var card: PanelContainer
 var body: VBoxContainer
@@ -147,22 +143,22 @@ func _header(hooks: Dictionary) -> void:
 	body.add_child(row)
 	phase = Label.new()
 	phase.name = "ShopPhase"
-	phase.text = "第 1 回合"
+	phase.text = I18n.t("shop.phase", {"round": 1})
 	phase.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	phase.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	phase.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
 	row.add_child(phase)
 	tip = Label.new()
 	tip.name = "ShopTip"
-	tip.text = SHELF_TIP
+	tip.text = shelf_tip()
 	tip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tip.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 	tip.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.62))
 	row.add_child(tip)
-	reroll = _text_button("刷新 1金", Vector2(120, 44), "refresh")
-	reroll.tooltip_text = "刷新商店（1 金）"
+	reroll = _text_button(I18n.t("shop.reroll"), Vector2(120, 44), "refresh")
+	reroll.tooltip_text = I18n.t("shop.reroll_tooltip")
 	reroll.pressed.connect(hooks["on_reroll"])
 	row.add_child(reroll)
 
@@ -194,10 +190,10 @@ func _event_band(hooks: Dictionary) -> void:
 	event_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	event_label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
 	event_scroll.add_child(event_label)
-	accept = _event_action_button("接受 1金", EVENT_ACTION_SIZE, "accept")
+	accept = _event_action_button(I18n.t("shop.accept"), EVENT_ACTION_SIZE, "accept")
 	accept.pressed.connect(hooks["on_accept"])
 	row.add_child(accept)
-	skip = _event_action_button("跳过", EVENT_SKIP_SIZE, "skip")
+	skip = _event_action_button(I18n.t("shop.skip"), EVENT_SKIP_SIZE, "skip")
 	skip.pressed.connect(hooks["on_skip"])
 	row.add_child(skip)
 
@@ -268,7 +264,7 @@ func _shelf() -> void:
 func _bench() -> void:
 	bench_title = Label.new()
 	bench_title.name = "BenchTitle"
-	bench_title.text = "备战席 · %d" % RunEconomy.bench_slot_count()
+	bench_title.text = I18n.t("shop.bench_title", {"count": RunEconomy.bench_slot_count()})
 	bench_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	bench_title.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.92))
 	body.add_child(bench_title)
@@ -285,21 +281,21 @@ func _actions(hooks: Dictionary) -> void:
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	body.add_child(row)
 	action_row = row
-	auto = _text_button(CTA_AUTO, Vector2(136, 46), "deploy")
+	auto = _text_button(cta_auto(), Vector2(136, 46), "deploy")
 	auto.name = "BtnAutoPlace"
-	auto.tooltip_text = "把备战席战力最高的棋子自动填进空位"
+	auto.tooltip_text = I18n.t("shop.tooltip_auto")
 	auto.pressed.connect(hooks["on_auto"])
 	row.add_child(auto)
-	sell = _text_button("出售", Vector2(100, 46), "sell")
+	sell = _text_button(I18n.t("shop.sell"), Vector2(100, 46), "sell")
 	sell.name = "SellButton"
-	sell.tooltip_text = "先点一只棋子，再点出售"
+	sell.tooltip_text = I18n.t("shop.tooltip_sell")
 	sell.pressed.connect(hooks["on_sell"])
 	row.add_child(sell)
 	go = Button.new()
 	go.name = "BtnShopCta"
-	go.text = CTA_AUTO
+	go.text = cta_auto()
 	go.custom_minimum_size = Vector2(240, 54)
-	go.tooltip_text = "把备战席战力最高的棋子自动填进空位"
+	go.tooltip_text = I18n.t("shop.tooltip_auto")
 	UiArt.set_button_icon(go, "deploy")
 	UiArt.style_button(go, "primary")
 	go.pressed.connect(hooks["on_cta"])
@@ -308,7 +304,7 @@ func _actions(hooks: Dictionary) -> void:
 
 func deploy_button() -> Button:
 	## 当前可见的「一键上阵」按钮：空场时主 CTA 本身就是一键上阵，有棋时是左侧次按钮。
-	if go != null and go.text == CTA_AUTO:
+	if go != null and go.text == cta_auto():
 		return go
 	if auto != null and auto.visible:
 		return auto
@@ -324,3 +320,16 @@ func _text_button(text: String, min_size: Vector2, icon := "") -> Button:
 		UiArt.set_button_icon(btn, icon)
 	UiArt.style_button(btn, "ghost_light")
 	return btn
+
+
+static func cta_auto() -> String:
+	return I18n.t("shop.cta_auto")
+
+
+static func cta_start() -> String:
+	return I18n.t("shop.cta_start")
+
+
+static func shelf_tip() -> String:
+	## 顶部轻量小字提示（替代原来的货架标题 + 独立提示行，不再占垂直空间）。
+	return I18n.t("shop.tip")

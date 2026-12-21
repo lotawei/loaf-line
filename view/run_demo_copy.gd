@@ -24,7 +24,11 @@ func refresh_sell_button() -> void:
 		has_pick = true
 	_demo._btn_sell.disabled = not has_pick or _info_panel_open()
 	_demo._btn_sell.text = sell_label(has_pick, price)
-	_demo._btn_sell.tooltip_text = ("出售已选棋子 +%d 金" % price if has_pick else "先点一只棋子，再点出售")
+	_demo._btn_sell.tooltip_text = (
+		I18n.t("shop.tooltip_sell_picked", {"price": price})
+		if has_pick
+		else I18n.t("shop.tooltip_sell")
+	)
 
 
 func _info_panel_open() -> bool:
@@ -35,30 +39,40 @@ func _info_panel_open() -> bool:
 
 
 static func shop_phase_line(round_index: int, resolved: bool) -> String:
-	return "第 %d 回合 · 事件%s" % [round_index, "待处理" if not resolved else "已处理"]
+	return (
+		I18n
+		. t(
+			"shop.phase_line",
+			{
+				"round": round_index,
+				"status":
+				I18n.t("shop.event_pending") if not resolved else I18n.t("shop.event_resolved"),
+			}
+		)
+	)
 
 
 static func sell_label(has_pick: bool, price: int) -> String:
 	if not has_pick:
-		return "出售"
-	return "出售 +%d" % price
+		return I18n.t("shop.sell")
+	return I18n.t("shop.sell_price", {"price": price})
 
 
 static func event_line(state: String, event_name: String, summary: String) -> String:
 	match state:
 		"pending":
-			return "事件 · %s：%s" % [event_name, summary]
+			return I18n.t("shop.event_line", {"name": event_name, "summary": summary})
 		"accepted":
-			return "已接受 · %s：%s" % [event_name, summary]
+			return I18n.t("shop.event_accepted", {"name": event_name, "summary": summary})
 		"skipped":
-			return "已跳过 · %s：%s" % [event_name, summary]
+			return I18n.t("shop.event_skipped", {"name": event_name, "summary": summary})
 		_:
-			return "事件 · %s" % event_name
+			return I18n.t("shop.event_only", {"name": event_name})
 
 
 static func accept_event_log(event_name: String, summary: String) -> String:
 	## 接受事件的操作流水：名字 + 一句话效果，不只留一句「-1 金」。
-	return "接受事件：%s（%s）" % [event_name, summary]
+	return I18n.t("shop.accept_log", {"name": event_name, "summary": summary})
 
 
 static func item_equip_line(result: Dictionary, catalog: UnitCatalog) -> String:
@@ -67,7 +81,7 @@ static func item_equip_line(result: Dictionary, catalog: UnitCatalog) -> String:
 		var item_name := BenchRowView.item_label(str(result.get("item_id", "")))
 		var unit_name := RunNames.unit(catalog, str(result.get("unit_id", "")))
 		return "%s → %s" % [item_name, unit_name]
-	return "暂无空饰品槽，先放备战席"
+	return I18n.t("shop.item_no_slot")
 
 
 static func item_equip_cost_line(result: Dictionary) -> String:
@@ -77,21 +91,32 @@ static func item_equip_cost_line(result: Dictionary) -> String:
 
 static func item_equip_log(result: Dictionary, catalog: UnitCatalog) -> String:
 	if bool(result.get("equipped", false)):
-		return "买到饰品并穿上：%s" % item_equip_line(result, catalog)
-	return "买到饰品：%s" % item_equip_line(result, catalog)
+		return I18n.t("shop.item_bought_equipped", {"item": item_equip_line(result, catalog)})
+	return I18n.t("shop.item_bought", {"item": item_equip_line(result, catalog)})
 
 
 static func item_slot_full_line() -> String:
 	## 手动把散件丢到已经戴满的棋子：明说一句，别让人以为点了没反应。
-	return "这只棋子已经戴着饰品，先换下旧的再戴"
+	return I18n.t("shop.item_slot_full")
 
 
 static func item_needs_unit_line() -> String:
-	return "散件要戴到棋子上：先点一只没有饰品的棋"
+	return I18n.t("shop.item_needs_unit")
 
 
 static func settle_stats(hearts: int, max_hearts: int, wins: int, wins_to_clear: int) -> String:
-	return "❤ %d/%d　·　胜 %d/%d" % [hearts, max_hearts, wins, wins_to_clear]
+	return (
+		I18n
+		. t(
+			"settle.stats",
+			{
+				"hearts": hearts,
+				"max_hearts": max_hearts,
+				"wins": wins,
+				"wins_to_clear": wins_to_clear,
+			}
+		)
+	)
 
 
 static func settle_note(

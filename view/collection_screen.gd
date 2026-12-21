@@ -9,7 +9,6 @@ extends RefCounted
 ## 只读数据 + 传入 hooks（on_back / meta），不读写存档；滚动条隐藏（无灰色条）。
 
 const TABS := ["units", "items", "habits", "journal"]
-const TAB_LABELS := {"units": "棋子", "items": "饰品", "habits": "羁绊", "journal": "手记"}
 const TAB_BUTTON_NAMES := {
 	"units": "BtnTab_units",
 	"items": "BtnTab_items",
@@ -80,7 +79,7 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	col.add_child(title_card)
 	var title := Label.new()
 	title.name = "CollectionTitle"
-	title.text = "图鉴"
+	title.text = I18n.t("collection.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -119,7 +118,7 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	col.add_child(bottom)
 	var back := Button.new()
 	back.name = "BtnCollectionBack"
-	back.text = "返回"
+	back.text = I18n.t("collection.back")
 	back.custom_minimum_size = Vector2(140, 48)
 	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
@@ -171,18 +170,27 @@ func _refresh_tabs() -> void:
 		UiArt.style_button(btn, "primary" if active else "paper")
 
 
+static func tab_label(tab: String) -> String:
+	## 标签文案走 i18n 表（collection.tab_units|items|habits|journal）。
+	var key := "collection.tab_%s" % tab
+	return I18n.t(key) if I18n.has(key) else tab
+
+
 func _tab_text(tab: String) -> String:
 	## 手记标签显示「已解锁/总数」；其余标签显示条目数（沿用旧文案格式）。
 	if tab == "journal":
 		return (
-			"%s %d/%d"
-			% [
-				str(TAB_LABELS[tab]),
-				UnlockTable.unlocked_count(_meta),
-				UnlockTable.entries().size()
-			]
+			I18n
+			. t(
+				"collection.tab_journal_count",
+				{
+					"label": tab_label(tab),
+					"unlocked": UnlockTable.unlocked_count(_meta),
+					"total": UnlockTable.entries().size(),
+				}
+			)
 		)
-	return "%s %d" % [str(TAB_LABELS[tab]), _tab_count(tab)]
+	return I18n.t("collection.tab_count", {"label": tab_label(tab), "count": _tab_count(tab)})
 
 
 func _tab_count(tab: String) -> int:
@@ -216,7 +224,7 @@ func _rebuild_list() -> void:
 			var entries := UnlockTable.entries()
 			if entries.is_empty():
 				var empty_l := _body_label("JournalEmpty")
-				empty_l.text = "还没有手记。"
+				empty_l.text = I18n.t("collection.journal_empty")
 				_list.add_child(empty_l)
 			for entry in entries:
 				_list.add_child(_make_journal_card(entry))
@@ -275,10 +283,12 @@ func _make_journal_card(entry: Dictionary) -> Control:
 	status_l.name = "JournalStatus_%s" % entry_id
 	status_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	if unlocked:
-		status_l.text = "已解锁"
+		status_l.text = I18n.t("collection.unlocked")
 		status_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
 	else:
-		status_l.text = "未解锁 · %s" % UnlockTable.progress_text(entry, _meta)
+		status_l.text = I18n.t(
+			"collection.locked", {"progress": UnlockTable.progress_text(entry, _meta)}
+		)
 		status_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.9))
 	col.add_child(status_l)
 
@@ -335,7 +345,9 @@ func _make_unit_card(unit_id: String) -> Control:
 	var price := Balance.rarity_price(rarity, 1)
 	var meta_l := Label.new()
 	meta_l.name = "UnitMeta_%s" % unit_id
-	meta_l.text = "%s · %d 金" % [SkillInfoCopy.rarity_label(rarity), price]
+	meta_l.text = I18n.t(
+		"collection.meta_price", {"kind": SkillInfoCopy.rarity_label(rarity), "price": price}
+	)
 	meta_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	meta_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 	head.add_child(meta_l)
@@ -346,7 +358,7 @@ func _make_unit_card(unit_id: String) -> Control:
 		habit_names.append(str(hdef.get("name", str(hid))))
 	var habit_l := Label.new()
 	habit_l.name = "UnitHabit_%s" % unit_id
-	habit_l.text = "羁绊：%s" % " · ".join(habit_names)
+	habit_l.text = I18n.t("collection.habit_line", {"names": " · ".join(habit_names)})
 	habit_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	habit_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	habit_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
@@ -432,10 +444,16 @@ func _make_item_card(item_id: String) -> Control:
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	head.add_child(name_l)
 
-	var kind_label := "饰品" if str(def.get("kind", "")) == "trinket" else "零食"
+	var kind_label := (
+		I18n.t("item.kind_trinket")
+		if str(def.get("kind", "")) == "trinket"
+		else I18n.t("item.kind_snack")
+	)
 	var meta_l := Label.new()
 	meta_l.name = "ItemMeta_%s" % item_id
-	meta_l.text = "%s · %d 金" % [kind_label, int(def.get("price", 0))]
+	meta_l.text = I18n.t(
+		"collection.meta_price", {"kind": kind_label, "price": int(def.get("price", 0))}
+	)
 	meta_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	meta_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 	head.add_child(meta_l)
@@ -447,7 +465,7 @@ func _make_item_card(item_id: String) -> Control:
 	var cost_text := str(def.get("cost", ""))
 	if cost_text != "":
 		var cost_l := _body_label("ItemCost_%s" % item_id)
-		cost_l.text = "代价：%s" % cost_text
+		cost_l.text = I18n.t("collection.cost", {"cost": cost_text})
 		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
 		col.add_child(cost_l)
 	return card
@@ -491,8 +509,15 @@ func _make_habit_card(habit_id: String) -> Control:
 		var tier: Dictionary = tiers[i]
 		var tier_l := _body_label("HabitTier_%s_%d" % [habit_id, i])
 		tier_l.text = (
-			"%d 只 · %s：%s"
-			% [int(tier.get("count", 0)), str(tier.get("name", "")), str(tier.get("desc", ""))]
+			I18n
+			. t(
+				"collection.habit_tier",
+				{
+					"count": int(tier.get("count", 0)),
+					"name": str(tier.get("name", "")),
+					"desc": str(tier.get("desc", "")),
+				}
+			)
 		)
 		tier_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
 		col.add_child(tier_l)

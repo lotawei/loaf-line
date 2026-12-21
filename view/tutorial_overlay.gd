@@ -165,8 +165,8 @@ func _build_ui() -> void:
 
 	_skip_btn = Button.new()
 	_skip_btn.name = "BtnTutorialSkip"
-	_skip_btn.text = "跳过"
-	_skip_btn.tooltip_text = "跳过新手引导（以后不再出现）"
+	_skip_btn.text = I18n.t("tutorial.skip")
+	_skip_btn.tooltip_text = I18n.t("tutorial.skip_tooltip")
 	_skip_btn.focus_mode = Control.FOCUS_NONE
 	_skip_btn.mouse_filter = Control.MOUSE_FILTER_STOP
 	UiArt.style_button(_skip_btn, "paper")

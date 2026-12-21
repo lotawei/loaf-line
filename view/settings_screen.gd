@@ -41,7 +41,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(16, 1.0))
 	col.add_child(title_card)
 	var title := Label.new()
-	title.text = "设置"
+	title.text = I18n.t("settings.title")
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
@@ -56,7 +56,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	_sfx_on_btn = _toggle_button("BtnSfxOn")
 	_sfx_off_btn = _toggle_button("BtnSfxOff")
-	rows.add_child(_toggle_row("音效", "SfxToggle", _sfx_on_btn, _sfx_off_btn))
+	rows.add_child(_toggle_row(I18n.t("settings.sfx"), "SfxToggle", _sfx_on_btn, _sfx_off_btn))
 	_sfx_on_btn.pressed.connect(
 		func() -> void:
 			Sfx.muted = false
@@ -73,7 +73,7 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 	_bgm_on_btn = _toggle_button("BtnBgmOn")
 	_bgm_off_btn = _toggle_button("BtnBgmOff")
-	rows.add_child(_toggle_row("音乐", "BgmToggle", _bgm_on_btn, _bgm_off_btn))
+	rows.add_child(_toggle_row(I18n.t("settings.bgm"), "BgmToggle", _bgm_on_btn, _bgm_off_btn))
 	_bgm_on_btn.pressed.connect(func() -> void: _set_bgm_enabled(true))
 	_bgm_off_btn.pressed.connect(func() -> void: _set_bgm_enabled(false))
 	rows.add_child(_build_bgm_volume_row())
@@ -81,13 +81,15 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	_haptic_on = bool(GameSave.new().load_settings().get("haptics", true))
 	_haptic_on_btn = _toggle_button("BtnHapticOn")
 	_haptic_off_btn = _toggle_button("BtnHapticOff")
-	rows.add_child(_toggle_row("震动", "HapticToggle", _haptic_on_btn, _haptic_off_btn))
+	rows.add_child(
+		_toggle_row(I18n.t("settings.haptic"), "HapticToggle", _haptic_on_btn, _haptic_off_btn)
+	)
 	_haptic_on_btn.pressed.connect(func() -> void: _set_haptics(true, hooks))
 	_haptic_off_btn.pressed.connect(func() -> void: _set_haptics(false, hooks))
 
 	var back := Button.new()
 	back.name = "BtnSettingsBack"
-	back.text = "返回"
+	back.text = I18n.t("settings.back")
 	back.custom_minimum_size = Vector2(0, 48)
 	UiArt.set_button_icon(back, "back")
 	UiArt.style_button(back, "paper")
@@ -115,7 +117,7 @@ func refresh() -> void:
 func _toggle_button(node_name: String) -> Button:
 	var btn := Button.new()
 	btn.name = node_name
-	btn.text = "开" if node_name.ends_with("On") else "关"
+	btn.text = I18n.t("settings.on") if node_name.ends_with("On") else I18n.t("settings.off")
 	btn.custom_minimum_size = Vector2(72, 44)
 	return btn
 
@@ -145,7 +147,7 @@ func _build_bgm_volume_row() -> Control:
 	row.name = "BgmVolumeRow"
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	var label := Label.new()
-	label.text = "音乐音量"
+	label.text = I18n.t("settings.bgm_volume")
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	label.add_theme_color_override("font_color", UiArt.COL_INK)

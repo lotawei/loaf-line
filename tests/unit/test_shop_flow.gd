@@ -63,7 +63,7 @@ func test_empty_shop_cta_is_auto_place_disabled_when_nothing_to_place() -> void:
 	_skip_event(demo)
 	await get_tree().process_frame
 	var sheet: ShopSheet = demo._shop_sheet
-	assert_eq(sheet.go.text, ShopSheet.CTA_AUTO, "空场主按钮=一键上阵")
+	assert_eq(sheet.go.text, ShopSheet.cta_auto(), "空场主按钮=一键上阵")
 	assert_true(sheet.go.disabled, "场上无棋且备战席也没棋 → 一键上阵禁用")
 	assert_true(
 		sheet.go.tooltip_text.find("备战席") >= 0, "禁用 tooltip 说明原因：%s" % sheet.go.tooltip_text
@@ -85,14 +85,14 @@ func test_shop_cta_auto_place_then_start_battle_without_lineup() -> void:
 	var sheet: ShopSheet = demo._shop_sheet
 	## 事件未处理：空场主按钮仍是一键上阵，点了就上阵（不离开商店）
 	assert_false(run.shop_event_resolved())
-	assert_eq(sheet.go.text, ShopSheet.CTA_AUTO)
+	assert_eq(sheet.go.text, ShopSheet.cta_auto())
 	assert_false(sheet.go.disabled, "一键上阵不受事件约束（和旧次按钮一致）")
 	sheet.go.pressed.emit()
 	await get_tree().process_frame
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP, "一键上阵后仍在商店")
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "snore_cotton", "起始宠物被自动上阵")
 	## 有棋 + 事件未处理：主按钮变开始本回合但禁用，提示先接受/跳过
-	assert_eq(sheet.go.text, ShopSheet.CTA_START)
+	assert_eq(sheet.go.text, ShopSheet.cta_start())
 	assert_true(sheet.go.disabled, "事件未处理时开始本回合禁用")
 	assert_true(
 		sheet.go.tooltip_text.find("接受") >= 0 or sheet.go.tooltip_text.find("跳过") >= 0,
@@ -122,7 +122,7 @@ func test_manual_placement_in_shop_keeps_click_click_gestures() -> void:
 	demo._refresh_phase()
 	await get_tree().process_frame
 	var sheet: ShopSheet = demo._shop_sheet
-	assert_eq(sheet.go.text, ShopSheet.CTA_AUTO, "空场主按钮还是一键上阵")
+	assert_eq(sheet.go.text, ShopSheet.cta_auto(), "空场主按钮还是一键上阵")
 	_bench_button(demo, 0).pressed.emit()
 	await get_tree().process_frame
 	assert_eq(demo._selected_bench, 0, "商店里点备战席棋子只选中")
@@ -130,7 +130,7 @@ func test_manual_placement_in_shop_keeps_click_click_gestures() -> void:
 	await get_tree().process_frame
 	assert_eq(run.field_unit_id(Board.Slot.BACK_LEFT), "corgi_wiggle", "再点棋盘格子放上去")
 	assert_eq(demo._selected_bench, -1, "放完清掉选中")
-	assert_eq(sheet.go.text, ShopSheet.CTA_START, "场上有棋后主按钮变开始本回合")
+	assert_eq(sheet.go.text, ShopSheet.cta_start(), "场上有棋后主按钮变开始本回合")
 	assert_true(sheet.auto.is_visible_in_tree(), "有棋后保留次按钮一键上阵（补位用）")
 	assert_true(sheet.auto.disabled, "备战席空时补位一键上阵置灰")
 
@@ -146,7 +146,7 @@ func test_lineup_phase_is_mapped_back_to_shop_by_view() -> void:
 	await get_tree().process_frame
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP, "view 统一收回商店，不展示 LINEUP")
 	assert_true(demo._shop_card.is_visible_in_tree(), "商店卡片可见")
-	assert_eq(demo._shop_sheet.go.text, ShopSheet.CTA_START, "主按钮=开始本回合")
+	assert_eq(demo._shop_sheet.go.text, ShopSheet.cta_start(), "主按钮=开始本回合")
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "阵型保留")
 	assert_null(demo.find_child("LineupActions", true, false))
 	demo._shop_sheet.go.pressed.emit()
@@ -178,7 +178,7 @@ func test_battle_breakpoint_resume_lands_in_shop_not_lineup() -> void:
 	assert_eq(int(run.snapshot()["phase"]), RunLoop.Phase.SHOP, "续玩落在商店（不是 LINEUP 屏）")
 	assert_true(demo._shop_card.is_visible_in_tree(), "商店界面可见")
 	assert_eq(run.field_unit_id(Board.Slot.FRONT_LEFT), "otter_towel", "开战前阵型保留")
-	assert_eq(demo._shop_sheet.go.text, ShopSheet.CTA_START, "主按钮=开始本回合，由玩家决定何时开战")
+	assert_eq(demo._shop_sheet.go.text, ShopSheet.cta_start(), "主按钮=开始本回合，由玩家决定何时开战")
 	assert_null(demo.find_child("LineupActions", true, false), "没有 LINEUP 中间页")
 	demo._shop_sheet.go.pressed.emit()
 	await get_tree().process_frame
