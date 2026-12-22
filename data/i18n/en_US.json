@@ -31,6 +31,8 @@
     "leader.back": "Back",
     "leader.go": "Set Off",
     "leader.continue": "Continue",
+    "leader.stages_toggle": "Show",
+    "leader.stages_collapse": "Hide",
     "settle.caption": "Post-Match Line",
     "settle.quote": "“{text}”",
     "settle.habit_card": "Insight Card · {title}",

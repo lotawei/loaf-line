@@ -31,6 +31,8 @@
     "leader.back": "返回",
     "leader.go": "出发",
     "leader.continue": "继续上一局",
+    "leader.stages_toggle": "展开",
+    "leader.stages_collapse": "收起",
     "settle.caption": "赛后一句",
     "settle.quote": "「{text}」",
     "settle.habit_card": "感悟卡 · {title}",

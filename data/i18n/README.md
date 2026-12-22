@@ -1,6 +1,6 @@
 # 国际化文案表（`data/i18n/`）
 
-界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前有简体中文 `zh_CN.json`（默认/回退语言）与英文 `en_US.json` 两份界面文案表（各 378 key），其它语言按同结构再补。
+界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前有简体中文 `zh_CN.json`（默认/回退语言）与英文 `en_US.json` 两份界面文案表（各 380 key），其它语言按同结构再补。
 
 ## 文件
 
@@ -8,7 +8,7 @@
 | --- | --- |
 | `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
 | `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
-| `en_US.json` | 英文界面文案表（378 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
+| `en_US.json` | 英文界面文案表（380 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
 | `residual_whitelist.json` | 视图层硬编码中文扫描（`core/i18n_residual_scan.gd`）的白名单：文件级 `{kind, reason}`；诊断日志/调试页/元信息/数据默认文案 fallback/字体测试清单/zh 着色关键词才可进，真会显示给玩家的静态中文必须进双表（`tests/unit/test_i18n_residual_scan.gd` 守着理由、文件存在且仍命中）。 |
 | `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；`zh_CN` 原文在 `data/*.json` 不建此表；现有 `en_US/content.json` 为 12 个 kind 全量（units 24 `name` + items 12×4 + habits 9×6 + skills 24×5 + story 80 + leaders 24 + events 23（含 3 条 `battle_notice`）+ tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 = 406 字段；`I18nCoverage` covered 406 / missing 0），未知字段仍按约定回退中文原文。 |
 

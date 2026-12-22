@@ -625,12 +625,13 @@ static func leader_stage_line(leader_def: Dictionary) -> String:
 	return I18n.t("leader.stage_line", {"list": I18n.t("leader.stage_line_join").join(parts)})
 
 
-static func leader_stage_tooltip(leader_def: Dictionary) -> String:
+static func leader_stage_rows(leader_def: Dictionary) -> Array[String]:
+	## 三阶段完整文案行：每行「第{round}回合 {阶段名}：{效果文本}」（走内容文本覆写）。
+	var rows: Array[String] = []
 	var raw: Variant = leader_def.get("stages", [])
 	if typeof(raw) != TYPE_ARRAY:
-		return ""
+		return rows
 	var leader_id := str(leader_def.get("id", ""))
-	var lines: Array = []
 	for pos in (raw as Array).size():
 		var entry: Variant = (raw as Array)[pos]
 		if typeof(entry) != TYPE_DICTIONARY:
@@ -644,7 +645,7 @@ static func leader_stage_tooltip(leader_def: Dictionary) -> String:
 			"leaders", leader_id, "stage%d_text" % index, str(st.get("text", ""))
 		)
 		(
-			lines
+			rows
 			. append(
 				(
 					I18n
@@ -653,10 +654,14 @@ static func leader_stage_tooltip(leader_def: Dictionary) -> String:
 						{
 							"round": int(st.get("at_round", 0)),
 							"name": stage_name,
-							"text": stage_text
+							"text": stage_text,
 						},
 					)
 				)
 			)
 		)
-	return "\n".join(lines)
+	return rows
+
+
+static func leader_stage_tooltip(leader_def: Dictionary) -> String:
+	return "\n".join(leader_stage_rows(leader_def))

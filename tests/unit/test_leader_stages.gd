@@ -730,7 +730,13 @@ func test_skill_info_copy_and_leader_screen_list_three_stages() -> void:
 		var def := _def(leader_id)
 		var line := SkillInfoCopy.leader_stage_line(def)
 		var tip := SkillInfoCopy.leader_stage_tooltip(def)
-		for stage in def.get("stages", []) as Array:
+		var rows := SkillInfoCopy.leader_stage_rows(def)
+		var stages: Array = def.get("stages", []) as Array
+		assert_eq(rows.size(), stages.size(), "%s 阶段行数 = 3" % leader_id)
+		assert_eq("\n".join(rows), tip, "%s tooltip 与阶段行一致" % leader_id)
+		for row in rows:
+			assert_true(str(row).find("第") >= 0, "%s 阶段行带回合" % leader_id)
+		for stage in stages:
 			var st: Dictionary = stage
 			assert_true(
 				line.find("第%d回合 %s" % [int(st.get("at_round", 0)), str(st.get("name", ""))]) >= 0

@@ -77,14 +77,10 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	)
 	col.add_child(_btn_continue)
 
-	var top_spacer := Control.new()
-	top_spacer.name = "LeaderTopSpacer"
-	top_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(top_spacer)
-
+	## 卡片列表吃掉标题与底部按钮之间的全部纵向空间（不再用上下弹簧留白）。
 	var list := VBoxContainer.new()
 	list.name = "LeaderCardList"
+	list.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	list.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	col.add_child(list)
 
@@ -97,13 +93,6 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 		if def.is_empty():
 			continue
 		list.add_child(_make_card(leader_id, def))
-
-	## 上下等权弹性留白：三张卡在「标题与底部按钮之间」的可用区里垂直居中，底部按钮固定贴底。
-	var bottom_spacer := Control.new()
-	bottom_spacer.name = "LeaderBottomSpacer"
-	bottom_spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(bottom_spacer)
 
 	var bottom := HBoxContainer.new()
 	bottom.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
@@ -155,7 +144,9 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	var card := PanelContainer.new()
 	card.name = "LeaderCard_%s" % leader_id
 	card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(16, 1.0))
-	card.custom_minimum_size = Vector2(0, 132)
+	card.custom_minimum_size = Vector2(0, 280)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card.size_flags_stretch_ratio = 1.0
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	card.gui_input.connect(
 		func(ev: InputEvent) -> void:
@@ -165,13 +156,18 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card.add_child(row)
 
+	## 精灵列：224 方形最小区、纵向铺满卡片；保持原图比例居中，不染色不压暗不描边。
 	var sprite := TextureRect.new()
 	sprite.name = "LeaderSprite_%s" % leader_id
-	sprite.custom_minimum_size = Vector2(96, 96)
+	sprite.custom_minimum_size = Vector2(224, 224)
+	sprite.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	sprite.modulate = Color(1, 1, 1, 1)
+	sprite.self_modulate = Color(1, 1, 1, 1)
 	var starter := str(def.get("starter_unit_id", ""))
 	var tex := UnitSprites.load_idle_texture(starter)
 	sprite.texture_filter = UnitArtFlat.filter_for(tex)
@@ -180,8 +176,11 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 		sprite.texture = tex
 	row.add_child(sprite)
 
+	## 文案列：吃掉右侧剩余宽度，内容整体垂直居中。
 	var text_col := VBoxContainer.new()
 	text_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	text_col.alignment = BoxContainer.ALIGNMENT_CENTER
 	text_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
 	text_col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(text_col)
@@ -189,8 +188,9 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	var name_l := Label.new()
 	name_l.name = "LeaderName_%s" % leader_id
 	name_l.text = I18n.content_text("leaders", leader_id, "name", str(def.get("name", leader_id)))
-	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
+	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_col.add_child(name_l)
 
 	var starter_l := Label.new()
@@ -199,8 +199,13 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 		"units", starter, "name", str(def.get("starter_name", starter))
 	)
 	starter_l.text = I18n.t("leader.starter", {"name": starter_name})
+	starter_l.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	starter_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.78))
+	starter_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
+	starter_l.add_theme_stylebox_override(
+		"normal", UiArt.chip_style(Color(UiArt.COL_PAPER_MID, 0.85))
+	)
+	starter_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_col.add_child(starter_l)
 
 	var passive_l := Label.new()
@@ -209,17 +214,61 @@ func _make_card(leader_id: String, def: Dictionary) -> Control:
 	passive_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	passive_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	passive_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.85))
+	passive_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_col.add_child(passive_l)
+
+	## 三阶段摘要行 + 折叠按钮（默认收起；点按钮展开完整三行，不触发卡片选中）。
+	var stages_row := HBoxContainer.new()
+	stages_row.name = "LeaderStagesRow_%s" % leader_id
+	stages_row.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
+	stages_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(stages_row)
 
 	var stages_l := Label.new()
 	stages_l.name = "LeaderStages_%s" % leader_id
 	stages_l.text = SkillInfoCopy.leader_stage_line(def)
 	stages_l.tooltip_text = SkillInfoCopy.leader_stage_tooltip(def)
 	stages_l.mouse_filter = Control.MOUSE_FILTER_PASS
+	stages_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stages_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stages_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stages_l.max_lines_visible = 1
+	stages_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	stages_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	stages_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	text_col.add_child(stages_l)
+	stages_row.add_child(stages_l)
+
+	var detail_l := Label.new()
+	detail_l.name = "LeaderStagesDetail_%s" % leader_id
+	detail_l.text = "\n".join(SkillInfoCopy.leader_stage_rows(def))
+	detail_l.visible = false
+	detail_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	detail_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	detail_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.82))
+	detail_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(detail_l)
+
+	var toggle := Button.new()
+	toggle.name = "LeaderStagesToggle_%s" % leader_id
+	toggle.text = I18n.t("leader.stages_toggle")
+	toggle.custom_minimum_size = Vector2(56, 28)
+	toggle.mouse_filter = Control.MOUSE_FILTER_STOP
+	toggle.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	toggle.add_theme_color_override("font_color", UiArt.COL_INK)
+	toggle.add_theme_color_override("font_hover_color", UiArt.COL_INK)
+	toggle.add_theme_color_override("font_pressed_color", UiArt.COL_INK)
+	toggle.add_theme_color_override("font_focus_color", UiArt.COL_INK)
+	toggle.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_PAPER_MID, 0.92)))
+	toggle.add_theme_stylebox_override("hover", UiArt.chip_style(Color(UiArt.COL_PAPER_DEEP, 0.95)))
+	toggle.add_theme_stylebox_override("pressed", UiArt.chip_style(Color(UiArt.COL_CREAM, 0.95)))
+	toggle.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	toggle.pressed.connect(
+		func() -> void:
+			var expanded := not detail_l.visible
+			detail_l.visible = expanded
+			toggle.text = I18n.t("leader.stages_collapse" if expanded else "leader.stages_toggle")
+	)
+	stages_row.add_child(toggle)
 
 	_cards[leader_id] = card
 	return card
