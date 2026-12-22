@@ -340,6 +340,14 @@
       "done_at": "2026-12-22T08:04:18+08:00",
       "note": "残留硬编码中文收口：界面 329 key、事件 battle_notice 3 条、Coverage 406；8 条测试；en_US 真渲染 overflow=0",
       "tests": 1126
+    },
+    {
+      "id": "i18n-residual-scan",
+      "order": 27,
+      "title": "国际化续作：视图层硬编码中文扫描与零散静态文案收口",
+      "acceptance": "新增只读扫描/测试（如 tests/unit/test_i18n_residual_scan.gd + scripts/i18n_residual_scan.gd）：遍历 view/**/*.gd 非注释字符串字面量含 CJK 的行，输出基线清单并区分「已走 I18n.t/content_text 的 fallback / 数据默认文案」与「真静态硬编码」；在 en_US 真渲染 12 屏 + OCR 基础上修掉仍会露出的零散静态中文（如 view/ui_formal_copy.gd 等），确实不展示的归入白名单并写理由；zh_CN 逐字不变、golden 6/6 零像素差异、missing_keys() 空；新增 key 双表同步（en 无中文残留）；docs §4.18 + README + AGENTS 同步。",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
