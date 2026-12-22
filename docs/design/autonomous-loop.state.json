@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T05:30:22+08:00",
+  "updated_at": "2026-12-23T06:10:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "star-aura-extract",
+    "id": "codex-view-extract",
     "status": "completed",
-    "commit": "59d083d",
-    "at": "2026-12-23T05:30:22+08:00"
+    "commit": "ad1f4f6",
+    "at": "2026-12-23T06:10:37+08:00"
   },
   "items": [
     {
@@ -772,6 +772,20 @@
       "order": 58,
       "title": "技术债：view/codex_units_view.gd（785 行）详情卡/图鉴墙构建块拆出到独立 view helper",
       "acceptance": "与 synergy-bar-extract / star-aura-extract 同模式：view/codex_units_view.gd 现 785 行——把详情卡 + 图鉴墙构建块（_build_detail/_build_wall/_make_wall_card/_on_wall_card_pressed/_on_show_all_pressed/_on_skill_detail_pressed + 静态样式 helper _flat/_transparent_style，约 111~408 行）原样迁到独立 view helper view/codex_units_parts.gd（如 CodexUnitsParts，全 static、host 为 CodexUnitsView 实例动态读 _catalog/_ids/_hooks/_page/_detail_* 并写回 host 字段，不反向引用 CodexUnitsView 以免 class_name 循环；不新增 public 入口、不改节点名/文案/尺寸/配色/信号接线）；codex_units_view.gd 保留同名薄委托并降到 ≤620 行；行为/画面零变化：全量 1331+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_codex_units_parts.gd ≥4 条（详情卡节点/文案/BtnCodexSkillDetail 接线、图鉴墙 4 卡首屏切片 + BtnCodexWallAll、墙卡点击选中/回调、薄委托与源码契约 ≤620 行 + helper 不反向引用 CodexUnitsView）；tests/unit/test_codex_redesign.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/codex-view-extract",
+      "started_at": "2026-12-23T06:04:07+08:00",
+      "commit": "ad1f4f6",
+      "done_at": "2026-12-23T06:10:37+08:00",
+      "note": "CodexUnitsParts 拆出详情卡/图鉴墙（785→616 行）+ 5 条单测",
+      "tests": 1336
+    },
+    {
+      "id": "philosophy-link-extract",
+      "order": 59,
+      "title": "技术债：sim/philosophy_runtime.gd（984 行）端水大师链接块拆出到 sim/philosophy_link.gd",
+      "acceptance": "与 philosophy-extract / skill-runtime-extract / habit-runtime-extract 同模式：sim/philosophy_runtime.gd 现 984 行（gdlint 1200 红线余量 216）——把端水大师链接块（_effect_link_water / _create_link / link_partner / validate_link / break_link，约 509~627 行）原样迁到独立 sim helper sim/philosophy_link.gd（如 PhilosophyLink，全 static、host 为 PhilosophyRuntime 实例动态读 host._battle 并调 host._emit_shield_gain，不反向引用 PhilosophyRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；philosophy_runtime.gd 保留同名薄委托并降到 ≤850 行；行为零变化：全量 1336+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_link.gd ≥4 条（helper 直测 link 创建/3★ open_shield 与 split_round_up/伙伴校验与断链事件/活死清理、PhilosophyRuntime 薄委托与源码契约 ≤850 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1174,6 +1188,13 @@
       "status": "done",
       "commit": "59d083d",
       "tests": 1331
+    },
+    {
+      "at": "2026-12-23T06:10:37+08:00",
+      "id": "codex-view-extract",
+      "status": "done",
+      "commit": "ad1f4f6",
+      "tests": 1336
     }
   ]
 }

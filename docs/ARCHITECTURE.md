@@ -49,6 +49,7 @@
 - 棋子卡：`view/unit_card.gd`（名单卡 / 货架卡 / 备战席按钮 + 竞技场卡公有薄委托，559 行）+ `view/unit_card_arena.gd`（`UnitCardArena`：竞技场棋盘卡块 `build_arena`/`apply_arena_scale`/`set_arena_ring`/`arena_*_rect` + 内嵌 `ArenaRing`，原样迁出；无壳透明面板、椭圆圈、血条/星级部件随 k 等比缩放；`UnitCard` 保留同名薄委托与 `ARENA_META`/`ARENA_SPRITE`/`STAR_SIZE`/`STAR_INSET` 常量别名）
 - 羁绊顶条：`view/synergy_bar.gd`（712 行，chip/展开卡/首次横幅/相位布局）+ `view/synergy_detail_card.gd`（`SynergyDetailCard`：详情卡构建块 `rebuild_detail`/`make_status_box`/`make_tier_row`/`progress_line`，全 static、host 为 SynergyBar 实例；`SynergyBar` 保留同名薄委托与 `_wrap_label`/`_style_near_tag`/`close_detail`）
 - 星级光环：`view/star_aura.gd`（521 行，节点生命周期 + `_draw_*` 渲染 + `sync/clear/of/apply`）+ `view/star_aura_table.gd`（`StarAuraTable`：`data/vfx/star_aura.json` 读表/校验/归一化/叠层与峰值函数/径向贴图生成 `soft_texture`/`pool_texture`/`ring_texture`/`dot_texture`，全 static、不反向引用 `StarAura`；`StarAura` 保留同名 static 薄委托与 `MAX_ALPHA`/`MAX_RADIUS` 等常量别名，真值在 helper）
+- 图鉴棋子页：`view/codex_units_view.gd`（616 行，2.5D 轮播中卡/侧卡 + 箭头/圆点 + 详情卡/图鉴墙薄委托 + 下方 24 只网格）+ `view/codex_units_parts.gd`（`CodexUnitsParts`：详情卡 `build_detail` + 图鉴墙 `build_wall`/`make_wall_card` + `on_wall_card_pressed`/`on_show_all_pressed`/`on_skill_detail_pressed` + `flat`/`transparent_style`，全 static、host 为 `CodexUnitsView` 实例；`CodexUnitsView` 保留同名薄委托）
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 
