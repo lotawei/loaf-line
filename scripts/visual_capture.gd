@@ -10,6 +10,7 @@ extends SceneTree
 ## 用 SceneTree.paused = true 把默认 PAUSABLE 的节点整个停掉（_process 不再被调），
 ## 渲染和布局照常，星晕停在 _age = 0；结算卡弹入 tween 也停住，再统一按终值定格。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const SCREENS := ["title", "leader", "shop", "lineup", "battle", "settle"]
 ## 标题页「今日挑战 · MM-DD」带系统日期：抽帧固定成这一天，golden 才能跨天稳定（改它 = 改 title golden）。
 const VISUAL_CAPTURE_DATE := "2026-12-21"
@@ -38,9 +39,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	## 1080p 屏上普通窗口会被 macOS 夹到屏高（720×1560 → 441×956）：整个截屏期间保持无边框窗口。
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	Engine.time_scale = 0.0
 	paused = true
 	for screen in SCREENS:

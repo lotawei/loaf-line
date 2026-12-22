@@ -9,6 +9,7 @@ extends SceneTree
 ##   godot --path . -s scripts/capture_story_settle.gd -- --out=/Users/work/loaf-line-artifacts/story-settle
 ## 冻结手段同 scripts/visual_capture.gd：root 720×1560、Engine.time_scale=0、SceneTree.paused=true。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 const LEADER_ID := "warm_pad_keeper"
 
@@ -29,7 +30,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	Engine.time_scale = 0.0
 	paused = true
 	await _capture_ending(true, "win.png")

@@ -9,6 +9,7 @@ extends SceneTree
 ## 冻结方式：关掉 demo._process / VfxEffect._process，手动按 1/60s 步进；
 ## AttackLunge 的 tween 先 pause() 再用 custom_step() 精确推进，时间不走真实帧率。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/combat-impact"
 const STEP_SEC := 1.0 / 120.0
@@ -36,7 +37,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	var demo: Control = RUN_DEMO.instantiate()
 	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(demo)

@@ -9,6 +9,7 @@ extends SceneTree
 ## 每屏同时跑一次 `_scan_overflow()`：可见控件实际尺寸小于最小尺寸、或文本宽度超出自身矩形、
 ## 或控件越出 720×1560 视口，打印 `[overflow] screen | node | ...`。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const COLLECTION_SCENE := "res://view/collection.tscn"
 const PROFILE_SCENE := preload("res://view/profile.tscn")
@@ -37,7 +38,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Engine.time_scale = 0.0
 	paused = true

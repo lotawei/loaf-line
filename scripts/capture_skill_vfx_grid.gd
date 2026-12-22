@@ -9,6 +9,7 @@ extends SceneTree
 ## 定向技能（湿毛巾/哈欠/合唱）出手点放在棋子左侧 96px（真实战场是「出手者→敌前」）；
 ## 自身技能起终点都在棋子中心。冻结方式与真实播放同一路径：关 _process，写 _age 后 _tick_recipe(0)。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/skill-vfx-elements"
 const TOKEN_DIR := "res://art/units_flat/units"
 const CANVAS := Vector2(720, 900)
@@ -87,7 +88,7 @@ func _run() -> void:
 	DirAccess.make_dir_recursive_absolute("%s/frames" % _out_dir)
 	## 关掉项目的 canvas_items 拉伸：窗口按 720×900 原尺寸渲染，裁 280×280 是 1:1 不糊
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
-	root.size = Vector2i(CANVAS)
+	CaptureWindow.configure(root, Vector2i(CANVAS))
 	_backdrop = StageBackdrop.new()
 	root.add_child(_backdrop)
 	await process_frame

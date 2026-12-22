@@ -8,6 +8,7 @@ extends SceneTree
 ## 用法：godot --path . -s scripts/capture_debug_vfx_lab.gd -- [--out=DIR]
 ## 默认输出 /Users/work/loaf-line-artifacts/debug-vfx-page/。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const DEBUG_LAB := preload("res://view/debug/debug_vfx_lab.tscn")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/debug-vfx-page"
 const PEAK_MS := 180.0
@@ -24,7 +25,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	var lab: Control = DEBUG_LAB.instantiate()
 	root.add_child(lab)
 	await process_frame

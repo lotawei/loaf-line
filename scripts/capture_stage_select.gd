@@ -7,6 +7,7 @@ extends SceneTree
 ## 走真实主流程：标题 → 带队人 → 选关（StageSelectScreen 组件，与路由页同一实现）。
 ## 用法：godot --path . -s scripts/capture_stage_select.gd -- --out=DIR
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const APP_SHELL := preload("res://view/app_shell.tscn")
 
 var _out_dir := ""
@@ -26,7 +27,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Engine.time_scale = 0.0
 	paused = true

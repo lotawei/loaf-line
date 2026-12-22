@@ -7,6 +7,7 @@ extends SceneTree
 ##   collection_habits.png          羁绊标签（名字 / blurb / 两档效果）
 ## 用法：godot --path . -s scripts/capture_collection.gd -- --out=DIR
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 var _out_dir := ""
 
 
@@ -23,7 +24,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Engine.time_scale = 0.0
 	paused = true

@@ -7,6 +7,7 @@ extends SceneTree
 ##   16-17  技能说明面板：旧 6 已实装 3★ 文案 / 18 只未实装文案的「待实装」标注
 ## 全部走真实 RunLoop + RunDemo 回放路径，不另画一套假 UI。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const OUT := "/Users/work/loaf-line-artifacts/skill-star-tiers"
 const MARGIN := 18
 
@@ -17,7 +18,7 @@ func _init() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	await _shot_yawn_3star()
 	await _shot_possum_3star()
 	await _shot_hamster_3star()

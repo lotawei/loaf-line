@@ -6,6 +6,7 @@ extends SceneTree
 ##       重新打开后进一局，局内环形菜单 → 设置卡的 BGM 开关/滑条 → 关掉。
 ## 全程用 MemorySaveStore 注入，不读写真实 user:// 存档目录。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const DEFAULT_OUT := "/Users/work/loaf-line-artifacts/bgm"
 const APP_SHELL_SCENE := preload("res://view/app_shell.tscn")
 
@@ -27,7 +28,7 @@ func _run() -> void:
 	_memory = MemorySaveStore.new()
 	SaveStore.set_shared(_memory)
 	Sfx.muted = true
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	Engine.time_scale = 0.0
 	paused = true
 	_bgm = Bgm.shared()

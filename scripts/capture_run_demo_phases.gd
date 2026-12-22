@@ -6,6 +6,7 @@ extends SceneTree
 ## 时间轴冻结（Engine.time_scale = 0）：待机帧停在 0 帧，两次跑出来必须一模一样，
 ## 否则像素比对就是在比动画相位，不是在比重构前后的界面。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 var _out_dir := ""
 var _prefix := "shot"
 
@@ -26,7 +27,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	Engine.time_scale = 0.0
 	await _capture_shop()
 	await _capture_lineup()

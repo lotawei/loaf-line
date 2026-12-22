@@ -9,6 +9,7 @@ extends SceneTree
 ## 冻结方式：关掉 VfxEffect._process，手动写 _age 后调 _tick_recipe(0.0)（与真实播放同一路径）。
 ## 坐标用真实逻辑画布 720×1560（与 run_demo 同尺度），截完从中心裁 280×280 输出。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/vfx-elements"
 const BG_PATH := "res://art/ui/arena_bg.png"
 const TOKEN_PATH := "res://art/units_flat/units/otter_towel.png"
@@ -77,7 +78,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
 	DirAccess.make_dir_recursive_absolute("%s/frames" % _out_dir)
-	root.size = Vector2i(CANVAS)
+	CaptureWindow.configure(root, Vector2i(CANVAS))
 	_backdrop = StageBackdrop.new()
 	_backdrop.bg = load(BG_PATH) as Texture2D
 	_backdrop.token = load(TOKEN_PATH) as Texture2D

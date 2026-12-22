@@ -5,6 +5,7 @@ extends SceneTree
 ## 默认输出到 /Users/work/loaf-line-artifacts/motion-rig/（裁切 1:1 实机像素，含 bleed 余量 20px）。
 ## 时间轴手动冻结在指定 ms（不用 SceneTree.paused，因为 rig.advance 在 paused 时按契约不推进）。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/motion-rig"
 const CROP_MARGIN := 20.0
@@ -21,7 +22,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	var demo: Control = RUN_DEMO.instantiate()
 	demo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(demo)

@@ -4,6 +4,7 @@ extends SceneTree
 ## 以及同一套技能配方在 1★ 与 3★ 下的两帧特效对比。全部走真实刷新路径（IdleCardPainter /
 ## VfxPlayer），不另画一套假图。产物落在 /Users/work/loaf-line-artifacts/star-tiers。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const OUT := "/Users/work/loaf-line-artifacts/star-tiers"
 const UNIT := "otter_towel"
 const MARGIN := 18
@@ -15,7 +16,7 @@ func _init() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
-	root.size = Vector2i(760, 1500)
+	CaptureWindow.configure(root, Vector2i(760, 1500))
 	await _shots_star_tiers()
 	await _shots_skill_tiers()
 	quit(0)

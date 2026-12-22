@@ -8,6 +8,7 @@ extends SceneTree
 ## VfxEffect._process，手动按 1/120s 步进；AttackLunge 的 tween 先 pause() 再 custom_step()。
 ## 前摇推进走 demo._playback.advance(dt, 1.0)（strike 到点才 spawn 主特效 / 前探 / 受击）。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 const OUT_DEFAULT := "/Users/work/loaf-line-artifacts/phase2-cast"
 const STEP_SEC := 1.0 / 120.0
@@ -32,7 +33,7 @@ func _run() -> void:
 		if arg.begins_with("--out="):
 			_out_dir = arg.substr("--out=".length())
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = ARENA_VIEW
+	CaptureWindow.configure(root, ARENA_VIEW)
 	for entry in SKILLS:
 		await _capture_skill(entry)
 	var f := FileAccess.open("%s/manifest.json" % _out_dir, FileAccess.WRITE)

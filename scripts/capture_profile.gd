@@ -8,6 +8,7 @@ extends SceneTree
 ## 必须真渲染（不能 --headless）；冻结手段同 scripts/visual_capture.gd：
 ##   root 720×1560 + content_scale_mode=DISABLED、Engine.time_scale=0、SceneTree.paused=true。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const PROFILE_SCENE := preload("res://view/profile.tscn")
 const CAPTURE_DATE := "2026-12-22"
 const LOCALES := ["zh_CN", "en_US"]
@@ -40,9 +41,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	## 1080p 屏上普通窗口会被 macOS 夹到屏高：保持无边框才能真拿到 720×1560。
-	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Engine.time_scale = 0.0
 	paused = true

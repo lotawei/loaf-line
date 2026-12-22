@@ -10,6 +10,7 @@ extends SceneTree
 ## 「起手 / 命中 / 顿帧 / 回弹」时序。frame 为本脚本的帧计数，相对录制起点偏移由
 ## 驱动脚本用 movie 总帧数 - total_frames 校准。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 const FPS := 60
 
@@ -33,7 +34,7 @@ func _run() -> void:
 			_max_frames = int(arg.substr("--max-frames=".length()))
 		elif arg.begins_with("--hold-sec="):
 			_hold_sec = float(arg.substr("--hold-sec=".length()))
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	## 工程里 window_width_override=360 会把 --resolution 吃掉，Movie Maker 按窗口尺寸写帧；
 	## 显式把窗口设成 720×1560，录出来的帧才是设计分辨率。
 	if DisplayServer.get_name() != "headless":

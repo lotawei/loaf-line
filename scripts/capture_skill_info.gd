@@ -2,6 +2,7 @@ extends SceneTree
 
 ## 技能说明验收截图：商店「?」仓鼠、上阵选中水獭、战斗只读水獭。
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const OUT := "/Users/work/loaf-line-artifacts/skill-info"
 
 
@@ -11,7 +12,7 @@ func _init() -> void:
 
 func _run() -> void:
 	DirAccess.make_dir_recursive_absolute(OUT)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	await _shot_shop_hamster()
 	await _shot_lineup_otter()
 	await _shot_battle_otter()

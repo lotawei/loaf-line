@@ -7,6 +7,7 @@ extends SceneTree
 ##   4) 详情弹窗：已激活 / 差 1 的「当前队伍」横条
 ## 用法：godot --path . -s scripts/capture_synergy_bar.gd -- --out=DIR
 
+const CaptureWindow := preload("res://scripts/capture_window.gd")
 const RUN_DEMO := preload("res://view/run_demo.tscn")
 
 var _out_dir := ""
@@ -25,7 +26,7 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
-	root.size = Vector2i(720, 1560)
+	CaptureWindow.configure(root, Vector2i(720, 1560))
 	Engine.time_scale = 0.0
 	await _capture_four()
 	await _capture_overflow()
