@@ -260,115 +260,8 @@ func _apply_safe_insets(insets_override: Dictionary = {}) -> void:
 
 
 func _build_ui() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	UiArt.use_flat_filter(self)
-	UiArt.apply_theme_config(self)
-	## L0 背景层：森林底图铺满视口（cover，不拉伸变形），独立于战斗模块/画布缩放。
-	var bg := UiArt.make_background()
-	bg.name = "PaperBg"
-	add_child(bg)
-	## L1 固定逻辑画布 720×1560：整体等比缩放并居中，内部全部逻辑像素定位。
-	_canvas = LogicalCanvas.new()
-	_canvas.name = "LogicalCanvas"
-	add_child(_canvas)
-	_root = Control.new()
-	_root.name = "SafeRoot"
-	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.add_child(_root)
-	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_canvas.set_safe_insets(DisplayLayout.current_insets())
-
-	## 结算/暂停弹层（压暗幕 + 居中弹卡）：实体在 view/run_demo_modals.gd
-	(
-		RunDemoModals
-		. build(
-			self,
-			_canvas,
-			{
-				"on_settle": _on_settle_pressed,
-				"on_back_to_title": _on_back_to_title,
-				"on_resume": RunDemoModals.resume_from_pause.bind(self),
-				"on_forfeit": RunDemoModals.forfeit_battle.bind(self),
-			}
-		)
-	)
-
-	## 顶部 HUD 单独一层：压在结算/暂停压暗层与弹卡之上，顶部信息在弹窗出现时也常驻可见、不被盖。
-	_hud_layer = Control.new()
-	_hud_layer.name = "HudLayer"
-	_hud_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.add_child(_hud_layer)
-	_hud_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	## 确认弹层放在 HUD 层最底下：遮罩盖住棋盘/商店，HUD 与顶部菜单按钮仍压在上面
-	_battle_exit.build(_hud_layer)
-	_hud_bar = HudBar.new()
-	_hud_bar.build(_hud_layer)
-	RunDemoLayout.place(_hud_bar, RunDemoLayout.HUD_RECT)
-	_toast = ItemEquipToast.make()
-	_canvas.add_child(_toast)
-	_story_beats = StoryBeats.new()
-	_story_beat_toast = StoryBeatToast.make()
-	_canvas.add_child(_story_beat_toast)
-
-	## —— 棋盘（商店 / 战斗共用）：自包含战斗模块，固定逻辑像素定位（见 ArenaBoard） ——
-	var arena: Dictionary = (
-		ArenaBoard
-		. build(
-			_root,
-			{
-				"enemy_press": _on_enemy_slot_pressed,
-				"enemy_long_press": _on_enemy_slot_long_press,
-				"player_press": _on_player_board_pressed,
-				"player_long_press": _on_player_slot_long_press,
-			}
-		)
-	)
-	_board_block = arena["root"]
-	_enemy_slots = arena["enemy_slots"]
-	_player_slots = arena["player_slots"]
-	_enemy_wrap = arena["enemy_wrap"]
-	_enemy_side_label = arena["enemy_label"]
-	_player_side_label = arena["player_label"]
-	## 技能横幅常驻在竞技场中缝：空场时显示 VS 回合胶囊，施放时炸开技能名
-	_skill_stage = arena["skill_stage"]
-	_skill_banner = SkillBanner.new()
-	_skill_banner.build(_skill_stage, SKILL_HOLD_SEC)
-
-	## 商店整屏木框
-	_shop_sheet = ShopSheet.new()
-	(
-		_shop_sheet
-		. build(
-			_root,
-			{
-				"on_reroll": _on_reroll,
-				"on_auto": _on_auto_place,
-				"on_sell": _on_sell,
-				"on_cta": _on_shop_cta,
-				"on_accept": _on_accept_event,
-				"on_skip": _on_skip_event,
-			}
-		)
-	)
-	_shop_card = _shop_sheet.card
-	_shop_panel = _shop_sheet.body
-	_shop_row = _shop_sheet.offers_row
-	_shop_actions = _shop_sheet.action_row
-	_btn_sell = _shop_sheet.sell
-	_btn_shop_cta = _shop_sheet.go
-	_shop_bench_row = _shop_sheet.bench_row
-	_event_card = _shop_sheet.event_panel
-	_event_row = _shop_sheet.event_row
-	_event_label = _shop_sheet.event_label
-	_btn_accept_event = _shop_sheet.accept
-	_btn_skip_event = _shop_sheet.skip
-	RunDemoLayout.place(_shop_card, RunDemoLayout.SHOP_RECT)
-
-	## 战斗日志卡 + 战斗底栏（暂停/倍速/日志）：实体在 view/run_demo_log_card.gd
-	RunDemoLogCard.build(self, _root)
-
-	## 结算卡 / 暂停卡已迁到 view/run_demo_modals.gd（RunDemoModals.build）
-	_board_wrap = _board_block
+	## UI 构建原样迁到 view/run_demo_ui_build.gd（行为零变化）。
+	RunDemoUiBuild.build_ui(self)
 
 
 func _queue_keep_hud_on_top() -> void:
@@ -519,35 +412,29 @@ func _on_bench_empty_pressed() -> void:
 	RunDemoShopActions.bench_empty_pressed(self)
 
 
-func _on_enemy_slot_pressed(_slot: int) -> void:
-	## 短按敌方棋子：不能选中也不能动布阵，什么都不做（只读详情走长按）。
-	pass
+func _on_enemy_slot_pressed(slot: int) -> void:
+	## 点击/长按与开战入口委托到 view/run_demo_tap_actions.gd（原样迁出，行为零变化）。
+	RunDemoTapActions.enemy_slot_pressed(self, slot)
 
 
 func _on_player_board_pressed(slot: int) -> void:
-	_on_player_slot_pressed(slot)
+	RunDemoTapActions.player_board_pressed(self, slot)
 
 
 func _on_board_slot_pressed(is_player: bool, slot: int) -> void:
-	## 短按语义入口（测试与截图脚本可直接调）；正式点击走上面两个入口。
-	if is_player:
-		_on_player_board_pressed(slot)
-	else:
-		_on_enemy_slot_pressed(slot)
+	RunDemoTapActions.board_slot_pressed(self, is_player, slot)
 
 
 func _on_enemy_slot_long_press(slot: int) -> void:
-	_on_board_slot_long_press(false, slot)
+	RunDemoTapActions.enemy_slot_long_press(self, slot)
 
 
 func _on_player_slot_long_press(slot: int) -> void:
-	_on_board_slot_long_press(true, slot)
+	RunDemoTapActions.player_slot_long_press(self, slot)
 
 
 func _on_board_slot_long_press(is_player: bool, slot: int) -> void:
-	## 长按棋盘格 = 开只读详情，不改选中、不落子。
-	if _skill_info != null:
-		_skill_info.open_slot_detail(is_player, slot)
+	RunDemoTapActions.board_slot_long_press(self, is_player, slot)
 
 
 func _on_player_slot_pressed(slot: int) -> void:
@@ -559,32 +446,7 @@ func _refresh_selection_chrome() -> void:
 
 
 func _on_fight() -> void:
-	## 商店 / 测试入口的开战：不再停 LINEUP 页，一步进 BATTLE。
-	if int(_run.snapshot()["phase"]) == RunLoop.Phase.SHOP:
-		if not RunDemoShopView.has_field_unit(_run):
-			_toast_show(RunPhaseChrome.empty_field_fight_hint())
-			return
-		if not _run.go_to_lineup():
-			return
-	if not _run.can_begin_battle():
-		_toast_show(RunPhaseChrome.empty_field_fight_hint())
-		return
-	if not _run.begin_battle():
-		_toast_show(RunPhaseChrome.empty_field_fight_hint())
-		return
-	_pre_battle_field = LineupCards.snapshot_field(_run)
-	_clear_selection()
-	_event_cursor = 0
-	_highlight.clear()
-	_status_overlay.clear()
-	_bubble_text.clear()
-	_float_text.clear()
-	_fx.clear()
-	_playback.cancel_cast()
-	_vfx.stop_shake()
-	_fx.bind_battle(_run.battle())
-	_refresh_phase()
-	_append_log(I18n.t("battle.oplog.battle_start"))
+	RunDemoTapActions.start_fight(self)
 
 
 func _present_event(ev: Dictionary) -> void:
