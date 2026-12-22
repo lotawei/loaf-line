@@ -44,6 +44,7 @@
 
 表现层风险：
 
+- 首页（标题）组件：`view/title_screen.gd`（720×1560 `LogicalCanvas` 绝对排版）+ `view/home_tab_bar.gd`（`HomeTabBar`，首页/图鉴后续共用底部 tab 栏） + `view/boss_lady.gd`（`BossLady` 纯自绘）+ `view/ui_gradient_rect.gd`（圆角纵向渐变块）；首页数据由 `app_shell._home_data()/refresh_home()` 从 meta 注入，`core/daily_challenge.gd:streak_days/previous_date_key` 为连签纯函数。设计稿与规格见 `docs/design/ui-redesign/home-codex-redesign.md`。
 - `view/run_demo.gd` 是四屏外壳（商店 / 上阵 / 战场 / 结算），只做接线，红线 1000 行（`.gdlintrc` 的 `max-file-lines`）。相位切换、商店视图、提示条文案、战场事件播放、结算/暂停弹窗层已拆到 `run_demo_phase.gd`、`run_demo_shop_view.gd`、`run_demo_copy.gd`、`run_demo_battle_playback.gd`、`run_demo_modals.gd`（弹卡节点 + 暂停/继续/放弃本场 handler）；新 UI 继续拆独立脚本或场景，扩展这些文件与前一批（`run_demo_gestures.gd`、`run_demo_battle_feed.gd`、`run_phase_chrome.gd`），不要把同类逻辑再拷回主脚本。
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：

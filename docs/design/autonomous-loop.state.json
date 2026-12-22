@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T10:00:45+08:00",
+  "updated_at": "2026-12-22T11:24:55+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-demo-extract",
+    "id": "ui-home-redesign",
     "status": "completed",
-    "commit": "f54f56a",
-    "at": "2026-12-22T10:00:45+08:00"
+    "commit": "e30b042",
+    "at": "2026-12-22T11:24:55+08:00"
   },
   "items": [
     {
@@ -386,10 +386,15 @@
       "order": 29,
       "title": "首页重设计：底部 tab 栏 + 老板娘精灵 + 气泡 + CTA/数据条（稿 docs/design/ui-redesign/home.png）",
       "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §1-§2 与 home.png 落地。新增独立 view/home_tab_bar.gd（class_name HomeTabBar，4 tab: house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；矢量图标无描边；选中橙色+顶部 34x6 胶囊+文字加粗；图鉴->GameRouter.to_scene(\"collection\")，摊位/我的先占位不崩）。app_shell 标题页按稿：TopBar(头像+等级/金币胶囊等宽数字/设置齿轮沿用 BtnSettings)+老板娘·阿橘（纯平色几何件自绘，独立 view/boss_lady.gd，无描边，无新位图）+气泡（走 i18n key，en_US 补）+名牌+主 CTA「开始冒险」渐变 #F7B065->#EE8640+关卡小签+副按钮「继续上一局 / 今日挑战(连签天数读真实数据)」+三格数据条（胜场/图鉴/最深读真实数据）+底部 TabBar。老流程 0 回归：设置/图鉴/今日挑战/继续上一局/开始冒险->带队人->选关->run 全部可用。不写死数字（读 data/ui/theme.json 或 design_tokens.json 落成常量表）；不引入新字体（ZCOOL 缺则兜底现有字体）；不改 sim/；不堆 run_demo.gd。全量 1138+新增全绿、grep Failed to load script 空、lint ok、golden --update 并写明变了首页、抽帧复核 720x1560。",
-      "status": "queued",
-      "attempts": 0,
+      "status": "done",
+      "attempts": 1,
       "approved_by": "龙伟 2026-12-22（明确交由自主循环落地，非待拍板）",
-      "note": "设计稿+规格：docs/design/ui-redesign/（home.png / codex.png / motion-spec.png / design_tokens.json / home-codex-redesign.md）"
+      "note": "首页重设计：HomeTabBar/BossLady/UiGradientRect + title_screen 重写，真实数据(meta/连签)、双表+13 key；golden title 已更新",
+      "branch": "auto/ui-home-redesign",
+      "started_at": "2026-12-22T11:12:11+08:00",
+      "commit": "e30b042",
+      "done_at": "2026-12-22T11:24:55+08:00",
+      "tests": 1153
     },
     {
       "id": "ui-codex-redesign",
@@ -622,6 +627,13 @@
       "status": "done",
       "commit": "f54f56a",
       "tests": 1143
+    },
+    {
+      "at": "2026-12-22T11:24:55+08:00",
+      "id": "ui-home-redesign",
+      "status": "done",
+      "commit": "e30b042",
+      "tests": 1153
     }
   ]
 }
