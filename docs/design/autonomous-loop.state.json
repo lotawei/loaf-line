@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T18:25:34+08:00",
+  "updated_at": "2026-12-22T19:02:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "capture-1080p-borderless",
+    "id": "run-demo-extract-log",
     "status": "completed",
-    "commit": "c589a59",
-    "at": "2026-12-22T18:25:34+08:00"
+    "commit": "875e6da",
+    "at": "2026-12-22T19:02:56+08:00"
   },
   "items": [
     {
@@ -550,8 +550,14 @@
       "order": 42,
       "title": "技术债：run_demo 战斗日志卡拆到独立脚本（860 → ≤800 行）",
       "acceptance": "与 run-demo-extract 同一模式原样迁出、行为与画面零变化：新增 `view/run_demo_log_card.gd`（`RunDemoLogCard.build(demo, root)` 建 `BattleLog` PanelContainer（`panel_flat` 12/8/12/8、`RunDemoLayout.LOG_RECT`）+ `RichTextLabel`（bbcode、scroll_following、clip_contents、min 高 62、caption 字号、`COL_INK` 0.78、鼠标忽略）+ `BtnLog` 按钮（`battle.log`、104×44、`log` 图标、`ghost_light`、`DebugOptions.is_debug_build() or _log_enabled` 显隐、pressed→ toggle），赋值 `demo._log_card`/`demo._log`/`demo._btn_log` 保持外部读法不变；`RunDemoLogCard.toggle(demo)` 迁原 `_toggle_log`（切 `_log_enabled`、按钮文案 `battle.log_on/off`、按相位 `RunPhaseChrome.shows_action_log` 显隐、写 `_log.text`、追加 `battle.oplog.log_on/off`），`RunDemoLogCard.append(demo, line)` 迁原 `_append_log`（未开启直接返回、最多 3 行、`join(\"\\n\")`）；`run_demo._toggle_log/_append_log` 只留一行委托，`run_demo_phase.gd`/`run_save_bridge.gd`/`run_demo_battle_playback.gd` 对 `_log_card/_log_lines/_log/_log_enabled` 的读法不变；新 `tests/unit/test_run_demo_log_card.gd` ≥4 条（节点名/样式与 LOG_RECT、toggle 文案与相位显隐、append 3 行上限与未开启不记、跨文件字段契约）；`wc -l view/run_demo.gd` ≤800；全量 1223+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`、不新增 `run_loop` public；docs + AGENTS 计数同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-demo-extract-log",
+      "started_at": "2026-12-22T18:56:08+08:00",
+      "commit": "875e6da",
+      "done_at": "2026-12-22T19:02:56+08:00",
+      "note": "战斗日志卡+战斗底栏拆到 view/run_demo_log_card.gd，run_demo 860→800；测试 1228",
+      "tests": 1228
     }
   ],
   "history": [
@@ -840,6 +846,13 @@
       "status": "done",
       "commit": "c589a59",
       "tests": 1223
+    },
+    {
+      "at": "2026-12-22T19:02:56+08:00",
+      "id": "run-demo-extract-log",
+      "status": "done",
+      "commit": "875e6da",
+      "tests": 1228
     }
   ]
 }
