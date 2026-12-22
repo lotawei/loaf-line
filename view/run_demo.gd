@@ -168,7 +168,6 @@ func _ready() -> void:
 	_battle_exit.setup(self)
 	_vfx.panel_provider = Callable(_playback, "side_slot_panel")
 	add_child(_vfx)
-	_log_enabled = DebugOptions.battle_log_enabled()
 	_cache_idle_textures()
 	_build_ui()
 	_synergy_bar = SynergyBar.new()
@@ -365,56 +364,8 @@ func _build_ui() -> void:
 	_btn_skip_event = _shop_sheet.skip
 	RunDemoLayout.place(_shop_card, RunDemoLayout.SHOP_RECT)
 
-	_log_card = PanelContainer.new()
-	_log_card.name = "BattleLog"
-	_log_card.add_theme_stylebox_override("panel", UiArt.flat_style("panel_flat", 12, 8, 12, 8))
-	_root.add_child(_log_card)
-	_log = RichTextLabel.new()
-	_log.bbcode_enabled = true
-	_log.scroll_following = true
-	_log.clip_contents = true
-	_log.custom_minimum_size = Vector2(0, 62)
-	_log.add_theme_font_size_override("normal_font_size", UiThemeConfig.font_size("caption"))
-	_log.add_theme_color_override("default_color", Color(UiArt.COL_INK, 0.78))
-	_log.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_log_card.add_child(_log)
-	RunDemoLayout.place(_log_card, RunDemoLayout.LOG_RECT)
-
-	_battle_dock = Panel.new()
-	_battle_dock.name = "BattleDock"
-	_battle_dock.add_theme_stylebox_override("panel", UiArt.frost_style(0))
-	_battle_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_battle_dock.visible = false
-	_root.add_child(_battle_dock)
-	RunDemoLayout.place(_battle_dock, RunDemoLayout.BATTLE_DOCK_RECT)
-	_battle_bar = HBoxContainer.new()
-	_battle_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_battle_bar.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	_root.add_child(_battle_bar)
-	_btn_pause = Button.new()
-	_btn_pause.text = I18n.t("battle.pause")
-	_btn_pause.custom_minimum_size = Vector2(104, 44)
-	_btn_pause.pressed.connect(RunDemoModals.toggle_pause.bind(self))
-	UiArt.set_button_icon(_btn_pause, "pause")
-	UiArt.style_button(_btn_pause, "ghost_light")
-	_battle_bar.add_child(_btn_pause)
-	_btn_speed = Button.new()
-	_btn_speed.text = "×1"
-	_btn_speed.tooltip_text = I18n.t("battle.speed_tooltip")
-	_btn_speed.custom_minimum_size = Vector2(88, 44)
-	_btn_speed.pressed.connect(_on_speed_pressed)
-	UiArt.set_button_icon(_btn_speed, "speed")
-	UiArt.style_button(_btn_speed, "ghost_light")
-	_battle_bar.add_child(_btn_speed)
-	_btn_log = Button.new()
-	_btn_log.text = I18n.t("battle.log")
-	_btn_log.custom_minimum_size = Vector2(104, 44)
-	_btn_log.pressed.connect(_toggle_log)
-	UiArt.set_button_icon(_btn_log, "log")
-	UiArt.style_button(_btn_log, "ghost_light")
-	_btn_log.visible = DebugOptions.is_debug_build() or _log_enabled
-	_battle_bar.add_child(_btn_log)
-	RunDemoLayout.place(_battle_bar, RunDemoLayout.BATTLE_BAR_RECT)
+	## 战斗日志卡 + 战斗底栏（暂停/倍速/日志）：实体在 view/run_demo_log_card.gd
+	RunDemoLogCard.build(self, _root)
 
 	## 结算卡 / 暂停卡已迁到 view/run_demo_modals.gd（RunDemoModals.build）
 	_board_wrap = _board_block
@@ -815,14 +766,7 @@ func _on_settle_pressed() -> void:
 
 
 func _toggle_log() -> void:
-	## 只切显隐与按钮文案：不触发相位刷新（否则会重置事件游标并全量重放战斗历史）。
-	_log_enabled = not _log_enabled
-	if _btn_log != null:
-		_btn_log.text = I18n.t("battle.log_on" if _log_enabled else "battle.log_off")
-	var phase := int(_run.snapshot()["phase"])
-	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
-	_log.text = "\n".join(_log_lines)
-	_append_log(I18n.t("battle.oplog.log_on" if _log_enabled else "battle.oplog.log_off"))
+	RunDemoLogCard.toggle(self)
 
 
 func _on_speed_pressed() -> void:
@@ -842,12 +786,8 @@ func _set_speed(v: float) -> void:
 
 
 func _append_log(line: String) -> void:
-	if not _log_enabled:
-		return
-	_log_lines.append(line)
-	while _log_lines.size() > 3:
-		_log_lines.pop_front()
-	_log.text = "\n".join(_log_lines)
+	## 委托到 view/run_demo_log_card.gd（最多 3 行，未开启不记，原样迁出）。
+	RunDemoLogCard.append(self, line)
 
 
 func _story_echo(ev: Dictionary, accepted: bool) -> void:
