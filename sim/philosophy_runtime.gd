@@ -13,7 +13,7 @@ func setup(battle: Battle) -> void:
 	_battle = battle
 	_helpless_streak = [0, 0]
 	_helpless_last_beat.clear()
-	_reset_battle_state()
+	PhilosophyLink.reset_battle_state(self)
 
 
 func apply_effect(actor: Combatant, effect: Dictionary, context_target: Combatant) -> Combatant:
@@ -507,158 +507,21 @@ func _trigger_enlighten(unit: Combatant, eff: Dictionary) -> void:
 
 
 func _effect_link_water(actor: Combatant, effect: Dictionary) -> void:
-	## 端水大师：取己方存活中 hp 最高与最低的两只不同单位（并列按出手顺序靠前），每场仅 1 对。
-	## 3★ 可选 open_shield（链接双方开场各 +N 护盾）与 split_round_up（平摊两半都向上取整）。
-	if actor == null or not _battle._links.is_empty():
-		return
-	var high: Combatant = null
-	var low: Combatant = null
-	for slot in _battle._board.turn_order():
-		var unit: Combatant = _battle.get_combatant(actor.side, slot)
-		if unit == null or not unit.is_alive() or unit.is_play_dead() or unit._is_hidden():
-			continue
-		if high == null or unit.hp > high.hp:
-			high = unit
-		if low == null or unit.hp < low.hp:
-			low = unit
-	if high == null or low == null or high == low:
-		return
-	_create_link(actor.side, high.slot, low.slot, effect)
-
-
-func _create_link(side: int, slot_a: int, slot_b: int, effect: Dictionary = {}) -> void:
-	## 端水大师：每场仅 1 对链接，双向记录 slot 伙伴；3★ 参数同步落 Battle。
-	if not _battle._links.is_empty():
-		return
-	_battle._links["%d:%d" % [side, slot_a]] = slot_b
-	_battle._links["%d:%d" % [side, slot_b]] = slot_a
-	_battle._link_side = side
-	_battle._link_a = slot_a
-	_battle._link_b = slot_b
-	_battle._link_round_up = bool(effect.get("split_round_up", false))
-	_battle._emit({"type": "link", "side": side, "slot_a": slot_a, "slot_b": slot_b})
-	var open_shield := int(effect.get("open_shield", 0))
-	if open_shield > 0:
-		for slot in [slot_a, slot_b]:
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null:
-				continue
-			unit._add_shield(open_shield)
-			_emit_shield_gain(unit, open_shield, "link_water")
-
-
-func _reset_battle_state() -> void:
-	## 处世哲学第二批：每场重置账本 / 链接 / 上阵数。
-	for side in range(2):
-		for slot in range(Board.SLOT_COUNT):
-			_battle._ledger[side][slot] = {"dealt": 0, "taken": 0}
-	_battle._links.clear()
-	_battle._link_side = -1
-	_battle._link_a = -1
-	_battle._link_b = -1
-	_battle._link_round_up = false
-	_battle._deployed_counts = [0, 0]
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		var count := 0
-		for slot in range(Board.SLOT_COUNT):
-			if _battle._lines[side][slot] != null:
-				count += 1
-		_battle._deployed_counts[side] = count
+	PhilosophyLink.effect_link_water(self, actor, effect)
 
 
 func link_partner(unit: Combatant) -> Combatant:
-	## 端水大师：取链接伙伴；任一方阵亡 / 装死 / 隐藏则链接立即永久解除。
-	if unit == null or _battle._links.is_empty():
-		return null
-	validate_link()
-	if _battle._links.is_empty():
-		return null
-	var key := "%d:%d" % [unit.side, unit.slot]
-	if not _battle._links.has(key):
-		return null
-	var partner_slot := int(_battle._links[key])
-	var partner: Combatant = _battle.get_combatant(unit.side, partner_slot)
-	if partner == null or not partner.is_alive() or partner.is_play_dead() or partner._is_hidden():
-		break_link("unavailable")
-		return null
-	return partner
+	return PhilosophyLink.link_partner(self, unit)
 
 
 func validate_link() -> void:
-	if _battle._links.is_empty():
-		return
-	var a: Combatant = _battle.get_combatant(_battle._link_side, _battle._link_a)
-	var b: Combatant = _battle.get_combatant(_battle._link_side, _battle._link_b)
-	var reason := ""
-	if a == null or b == null or not a.is_alive() or not b.is_alive():
-		reason = "faint"
-	elif a.is_play_dead() or b.is_play_dead():
-		reason = "play_dead"
-	elif a._is_hidden() or b._is_hidden():
-		reason = "hidden"
-	if reason != "":
-		break_link(reason)
-
-
-func break_link(reason: String) -> void:
-	if _battle._links.is_empty():
-		return
-	var side := _battle._link_side
-	var slot_a := _battle._link_a
-	var slot_b := _battle._link_b
-	_battle._links.clear()
-	_battle._link_side = -1
-	_battle._link_a = -1
-	_battle._link_b = -1
-	_battle._link_round_up = false
-	(
-		_battle
-		. _emit(
-			{
-				"type": "link_broken",
-				"side": side,
-				"slot_a": slot_a,
-				"slot_b": slot_b,
-				"reason": reason,
-			}
-		)
-	)
+	PhilosophyLink.validate_link(self)
 
 
 func heal_unit(
 	target: Combatant, amount: int, meta: Dictionary = {}, no_relink: bool = false
 ) -> int:
-	## 治疗统一入口：端水大师链接双方 50/50 平摊（主目标 ceil、伙伴 floor），no_relink 防递归。
-	if target == null:
-		return 0
-	if not no_relink and amount > 0:
-		var partner := link_partner(target)
-		if partner != null:
-			var main_amount := (amount + 1) / 2
-			var other_amount := (amount + 1) / 2 if _battle._link_round_up else amount / 2
-			var healed_main := _heal_single(target, main_amount, meta)
-			if other_amount > 0:
-				_heal_single(partner, other_amount, meta)
-			return healed_main
-	return _heal_single(target, amount, meta)
-
-
-func _heal_single(target: Combatant, amount: int, meta: Dictionary) -> int:
-	var healed := target.heal(amount)
-	if bool(meta.get("silent", false)):
-		return healed
-	var event := {
-		"type": "heal",
-		"side": target.side,
-		"slot": target.slot,
-		"amount": healed,
-	}
-	for key in meta.keys():
-		if str(key) == "silent":
-			continue
-		event[key] = meta[key]
-	_battle._emit(event)
-	return healed
+	return PhilosophyLink.heal_unit(self, target, amount, meta, no_relink)
 
 
 func _find_aura_unit(side: int, etype: String) -> Combatant:
