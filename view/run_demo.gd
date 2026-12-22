@@ -37,8 +37,6 @@ const COL_WOOD := Color("6A4338")
 const COL_ACCENT := Color("EE8640")
 const COL_TEAL := Color("7EC8C4")
 const COL_PINK := Color("F29AA8")
-## 战斗相位「退出战斗」入口与确认弹层；逻辑在 view/battle_exit.gd
-const BATTLE_EXIT_SCRIPT := preload("res://view/battle_exit.gd")
 
 var pending_leader_id: String = ""
 var pending_resume_snapshot: Dictionary = {}
@@ -145,49 +143,8 @@ var _synergy_bar: SynergyBar
 
 
 func _ready() -> void:
-	_catalog = UnitCatalog.new()
-	_catalog.load_all()
-	_run = RunLoop.new(_catalog)
-	_save_bridge = RunSaveBridge.new()
-	_save_bridge.setup(self)
-	_hooks = AnimHooks.new()
-	_feedback = FeedbackScheduler.new()
-	_shell = IosShell.new()
-	_save_bridge.apply_settings()
-	_sfx = Sfx.new()
-	add_child(_sfx)
-	_copy = RunDemoCopy.new()
-	_copy.setup(self)
-	_shop_view = RunDemoShopView.new()
-	_shop_view.setup(self)
-	_playback = RunDemoBattlePlayback.new()
-	_playback.setup(self)
-	_phase = RunDemoPhase.new()
-	_phase.setup(self)
-	_battle_exit = BATTLE_EXIT_SCRIPT.new()
-	_battle_exit.setup(self)
-	_vfx.panel_provider = Callable(_playback, "side_slot_panel")
-	add_child(_vfx)
-	_idle_textures = LineupCards.idle_texture_cache()
-	_build_ui()
-	_synergy_bar = SynergyBar.new()
-	_synergy_bar.setup(_root, _catalog)
-	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
-	get_viewport().size_changed.connect(_apply_safe_insets)
-	_skill_info = RunDemoSkillInfo.new()
-	_skill_info.setup(_canvas, self)  ## 技能说明浮层，勿再堆进本文件
-	## 顶部菜单：圆形主按钮 + 环形散开的圆钮，整层压在 HUD / 弹层 / 技能说明之上；
-	## 任何相位（商店/布阵/战斗/结算）都常驻可见。
-	_top_menu = TopMenu.new()
-	_top_menu.setup(self)
-	_top_menu.build(_hud_layer)
-	_tutorial = TutorialOverlay.new()
-	_tutorial.setup(self)
-	_hud_layer.add_child(_tutorial)
-	_canvas.child_order_changed.connect(_queue_keep_hud_on_top)
-	_keep_hud_on_top()
-	_daily_date = pending_daily_date
-	_save_bridge.start_or_resume(pending_resume_snapshot, pending_leader_id)
+	## 初始化接线原样迁到 view/run_demo_boot.gd（行为零变化）。
+	RunDemoBoot.boot(self)
 
 
 func start_daily(date_key: String, leader_id: String, stage_id: String) -> void:
