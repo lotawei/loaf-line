@@ -76,3 +76,10 @@
 
 完成第 4 步或点右上角「跳过」都会写 `GameSave` meta 的 `tutorial_done=true`，之后任何一趟不再出现；
 仅在已选带队人 / 已恢复一趟（`leader_id` 非空）的第 1 回合触发，标题页预建的隐藏 run_demo 与截图流程不会触发。
+
+## 动效参数（`data/ui/motion.json`）
+
+首页 / 图鉴动效（队列 `ui-motion-pass`）的唯一参数来源，字段对应 `docs/design/ui-redesign/design_tokens.json → motion`：
+`max_concurrent`（单屏同时动画上限）、`tab_select`、`page_transition`、`boss_idle`、`boss_blink`、`boss_tap`、`bubble_pop`、`carousel_25d`。
+view 只通过 `view/ui_motion.gd`（`UiMotion`）读表与跑纯函数曲线（呼吸/眨眼/squash/气泡/tab 跳/切页上浮/轮播拖动 snap/侧卡 2.5D 变换）；缺字段逐项回退内置默认值。
+`UiMotion.enabled = false` 让所有动效组件 `_process` 早退（golden 抽帧用 `SceneTree.paused=true` 冻结，初始稳态 = 终态）。
