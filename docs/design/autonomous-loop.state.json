@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T15:00:00+08:00",
+  "updated_at": "2026-12-22T15:45:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-motion-coin",
+    "id": "home-bubble-rotate",
     "status": "completed",
-    "commit": "86a31c9",
-    "at": "2026-12-22T14:54:17+08:00"
+    "commit": "a3284b2",
+    "at": "2026-12-22T15:45:44+08:00"
   },
   "items": [
     {
@@ -469,8 +469,14 @@
       "order": 36,
       "title": "首页动效续作：老板娘气泡 3 句轮流（每 6s 换句重弹）",
       "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §4「气泡：3 句轮流 6s」：home.bubble 为第 1 句，新增 home.bubble_2/home.bubble_3（zh_CN+en_US 双表，英文无中文残留）；同步界面表计数断言 test_i18n_daily_title_source.gd/test_i18n_residual_scan.gd/test_i18n_residual_view_copy.gd（387→389）；TitleScreen 气泡每 6s 切下一句（参数进 data/ui/motion.json 新段 bubble_rotate.period_ms=6000，view 只读）并复用 UiMotionAnimator pop 重弹，句序 0→1→2→0 循环；首帧前/暂停态仍显示第 1 句 → golden 6/6 零像素差异（不改 golden）；UiMotion.enabled=false 不轮换不重弹保持第 1 句；点老板娘仍立刻重弹当前句不回归；不改 sim/、不新引位图；新测试断言参数来源/句序循环/切句重弹/切 en_US 后新句英文/enabled=false 静止；全量 1192+新增全绿无加载失败脚本、lint ok、validate ok；docs+AGENTS 计数同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/home-bubble-rotate",
+      "started_at": "2026-12-22T15:32:29+08:00",
+      "commit": "a3284b2",
+      "done_at": "2026-12-22T15:45:44+08:00",
+      "note": "首页气泡 3 句轮流 6s + pop 重弹（HomeBubbleRotator），双表 +2 key→391",
+      "tests": 1202
     },
     {
       "id": "leader-layout",
@@ -735,6 +741,13 @@
       "status": "done",
       "commit": "ba2c177",
       "tests": 1195
+    },
+    {
+      "at": "2026-12-22T15:45:44+08:00",
+      "id": "home-bubble-rotate",
+      "status": "done",
+      "commit": "a3284b2",
+      "tests": 1202
     }
   ]
 }
