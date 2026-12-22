@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T16:28:26+08:00",
+  "updated_at": "2026-12-22T17:13:06+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-screen",
+    "id": "profile-capture-enus",
     "status": "completed",
-    "commit": "b5cda73",
-    "at": "2026-12-22T16:28:26+08:00"
+    "commit": "75ecdae",
+    "at": "2026-12-22T17:13:06+08:00"
   },
   "items": [
     {
@@ -508,6 +508,20 @@
       "order": 39,
       "title": "我的页纳入真渲染抽帧与 en_US 溢出扫描（capture_profile 入仓 + capture_i18n_en_us 加 profile 屏）",
       "acceptance": "新增 `scripts/capture_profile.gd`（非 headless；`root.size=720×1560` + `content_scale_mode=DISABLED`；MemorySaveStore 填示例 meta；`--out=DIR` 输出 `profile_zh.png` / `profile_en.png`；不改 golden 6/6）；`scripts/capture_i18n_en_us.gd` 增加 `profile` 屏（12→13 屏，跑 `_scan_overflow()`，en_US `overflow_total=0`）；`tests/unit/test_profile_screen.gd` 补 ≥2 条（720×1560 下三张卡与数值/标签 `get_global_rect()` 不重叠不越界、en_US 标签文本宽 ≤ 自身矩形、卡片 StyleBoxFlat `border_width` 全 0 无描边）；不改 `sim/`、不新引位图；全量 1210+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/profile-capture-enus",
+      "started_at": "2026-12-22T17:00:10+08:00",
+      "commit": "75ecdae",
+      "done_at": "2026-12-22T17:13:06+08:00",
+      "note": "capture_profile.gd 入仓(zh/en) + capture_i18n_en_us 加 profile 屏(13 屏 overflow 0) + 我的页卡片块高修正 + en 首页设置钮出屏修复 + 3 条测试",
+      "tests": 1213
+    },
+    {
+      "id": "profile-motion",
+      "order": 40,
+      "title": "我的页动效收尾：数据块数字滚动 + 卡片交错 pop 入场（复用已验收动效体系）",
+      "acceptance": "沿 `data/ui/motion.json` + `UiMotion`/`UiMotionAnimator`/`HomeValueRoller`（不新引位图、不逐帧重画）：我的页 6 个数值块（`runs_cleared`/`runs_lost`/`runs_started`/`best_round`/`daily_cleared`/`daily_streak`，`—` 与 `journal` 分数不滚动）从 0 滚到真实值（参数进 `motion.json` 新段，如 `profile_roll.duration_ms`；格式器千分位/i18n，滚动中或结束后刷新直接落终值），三张纸卡按序 pop/上浮入场（间隔与时长进 `motion.json`；`attach_rise` 保留或替换需在测试中说明）；首帧前/暂停态稳态、`UiMotion.enabled=false` 不滚不弹且直接显示真实值、不阻塞点击；`profile` 不在 golden → golden 6/6 零像素差异（不改 golden）；`tests/unit/test_profile_screen.gd` 补 ≥3 条（参数来源/滚动终值=真实 meta/`enabled=false` 静止/`—` 不滚/重绘后终值）+ `scripts/capture_profile.gd` 真渲染复核/OCR；不改 `sim/`；全量 1213+新增全绿无加载失败脚本、lint ok、validate ok、python tools 过；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -777,6 +791,13 @@
       "status": "done",
       "commit": "b5cda73",
       "tests": 1210
+    },
+    {
+      "at": "2026-12-22T17:13:06+08:00",
+      "id": "profile-capture-enus",
+      "status": "done",
+      "commit": "75ecdae",
+      "tests": 1213
     }
   ]
 }
