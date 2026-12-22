@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T08:42:15+08:00",
+  "updated_at": "2026-12-22T09:23:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-residual-scan",
+    "id": "i18n-daily-title-source",
     "status": "completed",
-    "commit": "07c452e",
-    "at": "2026-12-22T08:42:15+08:00"
+    "commit": "3de4e10",
+    "at": "2026-12-22T09:23:11+08:00"
   },
   "items": [
     {
@@ -358,6 +358,20 @@
       "order": 28,
       "title": "国际化收尾：今日挑战标题单一来源",
       "acceptance": "`docs/design/i18n.md` §5 项 7：标题页「今日挑战」按钮文案的底表两处原文（`data/i18n/zh_CN.json`/`en_US.json` 的 `title.daily` 与 `data/daily/daily.json` 的 `title`）收成单一来源（`DailyChallenge.title()` 或 `I18n.content_text(\"daily\", id, \"title\", …)` 一方，另一方不再重复硬编码；`app_shell.daily_button_text` 仍走 `title.daily_with_date|daily_best_*` 模板）；zh「今日挑战」/ en `Daily Challenge` 逐字不变、golden 6/6 零像素、`missing_keys()` 空；相关 `test_i18n*.gd` / `test_daily_challenge.gd` 断言同步；docs §4.19 + README + AGENTS 同步。不改规则/存档。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-daily-title-source",
+      "started_at": "2026-12-22T09:17:07+08:00",
+      "commit": "3de4e10",
+      "done_at": "2026-12-22T09:23:11+08:00",
+      "note": "DailyChallenge.title() 单一来源；双表去重 title.daily（366->365 key）",
+      "tests": 1138
+    },
+    {
+      "id": "run-demo-extract",
+      "order": 29,
+      "title": "技术债：view/run_demo.gd 拆出内聚表现块（961/1000 行缓冲）",
+      "acceptance": "view/run_demo.gd 已 961 行（自限 1000、gdlint 全局 1200）；挑一个内聚块（如结算/弹窗层 `_modal_layer/_settle_panel/_pause_panel`，或战斗日志卡 `_log_card/_log/_log_lines/_btn_log`）原样迁到独立 view 脚本（组合容器/helper，沿用现有 view/*.gd 模式），行为与画面零变化：全量测试 1138+ 全绿、grep \"Failed to load script\" 空、lint ok、golden 6/6 零像素差异（不改 golden）、wc -l view/run_demo.gd 明显下降（目标 ≤880）；不新增 sim/ 规则、不改 run_loop.gd public；docs（AGENTS「run_demo 自限」行/架构说明如涉及）同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -550,6 +564,13 @@
       "status": "done",
       "commit": "07c452e",
       "tests": 1133
+    },
+    {
+      "at": "2026-12-22T09:23:11+08:00",
+      "id": "i18n-daily-title-source",
+      "status": "done",
+      "commit": "3de4e10",
+      "tests": 1138
     }
   ]
 }
