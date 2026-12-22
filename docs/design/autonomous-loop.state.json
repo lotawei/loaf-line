@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T23:10:28+08:00",
+  "updated_at": "2026-12-22T23:57:07+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-extract",
+    "id": "philosophy-extract",
     "status": "completed",
-    "commit": "755f64a",
-    "at": "2026-12-22T23:10:18+08:00"
+    "commit": "acf967a",
+    "at": "2026-12-22T23:57:06+08:00"
   },
   "items": [
     {
@@ -648,6 +648,20 @@
       "order": 49,
       "title": "技术债：sim/philosophy_runtime.gd（1139 行，逼近 gdlint 1200 红线）拆出内聚块到独立 sim helper",
       "acceptance": "与 battle-extract / run-demo-extract 系列同模式：sim/philosophy_runtime.gd 现 1139 行、离 gdlint 全局 1200 上限只剩 61 行——挑一个内聚块（候选：过犹不及账本 on_damage_settled/account_damage/_over_active/_over_param/_ensure_ledger/_recompute_over_statuses/_unique_top/_toggle_over_status/_clear_over_statuses/_clear_dead_ledger，或端水大师 link_effect_link_water/_create_link/link_partner/validate_link/break_link/_reset_battle_state，或 集火/诅咒选目标 _select_curse_target/_select_front_or_attack）原样迁到独立 sim helper（如 sim/philosophy_<topic>.gd，纯函数/静态 helper 显式传 _battle 或数据字典，不改规则语义、不搬 RNG 调用顺序、不新增 run_loop public 方法）；philosophy_runtime.gd 降到 ≤1000 行；行为零变化：全量 1268+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变无需重录且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_<topic>.gd ≥4 条（迁出 helper 直测 + philosophy_runtime 委托/字段契约）；AGENTS.md sim 说明与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/philosophy-extract",
+      "started_at": "2026-12-22T23:44:21+08:00",
+      "commit": "acf967a",
+      "done_at": "2026-12-22T23:57:06+08:00",
+      "note": "过犹不及账本拆 PhilosophyLedger，philosophy_runtime 1139→984 行，行为零变化，+6 测试",
+      "tests": 1274
+    },
+    {
+      "id": "skill-runtime-extract",
+      "order": 50,
+      "title": "技术债：sim/skill_runtime.gd（1054 行）拆出内聚块到独立 sim helper",
+      "acceptance": "与 battle-extract / philosophy-extract / run-demo-extract 系列同模式：sim/skill_runtime.gd 现 1054 行（gdlint 1200 红线余量 146 行）——挑一个内聚块（候选：被动状态免疫/清理 _immune_statuses 相关；或回合跳过/状态剩余拍数结算；或 on_battle_start 开场效果落地）原样迁到独立 sim helper（如 sim/skill_<topic>.gd，静态 helper 以动态方式读 _battle，不改规则语义、不搬 RNG 调用顺序、不新增 run_loop public 方法）；skill_runtime.gd 降到 ≤950 行；行为零变化：全量 1274+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_skill_<topic>.gd ≥4 条（迁出 helper 直测 + skill_runtime 委托/字段契约）；AGENTS.md sim 说明与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -987,6 +1001,13 @@
       "status": "done",
       "commit": "755f64a",
       "tests": 1268
+    },
+    {
+      "at": "2026-12-22T23:57:06+08:00",
+      "id": "philosophy-extract",
+      "status": "done",
+      "commit": "acf967a",
+      "tests": 1274
     }
   ]
 }
