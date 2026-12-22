@@ -131,8 +131,19 @@ func test_fixed_width_buttons_fit_in_en_us_across_shell_pages() -> void:
 	var shell: Control = APP_SHELL.instantiate()
 	add_child_autofree(shell)
 	await _frames()
+	## 首页顶栏：英文 Settings 比 104 窄位宽 → 设置钮右缘不出屏（金币胶囊同步左移保间距）。
+	var title_settings := shell.find_child("BtnSettings", true, false) as Button
+	assert_not_null(title_settings, "首页设置钮存在")
+	if title_settings != null:
+		var ts_rect := title_settings.get_global_rect()
+		assert_true(ts_rect.end.x <= 720.5, "首页设置钮右缘不出屏（%s）" % str(ts_rect))
+		var coin_pill := shell.find_child("HomeCoinPill", true, false) as Control
+		if coin_pill != null:
+			assert_true(
+				coin_pill.get_global_rect().end.x <= ts_rect.position.x + 0.5, "金币胶囊与设置钮不重叠"
+			)
 	## 设置页：开关按钮 72 宽、语言按钮 96 宽，英文 On/Off/Language/English 都能放下。
-	(shell.find_child("BtnSettings", true, false) as Button).pressed.emit()
+	title_settings.pressed.emit()
 	await _frames()
 	for node_name in [
 		"BtnSfxOn", "BtnSfxOff", "BtnBgmOn", "BtnBgmOff", "BtnHapticOn", "BtnHapticOff"

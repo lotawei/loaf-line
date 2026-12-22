@@ -180,3 +180,164 @@ func test_profile_page_route_builds_reads_save_and_back_to_main() -> void:
 	assert_not_null(house)
 	house.pressed.emit()
 	assert_eq(GameRouter.current_route, GameRouter.ROUTE_MAIN, "历史为空点首页回 main 外壳，不崩")
+
+
+func _build_sized(host_size: Vector2, meta: Dictionary = {}) -> Control:
+	var host := Control.new()
+	host.name = "ProfileSizeHost"
+	host.size = host_size
+	add_child_autofree(host)
+	_screen = ProfileScreen.new()
+	var root := _screen.build(host, {"meta": meta, "on_back": func() -> void: pass})
+	root.visible = true
+	for _i in 3:
+		await get_tree().process_frame
+	return root
+
+
+func _cards(root: Control) -> Array:
+	var out: Array = []
+	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+		out.append(root.find_child(card_name, true, false) as Control)
+	return out
+
+
+func _assert_card_layout_at_720(root: Control, ctx: String) -> void:
+	var view := Rect2(Vector2.ZERO, Vector2(720, 1560))
+	var prev_bottom := -1.0
+	for card_node in _cards(root):
+		var card := card_node as Control
+		assert_not_null(card, "%s 纸卡存在" % ctx)
+		if card == null:
+			continue
+		var cr: Rect2 = card.get_global_rect()
+		assert_true(
+			view.grow(1.0).encloses(cr), "%s %s 卡不出 720×1560（%s）" % [ctx, card.name, str(cr)]
+		)
+		assert_gte(cr.position.y, prev_bottom + 16.0, "%s %s 与上一张卡间距 ≥16px" % [ctx, card.name])
+		prev_bottom = cr.end.y
+		var tiles: Array = []
+		for node in card.find_children("ProfileTile_*", "Panel", true, false):
+			var tile := node as Control
+			if tile == null or not tile.is_visible_in_tree():
+				continue
+			tiles.append(tile)
+			var tr: Rect2 = tile.get_global_rect()
+			assert_true(
+				cr.grow(0.5).encloses(tr),
+				"%s %s 不出卡（tile=%s card=%s）" % [ctx, tile.name, str(tr), str(cr)]
+			)
+			var value := tile.find_child("ProfileStat_*", true, false) as Label
+			var caption := tile.find_child("ProfileStatLabel_*", true, false) as Label
+			assert_not_null(value, "%s %s 有数值" % [ctx, tile.name])
+			assert_not_null(caption, "%s %s 有标签" % [ctx, tile.name])
+			if value != null and caption != null:
+				var vr: Rect2 = value.get_global_rect()
+				var lr: Rect2 = caption.get_global_rect()
+				assert_lte(vr.end.y, lr.position.y + 0.5, "%s %s 数值不与标签纵向重叠" % [ctx, tile.name])
+				assert_true(
+					tr.grow(0.5).encloses(vr),
+					"%s %s 数值在块内（v=%s t=%s）" % [ctx, tile.name, str(vr), str(tr)]
+				)
+				assert_true(
+					tr.grow(0.5).encloses(lr),
+					"%s %s 标签在块内（l=%s t=%s）" % [ctx, tile.name, str(lr), str(tr)]
+				)
+		for i in tiles.size():
+			for j in range(i + 1, tiles.size()):
+				var a_node := tiles[i] as Control
+				var b_node := tiles[j] as Control
+				var a: Rect2 = a_node.get_global_rect()
+				var b: Rect2 = b_node.get_global_rect()
+				assert_false(a.intersects(b), "%s 数据块不重叠：%s / %s" % [ctx, a_node.name, b_node.name])
+	var bar := root.find_child("HomeTabBar", true, false) as Control
+	assert_not_null(bar, "%s 底部 tab 栏存在" % ctx)
+	if bar != null:
+		var br: Rect2 = bar.get_global_rect()
+		assert_true(view.encloses(br.grow(1.0)), "%s 底部 tab 栏不出屏（%s）" % [ctx, str(br)])
+		assert_gte(br.position.y, prev_bottom, "%s 底部 tab 栏不压最后一张卡" % ctx)
+	var title := root.find_child("ProfileTitle", true, false) as Label
+	var subtitle := root.find_child("ProfileSubtitle", true, false) as Label
+	assert_not_null(title)
+	assert_not_null(subtitle)
+	if title != null and subtitle != null:
+		assert_true(view.encloses(title.get_global_rect().grow(1.0)), "%s 标题不出屏" % ctx)
+		assert_true(view.encloses(subtitle.get_global_rect().grow(1.0)), "%s 副标不出屏" % ctx)
+
+
+func test_cards_tiles_labels_fit_720x1560_without_overlap() -> void:
+	for locale in ["zh_CN", "en_US"]:
+		assert_true(I18n.set_locale(locale))
+		var meta := {
+			"runs_cleared": 4,
+			"runs_lost": 2,
+			"runs_started": 7,
+			"best_round": 5,
+			"daily_best": {"2026-12-22": {"cleared": true, "rounds": 6}},
+		}
+		var root := await _build_sized(Vector2(720, 1560), meta)
+		_assert_card_layout_at_720(root, locale)
+
+
+func test_en_us_labels_fit_own_rects() -> void:
+	assert_true(I18n.set_locale("en_US"))
+	var meta := {"runs_cleared": 4, "runs_lost": 2, "runs_started": 7, "best_round": 5}
+	var root := await _build_sized(Vector2(720, 1560), meta)
+	for node in root.find_children("*", "Label", true, false):
+		var label := node as Label
+		if label == null or not label.is_visible_in_tree() or label.text == "":
+			continue
+		assert_false(_has_cjk(label.text), "en_US 无中文残留：%s" % label.text)
+		if label.autowrap_mode != TextServer.AUTOWRAP_OFF or label.clip_text:
+			continue
+		var font := label.get_theme_font("font")
+		var fs := label.get_theme_font_size("font_size")
+		assert_not_null(font, "label 有字体：%s" % label.name)
+		if font != null:
+			var tw := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			assert_lte(
+				tw,
+				label.size.x + 1.5,
+				"en_US 文本宽不超自身矩形：%s（%.1f > %.1f，%s）" % [label.name, tw, label.size.x, label.text]
+			)
+
+
+func test_profile_cards_and_tiles_have_no_border() -> void:
+	var root := await _build_sized(Vector2(720, 1560), {})
+	for card_node in _cards(root):
+		var card := card_node as Panel
+		assert_not_null(card, "纸卡存在")
+		if card == null:
+			continue
+		var sb := card.get_theme_stylebox("panel")
+		assert_true(sb is StyleBoxFlat, "%s 纸卡是 StyleBoxFlat" % card.name)
+		if sb is StyleBoxFlat:
+			var flat := sb as StyleBoxFlat
+			assert_eq(
+				[
+					flat.border_width_left,
+					flat.border_width_top,
+					flat.border_width_right,
+					flat.border_width_bottom
+				],
+				[0, 0, 0, 0],
+				"%s 纸卡无描边（视觉红线）" % card.name
+			)
+	for node in root.find_children("ProfileTile_*", "Panel", true, false):
+		var tile := node as Panel
+		if tile == null or not tile.is_visible_in_tree():
+			continue
+		var sb2 := tile.get_theme_stylebox("panel")
+		assert_true(sb2 is StyleBoxFlat, "%s 数据块是 StyleBoxFlat" % tile.name)
+		if sb2 is StyleBoxFlat:
+			var flat2 := sb2 as StyleBoxFlat
+			assert_eq(
+				[
+					flat2.border_width_left,
+					flat2.border_width_top,
+					flat2.border_width_right,
+					flat2.border_width_bottom
+				],
+				[0, 0, 0, 0],
+				"%s 数据块无描边" % tile.name
+			)

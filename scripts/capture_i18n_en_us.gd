@@ -5,12 +5,13 @@ extends SceneTree
 ##   godot --path . -s scripts/capture_i18n_en_us.gd -- --out=DIR [--locale=en_US]
 ## 必须真渲染（不能 --headless）；720×1560 1:1（content_scale_mode = DISABLED）。
 ## 覆盖屏：title / settings / leader / stage_select / collection_{units,items,habits,journal}
-##        / shop / shop_skill_info / battle / settle。
+##        / profile / shop / shop_skill_info / battle / settle。
 ## 每屏同时跑一次 `_scan_overflow()`：可见控件实际尺寸小于最小尺寸、或文本宽度超出自身矩形、
 ## 或控件越出 720×1560 视口，打印 `[overflow] screen | node | ...`。
 
 const APP_SHELL := preload("res://view/app_shell.tscn")
 const COLLECTION_SCENE := "res://view/collection.tscn"
+const PROFILE_SCENE := preload("res://view/profile.tscn")
 const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 const CAPTURE_DATE := "2026-12-21"
 
@@ -47,6 +48,7 @@ func _run() -> void:
 		return
 	await _capture_shell_screens()
 	await _capture_collection()
+	await _capture_profile()
 	await _capture_shop()
 	await _capture_battle()
 	await _capture_settle()
@@ -104,6 +106,30 @@ func _capture_collection() -> void:
 		if btn != null:
 			btn.pressed.emit()
 			await _shot("collection", "collection_%s" % tab)
+	page.queue_free()
+	await process_frame
+
+
+func _capture_profile() -> void:
+	## 示例 meta：让三张纸卡显示真实数值（两位数），同时扫 en_US 标签宽度。
+	GameSave.new().save_meta(
+		{
+			"runs_cleared": 4,
+			"runs_lost": 2,
+			"runs_started": 7,
+			"best_round": 5,
+			"daily_best":
+			{
+				CAPTURE_DATE: {"cleared": true, "rounds": 6},
+			},
+			"unlocks": [],
+		}
+	)
+	var page: Control = PROFILE_SCENE.instantiate()
+	page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(page)
+	await process_frame
+	await _shot("profile", "profile")
 	page.queue_free()
 	await process_frame
 

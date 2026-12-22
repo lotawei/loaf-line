@@ -16,6 +16,11 @@ const CARD_GAP := 24.0
 const CARD_RADIUS := 32
 const TILE_RADIUS := 24
 const TILE_GAP := 16.0
+## 数值(32 号粗体≈56px 行高) + 标签(20 号≈35px) 共约 91px，块高必须留够（76/72 会让标签溢出块底）。
+const TILE_H_TWO_LINE := 104.0
+const BATTLE_CARD_H := 300.0
+const DAILY_CARD_H := 196.0
+const JOURNAL_CARD_H := 184.0
 const STAT_KEYS := [
 	"runs_cleared",
 	"runs_lost",
@@ -235,7 +240,7 @@ func _stat_tile(
 
 
 func _build_battle_card() -> void:
-	var card_h := 300.0
+	var card_h := BATTLE_CARD_H
 	var card := _paper_card(
 		"ProfileCard_battle", Vector2(CARD_POS_X, CARDS_TOP), Vector2(CARD_WIDTH, card_h)
 	)
@@ -246,7 +251,7 @@ func _build_battle_card() -> void:
 	]
 	var top := 64.0
 	var tile_w := (CARD_WIDTH - 48.0 - TILE_GAP) / 2.0
-	var tile_h := 100.0
+	var tile_h := TILE_H_TWO_LINE
 	for row in keys_by_col.size():
 		for col in 2:
 			var key := str(keys_by_col[row][col])
@@ -262,14 +267,11 @@ func _build_battle_card() -> void:
 
 
 func _build_daily_card() -> void:
-	var battle_h := 300.0
-	var card_h := 168.0
-	var pos := Vector2(CARD_POS_X, CARDS_TOP + battle_h + CARD_GAP)
-	var card := _paper_card("ProfileCard_daily", pos, Vector2(CARD_WIDTH, card_h))
+	var pos := Vector2(CARD_POS_X, CARDS_TOP + BATTLE_CARD_H + CARD_GAP)
+	var card := _paper_card("ProfileCard_daily", pos, Vector2(CARD_WIDTH, DAILY_CARD_H))
 	_section_title(card, "ProfileSection_daily", "profile.section_daily")
 	var keys := ["daily_cleared", "daily_streak"]
 	var tile_w := (CARD_WIDTH - 48.0 - TILE_GAP) / 2.0
-	var tile_h := 76.0
 	for col in keys.size():
 		var key := str(keys[col])
 		_stat_tile(
@@ -277,15 +279,16 @@ func _build_daily_card() -> void:
 			key,
 			"profile.stat_%s" % key,
 			Vector2(24.0 + float(col) * (tile_w + TILE_GAP), 72.0),
-			Vector2(tile_w, tile_h)
+			Vector2(tile_w, TILE_H_TWO_LINE)
 		)
 
 
 func _build_journal_card() -> void:
-	var offset := 300.0 + CARD_GAP + 168.0 + CARD_GAP
-	var card_h := 152.0
+	var offset := BATTLE_CARD_H + CARD_GAP + DAILY_CARD_H + CARD_GAP
 	var card := _paper_card(
-		"ProfileCard_journal", Vector2(CARD_POS_X, CARDS_TOP + offset), Vector2(CARD_WIDTH, card_h)
+		"ProfileCard_journal",
+		Vector2(CARD_POS_X, CARDS_TOP + offset),
+		Vector2(CARD_WIDTH, JOURNAL_CARD_H)
 	)
 	_section_title(card, "ProfileSection_journal", "profile.section_journal")
 	_stat_tile(
@@ -293,7 +296,7 @@ func _build_journal_card() -> void:
 		"journal",
 		"profile.stat_journal",
 		Vector2(24.0, 64.0),
-		Vector2(CARD_WIDTH - 48.0, 72.0)
+		Vector2(CARD_WIDTH - 48.0, TILE_H_TWO_LINE)
 	)
 
 

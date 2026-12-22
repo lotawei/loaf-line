@@ -188,6 +188,18 @@ func _build_top_bar(content: Control) -> void:
 	UiArt.style_button(settings, "paper")
 	settings.pressed.connect(hooks_callback("on_settings"))
 	_place(bar, settings, Vector2(560, 12), Vector2(104, 48))
+	_fit_settings_row(bar, coin_pill, settings)
+
+
+func _fit_settings_row(bar: Control, coin_pill: Control, settings: Control) -> void:
+	## 设置钮只有 104 宽，「设置」放得下但英文「Settings」最小宽被撑到 137 → 右缘出屏。
+	## 仅当按钮右缘越出屏幕 4px 安全边时才把设置钮 + 金币胶囊整组左移，zh_CN 坐标不变（首页 golden 零差异）。
+	var content_right := bar.position.x + settings.position.x + settings.size.x
+	if content_right <= DESIGN_SIZE.x - 4.0:
+		return
+	var shift := settings.position.x + settings.size.x - bar.size.x
+	settings.position.x -= shift
+	coin_pill.position.x -= shift
 
 
 func _build_title_plaque(content: Control) -> void:
