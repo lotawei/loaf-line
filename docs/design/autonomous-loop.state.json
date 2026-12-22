@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T12:48:15+08:00",
+  "updated_at": "2026-12-22T13:26:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-motion-pass",
+    "id": "catalog-gameassets",
     "status": "completed",
-    "commit": "244d339",
-    "at": "2026-12-22T12:48:15+08:00"
+    "commit": "4e9dc8c",
+    "at": "2026-12-22T13:26:20+08:00"
   },
   "items": [
     {
@@ -427,6 +427,20 @@
       "order": 33,
       "title": "技术债：catalog 读取迁到 GameAssets.json（架构清单「下一批优先迁」）",
       "acceptance": "按 docs/design/architecture-foundations.md §4「后续可迁」首条：`sim/unit_catalog.gd` 的 `_read_json`（FileAccess+JSON.parse_string）改走 `GameAssets.json(path)`（先 `GameAssets.exists` 再读；缺失/坏 JSON 仍返回 `{}`、不报错），同批迁 `sim/roster_catalog.gd`、`sim/item_catalog.gd`、`sim/shop_event_catalog.gd`、`sim/leader_catalog.gd`、`sim/combo_catalog.gd` 的同款读法（每个 catalog 逐个确认零差异，不碰 RNG/规则/数值）。行为零差异：catalog 产出数据不变，全量测试 1143+ 全绿且无加载失败脚本；测试里改盘后要重读就显式 `GameAssets.clear_cache()`（按需在测试 teardown 清，别让缓存跨用例串味）。lint ok、golden 6/6 零像素差异（不改 golden）、`validate_stage_data` ok、`python3 -m unittest discover -s tests/tools` 全过；不新增 public 方法到 `sim/run_loop.gd`。文档：architecture-foundations.md §4 把已迁项移入「已迁移」表（含缓存语义说明）、AGENTS 测试计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/catalog-gameassets",
+      "started_at": "2026-12-22T13:21:26+08:00",
+      "commit": "4e9dc8c",
+      "done_at": "2026-12-22T13:26:20+08:00",
+      "note": "catalog 读取统一走 GameAssets.json（unit/combo/roster/item/shop_event/leader）；RosterCatalog 去自有静态缓存；+test_catalog_gameassets 6 条；golden 6/6 零差异",
+      "tests": 1180
+    },
+    {
+      "id": "gameassets-view-reads",
+      "order": 34,
+      "title": "技术债：view 层与 sim 余下 JSON 读取迁到 GameAssets.json",
+      "acceptance": "把剩余直接 FileAccess+JSON.parse_string 的只读 JSON 读取统一迁到 GameAssets.json（先 GameAssets.exists 再读；缺失/坏 JSON 返回 {} 不崩）：sim/roll_modifier_factory.gd load_dir、sim/balance.gd _read_json（保留缺失静默/warn-once 语义）、view/ui_formal_copy.gd、view/star_aura.gd、view/float_number_style.gd、view/ui_theme_config.gd、view/skill_cast_timing.gd、view/hp_bar_fx.gd、view/unit_rig.gd、view/vfx_tier.gd、view/story_copy.gd、view/habit_badge.gd、view/arena_layout.gd；不迁 sim/stage_schema.gd 校验读（需带语法错误原文）与 platform/save_store.gd（存档写入）。行为零差异：全量测试 1180+ 新增全绿且无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python 单测过；新增测试断言这些读取点经 GameAssets._json_cache 且 GameAssets.clear_cache() 后可重读；docs/design/architecture-foundations.md §4 已迁/后续表 + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -654,6 +668,13 @@
       "status": "done",
       "commit": "244d339",
       "tests": 1174
+    },
+    {
+      "at": "2026-12-22T13:26:20+08:00",
+      "id": "catalog-gameassets",
+      "status": "done",
+      "commit": "4e9dc8c",
+      "tests": 1180
     }
   ]
 }
