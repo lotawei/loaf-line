@@ -488,6 +488,14 @@
       "tests": 1195,
       "note": "卡片填满纵向/精灵放大 224/三阶段折叠；leader golden 重拍",
       "done_at": "2026-12-22T15:00:00+08:00"
+    },
+    {
+      "id": "profile-screen",
+      "order": 38,
+      "title": "首页「我的」tab 真接：玩家数据总览页（profile 路由，读真实 meta）",
+      "acceptance": "沿 `docs/design/ui-redesign/home-codex-redesign.md` §1 tab（我的 → 后续单接）与首页同风格：新增 `view/profile_screen.gd`（`ProfileScreen extends BaseScene`）+ `view/profile.tscn` + `GameRouter.ROUTE_PROFILE = \"profile\"` 注册 `ROUTES`（`-- --route=profile` 可开）；`view/home_tab_bar.gd` 的 `me` tab 由占位改走 `hooks.on_profile`（无 hook 则 `GameRouter.to_scene(\"profile\")`，仿 collection 模式）；页面标题「我的」+ 底部复用 `HomeTabBar`（me active，house tab 返回首页 main），内容只读真实存档、不写示例数字：通关 `runs_cleared` / 失败 `runs_lost` / 开局 `runs_started` / 最深 `best_round` / 每日通关天数（`meta.daily_best` 中 cleared 的日期数）/ 连签 `DailyChallenge.streak_days` / 手记 `UnlockTable.unlocked_count(meta)` / `UnlockTable.entries().size()`，缺省 0 或「—」；首页同款视觉（森林底 + 暖纸洗色 + LogicalCanvas 安全区 + 56 粗标题 + 高光纸卡无描边）；双表新增 `profile.*`（zh_CN + en_US，英文无中文残留，同步三处界面表计数断言 391→N）；新 `tests/unit/test_profile_screen.gd` ≥5 条（路由注册/标题与 HomeTabBar me active/真实 meta 数值/空存档 0 与 —/en_US 文案/点 house tab 回首页不崩）；不改 `sim/`、不新引位图、不写死数字；全量 1202+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（profile 不在 golden）、validate ok、python tools 过；docs + AGENTS 计数同步。",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
