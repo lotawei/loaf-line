@@ -45,6 +45,8 @@ static func names() -> Array:
 		"search",
 		"filter",
 		"cat",
+		"chevron_left",
+		"chevron_right",
 	]
 
 
@@ -200,6 +202,10 @@ static func _shape(name: String, p: Vector2) -> float:
 			return _filter(p)
 		"cat":
 			return _cat(p)
+		"chevron_left":
+			return _chevron_left(p)
+		"chevron_right":
+			return _chevron_right(p)
 	return 1.0e9
 
 
@@ -453,6 +459,19 @@ static func _flame(p: Vector2) -> float:
 		Vector2(-0.18, 0.30),
 	]
 	return _sub(_poly(p, outer) - 0.05, _poly(p, inner) - 0.04)
+
+
+static func _chevron_left(p: Vector2) -> float:
+	## 左尖括号：两段圆头斜线。
+	var top := _seg(p, Vector2(0.16, -0.46), Vector2(-0.30, 0.0), STROKE)
+	var bottom := _seg(p, Vector2(-0.30, 0.0), Vector2(0.16, 0.46), STROKE)
+	return _union(top, bottom)
+
+
+static func _chevron_right(p: Vector2) -> float:
+	var top := _seg(p, Vector2(-0.16, -0.46), Vector2(0.30, 0.0), STROKE)
+	var bottom := _seg(p, Vector2(0.30, 0.0), Vector2(-0.16, 0.46), STROKE)
+	return _union(top, bottom)
 
 
 static func _search(p: Vector2) -> float:

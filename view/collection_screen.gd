@@ -1,12 +1,13 @@
 class_name CollectionScreen
 extends RefCounted
 
-## 图鉴页组件（collection 路由页复用）：四标签「棋子 / 饰品 / 羁绊 / 手记」全数据驱动。
-## 棋子：24 池内棋子（立绘 / 名字 / 稀有度 · 价格 / 羁绊 / 赛后一句 / 1★·2★·3★ 技能文案）；
-## 饰品：data/items/*.json 全量（图标 / 名字 / 类型 · 价格 / benefit / cost）；
-## 羁绊：data/habits/*.json 全量（名字 / blurb / 两档效果）；
-## 手记：data/meta/unlocks.json 局外解锁彩蛋（解锁判定读 hooks.meta 派生；未解锁显示进度提示）。
+## 图鉴页组件（collection 路由页复用；设计稿 docs/design/ui-redesign/home-codex-redesign.md §3）：
+## Header（图鉴 56 + 副标真实计数 + 搜索/筛选占位圆钮）+ 分段标签四页（棋子 / 饰品 / 羁绊 / 手记）
+## + 滚动内容 + 底部 HomeTabBar（图鉴 active）。
+## 棋子页：CodexUnitsView（2.5D 轮播 + 详情卡 + 图鉴墙 + 完整 24 只网格）；饰品：data/items/*.json 全量；
+## 羁绊：data/habits/*.json 全量；手记：data/meta/unlocks.json 局外解锁彩蛋（判定读 hooks.meta 派生）。
 ## 只读数据 + 传入 hooks（on_back / meta），不读写存档；滚动条隐藏（无灰色条）。
+## 「技能详情 ›」接已有 SkillInfoPanel（readonly）；文案全部走 i18n key。
 
 const TABS := ["units", "items", "habits", "journal"]
 const TAB_BUTTON_NAMES := {
@@ -15,6 +16,13 @@ const TAB_BUTTON_NAMES := {
 	"habits": "BtnTab_habits",
 	"journal": "BtnTab_journal",
 }
+const HEADER_POS := Vector2(28, 44)
+const HEADER_SIZE := Vector2(664, 96)
+const HEADER_BUTTON_SIZE := 64.0
+const TABS_POS := Vector2(28, 158)
+const TABS_SIZE := Vector2(664, 76)
+const SCROLL_TOP := 246.0
+const SCROLL_HEIGHT := 1132.0
 
 var _root: Control
 var _canvas: LogicalCanvas
@@ -27,6 +35,8 @@ var _hooks: Dictionary = {}
 var _meta: Dictionary = {}
 var _catalog: UnitCatalog
 var _items: ItemCatalog
+var _units_view: CodexUnitsView
+var _skill_panel: SkillInfoPanel
 
 
 func build(parent: Control, hooks: Dictionary = {}) -> Control:
@@ -62,72 +72,15 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.add_child(_content)
 
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", UiThemeConfig.spacing("xl"))
-	margin.add_theme_constant_override("margin_right", UiThemeConfig.spacing("xl"))
-	margin.add_theme_constant_override("margin_top", UiThemeConfig.spacing("xl"))
-	margin.add_theme_constant_override("margin_bottom", UiThemeConfig.spacing("xl"))
-	_content.add_child(margin)
+	_build_header()
+	_build_tabs()
+	_build_scroll()
+	_build_tab_bar()
+	_build_legacy_back()
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("lg"))
-	margin.add_child(col)
-
-	var title_card := PanelContainer.new()
-	title_card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
-	col.add_child(title_card)
-	var title := Label.new()
-	title.name = "CollectionTitle"
-	title.text = I18n.t("collection.title")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	title_card.add_child(title)
-
-	var tabs := HBoxContainer.new()
-	tabs.name = "CollectionTabs"
-	tabs.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	col.add_child(tabs)
-	for tab_id in TABS:
-		var btn := Button.new()
-		btn.name = str(TAB_BUTTON_NAMES[tab_id])
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 46)
-		btn.pressed.connect(select_tab.bind(str(tab_id)))
-		tabs.add_child(btn)
-		_tab_buttons[str(tab_id)] = btn
-
-	_scroll = ScrollContainer.new()
-	_scroll.name = "CollectionScroll"
-	_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiArt.style_scroll(_scroll)
-	col.add_child(_scroll)
-
-	_list = VBoxContainer.new()
-	_list.name = "CollectionList"
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	_scroll.add_child(_list)
-
-	var bottom := HBoxContainer.new()
-	bottom.name = "CollectionBottom"
-	bottom.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_child(bottom)
-	var back := Button.new()
-	back.name = "BtnCollectionBack"
-	back.text = I18n.t("collection.back")
-	back.custom_minimum_size = Vector2(140, 48)
-	UiArt.set_button_icon(back, "back")
-	UiArt.style_button(back, "paper")
-	back.pressed.connect(
-		func() -> void:
-			if _hooks.has("on_back"):
-				_hooks["on_back"].call()
-	)
-	bottom.add_child(back)
+	_skill_panel = SkillInfoPanel.new()
+	_skill_panel.name = "CodexSkillInfo"
+	_content.add_child(_skill_panel)
 
 	_refresh_tabs()
 	_rebuild_list()
@@ -159,6 +112,179 @@ func _apply_safe_insets() -> void:
 	apply_safe_insets(DisplayLayout.current_insets())
 
 
+static func _flat(
+	fill: Color,
+	radius: int,
+	shadow_color: Color = Color(0, 0, 0, 0),
+	shadow_size: int = 0,
+	shadow_offset: Vector2 = Vector2.ZERO
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	if shadow_size > 0 and shadow_color.a > 0.001:
+		sb.shadow_color = shadow_color
+		sb.shadow_size = shadow_size
+		sb.shadow_offset = shadow_offset
+	return sb
+
+
+static func _transparent_style(radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(0)
+	return sb
+
+
+func _build_header() -> void:
+	var header := Control.new()
+	header.name = "CollectionHeader"
+	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header.position = HEADER_POS
+	header.size = HEADER_SIZE
+	_content.add_child(header)
+
+	var title := Label.new()
+	title.name = "CollectionTitle"
+	title.text = I18n.t("collection.title")
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.add_theme_font_size_override("font_size", 56)
+	title.add_theme_font_override("font", HomeTabBar.bold_font())
+	title.add_theme_color_override("font_color", UiArt.COL_INK)
+	title.position = Vector2(0, 0)
+	title.size = Vector2(440, 74)
+	header.add_child(title)
+
+	var subtitle := Label.new()
+	subtitle.name = "CollectionSubtitle"
+	var total := RosterCatalog.pool_ids("pool_24").size()
+	subtitle.text = I18n.t("collection.subtitle", {"total": total, "collected": total})
+	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	subtitle.add_theme_font_size_override("font_size", 22)
+	subtitle.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+	subtitle.position = Vector2(0, 68)
+	subtitle.size = Vector2(500, 30)
+	header.add_child(subtitle)
+
+	_build_header_round_button(
+		header, "BtnCodexSearch", "search", "collection.search_tooltip", 536.0
+	)
+	_build_header_round_button(
+		header, "BtnCodexFilter", "filter", "collection.filter_tooltip", 600.0
+	)
+
+
+func _build_header_round_button(
+	header: Control, node_name: String, icon_name: String, tooltip_key: String, x: float
+) -> void:
+	var btn := Button.new()
+	btn.name = node_name
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.tooltip_text = I18n.t(tooltip_key)
+	var radius := int(HEADER_BUTTON_SIZE / 2.0)
+	btn.add_theme_stylebox_override(
+		"normal",
+		_flat(UiArt.COL_PAPER_HI, radius, Color(UiArt.COL_SHADOW, 0.12), 12, Vector2(0, 4))
+	)
+	btn.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, radius))
+	btn.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER, 0.95, Color(0, 0, 0, 0), 0))
+	btn.add_theme_stylebox_override("focus", _transparent_style(radius))
+	btn.icon = UiIcons.texture(icon_name, UiArt.COL_WOOD_DK)
+	btn.expand_icon = true
+	btn.add_theme_constant_override("icon_max_width", 30)
+	btn.position = Vector2(x, 16)
+	btn.size = Vector2(HEADER_BUTTON_SIZE, HEADER_BUTTON_SIZE)
+	header.add_child(btn)
+
+
+func _build_tabs() -> void:
+	var tabs_bg := Panel.new()
+	tabs_bg.name = "CollectionTabs"
+	tabs_bg.add_theme_stylebox_override(
+		"panel", UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.6), 38, 0)
+	)
+	tabs_bg.position = TABS_POS
+	tabs_bg.size = TABS_SIZE
+	_content.add_child(tabs_bg)
+
+	var slot_w := (TABS_SIZE.x - 8.0) / float(TABS.size())
+	for i in TABS.size():
+		var tab_id := str(TABS[i])
+		var btn := Button.new()
+		btn.name = str(TAB_BUTTON_NAMES[tab_id])
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.position = Vector2(4.0 + slot_w * float(i), 4.0)
+		btn.size = Vector2(slot_w, TABS_SIZE.y - 8.0)
+		btn.add_theme_font_size_override("font_size", 24)
+		btn.pressed.connect(func() -> void: select_tab(tab_id))
+		tabs_bg.add_child(btn)
+		_tab_buttons[tab_id] = btn
+
+
+func _build_scroll() -> void:
+	_scroll = ScrollContainer.new()
+	_scroll.name = "CollectionScroll"
+	_scroll.position = Vector2(0, SCROLL_TOP)
+	_scroll.size = Vector2(720, SCROLL_HEIGHT)
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	UiArt.style_scroll(_scroll)
+	_content.add_child(_scroll)
+
+	_list = VBoxContainer.new()
+	_list.name = "CollectionList"
+	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list.add_theme_constant_override("separation", 0)
+	_scroll.add_child(_list)
+
+
+func _build_tab_bar() -> void:
+	var tab_bar := HomeTabBar.new()
+	tab_bar.build(
+		_content,
+		{
+			"on_home": func() -> void: _on_back_hook(),
+			"on_collection": func() -> void: pass,
+		},
+		"collection"
+	)
+
+
+func _build_legacy_back() -> void:
+	## 旧契约「返回」按钮：视觉入口由底部 HomeTabBar 首页 tab 承担（设计稿无独立返回键），
+	## 这里保留隐藏节点与文案供既有测试 / 无障碍定位；点击行为仍走 on_back。
+	var back := Button.new()
+	back.name = "BtnCollectionBack"
+	back.text = I18n.t("collection.back")
+	back.visible = false
+	back.focus_mode = Control.FOCUS_NONE
+	back.pressed.connect(func() -> void: _on_back_hook())
+	back.position = Vector2(0, 0)
+	back.size = Vector2(1, 1)
+	_content.add_child(back)
+
+
+func _on_back_hook() -> void:
+	if _hooks.has("on_back"):
+		_hooks["on_back"].call()
+
+
+func _show_all_units() -> void:
+	if _units_view != null:
+		_scroll.scroll_vertical = _units_view.grid_scroll_target()
+
+
+func _open_skill_detail(unit_id: String) -> void:
+	if _skill_panel == null or _skill_panel.get_card() == null:
+		return
+	var model := SkillInfoCopy.build(_catalog, unit_id, 1, {})
+	if model.is_empty():
+		return
+	_skill_panel.show_model(model, "readonly", UnitSprites.load_idle_texture(unit_id))
+
+
 func _refresh_tabs() -> void:
 	for tab_id in TABS:
 		var btn: Button = _tab_buttons.get(tab_id, null)
@@ -167,7 +293,26 @@ func _refresh_tabs() -> void:
 		var active := str(tab_id) == _current_tab
 		btn.text = _tab_text(str(tab_id))
 		btn.set_meta("tab_active", active)
-		UiArt.style_button(btn, "primary" if active else "paper")
+		var color := UiArt.COL_INK if active else UiArt.COL_WOOD_DK
+		for color_key in [
+			"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
+		]:
+			btn.add_theme_color_override(color_key, color)
+		btn.add_theme_font_override(
+			"font", HomeTabBar.bold_font() if active else HomeTabBar.regular_font()
+		)
+		if active:
+			var active_style := _flat(
+				UiArt.COL_PAPER_HI, 34, Color(UiArt.COL_SHADOW, 0.12), 10, Vector2(0, 3)
+			)
+			btn.add_theme_stylebox_override("normal", active_style)
+			btn.add_theme_stylebox_override("hover", active_style)
+			btn.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER_HI, 34))
+		else:
+			btn.add_theme_stylebox_override("normal", _transparent_style(34))
+			btn.add_theme_stylebox_override("hover", _flat(Color(UiArt.COL_PAPER_HI, 0.35), 34))
+			btn.add_theme_stylebox_override("pressed", _transparent_style(34))
+		btn.add_theme_stylebox_override("focus", _transparent_style(34))
 
 
 static func tab_label(tab: String) -> String:
@@ -177,7 +322,7 @@ static func tab_label(tab: String) -> String:
 
 
 func _tab_text(tab: String) -> String:
-	## 手记标签显示「已解锁/总数」；其余标签显示条目数（沿用旧文案格式）。
+	## 手记标签显示「已解锁/总数」；其余标签显示「条目/总数」（设计稿 fraction 格式）。
 	if tab == "journal":
 		return (
 			I18n
@@ -190,7 +335,17 @@ func _tab_text(tab: String) -> String:
 				}
 			)
 		)
-	return I18n.t("collection.tab_count", {"label": tab_label(tab), "count": _tab_count(tab)})
+	return (
+		I18n
+		. t(
+			"collection.tab_fraction",
+			{
+				"label": tab_label(tab),
+				"n": _tab_count(tab),
+				"total": _tab_total(tab),
+			}
+		)
+	)
 
 
 func _tab_count(tab: String) -> int:
@@ -206,28 +361,53 @@ func _tab_count(tab: String) -> int:
 	return 0
 
 
+func _tab_total(tab: String) -> int:
+	return _tab_count(tab)
+
+
 func _rebuild_list() -> void:
 	for child in _list.get_children():
 		_list.remove_child(child)
 		child.queue_free()
+	_units_view = null
+	if _current_tab == "units":
+		_units_view = CodexUnitsView.new()
+		_units_view.build(
+			_list,
+			_catalog,
+			{
+				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
+				"on_show_all": func() -> void: _show_all_units(),
+			}
+		)
+		return
+	var margin := MarginContainer.new()
+	margin.name = "CollectionCardsMargin"
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_%s" % side, 28)
+	margin.add_theme_constant_override("margin_top", 4)
+	margin.add_theme_constant_override("margin_bottom", 32)
+	_list.add_child(margin)
+	var cards := VBoxContainer.new()
+	cards.name = "CollectionCards"
+	cards.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
+	margin.add_child(cards)
 	match _current_tab:
-		"units":
-			for raw_id in RosterCatalog.pool_ids("pool_24"):
-				_list.add_child(_make_unit_card(str(raw_id)))
 		"items":
 			for item_id in _items.all_ids():
-				_list.add_child(_make_item_card(str(item_id)))
+				cards.add_child(_make_item_card(str(item_id)))
 		"habits":
 			for habit_id in _catalog.habit_ids():
-				_list.add_child(_make_habit_card(str(habit_id)))
+				cards.add_child(_make_habit_card(str(habit_id)))
 		"journal":
 			var entries := UnlockTable.entries()
 			if entries.is_empty():
 				var empty_l := _body_label("JournalEmpty")
 				empty_l.text = I18n.t("collection.journal_empty")
-				_list.add_child(empty_l)
+				cards.add_child(empty_l)
 			for entry in entries:
-				_list.add_child(_make_journal_card(entry))
+				cards.add_child(_make_journal_card(entry))
 
 
 func _make_journal_card(entry: Dictionary) -> Control:
@@ -298,123 +478,6 @@ func _make_journal_card(entry: Dictionary) -> Control:
 		body_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
 		col.add_child(body_l)
 	return card
-
-
-func _make_unit_card(unit_id: String) -> Control:
-	var def: Dictionary = _catalog.get_unit(unit_id)
-	var card := PanelContainer.new()
-	card.name = "UnitCard_%s" % unit_id
-	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	card.add_child(row)
-
-	var sprite := TextureRect.new()
-	sprite.name = "UnitSprite_%s" % unit_id
-	sprite.custom_minimum_size = Vector2(92, 92)
-	sprite.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tex := UnitSprites.load_idle_texture(unit_id)
-	sprite.texture_filter = UnitArtFlat.filter_for(tex)
-	if tex != null:
-		sprite.texture = tex
-	row.add_child(sprite)
-
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	row.add_child(col)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	col.add_child(head)
-
-	var name_l := Label.new()
-	name_l.name = "UnitName_%s" % unit_id
-	name_l.text = I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id)))
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
-	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	head.add_child(name_l)
-
-	var rarity := str(def.get("rarity", "common"))
-	var price := Balance.rarity_price(rarity, 1)
-	var meta_l := Label.new()
-	meta_l.name = "UnitMeta_%s" % unit_id
-	meta_l.text = I18n.t(
-		"collection.meta_price", {"kind": SkillInfoCopy.rarity_label(rarity), "price": price}
-	)
-	meta_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	meta_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	head.add_child(meta_l)
-
-	var habit_names: PackedStringArray = PackedStringArray()
-	for hid in def.get("habits", []):
-		var habit_id := str(hid)
-		var hdef: Dictionary = _catalog.get_habit(habit_id)
-		habit_names.append(
-			I18n.content_text("habits", habit_id, "name", str(hdef.get("name", habit_id)))
-		)
-	var habit_l := Label.new()
-	habit_l.name = "UnitHabit_%s" % unit_id
-	habit_l.text = I18n.t("collection.habit_line", {"names": " · ".join(habit_names)})
-	habit_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	habit_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	habit_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
-	col.add_child(habit_l)
-
-	var line_text := StoryCopy.roster_line(unit_id)
-	if line_text != "":
-		var line_l := Label.new()
-		line_l.name = "UnitLine_%s" % unit_id
-		line_l.text = line_text
-		line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-		line_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
-		col.add_child(line_l)
-
-	var model := SkillInfoCopy.build(_catalog, unit_id, 1)
-	var skill_name := str(model.get("skill_name", ""))
-	var body := str(model.get("skill_body", ""))
-	var skill1_text := I18n.t("collection.skill_plain", {"star": 1, "text": body})
-	if skill_name != "":
-		skill1_text = I18n.t(
-			"collection.skill_named", {"star": 1, "name": skill_name, "body": body}
-		)
-	col.add_child(_skill_label("UnitSkill_%s_1" % unit_id, skill1_text, Color(UiArt.COL_INK, 0.86)))
-	var star2 := str(model.get("star2", ""))
-	if star2 != "":
-		col.add_child(
-			_skill_label(
-				"UnitSkill_%s_2" % unit_id,
-				I18n.t("collection.skill_plain", {"star": 2, "text": star2}),
-				Color(UiArt.COL_INK, 0.72)
-			)
-		)
-	var star3 := str(model.get("star3", ""))
-	if star3 != "":
-		col.add_child(
-			_skill_label(
-				"UnitSkill_%s_3" % unit_id,
-				I18n.t("collection.skill_plain", {"star": 3, "text": star3}),
-				UiArt.COL_ACCENT_DK
-			)
-		)
-	return card
-
-
-func _skill_label(node_name: String, text: String, color: Color) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", color)
-	return label
 
 
 func _make_item_card(item_id: String) -> Control:
