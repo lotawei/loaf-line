@@ -25,6 +25,7 @@ var _deepest_label: Label
 var _streak_badge: Control
 var _streak_label: Label
 var _bubble_label: Label
+var _bubble_anim: UiMotionAnimator
 
 
 func build(parent: Control, hooks: Dictionary, home_data: Dictionary = {}) -> Control:
@@ -68,6 +69,8 @@ func build(parent: Control, hooks: Dictionary, home_data: Dictionary = {}) -> Co
 	_tab_bar = HomeTabBar.new()
 	_tab_bar.build(content, hooks, "house", "BtnCollection")
 	refresh_home(home_data)
+	## 切页入场：整屏上浮 12px + 淡入 0.24s（首帧才应用起始态，golden 暂停态保持稳态）。
+	UiMotionAnimator.attach_rise(content)
 	return root
 
 
@@ -209,6 +212,7 @@ func _build_boss(content: Control) -> void:
 	_boss = BossLady.new()
 	_boss.name = "BossLady"
 	_place(content, _boss, Vector2(158, 214), BossLady.DESIGN_SIZE)
+	_boss.tapped.connect(_on_boss_tapped)
 
 	var plate := Panel.new()
 	plate.name = "BossNamePlate"
@@ -247,6 +251,13 @@ func _build_bubble(content: Control) -> void:
 	_bubble_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bubble_label.add_theme_font_override("font", HomeTabBar.bold_font())
 	_place(bubble, _bubble_label, Vector2(16, 12), Vector2(248, 104))
+	_bubble_anim = UiMotionAnimator.attach_pop(bubble)
+
+
+## 点老板娘：BossLady 自己播 squash/尾巴摆，气泡重新弹一下（scale 0.86→1 + fade）。
+func _on_boss_tapped() -> void:
+	if _bubble_anim != null and is_instance_valid(_bubble_anim):
+		_bubble_anim.restart()
 
 
 func _build_cta(content: Control) -> void:

@@ -7,7 +7,9 @@ extends RefCounted
 ## 交互：点箭头 / 点侧卡 / 点圆点 / 点图鉴墙小卡切换当前棋子；首尾循环（取模），24 只全员可达。
 ## 只读数据（UnitCatalog / StoryCopy / SkillInfoCopy / i18n）；技能详情经 hooks.on_skill_detail
 ## 交给外层已有 SkillInfoPanel。「全部 N ›」经 hooks.on_show_all 滚到网格。
-## 拖动手势 / snap / 2.5D 旋转变换留给队列 ui-motion-pass；本单先落静态布局与可达性。
+## 拖动（`CodexCarouselDrag`，每 120px 一格 + 松手 snap 0.32s cubic-bezier + 侧卡 2.5D rotate/scale/opacity）
+## 在队列 ui-motion-pass 落地；参数读 data/ui/motion.json → UiMotion。
+## 首尾循环（取模），24 只全员可达。
 ## 只读表现层：不改 sim 规则。
 
 const PAGE_W := 720.0
@@ -42,6 +44,7 @@ var _index: int = 0
 var _hooks: Dictionary = {}
 var _page: VBoxContainer
 var _carousel_layer: Control
+var _drag: CodexCarouselDrag
 var _dots_row: HBoxContainer
 var _detail_name: Label
 var _detail_stats: Label
@@ -143,12 +146,19 @@ func _bold_font() -> Font:
 
 
 func _build_carousel(hero: Control) -> void:
+	_drag = CodexCarouselDrag.new()
+	_drag.name = "CarouselDragSurface"
+	_drag.mouse_filter = Control.MOUSE_FILTER_STOP
+	_place(hero, _drag, Vector2(0, CAROUSEL_TOP), Vector2(PAGE_W, 600.0))
+
 	_carousel_layer = Control.new()
 	_carousel_layer.name = "CodexCarousel"
 	_carousel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_carousel_layer.position = Vector2(0, CAROUSEL_TOP)
 	_carousel_layer.size = Vector2(PAGE_W, 600.0)
 	hero.add_child(_carousel_layer)
+	_drag.setup(_carousel_layer)
+	_drag.step_requested.connect(_step)
 
 	_dots_row = HBoxContainer.new()
 	_dots_row.name = "CarouselDots"
@@ -440,6 +450,13 @@ func _make_side_card(unit_id: String, node_name: String, x: float, delta: int) -
 	btn.add_theme_stylebox_override("focus", _transparent_style(SIDE_RADIUS))
 	btn.pressed.connect(_on_side_card_pressed.bind(delta))
 	_place(_carousel_layer, btn, Vector2(x, SIDE_TOP), SIDE_SIZE)
+	## 2.5D 侧卡：rotate ±8° / scale 0.86 / opacity 0.55（参数读 motion.json；只改 transform/opacity）。
+	var side := UiMotion.carousel_side_transform(float(delta))
+	btn.pivot_offset = SIDE_SIZE * 0.5
+	btn.rotation_degrees = float(side.get("rotate_deg", 0.0))
+	var side_scale := float(side.get("scale", 1.0))
+	btn.scale = Vector2(side_scale, side_scale)
+	btn.modulate.a = float(side.get("opacity", 1.0))
 
 	var sprite := TextureRect.new()
 	sprite.name = "SideSprite"

@@ -84,6 +84,8 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 
 	_refresh_tabs()
 	_rebuild_list()
+	## 切页入场：上浮 12px + 淡入 0.24s（参数读 motion.json → page_transition）。
+	UiMotionAnimator.attach_rise(_content)
 	return _root
 
 

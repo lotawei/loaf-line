@@ -34,6 +34,13 @@ var _buttons: Dictionary = {}
 var _icons: Dictionary = {}
 var _labels: Dictionary = {}
 var _pills: Dictionary = {}
+var _cols: Dictionary = {}
+var _bounce_id: String = ""
+var _bounce_t: float = -1.0
+
+
+func _ready() -> void:
+	set_process(false)
 
 
 func build(
@@ -105,6 +112,7 @@ func _build_tab(def: Dictionary, index: int, slot_w: float, collection_button_na
 	col.add_theme_constant_override("separation", 4)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	btn.add_child(col)
+	_cols[id] = col
 
 	var pill_wrap := CenterContainer.new()
 	pill_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -189,12 +197,67 @@ func active_tab_id() -> String:
 func set_active(id: String) -> void:
 	for def in TAB_DEFS:
 		if str(def["id"]) == id:
+			var changed := id != _active_id
 			_active_id = id
 			_apply_active_styles()
+			if changed:
+				start_bounce(id)
 			return
 
 
+## 选中 tab 上跳 -6px + 胶囊滑入（spring 0.28s，参数读 motion.json）。初始选中不播（保持稳态）。
+func start_bounce(id: String) -> void:
+	if not UiMotion.enabled:
+		return
+	_reset_bounce_visuals()
+	_bounce_id = id
+	_bounce_t = 0.0
+	set_process(true)
+
+
+## 当前是否在播 tab 弹跳（测试/调试可读）。
+func is_bouncing() -> bool:
+	return _bounce_t >= 0.0
+
+
+func _reset_bounce_visuals() -> void:
+	if _bounce_id != "":
+		var prev_col := _cols.get(_bounce_id) as Control
+		if prev_col != null:
+			prev_col.position = Vector2.ZERO
+		var prev_pill := _pills.get(_bounce_id) as Control
+		if prev_pill != null:
+			prev_pill.scale = Vector2.ONE
+	_bounce_id = ""
+	_bounce_t = -1.0
+
+
+func _process(delta: float) -> void:
+	if _bounce_t < 0.0:
+		set_process(false)
+		return
+	if not UiMotion.enabled:
+		_reset_bounce_visuals()
+		set_process(false)
+		return
+	var cfg := UiMotion.section("tab_select")
+	var dur := UiMotion.duration_s(cfg, "duration_ms", 280.0)
+	_bounce_t += delta / dur
+	var col := _cols.get(_bounce_id) as Control
+	if col != null:
+		col.position = Vector2(0.0, UiMotion.tab_jump_offset(_bounce_t, cfg))
+	var pill := _pills.get(_bounce_id) as Control
+	if pill != null:
+		pill.pivot_offset = Vector2(0.0, pill.size.y * 0.5)
+		var sx := UiMotion.tab_pill_scale_x(_bounce_t, cfg)
+		pill.scale = Vector2(sx, 1.0)
+	if _bounce_t >= 1.0:
+		_reset_bounce_visuals()
+		set_process(false)
+
+
 func _on_tab_pressed(id: String) -> void:
+	start_bounce(id)
 	if id == "house":
 		var cb: Variant = _hooks.get("on_home", null)
 		if cb is Callable and (cb as Callable).is_valid():
