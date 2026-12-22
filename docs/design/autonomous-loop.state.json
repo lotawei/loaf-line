@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T17:54:20+08:00",
+  "updated_at": "2026-12-22T18:25:34+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-motion",
+    "id": "capture-1080p-borderless",
     "status": "completed",
-    "commit": "da6a315",
-    "at": "2026-12-22T17:54:20+08:00"
+    "commit": "c589a59",
+    "at": "2026-12-22T18:25:34+08:00"
   },
   "items": [
     {
@@ -536,6 +536,20 @@
       "order": 41,
       "title": "抽帧脚本 720×1560 在 1080p 屏不再被系统夹高（统一无边框窗口 helper）",
       "acceptance": "背景：本机屏 1920×1080，macOS 把 720×1560 普通窗口夹成 441×956，`visual_check`/`capture_*` 真渲染取不到 720×1560（profile-motion 已用 `DisplayServer.window_set_flag(WINDOW_FLAG_BORDERLESS, true)` 修了 `visual_capture.gd`/`capture_profile.gd`，golden 0 像素差异）。本轮把同一修法收成共享 helper（如 `scripts/capture_window.gd`：`static func configure(root: Window, size := Vector2i(720, 1560))` 置无边框 + 设 size，写在注释说明 1080p 夹高原因），并让其余 `root.size = Vector2i(720, 1560)` 的抽帧脚本全部改用（`capture_i18n_en_us.gd`/`capture_collection.gd`/`capture_stage_select.gd`/`capture_story_*.gd`/`capture_combat_impact.gd`/`capture_unit_rig.gd`/`capture_unlock_meta.gd`/`capture_skill_*.gd`/`capture_debug_*_lab.gd`/`capture_daily_title.gd`/`capture_bgm.gd`/`capture_synergy_bar.gd`/`capture_run_demo_phases.gd`/`visual_battle_movie.gd` 等，grep 确认无遗漏）；不改画面/规则/`sim/`；验证：真渲染跑 `capture_i18n_en_us.gd --locale=en_US` 13 屏均为 720×1560 且 `overflow_total=0`，`capture_profile.gd` 与 `./scripts/visual_check.sh --check` golden 6/6 零像素差异（不改 golden）；单测（`tests/tools/` python 或 GUT）断言 helper 行为 + grep 无脚本再直接 `root.size = Vector2i(720, 1560)` 裸设；全量 1219+新增全绿无加载失败脚本、lint ok、validate ok、python tools 过；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/capture-1080p-borderless",
+      "started_at": "2026-12-22T18:17:42+08:00",
+      "commit": "c589a59",
+      "done_at": "2026-12-22T18:25:34+08:00",
+      "note": "统一 scripts/capture_window.gd configure(root,size) 无边框窗口；24 个抽帧/录帧脚本改走 helper；真渲染 i18n 13 屏 720x1560 overflow 0、profile 2 张 720x1560",
+      "tests": 1223
+    },
+    {
+      "id": "run-demo-extract-log",
+      "order": 42,
+      "title": "技术债：run_demo 战斗日志卡拆到独立脚本（860 → ≤800 行）",
+      "acceptance": "与 run-demo-extract 同一模式原样迁出、行为与画面零变化：新增 `view/run_demo_log_card.gd`（`RunDemoLogCard.build(demo, root)` 建 `BattleLog` PanelContainer（`panel_flat` 12/8/12/8、`RunDemoLayout.LOG_RECT`）+ `RichTextLabel`（bbcode、scroll_following、clip_contents、min 高 62、caption 字号、`COL_INK` 0.78、鼠标忽略）+ `BtnLog` 按钮（`battle.log`、104×44、`log` 图标、`ghost_light`、`DebugOptions.is_debug_build() or _log_enabled` 显隐、pressed→ toggle），赋值 `demo._log_card`/`demo._log`/`demo._btn_log` 保持外部读法不变；`RunDemoLogCard.toggle(demo)` 迁原 `_toggle_log`（切 `_log_enabled`、按钮文案 `battle.log_on/off`、按相位 `RunPhaseChrome.shows_action_log` 显隐、写 `_log.text`、追加 `battle.oplog.log_on/off`），`RunDemoLogCard.append(demo, line)` 迁原 `_append_log`（未开启直接返回、最多 3 行、`join(\"\\n\")`）；`run_demo._toggle_log/_append_log` 只留一行委托，`run_demo_phase.gd`/`run_save_bridge.gd`/`run_demo_battle_playback.gd` 对 `_log_card/_log_lines/_log/_log_enabled` 的读法不变；新 `tests/unit/test_run_demo_log_card.gd` ≥4 条（节点名/样式与 LOG_RECT、toggle 文案与相位显隐、append 3 行上限与未开启不记、跨文件字段契约）；`wc -l view/run_demo.gd` ≤800；全量 1223+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`、不新增 `run_loop` public；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -819,6 +833,13 @@
       "status": "done",
       "commit": "da6a315",
       "tests": 1219
+    },
+    {
+      "at": "2026-12-22T18:25:34+08:00",
+      "id": "capture-1080p-borderless",
+      "status": "done",
+      "commit": "c589a59",
+      "tests": 1223
     }
   ]
 }
