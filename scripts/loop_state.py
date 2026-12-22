@@ -4,6 +4,7 @@
 用法:
   python3 scripts/loop_state.py status
   python3 scripts/loop_state.py next
+  python3 scripts/loop_state.py add --id <id> --title <t> --acceptance <a> [--order N]
   python3 scripts/loop_state.py start <id> [--branch auto/<id>]
   python3 scripts/loop_state.py done <id> --commit <sha> [--note "..."] [--tests N]
   python3 scripts/loop_state.py fail <id> --error "..." [--note "..."]
@@ -131,6 +132,40 @@ def cmd_next(state: dict) -> int:
     return 0
 
 
+def cmd_add(state: dict, args: argparse.Namespace) -> int:
+    new_id = str(args.id).strip()
+    title = str(args.title).strip()
+    acceptance = str(args.acceptance).strip()
+    if not new_id:
+        raise ValueError("id must not be empty")
+    if not title:
+        raise ValueError("title must not be empty")
+    if not acceptance:
+        raise ValueError("acceptance must not be empty")
+    if any(item.get("id") == new_id for item in state["items"]):
+        raise ValueError(f"duplicate item id: {new_id}")
+    orders = [int(item.get("order", 0)) for item in state["items"]]
+    if args.order is None:
+        order = max(orders) + 1 if orders else 1
+    else:
+        order = int(args.order)
+        if order in orders:
+            raise ValueError(f"duplicate item order: {order}")
+    state["items"].append(
+        {
+            "id": new_id,
+            "order": order,
+            "title": title,
+            "acceptance": acceptance,
+            "status": "queued",
+            "attempts": 0,
+        }
+    )
+    validate_state(state)
+    print(f"added {new_id} order={order}")
+    return 0
+
+
 def cmd_start(state: dict, args: argparse.Namespace) -> int:
     item = find_item(state, args.id)
     if item.get("status") == "done":
@@ -194,14 +229,18 @@ def cmd_block(state: dict, args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_validate(state: dict) -> int:
+def validate_state(state: dict) -> None:
     ids = [it["id"] for it in state["items"]]
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate item ids")
     orders = [int(it.get("order", 0)) for it in state["items"]]
     if len(orders) != len(set(orders)):
         raise ValueError("duplicate item orders")
-    print(f"state ok: {len(ids)} items")
+
+
+def cmd_validate(state: dict) -> int:
+    validate_state(state)
+    print(f"state ok: {len(state['items'])} items")
     return 0
 
 
@@ -213,6 +252,12 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("status")
     sub.add_parser("next")
     sub.add_parser("validate")
+
+    p_add = sub.add_parser("add")
+    p_add.add_argument("--id", required=True)
+    p_add.add_argument("--title", required=True)
+    p_add.add_argument("--acceptance", required=True)
+    p_add.add_argument("--order", type=int, default=None)
 
     p_start = sub.add_parser("start")
     p_start.add_argument("id")
@@ -242,6 +287,11 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_next(state)
         if args.cmd == "validate":
             return cmd_validate(state)
+        if args.cmd == "add":
+            code = cmd_add(state, args)
+            if code == 0:
+                save_state(args.file, state)
+            return code
         if args.cmd == "start":
             code = cmd_start(state, args)
             if code == 0:

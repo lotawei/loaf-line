@@ -82,6 +82,74 @@ class LoopStateTest(unittest.TestCase):
         self.state_path.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
         self.assertNotEqual(self.call("validate"), 0)
 
+    def test_add_appends_queued_item_and_validates(self):
+        self.assertEqual(
+            self.call("add", "--id", "d", "--title", "D task", "--acceptance", "D ok"),
+            0,
+        )
+        st = self.load()
+        added = st["items"][-1]
+        self.assertEqual(
+            added,
+            {
+                "id": "d",
+                "order": 4,
+                "title": "D task",
+                "acceptance": "D ok",
+                "status": "queued",
+                "attempts": 0,
+            },
+        )
+        self.assertEqual(self.call("validate"), 0)
+        self.assertEqual(self.load()["items"][-1]["order"], 4)
+
+    def test_add_item_is_pickable_by_next(self):
+        st = self.load()
+        for it in st["items"]:
+            it["status"] = "done"
+        self.state_path.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(
+            self.call("add", "--id", "d", "--title", "D", "--acceptance", "a", "--order", "0"),
+            0,
+        )
+        self.assertEqual(self.call("next"), 0)
+        self.assertEqual(self.load()["items"][-1]["id"], "d")
+        self.assertEqual(self.call("start", "d"), 0)
+        self.assertEqual(self.load()["items"][-1]["status"], "in_progress")
+        self.assertEqual(self.load()["items"][-1]["attempts"], 1)
+
+    def test_add_rejects_duplicate_id_and_leaves_file_unchanged(self):
+        before = self.state_path.read_bytes()
+        self.assertNotEqual(
+            self.call("add", "--id", "b", "--title", "dup", "--acceptance", "a"), 0
+        )
+        self.assertEqual(self.state_path.read_bytes(), before)
+
+    def test_add_rejects_order_conflict(self):
+        before = self.state_path.read_bytes()
+        self.assertNotEqual(
+            self.call("add", "--id", "d", "--title", "D", "--acceptance", "a", "--order", "2"),
+            0,
+        )
+        self.assertEqual(self.state_path.read_bytes(), before)
+
+    def test_add_default_order_is_max_plus_one(self):
+        st = self.load()
+        st["items"][1]["order"] = 9
+        self.state_path.write_text(json.dumps(st, ensure_ascii=False), encoding="utf-8")
+        self.assertEqual(self.call("add", "--id", "d", "--title", "D", "--acceptance", "a"), 0)
+        self.assertEqual(self.load()["items"][-1]["order"], 10)
+
+    def test_add_rejects_empty_fields(self):
+        before = self.state_path.read_bytes()
+        for argv in (
+            ("add", "--id", " ", "--title", "D", "--acceptance", "a"),
+            ("add", "--id", "d", "--title", " ", "--acceptance", "a"),
+            ("add", "--id", "d", "--title", "D", "--acceptance", ""),
+        ):
+            self.assertNotEqual(self.call(*argv), 0)
+            self.assertEqual(self.state_path.read_bytes(), before)
+
     def test_no_item(self):
         st = self.load()
         for it in st["items"]:
