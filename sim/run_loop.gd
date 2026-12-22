@@ -390,79 +390,15 @@ func _settle_title() -> String:
 
 
 func buy_shop_slot(index: int) -> bool:
-	_last_item_equip = {}
-	if _phase != Phase.SHOP or index < 0 or index >= _shop.size():
-		return false
-	var offer: Dictionary = _shop[index]
-	var item_id := str(offer.get("item_id", ""))
-	var unit_id := str(offer.get("unit_id", ""))
-	if (
-		offer.is_empty()
-		or bool(offer.get("sold", false))
-		or (item_id == "" and unit_id == "")
-		or (
-			item_id == ""
-			and _bench.size() >= RunEconomy.bench_slot_count()
-			and not _has_open_field_slot()
-		)
-	):
-		return false
-	var price := shop_price_for_offer(offer)
-	if _gold < price:
-		return false
-	_gold -= price
-	if item_id != "":
-		_last_item_equip = _memory.receive_item(item_id)
-		## 事件送来的饰品（如旧纸箱）买下后不再强制回填；本轮未买则刷新仍保留。
-		_shop_item_offers_forced.erase(item_id)
-	else:
-		var piece := _make_piece(unit_id, int(offer.get("star", 1)))
-		_receive_piece(piece)
-		_try_merge()
-	offer["sold"] = true
-	offer["frozen"] = false
-	offer["unit_id"] = ""
-	offer["item_id"] = ""
-	offer["name"] = ""
-	_shop[index] = offer
-	_memory.ensure_shop_frozen_flags()
-	_shop_frozen[index] = false
-	return true
+	return RunShopActions.buy_shop_slot(self, index)
 
 
 func reroll_shop() -> bool:
-	if _phase != Phase.SHOP:
-		return false
-	if _gold < _reroll_cost():
-		return false
-	_gold -= _reroll_cost()
-	_roll_shop()
-	return true
+	return RunShopActions.reroll_shop(self)
 
 
 func place_from_bench(bench_index: int, slot: int) -> bool:
-	## 点备战再点站位：空位上阵；占用则原棋回备战。席满时与场上棋互换。
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	if bench_index < 0 or bench_index >= _bench.size():
-		return false
-	if slot < 0 or slot >= Board.SLOT_COUNT:
-		return false
-	var piece: Dictionary = _bench[bench_index]
-	if _is_loose_item(piece):
-		## 纯饰品不是棋子：只能装到该格上没带饰品的棋，不能占站位、不能换下棋子。
-		return _memory.equip_loose_item_on_field(bench_index, slot)
-	var displaced: Variant = _field[slot]
-	_bench.remove_at(bench_index)
-	_field[slot] = piece
-	if displaced != null:
-		if _bench.size() >= RunEconomy.bench_slot_count():
-			## 备战仍满：把下来的棋放回刚腾出的席位（两只互换）
-			_bench.insert(bench_index, displaced)
-		else:
-			_bench.append(displaced)
-	_try_merge()
-	return true
+	return RunShopActions.place_from_bench(self, bench_index, slot)
 
 
 ## —— 一键上阵 ——
@@ -484,146 +420,51 @@ func piece_power(piece: Dictionary) -> float:
 
 
 func _equip_bench_loose_item(item_index: int, target_index: int) -> bool:
-	## 备战席纯饰品 → 备战席上没带饰品的棋。每只最多 1 件。
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	return _memory.equip_loose_item_on_bench(item_index, target_index)
+	return RunShopActions.equip_bench_loose_item(self, item_index, target_index)
 
 
 func _is_loose_item(piece: Dictionary) -> bool:
-	return str(piece.get("unit_id", "")) == "" and str(piece.get("item_id", "")) != ""
+	return RunShopActions.is_loose_item(piece)
 
 
 func auto_place_best() -> int:
-	## 一键上阵：空位从备战席按战力从高到低填。返回实际上了几只。
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return 0
-	var empty_slots: Array = []
-	for slot in Board.SLOT_COUNT:
-		if _field[slot] == null:
-			empty_slots.append(slot)
-	if empty_slots.is_empty() or _bench.is_empty():
-		return 0
-	var picks: Array = []
-	for i in _bench.size():
-		if _is_loose_item(_bench[i]):
-			continue
-		picks.append({"i": i, "piece": _bench[i], "power": piece_power(_bench[i])})
-	picks.sort_custom(func(a, b): return float(a["power"]) > float(b["power"]))
-	var take := mini(empty_slots.size(), picks.size())
-	var drop: Array = []
-	for k in take:
-		_field[int(empty_slots[k])] = picks[k]["piece"]
-		drop.append(int(picks[k]["i"]))
-	drop.sort()
-	drop.reverse()
-	for i in drop:
-		_bench.remove_at(i)
-	_try_merge()
-	return take
+	return RunShopActions.auto_place_best(self)
 
 
 func sell_field(slot: int) -> bool:
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	if slot < 0 or slot >= Board.SLOT_COUNT:
-		return false
-	if _field[slot] == null:
-		return false
-	var piece: Dictionary = _field[slot]
-	_field[slot] = null
-	_gold += _refund_for(piece)
-	return true
+	return RunShopActions.sell_field(self, slot)
 
 
 func sell_bench(index: int) -> bool:
-	## 备战席出售：退款按本体重数算（1★ 1×、2★ 1×、3★ 2×，低于重攒成本）。
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	if index < 0 or index >= _bench.size():
-		return false
-	var piece: Dictionary = _bench[index]
-	_bench.remove_at(index)
-	_gold += _refund_for(piece)
-	return true
+	return RunShopActions.sell_bench(self, index)
 
 
 func sell_price_for(kind: String, index: int) -> int:
-	## kind: "bench" | "field"
-	if kind == "bench":
-		if index < 0 or index >= _bench.size():
-			return 0
-		return _refund_for(_bench[index])
-	if kind == "field":
-		if index < 0 or index >= Board.SLOT_COUNT or _field[index] == null:
-			return 0
-		return _refund_for(_field[index] as Dictionary)
-	return 0
+	return RunShopActions.sell_price_for(self, kind, index)
 
 
 func _refund_for(piece: Dictionary) -> int:
-	var unit_id := str(piece.get("unit_id", ""))
-	var def := _catalog.get_unit(unit_id)
-	var base := RunEconomy.price_for_rarity(str(def.get("rarity", "common")))
-	return RunEconomy.sell_refund(base, int(piece.get("star", 1)), _sell_refund_floor())
+	return RunShopActions.refund_for(self, piece)
 
 
 func recall_field_to_bench(slot: int) -> bool:
-	## 点场上再点空备战格：撤回备战席，不卖出。席满则失败且棋留原位。
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	if slot < 0 or slot >= Board.SLOT_COUNT:
-		return false
-	if _field[slot] == null:
-		return false
-	if _bench.size() >= RunEconomy.bench_slot_count():
-		return false
-	var piece: Dictionary = _field[slot]
-	_field[slot] = null
-	_bench.append(piece)
-	_try_merge()
-	return true
+	return RunShopActions.recall_field_to_bench(self, slot)
 
 
 func move_field(from_slot: int, to_slot: int) -> bool:
-	if not _editable_distinct_slots(from_slot, to_slot):
-		return false
-	if _field[from_slot] == null:
-		return false
-	if _field[to_slot] != null:
-		return swap_field(from_slot, to_slot)
-	_field[to_slot] = _field[from_slot]
-	_field[from_slot] = null
-	return true
+	return RunShopActions.move_field(self, from_slot, to_slot)
 
 
 func swap_field(slot_a: int, slot_b: int) -> bool:
-	if not _editable_distinct_slots(slot_a, slot_b):
-		return false
-	if _field[slot_a] == null or _field[slot_b] == null:
-		return false
-	var tmp: Variant = _field[slot_a]
-	_field[slot_a] = _field[slot_b]
-	_field[slot_b] = tmp
-	return true
+	return RunShopActions.swap_field(self, slot_a, slot_b)
 
 
 func _editable_distinct_slots(slot_a: int, slot_b: int) -> bool:
-	if _phase != Phase.SHOP and _phase != Phase.LINEUP:
-		return false
-	if slot_a < 0 or slot_a >= Board.SLOT_COUNT:
-		return false
-	if slot_b < 0 or slot_b >= Board.SLOT_COUNT:
-		return false
-	return slot_a != slot_b
+	return RunShopActions.editable_distinct_slots(self, slot_a, slot_b)
 
 
 func _try_merge() -> void:
-	var safety := 0
-	while safety < 32:
-		safety += 1
-		if not _merge_once():
-			return
+	RunShopActions.try_merge(self)
 
 
 func begin_battle() -> bool:
