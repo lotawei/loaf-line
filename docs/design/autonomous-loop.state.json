@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T04:10:38+08:00",
+  "updated_at": "2026-12-23T04:52:36+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-loop-merge-extract",
+    "id": "synergy-bar-extract",
     "status": "completed",
-    "commit": "e9f256c",
-    "at": "2026-12-23T04:10:28+08:00"
+    "commit": "d44ab91",
+    "at": "2026-12-23T04:52:36+08:00"
   },
   "items": [
     {
@@ -746,6 +746,20 @@
       "order": 56,
       "title": "技术债：view/synergy_bar.gd（872 行）羁绊详情卡块拆出到独立 view helper",
       "acceptance": "与 unit-card-extract / run-loop-merge-extract 同模式：view/synergy_bar.gd 现 872 行（gdlint 1200 红线余量 328）——把羁绊详情卡构建块（_rebuild_detail / _make_status_box / _make_tier_row / _progress_line，约 474~650 行）原样迁到独立 view helper view/synergy_detail_card.gd（如 SynergyDetailCard，全 static、host 为 SynergyBar 实例动态读 _detail_body 并调 _wrap_label/_style_near_tag/close_detail 等，不反向引用 SynergyBar 以免 class_name 循环；不新增 public 入口、不改文案/样式/节点结构/布局参数）；synergy_bar.gd 保留同名薄委托并降到 ≤720 行；行为/画面零变化：全量 1320+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_synergy_detail_card.gd ≥4 条（helper 直调重建详情卡节点/文案、状态盒三态与 near_tag、tier 行 active/inactive、progress_line 四模板、SynergyBar 薄委托与源码契约 ≤720 行 + helper 不反向引用 SynergyBar）；tests/unit/test_synergy_bar.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/synergy-bar-extract",
+      "started_at": "2026-12-23T04:43:06+08:00",
+      "commit": "d44ab91",
+      "done_at": "2026-12-23T04:52:36+08:00",
+      "note": "拆出 view/synergy_detail_card.gd（SynergyDetailCard 全 static）；synergy_bar 872→712 行；新 test_synergy_detail_card 5 条；行为/画面零变化",
+      "tests": 1325
+    },
+    {
+      "id": "star-aura-extract",
+      "order": 57,
+      "title": "技术债：view/star_aura.gd（915 行）静态表/规格校验块拆出到独立 view helper",
+      "acceptance": "与 synergy-bar-extract / unit-card-extract 同模式：`view/star_aura.gd` 现 915 行（gdlint 1200 红线余量 285）——把纯静态表读取/校验/归一化块（`TABLE_PATH`/常量？保持常量在 StarAura 或双声明需说明；候选：`table`/`clear_cache`/`is_valid_table`/`is_valid_tier`/`spec_for`/`spec_in`/`soft_layers_of`/`ground_layers_of`/`ground_alpha_at`/`ground_peak_alpha`/`soft_level`/`soft_alpha_at`/`soft_peak_alpha`/`pool_level`/`_dict_of`/`_layers_ok`/`_pulse_ok`/`_normalize_glow`/`_normalize_motes`/`_normalize_ground`/`_normalize_base_glow`/`_normalize_halo`/`_normalize_sparkles`/`_color_of`，以及贴图生成 `soft_texture`/`pool_texture`/`ring_texture`/`dot_texture`/`_radial`）原样迁到独立 view helper `view/star_aura_table.gd`（如 `StarAuraTable`，全 static、不反向引用 StarAura 以免 class_name 循环；只搬纯函数，`_draw*` 与节点生命周期留在 StarAura）；`star_aura.gd` 保留同名 static 薄委托（既有测试/调用路径不变）并降到 ≤650 行；行为/画面零变化：全量 1325+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 `tests/unit/test_star_aura_table.gd` ≥4 条（表校验合法/坏表拒绝、spec_for 星级映射、归一化后各层 alpha 单调与上限、soft/ground 层与峰值函数、贴图尺寸与渐变、薄委托源码契约 ≤650 行 + helper 不反向引用 StarAura）；`tests/unit/test_star_aura.gd` 原断言不改；`AGENTS.md` 与 `docs/ARCHITECTURE.md` 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1134,6 +1148,13 @@
       "status": "done",
       "commit": "e9f256c",
       "tests": 1320
+    },
+    {
+      "at": "2026-12-23T04:52:36+08:00",
+      "id": "synergy-bar-extract",
+      "status": "done",
+      "commit": "d44ab91",
+      "tests": 1325
     }
   ]
 }
