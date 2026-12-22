@@ -3,10 +3,10 @@ extends RefCounted
 
 ## 习性系伤运行时：开战计数、水位/毛团场上物、钩子效果。纯数据。
 
-## 每个毛团最多吸收这么多伤害（原版是全免，配合「受击掉毛」= 永久无敌）
-const FUR_BLOCK_CAP := 2
+## 每个毛团最多吸收这么多伤害（原版是全免，配合「受击掉毛」= 永久无敌）；真值在 sim/habit_field_objects.gd
+const FUR_BLOCK_CAP := HabitFieldObjects.FUR_BLOCK_CAP
 ## 每侧同时最多存在几个毛团
-const MAX_FUR_BALLS := 4
+const MAX_FUR_BALLS := HabitFieldObjects.MAX_FUR_BALLS
 ## 躺平学「跳过行动」计入的 skip 原因（hide / bath 明确不计，避免白嫖护盾）
 const LAY_FLAT_SKIP_REASONS := ["drowsy", "hesitate", "play_dead", "slipper", "lay_flat"]
 
@@ -632,160 +632,39 @@ func _select_enemy_adjacent(actor: Combatant) -> Combatant:
 
 
 func register_puddle(side: int, slot: int, source_side: int = -1, source_slot: int = -1) -> void:
-	var key := "%d:%d" % [side, slot]
-	if not _puddles.has(key):
-		_puddles.append(key)
-	(
-		_emit
-		. call(
-			{
-				"type": "puddle",
-				"side": side,
-				"slot": slot,
-				"source_side": source_side,
-				"source_slot": source_slot,
-			}
-		)
-	)
-	if _any_soggy_synergy():
-		var occupant: Combatant = _lines[side][slot]
-		if occupant != null and occupant.is_alive() and not occupant.is_play_dead():
-			occupant.apply_status("wet", 2)
+	HabitFieldObjects.register_puddle(self, side, slot, source_side, source_slot)
 
 
 func _leave_puddle(side: int, slot: int, source: Combatant) -> void:
-	register_puddle(side, slot, source.side, source.slot)
+	HabitFieldObjects.leave_puddle(self, side, slot, source)
 
 
 func _cell_has_puddle(side: int, slot: int) -> bool:
-	return _puddles.has("%d:%d" % [side, slot])
+	return HabitFieldObjects.cell_has_puddle(self, side, slot)
 
 
 func _any_soggy_synergy() -> bool:
-	return active_tier(0, "soggy") >= 2 or active_tier(1, "soggy") >= 2
+	return HabitFieldObjects.any_soggy_synergy(self)
 
 
 func _try_puddle_slip_on_actor(actor: Combatant) -> void:
-	if not _cell_has_puddle(actor.side, actor.slot):
-		return
-	if not _any_soggy_synergy():
-		return
-	_apply_slip(actor, actor)
+	HabitFieldObjects.try_puddle_slip_on_actor(self, actor)
 
 
 func _apply_slip(who: Combatant, at_cell_of: Combatant) -> void:
-	if who == null:
-		return
-	if who.has_status("raincoat"):
-		who.clear_status("raincoat")
-		_emit.call(
-			{"type": "status_cleared", "status": "raincoat", "side": who.side, "slot": who.slot}
-		)
-		return
-	who.apply_status("drowsy", 1)
-	who.apply_status("wet", 2)
-	(
-		_emit
-		. call(
-			{
-				"type": "slip",
-				"side": who.side,
-				"slot": who.slot,
-				"cell_side": at_cell_of.side,
-				"cell_slot": at_cell_of.slot,
-			}
-		)
-	)
-	_emit_habit("puddle_slip", {"side": who.side, "slot": who.slot})
+	HabitFieldObjects.apply_slip(self, who, at_cell_of)
 
 
 func _drop_fur(unit: Combatant) -> void:
-	var entry := {"side": unit.side, "slot": unit.slot, "blocks": 1}
-	var mine := 0
-	for ball in _fur_balls:
-		if int(ball["side"]) == unit.side:
-			mine += 1
-	if mine >= MAX_FUR_BALLS:
-		return
-	_fur_balls.append(entry)
-	(
-		_emit
-		. call(
-			{
-				"type": "fur_drop",
-				"side": unit.side,
-				"slot": unit.slot,
-				"unit_id": unit.unit_id,
-			}
-		)
-	)
-	_emit_habit("drop_fur_on_hit", {"side": unit.side, "slot": unit.slot})
+	HabitFieldObjects.drop_fur(self, unit)
 
 
 func _try_fur_block(target: Combatant, amount: int) -> int:
-	## 相邻毛茸茸掉的毛团可替自己挡一次。
-	for i in range(_fur_balls.size() - 1, -1, -1):
-		var ball: Dictionary = _fur_balls[i]
-		if int(ball["side"]) != target.side:
-			continue
-		var ball_slot := int(ball["slot"])
-		if ball_slot == target.slot:
-			continue
-		if not adjacent_slots(ball_slot).has(target.slot):
-			continue
-		_fur_balls.remove_at(i)
-		var cap := int(effect_param(target.side, "drop_fur_on_hit", "blocks", FUR_BLOCK_CAP))
-		var blocked := mini(amount, maxi(cap, 0))
-		(
-			_emit
-			. call(
-				{
-					"type": "fur_block",
-					"side": target.side,
-					"slot": target.slot,
-					"from_slot": ball_slot,
-					"amount": blocked,
-				}
-			)
-		)
-		_emit_habit("drop_fur_on_hit", {"blocked": true, "side": target.side, "slot": target.slot})
-		return maxi(amount - blocked, 0)
-	return amount
+	return HabitFieldObjects.try_fur_block(self, target, amount)
 
 
 func _wool_wall_share(target: Combatant, amount: int, attacker: Combatant) -> int:
-	var neighbors: Array = []
-	for slot in adjacent_slots(target.slot):
-		var ally: Combatant = _lines[target.side][slot]
-		if (
-			ally != null
-			and ally.is_alive()
-			and not ally.is_play_dead()
-			and ally.has_habit("fluffy")
-		):
-			neighbors.append(ally)
-	if neighbors.is_empty():
-		return amount
-	var share: int = amount / 2
-	var remain: int = amount - share
-	var each: int = share / neighbors.size()
-	var leftover: int = share - each * neighbors.size()
-	for i in neighbors.size():
-		var dmg: int = each + (leftover if i == 0 else 0)
-		if dmg <= 0:
-			continue
-		var ally: Combatant = neighbors[i]
-		if _deal_damage.is_valid():
-			_deal_damage.call(attacker, ally, dmg)
-		_emit_habit(
-			"wool_wall_share_apply",
-			{"side": target.side, "slot": target.slot, "to_slot": ally.slot, "amount": dmg}
-		)
-	_emit_habit(
-		"wool_wall_share",
-		{"side": target.side, "slot": target.slot, "shared": share, "remain": remain}
-	)
-	return remain
+	return HabitFieldObjects.wool_wall_share(self, target, amount, attacker)
 
 
 func _share_treat_on_faint(side: int) -> void:
@@ -869,66 +748,24 @@ func _is_shake_dry_done(side: int) -> bool:
 
 
 func _register_token(kind: String, side: int, slot: int, size: int = 1) -> void:
-	_tokens.append({"kind": kind, "side": side, "slot": slot, "size": size})
-	_emit.call({"type": kind, "side": side, "slot": slot, "size": size})
+	HabitFieldObjects.register_token(self, kind, side, slot, size)
 
 
 func _has_token(kind: String, side: int = -1, slot: int = -1) -> bool:
-	for token in _tokens:
-		if str(token.get("kind", "")) != kind:
-			continue
-		if side >= 0 and int(token.get("side", -1)) != side:
-			continue
-		if slot >= 0 and int(token.get("slot", -1)) != slot:
-			continue
-		return true
-	return false
+	return HabitFieldObjects.has_token(self, kind, side, slot)
 
 
 func _token_max_size(kind: String) -> int:
-	var best := 0
-	for token in _tokens:
-		if str(token.get("kind", "")) == kind:
-			best = maxi(best, int(token.get("size", 1)))
-	return best
+	return HabitFieldObjects.token_max_size(self, kind)
 
 
 func _grow_token(kind: String, inc: int = 1) -> int:
-	var grown := 0
-	for token in _tokens:
-		if str(token.get("kind", "")) != kind:
-			continue
-		token["size"] = int(token.get("size", 1)) + inc
-		grown = int(token["size"])
-		(
-			_emit
-			. call(
-				{
-					"type": kind,
-					"side": int(token.get("side", 0)),
-					"slot": int(token.get("slot", 0)),
-					"size": grown,
-					"grown": true,
-				}
-			)
-		)
-		break
-	return grown
+	return HabitFieldObjects.grow_token(self, kind, inc)
 
 
 func _consume_tokens(kinds: Array, side: int) -> int:
-	var eaten := 0
-	var kept: Array = []
-	for token in _tokens:
-		var kind := str(token.get("kind", ""))
-		if kind in kinds and int(token.get("side", -1)) == side:
-			eaten += 1
-		else:
-			kept.append(token)
-	_tokens = kept
-	return eaten
+	return HabitFieldObjects.consume_tokens(self, kinds, side)
 
 
 func _slip_attacker(attacker: Combatant, at_cell: Combatant) -> void:
-	if attacker != null:
-		_apply_slip(attacker, at_cell)
+	HabitFieldObjects.slip_attacker(self, attacker, at_cell)
