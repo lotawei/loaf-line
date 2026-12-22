@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T14:06:32+08:00",
+  "updated_at": "2026-12-22T14:54:17+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "gameassets-view-reads",
+    "id": "ui-motion-coin",
     "status": "completed",
-    "commit": "00691be",
-    "at": "2026-12-22T14:06:32+08:00"
+    "commit": "86a31c9",
+    "at": "2026-12-22T14:54:17+08:00"
   },
   "items": [
     {
@@ -455,6 +455,20 @@
       "order": 35,
       "title": "首页动效补完：金币弹起 + 数据条数字滚动",
       "acceptance": "沿 `ui-motion-pass` 的 `data/ui/motion.json` + `view/ui_motion.gd` + `view/ui_motion_animator.gd` 模式给首页 TopBar 金币胶囊补弹起 + 数值滚动到真实值、三格数据条数字滚动（参数进 motion.json，view 只读、只动 transform/opacity/数字，不逐帧重画、不新引位图；首帧才应用起始态保证 golden 暂停稳态零像素差异）；`test_ui_motion_pass.gd` 或新测试断言参数来源/滚动插值/终值等于真实 meta 数据/`UiMotion.enabled` 可关；zh_CN golden 6/6 零像素差异；全量 1186+新增全绿无加载失败脚本、lint ok、validate ok；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/ui-motion-coin",
+      "started_at": "2026-12-22T14:40:47+08:00",
+      "commit": "86a31c9",
+      "done_at": "2026-12-22T14:54:17+08:00",
+      "note": "首页金币弹起旋转(UiMotionAnimator coin 模式)+金币/数据条数字滚动(HomeValueRoller)，motion.json coin_pop/count_roll 参数",
+      "tests": 1192
+    },
+    {
+      "id": "home-bubble-rotate",
+      "order": 36,
+      "title": "首页动效续作：老板娘气泡 3 句轮流（每 6s 换句重弹）",
+      "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §4「气泡：3 句轮流 6s」：home.bubble 为第 1 句，新增 home.bubble_2/home.bubble_3（zh_CN+en_US 双表，英文无中文残留）；同步界面表计数断言 test_i18n_daily_title_source.gd/test_i18n_residual_scan.gd/test_i18n_residual_view_copy.gd（387→389）；TitleScreen 气泡每 6s 切下一句（参数进 data/ui/motion.json 新段 bubble_rotate.period_ms=6000，view 只读）并复用 UiMotionAnimator pop 重弹，句序 0→1→2→0 循环；首帧前/暂停态仍显示第 1 句 → golden 6/6 零像素差异（不改 golden）；UiMotion.enabled=false 不轮换不重弹保持第 1 句；点老板娘仍立刻重弹当前句不回归；不改 sim/、不新引位图；新测试断言参数来源/句序循环/切句重弹/切 en_US 后新句英文/enabled=false 静止；全量 1192+新增全绿无加载失败脚本、lint ok、validate ok；docs+AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -696,6 +710,13 @@
       "status": "done",
       "commit": "00691be",
       "tests": 1186
+    },
+    {
+      "at": "2026-12-22T14:54:17+08:00",
+      "id": "ui-motion-coin",
+      "status": "done",
+      "commit": "86a31c9",
+      "tests": 1192
     }
   ]
 }
