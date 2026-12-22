@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T07:24:45+08:00",
+  "updated_at": "2026-12-22T08:04:18+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-en-us-layout",
+    "id": "i18n-residual-view-copy",
     "status": "completed",
-    "commit": "aaacf4d",
-    "at": "2026-12-22T07:24:45+08:00"
+    "commit": "95a390e",
+    "at": "2026-12-22T08:04:18+08:00"
   },
   "items": [
     {
@@ -332,8 +332,14 @@
       "order": 26,
       "title": "国际化续作：英文界面残留硬编码中文收口",
       "acceptance": "按 i18n-en-us-layout 实机抽帧发现的残留逐项 key 化/内容覆写：① view/synergy_bar.gd 标题「我方羁绊」+ 详情文案（当前队伍 N 只…）；② view/unit_card.gd 货架卡价格「N 金」→ item/price 模板、前后排标记（若仍中文）；③ 战斗倒地气泡「倒下」；④ 图鉴手记锁定进度「还差 N 次…」（core/unlock_table.gd 出模板 key，view 不拼中文）；⑤ view/story_overlay.gd 跳过/继续/出发/提示；⑥ RunBattleAwards/结算称号棋名走 I18n.content_text(\"units\", id, \"name\", …)；⑦ data/events/*.json 的 battle_notice 纳入 content.json 覆写 + I18nCoverage 期望字段（403 → +3），en_US 补英文；zh_CN 逐字不变、golden 6/6 零像素差异、en_US 实机抽帧确认上述位置英文、missing_keys() 空；docs §4.17 + README + AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-residual-view-copy",
+      "started_at": "2026-12-22T07:57:03+08:00",
+      "commit": "95a390e",
+      "done_at": "2026-12-22T08:04:18+08:00",
+      "note": "残留硬编码中文收口：界面 329 key、事件 battle_notice 3 条、Coverage 406；8 条测试；en_US 真渲染 overflow=0",
+      "tests": 1126
     }
   ],
   "history": [
@@ -510,6 +516,13 @@
       "status": "done",
       "commit": "aaacf4d",
       "tests": 1118
+    },
+    {
+      "at": "2026-12-22T08:04:18+08:00",
+      "id": "i18n-residual-view-copy",
+      "status": "done",
+      "commit": "95a390e",
+      "tests": 1126
     }
   ]
 }
