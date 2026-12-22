@@ -314,7 +314,18 @@ func _set_event_battle_notice(event_id: String) -> void:
 	var notice := str(ev.get("battle_notice", ""))
 	if notice == "":
 		return
-	r._battle_event_notice = "事件生效：%s · %s" % [str(ev.get("name", event_id)), notice]
+	var event_name := str(ev.get("name", event_id))
+	var notice_text := I18n.content_text("events", event_id, "battle_notice", notice)
+	r._battle_event_notice = (
+		I18n
+		. t(
+			"battle.event_notice",
+			{
+				"name": I18n.content_text("events", event_id, "name", event_name),
+				"notice": notice_text,
+			}
+		)
+	)
 
 
 func ensure_shop_frozen_flags() -> void:

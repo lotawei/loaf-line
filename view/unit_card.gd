@@ -815,7 +815,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 	box.add_child(foot)
 	var price_l := Label.new()
 	price_l.name = "Price"
-	price_l.text = "%d 金" % int(offer.get("price", 1))
+	price_l.text = I18n.t("shop.price", {"price": int(offer.get("price", 1))})
 	price_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	price_l.add_theme_color_override("font_color", shop_tier_price_color(price))
 	price_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -852,7 +852,7 @@ static func mark_sold(btn: Button) -> void:
 		sprite.modulate = Color(1.0, 1.0, 1.0, 0.35)
 	var tag := Label.new()
 	tag.name = "SoldTag"
-	tag.text = "已售"
+	tag.text = I18n.t("shop.sold")
 	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))

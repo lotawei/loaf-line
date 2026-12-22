@@ -34,10 +34,10 @@ static func preferred_row_hint(catalog: UnitCatalog, unit_id: String) -> String:
 	var def := catalog.get_unit(unit_id)
 	match str(def.get("preferred_row", "")):
 		"front":
-			return "前"
+			return I18n.t("enum.row.front")
 		"mid":
-			return "后中"
+			return I18n.t("enum.row.mid")
 		"back":
-			return "后"
+			return I18n.t("enum.row.back")
 		_:
 			return ""

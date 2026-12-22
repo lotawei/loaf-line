@@ -80,7 +80,7 @@ func _build() -> void:
 	_bar_row.add_theme_constant_override("separation", 6)
 	_bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_bar_panel.add_child(_bar_row)
-	var title := _small_label("我方羁绊", 0.72)
+	var title := _small_label(I18n.t("synergy.title"), 0.72)
 	title.name = "Title"
 	_title_label = title
 	_bar_row.add_child(title)
@@ -119,7 +119,7 @@ func _build() -> void:
 	all_body.add_child(all_head)
 	_all_title = Label.new()
 	_all_title.name = "AllTitle"
-	_all_title.text = "全部羁绊"
+	_all_title.text = I18n.t("synergy.all_title")
 	_all_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_all_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_all_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
@@ -127,7 +127,7 @@ func _build() -> void:
 	all_head.add_child(_all_title)
 	var all_close := Button.new()
 	all_close.name = "AllClose"
-	all_close.text = "关闭"
+	all_close.text = I18n.t("synergy.close")
 	all_close.focus_mode = Control.FOCUS_NONE
 	all_close.custom_minimum_size = Vector2(64, 32)
 	UiArt.style_button(all_close, "ghost")
@@ -288,7 +288,7 @@ func _rebuild_bar() -> void:
 	_clear_chips()
 	var entries: Array = _analysis.get("entries", [])
 	if entries.is_empty():
-		var hint := _small_label("上阵棋子凑同羁绊 2 只生效", 0.60)
+		var hint := _small_label(I18n.t("synergy.hint_empty"), 0.60)
 		hint.name = "Hint"
 		_chips_host.add_child(hint)
 		return
@@ -333,7 +333,7 @@ func _rebuild_all(entries: Array) -> void:
 		_all_flow.remove_child(child)
 		child.queue_free()
 	if _all_title != null:
-		_all_title.text = "全部羁绊 · 共 %d 条" % entries.size()
+		_all_title.text = I18n.t("synergy.all_title_count", {"count": entries.size()})
 	for entry in entries:
 		_all_flow.add_child(_make_chip(entry as Dictionary))
 
@@ -343,7 +343,7 @@ func _make_more_button(hidden: int) -> Button:
 	var btn := Button.new()
 	btn.name = "More"
 	btn.text = "+%d" % hidden
-	btn.tooltip_text = "展开全部羁绊"
+	btn.tooltip_text = I18n.t("synergy.more_tooltip")
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.custom_minimum_size = Vector2(0.0, CHIP_HEIGHT)
@@ -398,7 +398,7 @@ func _make_chip(entry: Dictionary) -> PanelContainer:
 	if state == SynergyModel.STATE_NEAR:
 		var tag := Label.new()
 		tag.name = "NearTag"
-		tag.text = "差1"
+		tag.text = I18n.t("synergy.near_tag")
 		_style_near_tag(tag)
 		row.add_child(tag)
 	var hit := Button.new()
@@ -497,7 +497,7 @@ func _rebuild_detail(entry: Dictionary) -> void:
 		title_col.add_child(blurb_l)
 	var close_btn := Button.new()
 	close_btn.name = "DetailClose"
-	close_btn.text = "关闭"
+	close_btn.text = I18n.t("synergy.close")
 	close_btn.focus_mode = Control.FOCUS_NONE
 	close_btn.custom_minimum_size = Vector2(64, 32)
 	UiArt.style_button(close_btn, "ghost")
@@ -511,7 +511,11 @@ func _rebuild_detail(entry: Dictionary) -> void:
 	var names: PackedStringArray = PackedStringArray()
 	for u in units:
 		names.append(str(u))
-	var units_l := _wrap_label("携带棋子：%s" % "、".join(names), "caption", Color(UiArt.COL_INK, 0.74))
+	var units_l := _wrap_label(
+		I18n.t("synergy.units_line", {"names": I18n.t("synergy.list_sep").join(names)}),
+		"caption",
+		Color(UiArt.COL_INK, 0.74)
+	)
 	units_l.name = "DetailUnits"
 	_detail_body.add_child(units_l)
 
@@ -569,7 +573,7 @@ func _make_status_box(entry: Dictionary) -> PanelContainer:
 	if near:
 		var tag := Label.new()
 		tag.name = "DetailNearTag"
-		tag.text = "差1"
+		tag.text = I18n.t("synergy.near_tag")
 		_style_near_tag(tag)
 		row.add_child(tag)
 	return box
@@ -590,7 +594,9 @@ func _make_tier_row(td: Dictionary) -> PanelContainer:
 	head_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(head_row)
 	var tier_title := Label.new()
-	tier_title.text = "%d 只 · %s" % [int(td.get("count", 0)), str(td.get("name", ""))]
+	tier_title.text = I18n.t(
+		"synergy.tier_title", {"count": int(td.get("count", 0)), "name": str(td.get("name", ""))}
+	)
 	tier_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	tier_title.add_theme_color_override(
 		"font_color", UiArt.COL_INK if active else Color(UiArt.COL_INK, 0.45)
@@ -598,7 +604,7 @@ func _make_tier_row(td: Dictionary) -> PanelContainer:
 	tier_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	head_row.add_child(tier_title)
 	var state_tag := Label.new()
-	state_tag.text = "已生效" if active else "未激活"
+	state_tag.text = (I18n.t("synergy.tier_active") if active else I18n.t("synergy.tier_inactive"))
 	state_tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
 	state_tag.add_theme_color_override(
 		"font_color", UiArt.COL_LEAF_DK if active else Color(UiArt.COL_INK, 0.45)
@@ -622,13 +628,23 @@ func _progress_line(entry: Dictionary) -> String:
 	if state == SynergyModel.STATE_ACTIVE:
 		if next_tier > 0:
 			return (
-				"当前队伍 %d 只 · 已激活 %d 档 · 下一档 %d 只（还差 %d 只）"
-				% [count, active_tier, next_tier, next_tier - count]
+				I18n
+				. t(
+					"synergy.progress_active_next",
+					{
+						"count": count,
+						"active": active_tier,
+						"next": next_tier,
+						"gap": next_tier - count,
+					}
+				)
 			)
-		return "当前队伍 %d 只 · 已激活 %d 档 · 已达最高档" % [count, active_tier]
+		return I18n.t("synergy.progress_active_max", {"count": count, "active": active_tier})
 	if state == SynergyModel.STATE_NEAR:
-		return "当前队伍 %d/%d · 差 1 只激活 %d 档" % [count, first_need, first_need]
-	return "当前队伍 %d/%d" % [count, first_need]
+		return I18n.t(
+			"synergy.progress_near", {"count": count, "need": first_need, "tier": first_need}
+		)
+	return I18n.t("synergy.progress_plain", {"count": count, "need": first_need})
 
 
 func _announce_new() -> void:
@@ -654,7 +670,9 @@ func _enqueue_banner(entry: Dictionary) -> void:
 		):
 			desc = str((row as Dictionary).get("desc", ""))
 			break
-	var text := "%s %d 生效 · %s" % [str(entry.get("name", "")), tier_count, desc]
+	var text := I18n.t(
+		"synergy.banner", {"name": str(entry.get("name", "")), "count": tier_count, "desc": desc}
+	)
 	_banner_queue.append({"id": str(entry.get("id", "")), "text": text})
 	if _banner_left <= 0.0:
 		_show_next_banner()

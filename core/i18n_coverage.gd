@@ -124,7 +124,7 @@ static func _collect_habits(out: Array) -> void:
 static func _collect_events(out: Array) -> void:
 	for event_id in _json_ids(DATA_DIR + "events"):
 		var doc := _json(DATA_DIR + "events/" + event_id + ".json")
-		for field in ["name", "summary", "flavor_accept", "flavor_skip"]:
+		for field in ["name", "summary", "flavor_accept", "flavor_skip", "battle_notice"]:
 			if doc.has(field):
 				_add(out, "events", event_id, field)
 

@@ -16,10 +16,6 @@ signal skipped
 signal line_changed(index: int)
 
 const NODE_NAME := "StoryOverlay"
-const CTA_NEXT := "继续"
-const CTA_LAST := "出发"
-const HINT_NEXT := "点击任意处或按空格继续 · 右上角可跳过"
-const HINT_LAST := "点击「出发」开始这一趟"
 
 ## 结束是否自行 queue_free；需要反复复用同一实例时设 false，由调用方管理生命周期。
 var free_on_finish: bool = true
@@ -30,7 +26,7 @@ var _done: bool = false
 var _lines: Array[String] = []
 var _index: int = 0
 var _speaker: String = ""
-var _cta: String = CTA_LAST
+var _cta: String = ""
 var _art_unit_id: String = ""
 var _accent: Color = UiArt.COL_ACCENT_LT
 var _canvas: LogicalCanvas
@@ -74,7 +70,7 @@ func open(story: Dictionary) -> bool:
 			if text != "":
 				_lines.append(text)
 	_speaker = str(story.get("speaker", ""))
-	_cta = str(story.get("cta", CTA_LAST))
+	_cta = str(story.get("cta", I18n.t("story_overlay.cta_last")))
 	_art_unit_id = str(story.get("art_unit_id", ""))
 	var accent_raw: Variant = story.get("accent", null)
 	if accent_raw is Color:
@@ -221,7 +217,7 @@ func _build_skip_bar() -> void:
 
 	_btn_skip = Button.new()
 	_btn_skip.name = "StoryOverlaySkip"
-	_btn_skip.text = "跳过"
+	_btn_skip.text = I18n.t("story_overlay.skip")
 	_btn_skip.focus_mode = Control.FOCUS_NONE
 	## 尺寸对齐 run_demo 顶栏右上圆形菜单槽（80×80）：整块压住底层圆钮，避免「跳过」与暗化残影粘连。
 	_btn_skip.custom_minimum_size = Vector2(112, 80)
@@ -309,7 +305,7 @@ func _build_card() -> void:
 
 	_btn_cta = Button.new()
 	_btn_cta.name = "StoryOverlayCta"
-	_btn_cta.text = CTA_NEXT
+	_btn_cta.text = I18n.t("story_overlay.cta_next")
 	_btn_cta.focus_mode = Control.FOCUS_NONE
 	_btn_cta.custom_minimum_size = Vector2(156, 54)
 	UiArt.set_button_icon(_btn_cta, "go")
@@ -461,8 +457,10 @@ func _render() -> void:
 	_speaker_row.visible = _speaker != ""
 	_line_label.text = current_line()
 	var last := _index >= _lines.size() - 1
-	_btn_cta.text = _cta if last else CTA_NEXT
-	_hint_label.text = HINT_LAST if last else HINT_NEXT
+	_btn_cta.text = _cta if last else I18n.t("story_overlay.cta_next")
+	_hint_label.text = (
+		I18n.t("story_overlay.hint_last") if last else I18n.t("story_overlay.hint_next")
+	)
 	_render_dots()
 
 

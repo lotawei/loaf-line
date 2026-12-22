@@ -629,19 +629,22 @@
         "name": "Catnip Tea",
         "summary": "Nap Club yawns are guaranteed this match, but they come half a beat late at the start.",
         "flavor_accept": "One cup of catnip tea and the yawn comes slow—but it always comes.",
-        "flavor_skip": "The tea went cold on the table, and the yawn never got in line."
+        "flavor_skip": "The tea went cold on the table, and the yawn never got in line.",
+        "battle_notice": "Nap Club units act half a beat late at the start; their yawn is guaranteed this match"
       },
       "nap_bell": {
         "name": "Group Nap Bell",
         "summary": "Next battle, both sides stretch first: +1 damage on their next hit and they act half a beat late.",
         "flavor_accept": "At the first ring of the bell, the whole park dozed off.",
-        "flavor_skip": "The bell rang three times; everyone rubbed their eyes and drifted apart anyway."
+        "flavor_skip": "The bell rang three times; everyone rubbed their eyes and drifted apart anyway.",
+        "battle_notice": "Both sides stretch at the start (+1 damage on next hit, half a beat late)"
       },
       "shower": {
         "name": "Rain Shower",
         "summary": "Everyone starts the battle Wet: Fluffy fur drops get heavier, and the Wet-Fur Sponge line preheats.",
         "flavor_accept": "The rain came down and nobody hid—wet fur is just right.",
-        "flavor_skip": "The clouds drifted past without a drop; the ground stayed dry."
+        "flavor_skip": "The clouds drifted past without a drop; the ground stayed dry.",
+        "battle_notice": "Everyone starts Wet; Fluffy fur drops get heavier"
       },
       "treat_sale": {
         "name": "Dried Fish Sale",

@@ -457,9 +457,9 @@ func paint_battle_card(
 		hp_st["trail"] = target_ratio
 	hp_st["target"] = target_ratio
 	if unit.is_fainted():
-		hp_l.text = "倒下"
+		hp_l.text = I18n.t("battle.hp_bar.fainted")
 	elif unit.is_play_dead():
-		hp_l.text = "装死"
+		hp_l.text = I18n.t("battle.hp_bar.play_dead")
 	else:
 		hp_l.text = "%d/%d" % [unit.hp, unit.max_hp]
 	bar.max_value = maxi(unit.max_hp, 1)
@@ -486,7 +486,7 @@ func paint_battle_card(
 	if pose != "" and pose != "faint" and not unit.is_fainted():
 		marks.append(pose_label(pose))
 	if unit.is_fainted():
-		st.text = "倒下"
+		st.text = I18n.t("battle.hp_bar.fainted")
 	elif marks.size() > 2:
 		var extra := marks.size() - 2
 		var head: PackedStringArray = []

@@ -1,10 +1,10 @@
 extends GutTest
 
-## 英文数据内容翻译切片 3（队列 `i18n-content-en-us-3`；切片 4 收尾后全量 403 字段）：
+## 英文数据内容翻译切片 3（队列 `i18n-content-en-us-3`；切片 4 收尾后全量 406 字段）：
 ## 盘上 data/i18n/en_US/content.json 的 story 覆盖 80 字段（roster_line 24 + endings 12 + lesson 2 +
 ## bond_bonus 4 + habit_card 18 + intro 6 + beats 14）；切片 4 补齐其余 77 字段（leaders/events/tutorial/
 ## meta/combos/stages/daily），缺译回退由未知字段守护（不记 missing_keys）；zh_CN 逐字不变。
-## 英文值非空、无中文残留、`{name}` 占位符与中文原文一致；I18nCoverage 403 = covered 403 + missing 0；
+## 英文值非空、无中文残留、`{name}` 占位符与中文原文一致；I18nCoverage 406 = covered 406 + missing 0；
 ## 结算叙事屏 / 局中叙事节拍 / 开场白读到英文。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
@@ -83,7 +83,7 @@ func test_en_us_content_story_slice3_schema_and_counts() -> void:
 		var entries: Dictionary = content[raw_kind]
 		for raw_id in entries.keys():
 			total += (entries[raw_id] as Dictionary).size()
-	assert_eq(total, 403, "切片 1+2+3+4 总字段数 = 326 + 77")
+	assert_eq(total, 406, "切片 1+2+3+4 总字段数 = 326 + 77")
 	var kinds: Array = content.keys()
 	kinds.sort()
 	assert_eq(
@@ -160,13 +160,13 @@ func test_en_us_story_values_non_empty_no_cjk_and_name_placeholder() -> void:
 	assert_true(str(raw_beats["beats"]["star3"]["line"]).find("{name}") >= 0, "中文原文也带 {name}")
 
 
-func test_coverage_403_split_into_326_covered_and_77_missing_by_kind() -> void:
+func test_coverage_406_split_into_326_covered_and_77_missing_by_kind() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 403)
+	assert_eq(expected.size(), 406)
 	var summary := I18nCoverage.summary_for_current()
-	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 403, "切片 4 收尾：403 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 406)
+	assert_eq(int(summary.get("covered", 0)), 406, "切片 4 收尾：406 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	var covered_by_kind: Dictionary = {}
@@ -186,7 +186,7 @@ func test_coverage_403_split_into_326_covered_and_77_missing_by_kind() -> void:
 		)
 	assert_eq(int(covered_by_kind.get("story", 0)), 80, "story 覆盖 80/80")
 	assert_eq(int(covered_by_kind.get("leaders", 0)), 24, "leaders 覆盖 24/24（切片 4）")
-	assert_eq(int(covered_by_kind.get("events", 0)), 20, "events 覆盖 20/20（切片 4）")
+	assert_eq(int(covered_by_kind.get("events", 0)), 23, "events 覆盖 23/23（切片 4）")
 	assert_eq(int(covered_by_kind.get("tutorial", 0)), 11, "tutorial 覆盖 11/11（切片 4）")
 	assert_eq(int(covered_by_kind.get("meta", 0)), 10, "meta 覆盖 10/10（切片 4）")
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8, "combos 覆盖 8/8（切片 4）")

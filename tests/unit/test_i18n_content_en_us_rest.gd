@@ -1,9 +1,9 @@
 extends GutTest
 
 ## 英文数据内容翻译切片 4（队列 `i18n-content-en-us-4`）：收尾余 77 字段
-## （leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）。
-## 盘上 data/i18n/en_US/content.json 12 个 kind 全量 403 字段；zh_CN 逐字不变；
-## I18nCoverage 403 = covered 403 / missing 0；英文值非空、无中文残留、占位符与中文原文一致；
+## （leaders 24 / events 23 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）。
+## 盘上 data/i18n/en_US/content.json 12 个 kind 全量 406 字段；zh_CN 逐字不变；
+## I18nCoverage 406 = covered 406 / missing 0；英文值非空、无中文残留、占位符与中文原文一致；
 ## en_US 下带队人屏/选关页/图鉴手记/商店事件条/引导/组合名/每日标题英文且 missing_keys() 空、切回 zh_CN 恢复。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
@@ -12,14 +12,14 @@ const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
 const PLACEHOLDER_RE := "\\{[a-zA-Z_]+\\}"
 const SLICE4_KINDS := {
 	"leaders": 24,
-	"events": 20,
+	"events": 23,
 	"tutorial": 11,
 	"meta": 10,
 	"combos": 8,
 	"stages": 3,
 	"daily": 1,
 }
-const NEW_FIELD_COUNT := 77
+const NEW_FIELD_COUNT := 80
 
 
 func before_each() -> void:
@@ -146,7 +146,7 @@ func test_slice4_schema_ids_and_field_counts_match_coverage() -> void:
 		var entries: Dictionary = content[raw_kind]
 		for raw_id in entries.keys():
 			total += (entries[raw_id] as Dictionary).size()
-	assert_eq(total, 403, "切片 4 收尾：12 个 kind 共 403 字段")
+	assert_eq(total, 406, "切片 4 收尾：12 个 kind 共 406 字段")
 	for kind in SLICE4_KINDS.keys():
 		var entries: Dictionary = content.get(kind, {})
 		var fields := 0
@@ -156,7 +156,7 @@ func test_slice4_schema_ids_and_field_counts_match_coverage() -> void:
 	var slice4_total := 0
 	for kind in SLICE4_KINDS.keys():
 		slice4_total += int(SLICE4_KINDS[kind])
-	assert_eq(slice4_total, NEW_FIELD_COUNT, "切片 4 = 77 字段")
+	assert_eq(slice4_total, NEW_FIELD_COUNT, "切片 4 + battle_notice = 80 字段")
 	## 盘上 (id, field) 集合与 I18nCoverage 期望的 7 个 kind 字段逐一对应
 	assert_true(I18n.set_locale("en_US"))
 	var expected: Dictionary = {}
@@ -209,7 +209,7 @@ func test_slice4_values_non_empty_no_cjk_and_placeholders_match_raw() -> void:
 				if not _placeholders(text).is_empty():
 					with_placeholder.append(key)
 				total += 1
-	assert_eq(total, NEW_FIELD_COUNT, "77 个切片 4 字段")
+	assert_eq(total, NEW_FIELD_COUNT, "80 个切片 4 字段")
 	assert_eq(with_placeholder, ["tutorial/explain.text"], "仅引导最后一步带 {rounds} 占位符")
 	assert_true(
 		str((content["tutorial"]["explain"] as Dictionary).get("text", "")).find("{rounds}") >= 0,
@@ -217,14 +217,14 @@ func test_slice4_values_non_empty_no_cjk_and_placeholders_match_raw() -> void:
 	)
 
 
-func test_coverage_403_fully_covered_with_zero_missing() -> void:
+func test_coverage_406_fully_covered_with_zero_missing() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 403)
+	assert_eq(expected.size(), 406)
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
-	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 403, "12 个 kind 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 406)
+	assert_eq(int(summary.get("covered", 0)), 406, "12 个 kind 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	assert_eq(I18nCoverage.missing_for_current(), [], "缺译清单为空")
@@ -240,7 +240,7 @@ func test_coverage_403_fully_covered_with_zero_missing() -> void:
 	assert_eq(int(covered_by_kind.get("skills", 0)), 120)
 	assert_eq(int(covered_by_kind.get("story", 0)), 80)
 	assert_eq(int(covered_by_kind.get("leaders", 0)), 24)
-	assert_eq(int(covered_by_kind.get("events", 0)), 20)
+	assert_eq(int(covered_by_kind.get("events", 0)), 23)
 	assert_eq(int(covered_by_kind.get("tutorial", 0)), 11)
 	assert_eq(int(covered_by_kind.get("meta", 0)), 10)
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8)

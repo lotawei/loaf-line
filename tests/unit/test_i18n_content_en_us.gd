@@ -2,9 +2,9 @@ extends GutTest
 
 ## 英文数据内容翻译切片 1+2+3+4（队列 `i18n-content-en-us-1` / `-2` / `-3` / `-4`）：
 ## 盘上 data/i18n/en_US/content.json 覆盖 units 24 + items 48 + habits 54 + skills 120 + story 80 +
-## leaders 24 + events 20 + tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 共 403 字段；
+## leaders 24 + events 23 + tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 共 406 字段；
 ## zh_CN 逐字不变；缺译回退契约仍由未知字段守护（不记 missing_keys）；
-## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 403 = covered 403 + missing 0。
+## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 406 = covered 406 + missing 0。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
 const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
@@ -116,17 +116,17 @@ func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
 				if raw != "":
 					assert_eq(_placeholders(text), _placeholders(raw), "占位符集合与中文原文一致：%s" % key)
 				total += 1
-	assert_eq(total, 403, "切片 1+2+3+4 翻译字段总数 = 326 + 77")
+	assert_eq(total, 406, "切片 1+2+3+4 翻译字段总数 = 326 + 77")
 
 
-func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
+func test_coverage_406_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 403)
+	assert_eq(expected.size(), 406)
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
-	assert_eq(int(summary.get("expected", 0)), 403)
-	assert_eq(int(summary.get("covered", 0)), 403, "切片 4 收尾：403 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 406)
+	assert_eq(int(summary.get("covered", 0)), 406, "切片 4 收尾：406 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	var covered_by_kind: Dictionary = {}
@@ -141,7 +141,7 @@ func test_coverage_403_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_eq(int(covered_by_kind.get("skills", 0)), 120, "skills 覆盖 120/120")
 	assert_eq(int(covered_by_kind.get("story", 0)), 80, "story 覆盖 80/80")
 	assert_eq(int(covered_by_kind.get("leaders", 0)), 24, "leaders 覆盖 24/24")
-	assert_eq(int(covered_by_kind.get("events", 0)), 20, "events 覆盖 20/20")
+	assert_eq(int(covered_by_kind.get("events", 0)), 23, "events 覆盖 23/23")
 	assert_eq(int(covered_by_kind.get("tutorial", 0)), 11, "tutorial 覆盖 11/11")
 	assert_eq(int(covered_by_kind.get("meta", 0)), 10, "meta 覆盖 10/10")
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8, "combos 覆盖 8/8")

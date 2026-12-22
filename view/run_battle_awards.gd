@@ -95,7 +95,11 @@ static func _row(award: Dictionary) -> Control:
 	row.add_child(title)
 	var name_label := Label.new()
 	name_label.name = "AwardName"
-	name_label.text = "%s ★%d" % [str(award.get("name", "")), int(award.get("star", 1))]
+	var unit_id := str(award.get("unit_id", ""))
+	var unit_name := str(award.get("name", ""))
+	if unit_id != "":
+		unit_name = I18n.content_text("units", unit_id, "name", unit_name)
+	name_label.text = "%s ★%d" % [unit_name, int(award.get("star", 1))]
 	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	name_label.add_theme_color_override("font_color", UiArt.COL_INK)

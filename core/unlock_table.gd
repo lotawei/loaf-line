@@ -117,10 +117,15 @@ static func progress_text(entry_data: Dictionary, meta: Dictionary) -> String:
 	var cur := metric_value(str(entry_data.get("metric", "")), meta)
 	if cur >= count:
 		return ""
-	var m: Dictionary = metrics().get(str(entry_data.get("metric", "")), {})
+	var metric := str(entry_data.get("metric", ""))
+	var gap := count - cur
+	var keyed := "unlock.progress." + metric
+	if I18n.has(keyed):
+		return I18n.t(keyed, {"count": gap})
+	var m: Dictionary = metrics().get(metric, {})
 	var unit := str(m.get("unit", "次"))
-	var label := str(m.get("label", str(entry_data.get("metric", ""))))
-	return "还差 %d %s%s" % [count - cur, unit, label]
+	var label := str(m.get("label", metric))
+	return I18n.t("unlock.progress", {"count": gap, "unit": unit, "label": label})
 
 
 ## 把本次新达标（派生已满足但 meta["unlocks"] 还没登记）的 id 追加进 meta["unlocks"]，
