@@ -52,7 +52,7 @@
 - `sim/skill_runtime.gd` 技能
 - `sim/philosophy_runtime.gd` 处世哲学技能线的通用效果 helper（和光同尘 / 无为而治 / 德不配位 / 知行合一 / 习得性无助，见 `docs/design/philosophy-skills.md`；由 `SkillRuntime._apply_effect` 转交，不另开入口）
 - `sim/habit_runtime.gd` 系伤
-- `sim/battle.gd` 战斗推进
+- `sim/battle.gd` 战斗推进（972 行；统计记账拆 `sim/battle_stats.gd` 的 `BattleStats` 纯函数、目标选择拆 `sim/battle_targets.gd` 的 `BattleTargets`，battle 保留同名薄委托 `_select_*` / `_set_focus` / `_is_front` / `_other_side` / `combatant_stats`，外部调用路径与 RNG 顺序不变）
 - `sim/run_loop.gd` 冒险环（商店 / 上阵 / 战斗 / 结算）
 - `sim/stage_tables.gd` 关卡数值表（按回合敌阵 / 权重 / 关长度 / 经济覆盖）
 - `sim/stage_schema.gd` 关卡数据唯一校验器（stage / leader / roster / combo 引用）

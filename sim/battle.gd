@@ -11,6 +11,7 @@ var _habits: HabitRuntime
 var _skills: SkillRuntime
 var _combos: ComboRuntime
 var _lines: Array = []
+## 集火表（目标选择实现见 sim/battle_targets.gd，battle 保留同名薄委托方法）。
 var _focus: Array = [{}, {}]
 var _events: Array = []
 var _action_queue: Array = []
@@ -32,6 +33,7 @@ var _faint_serial: int = 0  ## 本场 faint 次数，用于判断一次行动是
 ## - skips：跳过行动次数（与 skip 事件一致：drowsy/装死/隐藏/拖鞋/洗澡/犹豫等）。
 ## - misses：打偏次数；actions：非跳过地执行一次行动（含打偏/无目标）；skills_cast：skill 事件次数。
 ## - kills：造成阵亡次数；died_beat：首次阵亡拍（没死 = -1；装死不算阵亡）。
+## 记账实现见 sim/battle_stats.gd（`BattleStats`：纯函数式以 stats 字典操作，battle 只留 `_emit` 调它 + `combatant_stats` 委托）。
 var _stats: Dictionary = {}
 ## 处世哲学第二批：过犹不及全场账本（_ledger[side][slot] = {dealt, taken}）、
 ## 端水大师链接表（_links["side:slot"] -> 伙伴 slot；双向）、上阵数。
@@ -108,7 +110,7 @@ func start() -> void:
 	_current_actor = null
 	_turn_attack = false
 	_faint_serial = 0
-	_reset_stats()
+	BattleStats.reset_stats(_stats, _lines)
 	_rebuild_queue()
 	_focus = [{}, {}]
 	_habits.setup(
@@ -433,7 +435,7 @@ func _rebuild_queue() -> void:
 
 
 func _perform_action(actor: Combatant) -> void:
-	_bump(actor.side, actor.slot, "actions")
+	BattleStats.bump(_stats, actor.side, actor.slot, "actions")
 	_skills.on_own_action(actor)
 	if actor.has_status("miss_prone"):
 		actor.clear_status("miss_prone")
@@ -630,7 +632,7 @@ func _apply_damage(
 	remaining = _habits.before_damage(target, remaining, attacker)
 	var shield_absorbed := shield_before - target._shield_value()
 	if shield_absorbed > 0:
-		_record_shield_absorb(attacker, target, shield_absorbed)
+		BattleStats.record_shield_absorb(_stats, attacker, target, shield_absorbed)
 	if remaining <= 0:
 		_habits.on_hit_resolved(attacker, target, 0, false)
 		_combos.on_fur_block(target, attacker)
@@ -770,7 +772,7 @@ func _deal_direct(
 			}
 		)
 		_emit({"type": "cancel", "side": target.side, "slot": target.slot, "reason": &"play_dead"})
-		_record_hp_damage(attacker, target, before)
+		BattleStats.record_hp_damage(_stats, attacker, target, before)
 		if not no_habit_triggers:
 			_habits.on_hit_resolved(attacker, target, before)
 		_combos.on_play_dead(target)
@@ -781,8 +783,8 @@ func _deal_direct(
 	if new_hp <= 0:
 		_faint_serial += 1
 		target.mark_fainted()
-		_record_hp_damage(attacker, target, before)
-		_record_kill(attacker, target)
+		BattleStats.record_hp_damage(_stats, attacker, target, before)
+		BattleStats.record_kill(_stats, attacker, target, _beat)
 		_emit(
 			{
 				"type": "hit",
@@ -810,7 +812,7 @@ func _deal_direct(
 		_skills.on_ally_faint_after(target)
 		return
 	target.hp = new_hp
-	_record_hp_damage(attacker, target, amount)
+	BattleStats.record_hp_damage(_stats, attacker, target, amount)
 	_emit(
 		{
 			"type": "hit",
@@ -858,103 +860,32 @@ func _find_tail_guard(side: int) -> Combatant:
 
 
 func _is_front(slot: int) -> bool:
-	return slot == Board.Slot.FRONT_LEFT or slot == Board.Slot.FRONT_RIGHT
+	return BattleTargets.is_front(slot)
 
 
 func _select_attack_target(attacker_side: int, attacker: Combatant = null) -> Combatant:
-	var enemy_side := _other_side(attacker_side)
-	if attacker != null and attacker.has_fool_immunity():
-		## 大智若愚：免集火/诱导，目标池 = 敌方全部可选中存活单位；确定散列 + 不连续同目标。
-		return _select_fool_target(attacker)
-	var focused := _focus_target(attacker_side)
-	if focused != null:
-		return focused
-	if attacker != null and attacker.has_status("lured"):
-		attacker.clear_status("lured")
-		for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
-			var lured_at: Combatant = _lines[enemy_side][slot]
-			if lured_at != null and lured_at.is_alive() and not lured_at.is_untargetable():
-				return lured_at
-	for slot in _board.turn_order():
-		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
-			return unit
-	return null
-
-
-func _select_fool_target(attacker: Combatant) -> Combatant:
-	var enemy_side := _other_side(attacker.side)
-	var pool: Array = []
-	for slot in _board.turn_order():
-		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
-			pool.append(unit)
-	if pool.is_empty():
-		return null
-	var idx := (_beat * 7 + attacker.slot * 3 + attacker._fool_cursor) % pool.size()
-	attacker._fool_cursor += 1
-	if pool.size() > 1 and pool[idx].slot == attacker._fool_last_target_slot:
-		idx = (idx + 1) % pool.size()
-	attacker._fool_last_target_slot = pool[idx].slot
-	return pool[idx]
+	return BattleTargets.select_attack_target(self, attacker_side, attacker)
 
 
 func _select_enemy_front(attacker_side: int, include_play_dead: bool = false) -> Combatant:
-	var enemy_side := _other_side(attacker_side)
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		var unit: Combatant = _lines[enemy_side][slot]
-		if _is_selectable(unit, false):
-			return unit
-	if include_play_dead:
-		for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-			var pd: Combatant = _lines[enemy_side][slot]
-			if _is_selectable(pd, true):
-				return pd
-	return _select_attack_target(attacker_side)
+	return BattleTargets.select_enemy_front(self, attacker_side, include_play_dead)
 
 
 func _select_enemy_front_same_column(
 	actor: Combatant, include_play_dead: bool = false
 ) -> Combatant:
-	var enemy_side := _other_side(actor.side)
-	var preferred: Array[int] = []
-	match actor.slot:
-		Board.Slot.FRONT_LEFT, Board.Slot.BACK_LEFT:
-			preferred = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]
-		Board.Slot.FRONT_RIGHT, Board.Slot.BACK_RIGHT:
-			preferred = [Board.Slot.FRONT_RIGHT, Board.Slot.FRONT_LEFT]
-		_:
-			preferred = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]
-	for slot in preferred:
-		var unit: Combatant = _lines[enemy_side][slot]
-		if _is_selectable(unit, false):
-			return unit
-	if include_play_dead:
-		for slot in preferred:
-			var pd: Combatant = _lines[enemy_side][slot]
-			if _is_selectable(pd, true):
-				return pd
-	return _select_enemy_front(actor.side, include_play_dead)
+	return BattleTargets.select_enemy_front_same_column(self, actor, include_play_dead)
 
 
 func _other_side(side: int) -> int:
-	return Side.ENEMY if side == Side.PLAYER else Side.PLAYER
-
-
-func _alive_count(side: int) -> int:
-	var count := 0
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.is_alive():
-			count += 1
-	return count
+	return BattleTargets.other_side(side)
 
 
 func _check_finished() -> void:
 	if _finished:
 		return
-	var player_alive := _alive_count(Side.PLAYER)
-	var enemy_alive := _alive_count(Side.ENEMY)
+	var player_alive := BattleTargets.alive_count(self, Side.PLAYER)
+	var enemy_alive := BattleTargets.alive_count(self, Side.ENEMY)
 	if player_alive == 0 and enemy_alive == 0:
 		_finish(&"draw")
 	elif enemy_alive == 0:
@@ -970,122 +901,13 @@ func _finish(who: StringName) -> void:
 
 
 func _emit(event: Dictionary) -> void:
-	_record_stat_event(event)
+	BattleStats.record_stat_event(_stats, event)
 	_events.append(event)
-
-
-func _blank_stats() -> Dictionary:
-	return {
-		"damage_dealt": 0,
-		"damage_taken": 0,
-		"shield_absorbed": 0,
-		"healed": 0,
-		"shielded": 0,
-		"skips": 0,
-		"misses": 0,
-		"actions": 0,
-		"skills_cast": 0,
-		"kills": 0,
-		"died_beat": -1,
-	}
-
-
-func _stat_key(side: int, slot: int) -> String:
-	return "%d:%d" % [side, slot]
-
-
-func _reset_stats() -> void:
-	_stats.clear()
-	for side in [Side.PLAYER, Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			if _lines[side][slot] != null:
-				_stats[_stat_key(side, slot)] = _blank_stats()
-
-
-func _ensure_stat(side: int, slot: int) -> Dictionary:
-	if side != Side.PLAYER and side != Side.ENEMY:
-		return {}
-	if slot < 0 or slot >= Board.SLOT_COUNT:
-		return {}
-	var key := _stat_key(side, slot)
-	if not _stats.has(key):
-		_stats[key] = _blank_stats()
-	return _stats[key]
-
-
-func _bump(side: int, slot: int, field: String, amount: int = 1) -> void:
-	if amount == 0:
-		return
-	var st := _ensure_stat(side, slot)
-	if not st.is_empty():
-		st[field] = int(st.get(field, 0)) + amount
 
 
 func combatant_stats(side: int, slot: int) -> Dictionary:
 	## 单个参战者本场统计（shielded 取自 Combatant 的 _add_shield 记账，含未消耗护盾）。
-	var out: Dictionary = _blank_stats()
-	if _stats.has(_stat_key(side, slot)):
-		var st: Dictionary = _stats[_stat_key(side, slot)]
-		for key in out.keys():
-			if st.has(key):
-				out[key] = st[key]
-	var unit: Combatant = get_combatant(side, slot)
-	if unit != null:
-		out["shielded"] = unit.shield_gained()
-	return out
-
-
-func _record_stat_event(event: Dictionary) -> void:
-	var kind := str(event.get("type", ""))
-	if kind == "skip":
-		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "skips")
-	elif kind == "miss":
-		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "misses")
-	elif kind == "skill":
-		_bump(int(event.get("side", -1)), int(event.get("slot", -1)), "skills_cast")
-	elif kind == "heal":
-		_record_heal_event(event)
-
-
-func _record_heal_event(event: Dictionary) -> void:
-	var amount := maxi(int(event.get("amount", 0)), 0)
-	if amount <= 0:
-		return
-	var target_side := int(event.get("side", -1))
-	var target_slot := int(event.get("slot", -1))
-	var src_side := int(event.get("source_side", -2))
-	var src_slot := int(event.get("source_slot", -1))
-	if src_side >= 0 and src_slot >= 0 and (src_side != target_side or src_slot != target_slot):
-		_bump(src_side, src_slot, "healed", amount)
-	else:
-		_bump(target_side, target_slot, "healed", amount)
-
-
-func _record_shield_absorb(attacker: Combatant, target: Combatant, absorbed: int) -> void:
-	## 护盾吸收：受击方记 damage_taken + shield_absorbed，攻击方也记打出的伤害。
-	if target == null or absorbed <= 0:
-		return
-	_bump(target.side, target.slot, "shield_absorbed", absorbed)
-	_bump(target.side, target.slot, "damage_taken", absorbed)
-	if attacker != null and attacker != target:
-		_bump(attacker.side, attacker.slot, "damage_dealt", absorbed)
-
-
-func _record_hp_damage(attacker: Combatant, target: Combatant, lost: int) -> void:
-	## 实际扣血（overkill 与护盾吸收都不算在这里，护盾单独在 _record_shield_absorb 记）。
-	if target == null or lost <= 0:
-		return
-	_bump(target.side, target.slot, "damage_taken", lost)
-	if attacker != null and attacker != target:
-		_bump(attacker.side, attacker.slot, "damage_dealt", lost)
-
-
-func _record_kill(attacker: Combatant, target: Combatant) -> void:
-	if attacker != null and attacker != target:
-		_bump(attacker.side, attacker.slot, "kills")
-	var st := _ensure_stat(target.side, target.slot)
-	if not st.is_empty() and int(st.get("died_beat", -1)) < 0:
-		st["died_beat"] = _beat
+	return BattleStats.combatant_stats(_stats, get_combatant(side, slot), side, slot)
 
 
 func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> bool:
@@ -1117,50 +939,15 @@ func _join_one(mate: Combatant, target: Combatant, source_slot: int) -> void:
 
 
 func _select_enemy_back(attacker_side: int) -> Combatant:
-	var enemy_side := _other_side(attacker_side)
-	for slot in [Board.Slot.BACK_LEFT, Board.Slot.BACK_MIDDLE, Board.Slot.BACK_RIGHT]:
-		var unit: Combatant = _lines[enemy_side][slot]
-		if _is_selectable(unit, false):
-			return unit
-	return _select_attack_target(attacker_side)
+	return BattleTargets.select_enemy_back(self, attacker_side)
 
 
 func _select_ally_front(side: int) -> Combatant:
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.is_alive() and not unit.is_play_dead() and not unit._is_hidden():
-			return unit
-	for slot in range(Board.SLOT_COUNT):
-		var any_ally: Combatant = _lines[side][slot]
-		if any_ally != null and any_ally.is_alive() and not any_ally.is_play_dead():
-			return any_ally
-	return null
+	return BattleTargets.select_ally_front(self, side)
 
 
 func _set_focus(side: int, target_side: int, target_slot: int, _beats: int) -> void:
-	_focus[side] = {"side": target_side, "slot": target_slot}
-
-
-func _focus_target(side: int) -> Combatant:
-	var info: Dictionary = _focus[side]
-	if info.is_empty():
-		return null
-	var unit: Combatant = get_combatant(int(info.get("side", -1)), int(info.get("slot", -1)))
-	if unit != null and unit.is_alive() and not unit.is_untargetable():
-		return unit
-	return null
-
-
-func _is_selectable(unit: Combatant, include_play_dead: bool) -> bool:
-	if unit == null or unit.is_fainted() or not unit.is_alive():
-		return false
-	if unit._is_hidden() or unit._is_slipper():
-		return false
-	if unit.is_play_dead():
-		return include_play_dead
-	if unit.is_untargetable():
-		return false
-	return true
+	BattleTargets.set_focus(self, side, target_side, target_slot, _beats)
 
 
 func _spill_bath(bather: Combatant) -> void:
