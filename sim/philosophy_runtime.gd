@@ -205,15 +205,6 @@ func _find_skill_effect(unit: Combatant, etype: String) -> Dictionary:
 	return {}
 
 
-func _valid_slot(unit: Combatant) -> bool:
-	return (
-		unit != null
-		and (unit.side == Battle.Side.PLAYER or unit.side == Battle.Side.ENEMY)
-		and unit.slot >= 0
-		and unit.slot < Board.SLOT_COUNT
-	)
-
-
 ## ==== 处世哲学第二批（docs/design/philosophy-skills.md §3）：6 个通用效果的最小可行替代 ====
 
 
@@ -226,10 +217,10 @@ func modify_incoming(attacker: Combatant, target: Combatant, raw: int, is_dot: b
 	var amount := raw
 	amount = _fortune_modify(target, amount, is_dot)
 	if attacker != null and attacker != target and attacker.has_status("over_work"):
-		var work_mult := float(_over_param("work_mult", 0.7))
+		var work_mult := float(PhilosophyLedger.param(_battle, "work_mult", 0.7))
 		amount = maxi(1, int(floor(float(amount) * work_mult)))
 	if target.has_status("over_hit"):
-		var hit_mult := float(_over_param("hit_mult", 1.3))
+		var hit_mult := float(PhilosophyLedger.param(_battle, "hit_mult", 1.3))
 		amount = int(ceil(float(amount) * hit_mult))
 	return amount
 
@@ -246,27 +237,12 @@ func account_damage(
 
 
 func on_damage_settled(attacker: Combatant, target: Combatant, raw_incoming: int) -> void:
-	## 过犹不及：全场累计面板记账（Battle._ledger[side][slot] = {dealt, taken}），每次落账重判。
-	if not _over_active():
-		_clear_over_statuses()
-		return
-	_ensure_ledger()
-	if attacker != null and attacker != target and _valid_slot(attacker):
-		var acell: Dictionary = _battle._ledger[attacker.side][attacker.slot]
-		acell["dealt"] = int(acell.get("dealt", 0)) + raw_incoming
-	if target != null and _valid_slot(target):
-		var tcell: Dictionary = _battle._ledger[target.side][target.slot]
-		tcell["taken"] = int(tcell.get("taken", 0)) + raw_incoming
-	_recompute_over_statuses()
+	## 过犹不及账本（实现见 sim/philosophy_ledger.gd）。
+	PhilosophyLedger.settle_damage(_battle, attacker, target, raw_incoming)
 
 
 func on_unit_dead(unit: Combatant) -> void:
-	## 过犹不及：单位阵亡退出比较并清账。
-	if unit == null:
-		return
-	if _valid_slot(unit) and _battle._ledger.size() > 0:
-		_battle._ledger[unit.side][unit.slot] = {"dealt": 0, "taken": 0}
-	_recompute_over_statuses()
+	PhilosophyLedger.unit_dead(_battle, unit)
 
 
 func on_beat_tick(beat: int) -> void:
@@ -480,137 +456,6 @@ func _settle_karma(unit: Combatant) -> void:
 	)
 	## 真伤：无视护盾/减伤、不触发受击类羁绊、不记过犹账本、不参与端水大师平摊。
 	_battle._deal_direct(unit, target, damage, true, false, true, false)
-
-
-func _over_active() -> bool:
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null or not unit.is_alive():
-				continue
-			if not _find_skill_effect(unit, "over_work").is_empty():
-				return true
-	return false
-
-
-func _over_param(key: String, default_value: Variant) -> Variant:
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null or not unit.is_alive():
-				continue
-			var eff := _find_skill_effect(unit, "over_work")
-			if not eff.is_empty() and eff.has(key):
-				return eff[key]
-	return default_value
-
-
-func _ensure_ledger() -> void:
-	for side in range(2):
-		for slot in range(Board.SLOT_COUNT):
-			var cell: Dictionary = _battle._ledger[side][slot]
-			if not cell.has("dealt"):
-				cell["dealt"] = 0
-			if not cell.has("taken"):
-				cell["taken"] = 0
-
-
-func _recompute_over_statuses() -> void:
-	if not _over_active():
-		_clear_over_statuses()
-		_clear_dead_ledger()
-		return
-	_clear_dead_ledger()
-	var alive: Array = []
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit != null and unit.is_alive():
-				alive.append(unit)
-	var start_beat := int(_over_param("start_beat", 2))
-	var min_alive := int(_over_param("min_alive", 2))
-	if _battle.beat_count() < start_beat or alive.size() < min_alive:
-		_clear_over_statuses()
-		return
-	var work_top := _unique_top(alive, "dealt")
-	var hit_top := _unique_top(alive, "taken")
-	for unit in alive:
-		_toggle_over_status(unit, "over_work", unit == work_top)
-		_toggle_over_status(unit, "over_hit", unit == hit_top)
-
-
-func _unique_top(alive: Array, field: String) -> Combatant:
-	var best := -1
-	var best_unit: Combatant = null
-	var tied := false
-	for unit in alive:
-		var cell: Dictionary = _battle._ledger[unit.side][unit.slot]
-		var value := int(cell.get(field, 0))
-		if value > best:
-			best = value
-			best_unit = unit
-			tied = false
-		elif value == best:
-			tied = true
-	if best <= 0 or tied:
-		return null
-	return best_unit
-
-
-func _toggle_over_status(unit: Combatant, status_name: String, on: bool) -> void:
-	if unit == null:
-		return
-	if on:
-		if unit.has_status(status_name):
-			return
-		unit.apply_status(status_name, 1)
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": status_name,
-					"side": unit.side,
-					"slot": unit.slot,
-					"beats": 1,
-					"source": "over_work",
-				}
-			)
-		)
-	elif unit.has_status(status_name):
-		unit.clear_status(status_name)
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_cleared",
-					"status": status_name,
-					"side": unit.side,
-					"slot": unit.slot,
-					"source": "over_work",
-				}
-			)
-		)
-
-
-func _clear_over_statuses() -> void:
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null:
-				continue
-			_toggle_over_status(unit, "over_work", false)
-			_toggle_over_status(unit, "over_hit", false)
-
-
-func _clear_dead_ledger() -> void:
-	if _battle._ledger.size() == 0:
-		return
-	for side in range(2):
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null or not unit.is_alive():
-				_battle._ledger[side][slot] = {"dealt": 0, "taken": 0}
 
 
 func _trigger_enlighten(unit: Combatant, eff: Dictionary) -> void:
