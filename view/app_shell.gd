@@ -192,10 +192,14 @@ func _prewarm_run_assets() -> void:
 	## （草墩 10 张 1.2s、草窝 8 张 0.36s，另有按钮图标的 SDF 光栅化 ~0.1s；探针 scripts/probe_start_hitch.gd）。
 	## 顺序按「首屏先用到 → 后面相位才用到」排；进了 run 就停手（剩下的照旧按需现算，不影响正确性）；
 	## headless 无绘制，单测不预热。
+	if not _prewarm_alive():
+		return
 	if DisplayServer.get_name() == "headless":
 		prewarm_done = true
 		return
 	await get_tree().process_frame
+	if not _prewarm_alive():
+		return
 	var steps: Array[Callable] = []
 	steps.append(Sfx.prewarm)
 	steps.append(ArenaBoard.arena_texture)
@@ -221,15 +225,32 @@ func _prewarm_run_assets() -> void:
 			steps.append(ArenaPadsDraw.prewarm.bind(str(side), int(slot), normal_stage))
 	for slot in RunEconomy.bench_slot_count():
 		steps.append(BenchNestArt.prewarm.bind("selected", int(slot)))
-	for step in steps:
-		if is_in_run():
-			prewarm_done = true
-			return
-		step.call()
-		await get_tree().process_frame
+	if not await _prewarm_run_steps(steps):
+		return
 	if not is_in_run():
 		_prepare_run_node()
 	prewarm_done = true
+
+
+func _prewarm_run_steps(steps: Array[Callable]) -> bool:
+	## 逐帧预热一步；外壳中途离开场景树/被释放（如标题页点「图鉴」切路由）立即停手返回 false，
+	## 不再对空 tree 调 await（曾报 app_shell.gd:229 Parameter "data.tree" is null）。
+	for step in steps:
+		if not _prewarm_alive():
+			return false
+		if is_in_run():
+			prewarm_done = true
+			return false
+		step.call()
+		if not _prewarm_alive():
+			return false
+		await get_tree().process_frame
+	return _prewarm_alive()
+
+
+func _prewarm_alive() -> bool:
+	## 预热协程每一帧都要确认：外壳还在场景树里且有 tree 可 await。拆成纯函数便于单测。
+	return is_inside_tree() and get_tree() != null
 
 
 func _prepare_run_node() -> void:
