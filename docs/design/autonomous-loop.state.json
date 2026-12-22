@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T22:27:07+08:00",
+  "updated_at": "2026-12-22T23:10:28+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "loop-state-add",
+    "id": "battle-extract",
     "status": "completed",
-    "commit": "2d3ae12",
-    "at": "2026-12-22T22:26:38+08:00"
+    "commit": "755f64a",
+    "at": "2026-12-22T23:10:18+08:00"
   },
   "items": [
     {
@@ -634,6 +634,20 @@
       "order": 48,
       "title": "技术债：sim/battle.gd（1185 行，逼近 gdlint 1200 红线）拆出内聚块到独立 sim helper",
       "acceptance": "与 run-demo-extract 系列同模式：sim/battle.gd 现 1185 行、gdlint 全局 1200 上限只剩 15 行缓冲——挑一个内聚块（候选：统计记账 _blank_stats/_stat_key/_reset_stats/_ensure_stat/_bump/combatant_stats/_record_* / 目标选择 _select_* / envy_curse 拍段 _tick_envy_curse/_apply_envy_hesitate / 事件层 events/events_since/_emit）原样迁到独立 sim helper 脚本（如 sim/battle_<topic>.gd，纯函数/静态 helper 以 battle 或显式参数操作，不改规则语义、不搬 RNG 调用顺序、不新增 run_loop public 方法）；sim/battle.gd 降到 ≤1000 行；行为零变化证明：全量 1255+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、balance 基线 fixtures（tests/fixtures/balance/*.csv）逐字节不变无需重录且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_<topic>.gd ≥4 条（迁出 helper 直测 + battle 委托/字段契约）；AGENTS sim 说明与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/battle-extract",
+      "started_at": "2026-12-22T22:58:15+08:00",
+      "commit": "755f64a",
+      "done_at": "2026-12-22T23:10:18+08:00",
+      "note": "sim/battle.gd 1185→972 行：统计记账拆 sim/battle_stats.gd、目标选择拆 sim/battle_targets.gd，battle 留同名薄委托，行为/RNG/平衡基线零变化；新增 test_battle_stats 6 条 + test_battle_targets 7 条",
+      "tests": 1268
+    },
+    {
+      "id": "philosophy-extract",
+      "order": 49,
+      "title": "技术债：sim/philosophy_runtime.gd（1139 行，逼近 gdlint 1200 红线）拆出内聚块到独立 sim helper",
+      "acceptance": "与 battle-extract / run-demo-extract 系列同模式：sim/philosophy_runtime.gd 现 1139 行、离 gdlint 全局 1200 上限只剩 61 行——挑一个内聚块（候选：过犹不及账本 on_damage_settled/account_damage/_over_active/_over_param/_ensure_ledger/_recompute_over_statuses/_unique_top/_toggle_over_status/_clear_over_statuses/_clear_dead_ledger，或端水大师 link_effect_link_water/_create_link/link_partner/validate_link/break_link/_reset_battle_state，或 集火/诅咒选目标 _select_curse_target/_select_front_or_attack）原样迁到独立 sim helper（如 sim/philosophy_<topic>.gd，纯函数/静态 helper 显式传 _battle 或数据字典，不改规则语义、不搬 RNG 调用顺序、不新增 run_loop public 方法）；philosophy_runtime.gd 降到 ≤1000 行；行为零变化：全量 1268+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变无需重录且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_<topic>.gd ≥4 条（迁出 helper 直测 + philosophy_runtime 委托/字段契约）；AGENTS.md sim 说明与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -966,6 +980,13 @@
       "status": "done",
       "commit": "2d3ae12",
       "tests": 1255
+    },
+    {
+      "at": "2026-12-22T23:10:18+08:00",
+      "id": "battle-extract",
+      "status": "done",
+      "commit": "755f64a",
+      "tests": 1268
     }
   ]
 }
