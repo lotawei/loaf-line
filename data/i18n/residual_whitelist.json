@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "note": "视图层硬编码中文扫描（core/i18n_residual_scan.gd）的白名单：文件级 + 理由，每条必须写清为什么不上屏或已有 i18n 覆写。真会显示给玩家的静态中文不许进这里。",
+  "files": {
+    "view/app_shell.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 未知路由日志，不上屏"
+    },
+    "view/debug/debug_motion_lab.gd": {
+      "kind": "debug_page",
+      "reason": "调试页（--route=debug_motion），非玩家界面，不进 en_US 抽帧范围"
+    },
+    "view/debug/debug_vfx_lab.gd": {
+      "kind": "debug_page",
+      "reason": "调试页（--route=debug_vfx），非玩家界面，不进 en_US 抽帧范围"
+    },
+    "view/game_router.gd": {
+      "kind": "metadata",
+      "reason": "ROUTES title 元信息给文档/调试看，不渲染；其余是 push_error 诊断日志"
+    },
+    "view/habit_badge.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 配置缺失日志，不上屏"
+    },
+    "view/run_demo_skill_info.gd": {
+      "kind": "zh_color_keyword",
+      "reason": "旧中文正文「当前伤害 N」数字替换关键词（水獭），en 走 content_text 的 {atk} 不命中，无副作用"
+    },
+    "view/skill_info_copy.gd": {
+      "kind": "data_fallback",
+      "reason": "LEAN_SKILL / STAR2 / 3★ 待实装前缀 / 通用效果描述是数据默认文案，显示口全部经 I18n.content_text 覆写（en_US 120 字段全覆盖）"
+    },
+    "view/skill_info_panel.gd": {
+      "kind": "zh_color_keyword",
+      "reason": "中文正文关键词着色（治疗/犯困/装死等），en 文本不命中、只原样显示，无副作用"
+    },
+    "view/star_aura.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 星级光环表结构告警，不上屏"
+    },
+    "view/tutorial_overlay.gd": {
+      "kind": "data_fallback",
+      "reason": "data/ui/tutorial.json 缺失/损坏时的内置兜底步骤 + push_warning；正常读表且正文走 content_text"
+    },
+    "view/ui_art.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 未知扁平样式日志，不上屏"
+    },
+    "view/ui_formal_copy.gd": {
+      "kind": "test_font_list",
+      "reason": "CJK 字体覆盖测试清单（test_ui_cjk_font），不直接上屏；收集器里会取实际显示口"
+    },
+    "view/ui_icons.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 未知图标日志，不上屏"
+    },
+    "view/ui_theme_config.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 主题配置回退日志，不上屏"
+    },
+    "view/unit_sprites.gd": {
+      "kind": "data_fallback",
+      "reason": "LEAN_NAMES 旧名称表 fallback，显示口 RunNames.unit/for_battle 走 content_text(units.name) 覆写"
+    },
+    "view/vfx_tier.gd": {
+      "kind": "diagnostic",
+      "reason": "仅 push_warning 阶位表结构告警，不上屏"
+    }
+  }
+}

@@ -46,7 +46,7 @@ static func ghost_count(run: RunLoop, pre_battle: Dictionary) -> int:
 
 
 static func ghost_hint(count: int) -> String:
-	return "阵亡的 %d 只带着创可贴回备战席了：棋盘上留的是淡影 —— 点「一键上阵」重新摆上去" % count
+	return I18n.t("lineup.ghost_hint", {"count": count})
 
 
 static func refresh_player(

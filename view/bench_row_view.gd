@@ -97,7 +97,7 @@ static func _mark_loose_item(btn: Button, _selected: bool, item_id: String) -> v
 	## 纯饰品格没有棋子立绘，用暖色底与名字区分于空格；底由草窝承担，这里只排字。
 	btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
 	btn.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	btn.tooltip_text = "待装散件：先点它，再点一只没带饰品的棋装上"
+	btn.tooltip_text = I18n.t("bench.loose_tooltip")
 	var cost_text := SkillInfoCopy.item_cost_line(item_id)
 	if cost_text == "":
 		return
@@ -145,7 +145,7 @@ static func _attach_waiting_badge(btn: Button) -> void:
 	## 不下压名字那一行（名字在立绘下方）。
 	var badge := Label.new()
 	badge.name = "WaitingBadge"
-	badge.text = "待装"
+	badge.text = I18n.t("bench.waiting_badge")
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE

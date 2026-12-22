@@ -6,6 +6,19 @@ extends RefCounted
 const FRAME_SEC := 0.125
 ## 命中压扁的宽高：旧像素逐帧的挤压值，扁平矢量攻击/受击走 UnitMotion 时读 flat_motion.json 里同一组数
 const SQUASH_SCALE := Vector2(1.12, 0.82)
+## 姿态签文案 key（battle.pose.*）：状态下签与卡片气泡共用，未知 pose 原样返回。
+const POSE_KEYS := {
+	"belly_up": "battle.pose.belly_up",
+	"hide": "battle.pose.hide",
+	"bath": "battle.pose.bath",
+	"slipper": "battle.pose.slipper",
+	"towel_cover": "battle.pose.towel_cover",
+	"yawn": "battle.pose.yawn",
+	"share_fish": "battle.pose.share_fish",
+	"tail_guard": "battle.pose.tail_guard",
+	"sing": "battle.pose.sing",
+	"swing_towel": "battle.pose.swing_towel",
+}
 
 var slot_anims: Dictionary = {}
 ## 扁平矢量棋子的五态代码动效：key → UnitMotion（逐帧表缺席时由它接手）
@@ -329,29 +342,11 @@ static func decal_label(_decal_id: String) -> String:
 
 
 static func pose_label(pose: String) -> String:
-	match pose:
-		"belly_up":
-			return "翻肚皮"
-		"hide":
-			return "藏起来"
-		"bath":
-			return "泡澡"
-		"slipper":
-			return "拖鞋"
-		"towel_cover":
-			return "湿毛巾"
-		"yawn":
-			return "打哈欠"
-		"share_fish":
-			return "分鱼"
-		"tail_guard":
-			return "摇尾吸伤"
-		"sing":
-			return "合唱"
-		"swing_towel":
-			return "甩毛巾"
-		_:
-			return pose
+	## 姿态签进文案表（battle.pose.*）；未知 pose 原样返回。
+	var key := str(POSE_KEYS.get(pose, ""))
+	if key == "":
+		return pose
+	return I18n.t(key)
 
 
 static func reset_sprite(sprite: TextureRect) -> void:

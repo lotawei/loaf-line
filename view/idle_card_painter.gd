@@ -5,8 +5,7 @@ extends RefCounted
 ## 还有一种「幽灵格」：本场阵亡后被创可贴规则送回备战席的格子（数据里是空的），
 ## 棋盘上仍要看得见是哪只 —— 见 paint_ghost。
 
-## 幽灵格标签：必须写明棋子去哪儿了，不能只留一个空位让人以为丢了棋。
-const GHOST_PILL := "创可贴·回备战席"
+## 幽灵格标签（lineup.ghost_pill）：必须写明棋子去哪儿了，不能只留一个空位让人以为丢了棋。
 const GHOST_ALPHA := 0.45
 const GHOST_META := "bench_return_ghost"
 
@@ -122,7 +121,7 @@ static func paint_ghost(
 	hp_l.visible = false
 	bar.visible = false
 	BattleFx.reset_hp_card(panel)
-	st.text = GHOST_PILL
+	st.text = I18n.t("lineup.ghost_pill")
 	st.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
 	st.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_ACCENT, 0.86)))
 	st.visible = true

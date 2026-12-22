@@ -44,7 +44,7 @@ static func unit_font() -> int:
 
 static func station_text(slot: int) -> String:
 	## 前 2 后 3：0/1 是前排，2/3/4 是后排（Board.Slot 顺序）。
-	return "前" if slot < Board.FRONT_COUNT else "后"
+	return I18n.t("enum.row.front") if slot < Board.FRONT_COUNT else I18n.t("enum.row.back")
 
 
 static func label_color(active: bool) -> Color:

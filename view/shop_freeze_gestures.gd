@@ -29,16 +29,16 @@ static func annotate_frozen(btn: Button, frozen: bool) -> void:
 	var chip: Button = btn.get_node_or_null("FreezeChip") as Button
 	if frozen:
 		btn.modulate = Color(0.75, 0.88, 1.0, 1.0)
-		btn.tooltip_text = "已冻结（长按 / 右键取消）· 刷新后仍在"
+		btn.tooltip_text = I18n.t("shop.freeze_tooltip_on")
 		if chip != null:
-			chip.text = "冻·"
-			chip.tooltip_text = "取消冻结"
+			chip.text = I18n.t("shop.freeze_chip_on")
+			chip.tooltip_text = I18n.t("shop.freeze_cancel_tooltip")
 	else:
 		btn.modulate = Color.WHITE
-		btn.tooltip_text = "长按 / 右键：冻结货架"
+		btn.tooltip_text = I18n.t("shop.freeze_tooltip_off")
 		if chip != null:
-			chip.text = "冻"
-			chip.tooltip_text = "冻结货架（0 金）"
+			chip.text = I18n.t("shop.freeze_chip_off")
+			chip.tooltip_text = I18n.t("shop.freeze_chip_tooltip_off")
 
 
 static func _on_mouse_button(

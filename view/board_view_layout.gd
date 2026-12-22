@@ -26,14 +26,14 @@ static func player_front_is_toward_enemy() -> bool:
 
 
 static func enemy_deploying_label() -> String:
-	return "布阵中"
+	return I18n.t("battle.deploying")
 
 
 static func enemy_side_label() -> String:
-	## 开战按钮与敌方后排之间的侧标签。完整可读中文，不用中点以免缺字方块。
-	return "敌方在上　后3 前2"
+	## 开战按钮与敌方后排之间的侧标签（zh 中文文本见文案表，不用中点以免缺字方块）。
+	return I18n.t("battle.side.enemy")
 
 
 static func player_side_label() -> String:
 	## 与敌方侧对称；不用中点。
-	return "我方在下　前2 后3"
+	return I18n.t("battle.side.player")

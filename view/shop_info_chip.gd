@@ -30,7 +30,7 @@ static func wire_bench(btn: Button, index: int, on_info: Callable) -> void:
 		return
 	var chip := Button.new()
 	chip.name = "InfoChip"
-	chip.tooltip_text = "查看技能说明"
+	chip.tooltip_text = I18n.t("shop.info_tooltip")
 	chip.focus_mode = Control.FOCUS_NONE
 	var clear := StyleBoxEmpty.new()
 	for state in ["normal", "hover", "pressed", "focus", "disabled", "hover_pressed"]:
@@ -77,7 +77,7 @@ static func _attach(
 
 static func _style_chip(chip: Button, size: Vector2, font_size: int) -> void:
 	chip.text = "?"
-	chip.tooltip_text = "查看技能说明"
+	chip.tooltip_text = I18n.t("shop.info_tooltip")
 	chip.custom_minimum_size = size
 	chip.add_theme_font_size_override("font_size", font_size)
 	chip.add_theme_color_override("font_color", FACE_INK)

@@ -11,7 +11,8 @@ extends RefCounted
 ## 补位之后棋盘就是真状态，旧的开战快照必须作废：幽灵格随之消失，
 ## 只在顶部提示条（view/lineup_notice.gd）留一句人话。
 
-const NOTE_CORE := "阵亡 %d 只已回备战席并自动补位"
+const NOTE_CORE_KEY := "lineup.settle_auto_note"
+const NOTE_REST_KEY := "lineup.settle_auto_rest"
 
 
 static func fainted_count(run: RunLoop, pre_battle: Dictionary) -> int:
@@ -38,9 +39,9 @@ static func fainted_count(run: RunLoop, pre_battle: Dictionary) -> int:
 static func note_text(fainted: int, placed: int) -> String:
 	if fainted <= 0:
 		return ""
-	var text := NOTE_CORE % fainted
+	var text := I18n.t(NOTE_CORE_KEY, {"count": fainted})
 	if placed < fainted:
-		text += " %d 格（余 %d 只留在备战席）" % [placed, fainted - placed]
+		text += I18n.t(NOTE_REST_KEY, {"placed": placed, "rest": fainted - placed})
 	return text
 
 
