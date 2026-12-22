@@ -393,6 +393,20 @@
     "shop.freeze_chip_tooltip_off": "冻结货架（0 金）",
     "shop.info_tooltip": "查看技能说明",
     "bench.loose_tooltip": "待装散件：先点它，再点一只没带饰品的棋装上",
-    "bench.waiting_badge": "待装"
+    "bench.waiting_badge": "待装",
+    "profile.title": "我的",
+    "profile.subtitle": "你的战线小档案",
+    "profile.section_battle": "战绩",
+    "profile.section_daily": "每日挑战",
+    "profile.section_journal": "手记",
+    "profile.stat_runs_cleared": "通关",
+    "profile.stat_runs_lost": "失败",
+    "profile.stat_runs_started": "开局",
+    "profile.stat_best_round": "最深回合",
+    "profile.stat_daily_cleared": "每日通关",
+    "profile.stat_daily_streak": "当前连签",
+    "profile.stat_journal": "手记解锁",
+    "profile.journal_fraction": "{unlocked}/{total}",
+    "profile.empty_value": "—"
   }
 }

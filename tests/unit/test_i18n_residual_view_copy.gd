@@ -91,8 +91,8 @@ func test_en_us_tables_aligned_and_no_cjk_on_new_keys() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(
 		en.size(),
-		391,
-		"界面文案表 310 + 32 + 38 - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2"
+		405,
+		"界面文案表 310 + 32 + 38 - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14"
 	)
 	var zh_keys: Array = zh.keys()
 	zh_keys.sort()

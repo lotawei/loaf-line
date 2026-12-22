@@ -44,6 +44,7 @@ func _hooks(rec: Dictionary) -> Dictionary:
 		"on_settings": func() -> void: rec["settings"] = int(rec.get("settings", 0)) + 1,
 		"on_continue": func() -> void: rec["continue"] = int(rec.get("continue", 0)) + 1,
 		"on_collection": func() -> void: rec["collection"] = int(rec.get("collection", 0)) + 1,
+		"on_profile": func() -> void: rec["profile"] = int(rec.get("profile", 0)) + 1,
 		"on_daily": func() -> void: rec["daily"] = int(rec.get("daily", 0)) + 1,
 	}
 
@@ -94,8 +95,9 @@ func test_home_tab_bar_collection_tab_routes_and_placeholders_are_safe() -> void
 	assert_not_null(me)
 	store.pressed.emit()
 	me.pressed.emit()
-	assert_eq(int(rec.get("collection", 0)), 1, "摊位 / 我的占位不触发现有回调")
-	assert_eq(GameRouter.current_route, "", "占位 tab 不切路由、不崩溃")
+	assert_eq(int(rec.get("profile", 0)), 1, "我的 tab 走 on_profile hook")
+	assert_eq(int(rec.get("collection", 0)), 1, "摊位占位不触发现有回调")
+	assert_eq(GameRouter.current_route, "", "有 hook 时不切路由、不崩溃")
 
 
 func test_home_tab_bar_collection_without_hook_falls_back_to_router() -> void:
@@ -105,6 +107,15 @@ func test_home_tab_bar_collection_without_hook_falls_back_to_router() -> void:
 	var collection := bar.find_child("BtnCollection", true, false) as Button
 	collection.pressed.emit()
 	assert_eq(GameRouter.current_route, "collection", "无 hook 时图鉴 tab 直走 collection 路由")
+
+
+func test_home_tab_bar_me_without_hook_falls_back_to_profile_route() -> void:
+	var host := Control.new()
+	add_child_autofree(host)
+	var bar := HomeTabBar.new().build(host, {}, "house", "BtnCollection")
+	var me := bar.find_child("Tab_me", true, false) as Button
+	me.pressed.emit()
+	assert_eq(GameRouter.current_route, "profile", "无 on_profile hook 时我的 tab 直走 profile 路由")
 
 
 func test_title_screen_home_layout_nodes_and_boss_is_vector_drawn() -> void:

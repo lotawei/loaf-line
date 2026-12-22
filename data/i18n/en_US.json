@@ -393,6 +393,20 @@
     "shop.freeze_chip_tooltip_off": "Freeze shelf (0G)",
     "shop.info_tooltip": "View skill details",
     "bench.loose_tooltip": "Loose trinket: tap it, then tap a unit with no trinket to equip",
-    "bench.waiting_badge": "Loose"
+    "bench.waiting_badge": "Loose",
+    "profile.title": "Me",
+    "profile.subtitle": "Your little record",
+    "profile.section_battle": "Battle Record",
+    "profile.section_daily": "Daily Challenge",
+    "profile.section_journal": "Journal",
+    "profile.stat_runs_cleared": "Cleared",
+    "profile.stat_runs_lost": "Defeated",
+    "profile.stat_runs_started": "Runs Started",
+    "profile.stat_best_round": "Best Round",
+    "profile.stat_daily_cleared": "Daily Clears",
+    "profile.stat_daily_streak": "Streak",
+    "profile.stat_journal": "Journal Unlocked",
+    "profile.journal_fraction": "{unlocked}/{total}",
+    "profile.empty_value": "—"
   }
 }

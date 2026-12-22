@@ -69,6 +69,7 @@ func _build_static_pages() -> void:
 				"on_settings": _on_open_settings,
 				"on_continue": _on_continue_run,
 				"on_collection": _on_open_collection,
+				"on_profile": _on_open_profile,
 				"on_daily": _on_open_daily_challenge,
 				"on_home": Callable(),
 			},
@@ -567,6 +568,11 @@ func _on_settings_back() -> void:
 func _on_open_collection() -> void:
 	## 标题页「图鉴」入口：走路由进 collection 页（返回回 main 外壳）。
 	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+
+
+func _on_open_profile() -> void:
+	## 标题页「我的」入口：走路由进 profile 数据总览页（返回回 main 外壳）。
+	GameRouter.to_scene(GameRouter.ROUTE_PROFILE)
 
 
 func _on_exit_to_title() -> void:
