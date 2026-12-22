@@ -115,24 +115,12 @@ static func _flat(
 	shadow_size: int = 0,
 	shadow_offset: Vector2 = Vector2.ZERO
 ) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.set_corner_radius_all(radius)
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	if shadow_size > 0 and shadow_color.a > 0.001:
-		sb.shadow_color = shadow_color
-		sb.shadow_size = shadow_size
-		sb.shadow_offset = shadow_offset
-	return sb
+	## 薄委托：真值在 CodexUnitsParts.flat（视图内仍有多处调用）。
+	return CodexUnitsParts.flat(fill, radius, shadow_color, shadow_size, shadow_offset)
 
 
 static func _transparent_style(radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.set_corner_radius_all(radius)
-	sb.set_border_width_all(0)
-	return sb
+	return CodexUnitsParts.transparent_style(radius)
 
 
 func _place(parent: Control, node: Control, pos: Vector2, node_size: Vector2) -> void:
@@ -226,185 +214,28 @@ func _step(delta: int) -> void:
 
 
 func _build_detail(hero: Control) -> void:
-	var card := Panel.new()
-	card.name = "CodexDetailCard"
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override(
-		"panel", _flat(UiArt.COL_PAPER_HI, 36, Color(UiArt.COL_SHADOW, 0.12), 18, Vector2(0, 8))
-	)
-	_place(hero, card, DETAIL_POS, DETAIL_SIZE)
-
-	var icon := TextureRect.new()
-	icon.name = "CodexDetailIcon"
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.texture = UiIcons.texture("swords", UiArt.COL_ACCENT)
-	_place(card, icon, Vector2(24, 24), Vector2(34, 34))
-
-	_detail_name = Label.new()
-	_detail_name.name = "CodexDetailSkillName"
-	_detail_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail_name.clip_text = true
-	_detail_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_detail_name.add_theme_font_size_override("font_size", 34)
-	_detail_name.add_theme_font_override("font", _bold_font())
-	_detail_name.add_theme_color_override("font_color", UiArt.COL_INK)
-	_place(card, _detail_name, Vector2(66, 16), Vector2(300, 46))
-
-	_detail_stats = Label.new()
-	_detail_stats.name = "CodexDetailStats"
-	_detail_stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail_stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_detail_stats.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_detail_stats.add_theme_font_size_override("font_size", 22)
-	_detail_stats.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.8))
-	_place(card, _detail_stats, Vector2(360, 22), Vector2(280, 36))
-
-	_detail_body = Label.new()
-	_detail_body.name = "CodexDetailBody"
-	_detail_body.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_detail_body.max_lines_visible = 3
-	_detail_body.add_theme_font_size_override("font_size", 21)
-	_detail_body.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
-	_place(card, _detail_body, Vector2(24, 70), Vector2(616, 84))
-
-	_detail_chips = HBoxContainer.new()
-	_detail_chips.name = "CodexDetailChips"
-	_detail_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_detail_chips.add_theme_constant_override("separation", 8)
-	_place(card, _detail_chips, Vector2(24, 166), Vector2(420, 34))
-
-	_detail_btn = Button.new()
-	_detail_btn.name = "BtnCodexSkillDetail"
-	_detail_btn.focus_mode = Control.FOCUS_NONE
-	_detail_btn.text = I18n.t("collection.skill_detail")
-	_detail_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_detail_btn.add_theme_font_size_override("font_size", 22)
-	_detail_btn.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	_detail_btn.add_theme_color_override("font_hover_color", UiArt.COL_ACCENT_DK)
-	_detail_btn.add_theme_color_override("font_pressed_color", UiArt.COL_ACCENT_DK)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		_detail_btn.add_theme_stylebox_override(state, _transparent_style(16))
-	_detail_btn.pressed.connect(_on_skill_detail_pressed)
-	_place(card, _detail_btn, Vector2(508, 158), Vector2(140, 44))
+	## 薄委托：构建块迁到 CodexUnitsParts（详情卡 + 图鉴墙，节点名/样式/接线不变）。
+	CodexUnitsParts.build_detail(self, hero)
 
 
 func _build_wall(hero: Control) -> void:
-	var wall_title := Label.new()
-	wall_title.name = "CodexWallTitle"
-	wall_title.text = I18n.t("collection.wall_title")
-	wall_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	wall_title.add_theme_font_size_override("font_size", 30)
-	wall_title.add_theme_font_override("font", _bold_font())
-	wall_title.add_theme_color_override("font_color", UiArt.COL_INK)
-	_place(hero, wall_title, WALL_TITLE_POS, WALL_TITLE_SIZE)
-
-	var all_btn := Button.new()
-	all_btn.name = "BtnCodexWallAll"
-	all_btn.focus_mode = Control.FOCUS_NONE
-	all_btn.text = I18n.t("collection.wall_all", {"count": _ids.size()})
-	all_btn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	all_btn.add_theme_font_size_override("font_size", 22)
-	all_btn.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.8))
-	all_btn.add_theme_color_override("font_hover_color", UiArt.COL_ACCENT_DK)
-	for state in ["normal", "hover", "pressed", "focus"]:
-		all_btn.add_theme_stylebox_override(state, _transparent_style(16))
-	all_btn.pressed.connect(_on_show_all_pressed)
-	_place(hero, all_btn, WALL_ALL_POS, WALL_ALL_SIZE)
-
-	var shelf := Panel.new()
-	shelf.name = "CodexWallShelf"
-	shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shelf.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.4), 32, 0)
-	)
-	_place(hero, shelf, WALL_SHELF_POS, WALL_SHELF_SIZE)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_%s" % side, 12)
-	shelf.add_child(margin)
-
-	var row := HBoxContainer.new()
-	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	row.add_theme_constant_override("separation", 10)
-	margin.add_child(row)
-
-	for i in mini(WALL_SLICE, _ids.size()):
-		var uid := _ids[i]
-		row.add_child(_make_wall_card(uid))
+	CodexUnitsParts.build_wall(self, hero)
 
 
 func _make_wall_card(unit_id: String) -> Control:
-	var btn := Button.new()
-	btn.name = "WallCard_%s" % unit_id
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	btn.add_theme_stylebox_override("normal", _flat(UiArt.COL_PAPER_HI, 24))
-	btn.add_theme_stylebox_override("hover", _flat(Color(UiArt.COL_PAPER_HI, 0.92), 24))
-	btn.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER, 0.95, Color(0, 0, 0, 0), 0))
-	btn.add_theme_stylebox_override("focus", _transparent_style(24))
-	btn.pressed.connect(_on_wall_card_pressed.bind(unit_id))
-
-	var col := VBoxContainer.new()
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 4)
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	btn.add_child(col)
-
-	var sprite := TextureRect.new()
-	sprite.name = "WallSprite_%s" % unit_id
-	sprite.custom_minimum_size = Vector2(112, 112)
-	sprite.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tex := UnitSprites.load_idle_texture(unit_id)
-	sprite.texture_filter = UnitArtFlat.filter_for(tex)
-	if tex != null:
-		sprite.texture = tex
-	col.add_child(sprite)
-
-	var name_l := Label.new()
-	name_l.name = "WallName_%s" % unit_id
-	var def: Dictionary = _catalog.get_unit(unit_id)
-	name_l.text = I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id)))
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.tooltip_text = name_l.text
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_l.add_theme_font_size_override("font_size", 19)
-	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(name_l)
-	return btn
+	return CodexUnitsParts.make_wall_card(self, unit_id)
 
 
 func _on_wall_card_pressed(unit_id: String) -> void:
-	var idx := _ids.find(unit_id)
-	if idx >= 0:
-		select_index(idx)
+	CodexUnitsParts.on_wall_card_pressed(self, unit_id)
 
 
 func _on_show_all_pressed() -> void:
-	var cb: Variant = _hooks.get("on_show_all", null)
-	if cb is Callable and (cb as Callable).is_valid():
-		(cb as Callable).call()
+	CodexUnitsParts.on_show_all_pressed(self)
 
 
 func _on_skill_detail_pressed() -> void:
-	var uid := current_unit_id()
-	if uid == "":
-		return
-	var cb: Variant = _hooks.get("on_skill_detail", null)
-	if cb is Callable and (cb as Callable).is_valid():
-		(cb as Callable).call(uid)
+	CodexUnitsParts.on_skill_detail_pressed(self)
 
 
 func _refresh() -> void:
