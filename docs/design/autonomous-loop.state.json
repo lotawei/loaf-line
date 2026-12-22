@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T19:02:56+08:00",
+  "updated_at": "2026-12-22T19:43:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-demo-extract-log",
+    "id": "run-demo-extract-shop-actions",
     "status": "completed",
-    "commit": "875e6da",
-    "at": "2026-12-22T19:02:56+08:00"
+    "commit": "f59fbfc",
+    "at": "2026-12-22T19:43:11+08:00"
   },
   "items": [
     {
@@ -564,6 +564,20 @@
       "order": 43,
       "title": "技术债：run_demo 商店/事件/买卖动作拆到独立脚本（800 → ≤650 行）",
       "acceptance": "与 run-demo-extract / run-demo-extract-log 同一模式原样迁出、行为与画面零变化：新增 `view/run_demo_shop_actions.gd`（`RunDemoShopActions`：`accept_event(demo)` 迁 `_on_accept_event`、`skip_event(demo)` 迁 `_on_skip_event`、`buy(demo, index)` 迁 `_on_buy`（含饰品自动穿戴提示条与选中逻辑）、`auto_place(demo)` 迁 `_on_auto_place`、`sell(demo)` 迁 `_on_sell`、`reroll(demo)` 迁 `_on_reroll`、`shop_cta(demo)` 迁 `_on_shop_cta`，全部仍以 demo 字段读写并用 `demo._refresh_phase()/_append_log()/_toast_show()/_clear_selection()` 等既有方法，不新增 `sim/` 规则；`run_demo.gd` 里这些 `_on_*` 只留一行委托（信号接线与测试直调路径不变）；新增 `tests/unit/test_run_demo_shop_actions.gd` ≥5 条（接受/跳过事件→日志与状态、买入棋子/饰品→提示条与选中、一键上阵→空场 toast、出售→选前排/备战席/未选提示、刷新→扣金与货架变更、CTA→空场一键上阵/事件未处理阻断/有棋开战）；`wc -l view/run_demo.gd` ≤650；全量 1228+新增全绿无加载失败脚本（`grep \"Failed to load script\\|Ignoring script\"` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-demo-extract-shop-actions",
+      "started_at": "2026-12-22T19:36:09+08:00",
+      "commit": "f59fbfc",
+      "done_at": "2026-12-22T19:43:11+08:00",
+      "note": "商店/事件/买卖/备战席动作拆到 RunDemoShopActions，run_demo 800→630 行，行为零变化",
+      "tests": 1236
+    },
+    {
+      "id": "run-demo-extract-tap-actions",
+      "order": 44,
+      "title": "技术债：run_demo 棋盘/备战席点击与开战入口拆到独立脚本（630 → ≤520 行）",
+      "acceptance": "与 run-demo-extract / run-demo-extract-log / run-demo-extract-shop-actions 同一模式原样迁出、行为与画面零变化：新增 `view/run_demo_tap_actions.gd`（`RunDemoTapActions`：`enemy_slot_pressed(demo, slot)` 迁 `_on_enemy_slot_pressed`、`player_board_pressed(demo, slot)` 迁 `_on_player_board_pressed`、`board_slot_pressed(demo, is_player, slot)` 迁 `_on_board_slot_pressed`、`enemy_slot_long_press(demo, slot)`/`player_slot_long_press(demo, slot)`/`board_slot_long_press(demo, is_player, slot)` 迁同名长按、`start_fight(demo)` 迁 `_on_fight`（开战入口，含 `RunDemoShopView.has_field_unit` / `go_to_lineup` / `begin_battle` 与 `_pre_battle_field/_event_cursor/_highlight/_status_overlay/_bubble_text/_float_text/_fx/_playback/_vfx` 重置，顺序不变），均用 demo 既有字段与方法；`run_demo.gd` 的 `_on_*`/`_on_fight` 只留一行委托（信号接线、`RunDemoShopActions.shop_cta` 的 `demo._on_fight()` 与测试直调路径不变）；`wc -l view/run_demo.gd` ≤520；新 `tests/unit/test_run_demo_tap_actions.gd` ≥5 条（敌方格短按无操作、我方棋盘短按选格/落子/交换/移动、长按开只读详情不改选中、开战入口空场 toast 与成功进 BATTLE 重置状态、run_demo 委托与外部字段契约）；全量 1236+新增全绿无加载失败脚本（`grep \"Failed to load script\\|Ignoring script\"` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -861,6 +875,13 @@
       "status": "done",
       "commit": "875e6da",
       "tests": 1228
+    },
+    {
+      "at": "2026-12-22T19:43:11+08:00",
+      "id": "run-demo-extract-shop-actions",
+      "status": "done",
+      "commit": "f59fbfc",
+      "tests": 1236
     }
   ]
 }
