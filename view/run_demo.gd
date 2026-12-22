@@ -243,7 +243,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				_set_speed(3.0)
 			KEY_P:
 				if int(_run.snapshot()["phase"]) == RunLoop.Phase.BATTLE:
-					_toggle_pause()
+					RunDemoModals.toggle_pause(self)
 			KEY_F1:
 				_toggle_log()
 			KEY_M:
@@ -279,22 +279,20 @@ func _build_ui() -> void:
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.set_safe_insets(DisplayLayout.current_insets())
 
-	## 结算/暂停时压一层薄幕，让弹卡成为焦点，同时挡住背后的误点。
-	## 遮罩挂在逻辑画布下，但外扩到宿主视口（register_host_bleed），避免 letterbox 露缝。
-	_modal_dim = ColorRect.new()
-	_modal_dim.name = "ModalDim"
-	_modal_dim.color = Color(UiArt.COL_SHADOW, 0.58)
-	_modal_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_modal_dim.visible = false
-	_canvas.add_child(_modal_dim)
-	_canvas.register_host_bleed(_modal_dim)
-
-	## 模态层：结算/暂停卡居中覆盖，不参与任何流式排版
-	_modal_layer = CenterContainer.new()
-	_modal_layer.name = "ModalLayer"
-	_modal_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.add_child(_modal_layer)
-	_modal_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	## 结算/暂停弹层（压暗幕 + 居中弹卡）：实体在 view/run_demo_modals.gd
+	(
+		RunDemoModals
+		. build(
+			self,
+			_canvas,
+			{
+				"on_settle": _on_settle_pressed,
+				"on_back_to_title": _on_back_to_title,
+				"on_resume": RunDemoModals.resume_from_pause.bind(self),
+				"on_forfeit": RunDemoModals.forfeit_battle.bind(self),
+			}
+		)
+	)
 
 	## 顶部 HUD 单独一层：压在结算/暂停压暗层与弹卡之上，顶部信息在弹窗出现时也常驻可见、不被盖。
 	_hud_layer = Control.new()
@@ -396,7 +394,7 @@ func _build_ui() -> void:
 	_btn_pause = Button.new()
 	_btn_pause.text = I18n.t("battle.pause")
 	_btn_pause.custom_minimum_size = Vector2(104, 44)
-	_btn_pause.pressed.connect(_toggle_pause)
+	_btn_pause.pressed.connect(RunDemoModals.toggle_pause.bind(self))
 	UiArt.set_button_icon(_btn_pause, "pause")
 	UiArt.style_button(_btn_pause, "ghost_light")
 	_battle_bar.add_child(_btn_pause)
@@ -418,74 +416,7 @@ func _build_ui() -> void:
 	_battle_bar.add_child(_btn_log)
 	RunDemoLayout.place(_battle_bar, RunDemoLayout.BATTLE_BAR_RECT)
 
-	_settle_card = PanelContainer.new()
-	_settle_card.add_theme_stylebox_override("panel", UiArt.paper_style(24, 1.0))
-	_settle_card.custom_minimum_size = Vector2(540, 0)
-	_settle_card.visible = false
-	_modal_layer.add_child(_settle_card)
-	_settle_panel = VBoxContainer.new()
-	_settle_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	_settle_card.add_child(_settle_panel)
-	var kicker := Label.new()
-	kicker.text = I18n.t("settle.kicker")
-	kicker.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	kicker.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	kicker.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	_settle_panel.add_child(kicker)
-	_settle_title = Label.new()
-	_settle_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settle_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
-	_settle_title.add_theme_color_override("font_color", UiArt.COL_INK)
-	_settle_panel.add_child(_settle_title)
-	_settle_note = Label.new()
-	_settle_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_settle_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_settle_note.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	_settle_note.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	_settle_panel.add_child(_settle_note)
-	RunBattleAwards.build(_settle_panel)
-	StorySettlePanel.build(_settle_panel)
-	_settle_btn = Button.new()
-	_settle_btn.name = "SettlePrimaryBtn"
-	_settle_btn.custom_minimum_size = Vector2(220, 54)
-	_settle_btn.pressed.connect(_on_settle_pressed)
-	UiArt.set_button_icon(_settle_btn, "back")
-	UiArt.style_button(_settle_btn, "primary")
-	var settle_row := CenterContainer.new()
-	settle_row.add_child(_settle_btn)
-	_settle_panel.add_child(settle_row)
-	RunEndChrome.build(_settle_panel, _on_back_to_title)
-
-	_pause_card = PanelContainer.new()
-	_pause_card.add_theme_stylebox_override("panel", UiArt.paper_style(16, 0.97))
-	_pause_card.custom_minimum_size = Vector2(460, 0)
-	_pause_card.visible = false
-	_modal_layer.add_child(_pause_card)
-	_pause_panel = VBoxContainer.new()
-	_pause_panel.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	_pause_card.add_child(_pause_panel)
-	var pause_title := Label.new()
-	pause_title.text = I18n.t("battle.pause")
-	pause_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pause_title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
-	pause_title.add_theme_color_override("font_color", UiArt.COL_INK)
-	_pause_panel.add_child(pause_title)
-	var btn_resume := Button.new()
-	btn_resume.text = I18n.t("battle.resume")
-	btn_resume.custom_minimum_size = Vector2(0, 50)
-	btn_resume.pressed.connect(_on_resume_from_pause)
-	UiArt.set_button_icon(btn_resume, "go")
-	UiArt.style_button(btn_resume, "primary")
-	_pause_panel.add_child(btn_resume)
-	var btn_forfeit := Button.new()
-	btn_forfeit.text = I18n.t("battle.forfeit")
-	btn_forfeit.tooltip_text = I18n.t("battle.forfeit_tooltip")
-	btn_forfeit.custom_minimum_size = Vector2(0, 48)
-	btn_forfeit.pressed.connect(_on_forfeit_battle)
-	UiArt.set_button_icon(btn_forfeit, "exit")
-	UiArt.style_button(btn_forfeit, "paper")
-	_pause_panel.add_child(btn_forfeit)
-
+	## 结算卡 / 暂停卡已迁到 view/run_demo_modals.gd（RunDemoModals.build）
 	_board_wrap = _board_block
 
 
@@ -892,38 +823,6 @@ func _toggle_log() -> void:
 	_log_card.visible = _log_enabled and RunPhaseChrome.shows_action_log(phase)
 	_log.text = "\n".join(_log_lines)
 	_append_log(I18n.t("battle.oplog.log_on" if _log_enabled else "battle.oplog.log_off"))
-
-
-func _toggle_pause() -> void:
-	if int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
-		return
-	_paused = true
-	_playing = false
-	_battle_bar.visible = false
-	_pause_card.visible = true
-	_append_log(I18n.t("battle.oplog.pause"))
-
-
-func _on_resume_from_pause() -> void:
-	if int(_run.snapshot()["phase"]) != RunLoop.Phase.BATTLE:
-		return
-	_paused = false
-	_playing = true
-	_pause_card.visible = false
-	_battle_bar.visible = true
-	_btn_pause.text = I18n.t("battle.pause")
-	_append_log(I18n.t("battle.oplog.resume"))
-
-
-func _on_forfeit_battle() -> void:
-	if not _run.forfeit_battle():
-		_append_log(I18n.t("battle.oplog.forfeit_fail"))
-		return
-	_paused = false
-	_playing = false
-	_pause_card.visible = false
-	_append_log(I18n.t("battle.oplog.forfeit"))
-	_refresh_phase()
 
 
 func _on_speed_pressed() -> void:
