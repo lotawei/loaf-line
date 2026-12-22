@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T08:04:18+08:00",
+  "updated_at": "2026-12-22T08:42:15+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-residual-view-copy",
+    "id": "i18n-residual-scan",
     "status": "completed",
-    "commit": "95a390e",
-    "at": "2026-12-22T08:04:18+08:00"
+    "commit": "07c452e",
+    "at": "2026-12-22T08:42:15+08:00"
   },
   "items": [
     {
@@ -346,6 +346,18 @@
       "order": 27,
       "title": "国际化续作：视图层硬编码中文扫描与零散静态文案收口",
       "acceptance": "新增只读扫描/测试（如 tests/unit/test_i18n_residual_scan.gd + scripts/i18n_residual_scan.gd）：遍历 view/**/*.gd 非注释字符串字面量含 CJK 的行，输出基线清单并区分「已走 I18n.t/content_text 的 fallback / 数据默认文案」与「真静态硬编码」；在 en_US 真渲染 12 屏 + OCR 基础上修掉仍会露出的零散静态中文（如 view/ui_formal_copy.gd 等），确实不展示的归入白名单并写理由；zh_CN 逐字不变、golden 6/6 零像素差异、missing_keys() 空；新增 key 双表同步（en 无中文残留）；docs §4.18 + README + AGENTS 同步。",
+      "status": "done",
+      "attempts": 0,
+      "commit": "07c452e",
+      "done_at": "2026-12-22T08:42:15+08:00",
+      "note": "view CJK residual scanner + whitelist, 37 stray static keys (329->366), hardcoded=0",
+      "tests": 1133
+    },
+    {
+      "id": "i18n-daily-title-source",
+      "order": 28,
+      "title": "国际化收尾：今日挑战标题单一来源",
+      "acceptance": "`docs/design/i18n.md` §5 项 7：标题页「今日挑战」按钮文案的底表两处原文（`data/i18n/zh_CN.json`/`en_US.json` 的 `title.daily` 与 `data/daily/daily.json` 的 `title`）收成单一来源（`DailyChallenge.title()` 或 `I18n.content_text(\"daily\", id, \"title\", …)` 一方，另一方不再重复硬编码；`app_shell.daily_button_text` 仍走 `title.daily_with_date|daily_best_*` 模板）；zh「今日挑战」/ en `Daily Challenge` 逐字不变、golden 6/6 零像素、`missing_keys()` 空；相关 `test_i18n*.gd` / `test_daily_challenge.gd` 断言同步；docs §4.19 + README + AGENTS 同步。不改规则/存档。",
       "status": "queued",
       "attempts": 0
     }
@@ -531,6 +543,13 @@
       "status": "done",
       "commit": "95a390e",
       "tests": 1126
+    },
+    {
+      "at": "2026-12-22T08:42:15+08:00",
+      "id": "i18n-residual-scan",
+      "status": "done",
+      "commit": "07c452e",
+      "tests": 1133
     }
   ]
 }

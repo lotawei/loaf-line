@@ -1,6 +1,6 @@
 # 国际化文案表（`data/i18n/`）
 
-界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前有简体中文 `zh_CN.json`（默认/回退语言）与英文 `en_US.json` 两份界面文案表（各 297 key），其它语言按同结构再补。
+界面文案按 key 外置在这里；代码只写 `I18n.t("key")`，不把中文写死在 `view/*.gd`。当前有简体中文 `zh_CN.json`（默认/回退语言）与英文 `en_US.json` 两份界面文案表（各 366 key），其它语言按同结构再补。
 
 ## 文件
 
@@ -8,7 +8,8 @@
 | --- | --- |
 | `index.json` | `default`（默认/回退语言，`zh_CN`）+ `locales`（可切换语言列表，对应 `<locale>.json`）。加新语言 = 加一份 `<locale>.json` + 这里加一项。 |
 | `zh_CN.json` | 简体中文文案表：`schema_version: 1` / `locale` / `name` / `strings: {key: 文案}`。 |
-| `en_US.json` | 英文界面文案表（297 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
+| `en_US.json` | 英文界面文案表（366 key 全量）：结构同 `zh_CN.json`，`name: "English"`；key 集合与占位符集合须与 `zh_CN.json` 一致（`tests/unit/test_i18n_en_us.gd` 守着）。 |
+| `residual_whitelist.json` | 视图层硬编码中文扫描（`core/i18n_residual_scan.gd`）的白名单：文件级 `{kind, reason}`；诊断日志/调试页/元信息/数据默认文案 fallback/字体测试清单/zh 着色关键词才可进，真会显示给玩家的静态中文必须进双表（`tests/unit/test_i18n_residual_scan.gd` 守着理由、文件存在且仍命中）。 |
 | `<locale>/content.json` | 某语言的**数据内容文本**覆写表（可选）：`schema_version: 1` / `locale` / `content: {<kind>: {<id>: {<field>: "文本"}}}`；`zh_CN` 原文在 `data/*.json` 不建此表；现有 `en_US/content.json` 为 12 个 kind 全量（units 24 `name` + items 12×4 + habits 9×6 + skills 24×5 + story 80 + leaders 24 + events 23（含 3 条 `battle_notice`）+ tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 = 406 字段；`I18nCoverage` covered 406 / missing 0），未知字段仍按约定回退中文原文。 |
 
 ## 数据内容文本覆写（`<locale>/content.json`，2026-12-21 底座）
@@ -110,7 +111,8 @@
 - 十五期 `i18n-content-en-us-3`：`en_US/content.json` 追加 `story` 切片 3（全量 80 字段 / 55 个 id：roster_line 24 + 结局 12 + 总结 2 + 羁绊彩蛋 4 + 感悟卡 18 + 开场白 6 + 局中节拍 14，`beat_star3.line` 的 `{name}` 保留），其余 kind 仍回退中文（`missing_keys()` 空）；`I18nCoverage` 403 = covered 326 / missing 77（leaders 24、events 20、tutorial 11、meta 10、combos 8、stages 3、daily 1）；`tests/unit/test_i18n_content_en_us_story.gd` 5 条。
 - 十六期 `i18n-content-en-us-4`：`en_US/content.json` 补切片 4 收尾（leaders 24 / events 20 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1 = 77 字段；`tutorial/explain.text` 保留 `{rounds}`；`I18nCoverage` 403 = covered 403 / missing 0，CLI `--strict` 退出码 0）；`tests/unit/test_i18n_content_en_us_rest.gd` 4 条。
 
+- 十九期 `i18n-residual-scan`：视图层硬编码中文只读扫描 `core/i18n_residual_scan.gd`（`I18nResidualScan`，`scripts/i18n_residual_scan.gd` CLI `--json|--all|--strict`；当前 `hits=331 / whitelisted=331 / hardcoded=0`）+ 白名单 `residual_whitelist.json`；零散静态文案 329 → **366 key**（+37：`battle.deploying`、`battle.side.enemy|player`、`battle.turn_mark`、`battle.pose.*` 10、`battle.item_signal.*` 10、`lineup.settle_auto_note|settle_auto_rest|ghost_hint|ghost_pill`、`shop.freeze_*` 6 + `shop.info_tooltip`、`bench.loose_tooltip|waiting_badge`；站位标记复用 `enum.row.*`）；`tests/unit/test_i18n_residual_scan.gd` 7 条，全量 1133。
 - 十八期 `i18n-residual-view-copy`：残留硬编码中文收口（界面文案表 297 → 329 key：`synergy.*` 17 / `shop.price|sold` / `battle.hp_bar.*` / `story_overlay.*` 5 / `unlock.progress.*` 5 / `battle.event_notice`；`UnlockTable.progress_text` 按 metric 出 key；`RunBattleAwards` 棋名走 `units.name` 覆写；`events.*.battle_notice` 进 `content.json` 覆写 + `I18nCoverage` 403 → 406，events 20 → 23；`sim/run_memory` 开战提示模板 + 事件名/notice 均走 `content_text`）；`tests/unit/test_i18n_residual_view_copy.gd` 8 条。
 - 十七期 `i18n-en-us-layout`：英文界面真渲染抽帧 `scripts/capture_i18n_en_us.gd`（12 屏 + 溢出扫描，`--out=DIR [--locale=en_US]`）`overflow_total=0`；`view/unit_card.gd` 货架卡名超长（en_US `Old Cardboard Box` 115px > 108px 内宽）改 `clip_text + OVERRUN_TRIM_ELLIPSIS + tooltip_text`（zh_CN 零变化）；`tests/unit/test_i18n_en_us_layout.gd` 5 条（节拍短条 / 设置·带队人·选关按钮与关卡卡 / 商店事件条+24 棋 12 饰品名+技能横幅 / 备战名字签 / StoryOverlay 长句）；残留硬编码中文见队列 `i18n-residual-view-copy`。
 
-**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）；`en_US/content.json` 主流程数据内容已 406/406 全覆盖。视图层残留硬编码中文已在十八期 `i18n-residual-view-copy` 收口（剩余零散中文常量由队列 `i18n-residual-scan` 扫尾）。
+**未覆盖**：`data/*` 其余非主流程展示文本（`data/roster/reserve.json`、`data/stages/combo_*.json` 等）；`en_US/content.json` 主流程数据内容已 406/406 全覆盖。视图层残留硬编码中文已在十八期 `i18n-residual-view-copy` 与十九期 `i18n-residual-scan` 收口（界面 366 key；扫描 `hardcoded=0`，白名单文件均有理由）。
