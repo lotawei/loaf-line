@@ -24,6 +24,20 @@ func after_each() -> void:
 	SaveStore.set_shared(MemorySaveStore.new())
 
 
+func _settle_home_rollers(shell: Node) -> void:
+	## 首页数值滚动（ui-motion-coin）首帧从 0 起滚 0.4s：测试直接推到终帧，断言真实值终态。
+	for label_name in [
+		"HomeCoinsLabel", "HomeStatValue_wins", "HomeStatValue_codex", "HomeStatValue_deepest"
+	]:
+		var label := shell.find_child(label_name, true, false) as Label
+		if label == null:
+			continue
+		var roller := label.find_child("ValueRoller", true, false) as HomeValueRoller
+		if roller != null:
+			roller.set_process(false)
+			roller._process(1.0)
+
+
 func _hooks(rec: Dictionary) -> Dictionary:
 	return {
 		"on_start": func() -> void: rec["start"] = int(rec.get("start", 0)) + 1,
@@ -237,6 +251,7 @@ func test_app_shell_home_stats_reflect_save_meta_and_daily_streak() -> void:
 	var shell: Node = APP_SHELL.instantiate()
 	add_child_autofree(shell)
 	await get_tree().process_frame
+	_settle_home_rollers(shell)
 	assert_eq(
 		(shell.find_child("HomeStatValue_wins", true, false) as Label).text, "4", "胜场读 runs_cleared"
 	)

@@ -1,10 +1,11 @@
 class_name UiMotionAnimator
 extends Node
 
-## 通用入场动效驱动（队列 `ui-motion-pass`）：只改 transform / opacity，不重画。
-## 两种 mode：
+## 通用入场动效驱动（队列 `ui-motion-pass` / `ui-motion-coin`）：只改 transform / opacity，不重画。
+## 三种 mode：
 ##   pop  —— 缩放 `bubble_pop.scale`（0.86→1）+ 透明度淡入，参数读 UiMotion.section("bubble_pop")
 ##   rise —— 旧页淡出 / 新页上浮 `page_transition.rise_px` + 淡入，参数读 UiMotion.section("page_transition")
+##   coin —— 金币图标弹起 `coin_pop.bounce_px` + 旋转 `coin_pop.spin_deg`（position.y + rotation，参数读 coin_pop）
 ## 关键约定：**首帧 _process 才应用起始态**，所以节点初始（稳态 / 暂停截图）就是终态——
 ## golden 抽帧（SceneTree.paused）下零差异；`UiMotion.enabled=false` 时直接不启动。
 
@@ -17,6 +18,7 @@ var _done: bool = false
 var _base_position := Vector2.ZERO
 var _base_scale := Vector2.ONE
 var _base_alpha: float = 1.0
+var _base_rotation: float = 0.0
 
 
 static func attach_pop(node: Control) -> UiMotionAnimator:
@@ -37,6 +39,18 @@ static func attach_rise(node: Control) -> UiMotionAnimator:
 	anim.mode = "rise"
 	var cfg := UiMotion.section("page_transition")
 	anim._duration = UiMotion.duration_s(cfg, "page_in_ms", 240.0)
+	node.add_child(anim)
+	return anim
+
+
+## 首页金币胶囊图标：弹起 + 旋转（绕自身中心，调用方设 pivot_offset = size / 2）。
+static func attach_coin(node: Control) -> UiMotionAnimator:
+	var anim := UiMotionAnimator.new()
+	anim.name = "CoinAnimator"
+	anim.target = node
+	anim.mode = "coin"
+	var cfg := UiMotion.section("coin_pop")
+	anim._duration = UiMotion.duration_s(cfg, "duration_ms", 500.0)
 	node.add_child(anim)
 	return anim
 
@@ -65,6 +79,7 @@ func _capture_base() -> void:
 	_base_position = target.position
 	_base_scale = target.scale
 	_base_alpha = target.modulate.a
+	_base_rotation = target.rotation_degrees
 
 
 func _process(delta: float) -> void:
@@ -88,6 +103,10 @@ func _apply(t: float) -> void:
 		var cfg := UiMotion.section("bubble_pop")
 		target.scale = Vector2.ONE * UiMotion.bubble_scale(t, cfg)
 		target.modulate.a = UiMotion.bubble_fade(t, cfg)
+	elif mode == "coin":
+		var cfg := UiMotion.section("coin_pop")
+		target.position.y = _base_position.y + UiMotion.coin_lift_px(t, cfg)
+		target.rotation_degrees = _base_rotation + UiMotion.coin_spin_deg(t, cfg)
 	else:
 		var cfg := UiMotion.section("page_transition")
 		target.position.y = _base_position.y + UiMotion.page_rise_offset(t, cfg)
@@ -101,5 +120,7 @@ func _finish() -> void:
 			target.scale = _base_scale
 		else:
 			target.position = _base_position
+		if mode == "coin":
+			target.rotation_degrees = _base_rotation
 		target.modulate.a = _base_alpha
 	set_process(false)

@@ -26,6 +26,11 @@ var _streak_badge: Control
 var _streak_label: Label
 var _bubble_label: Label
 var _bubble_anim: UiMotionAnimator
+var _coins_roller: HomeValueRoller
+var _wins_roller: HomeValueRoller
+var _codex_roller: HomeValueRoller
+var _deepest_roller: HomeValueRoller
+var _codex_total: int = 0
 
 
 func build(parent: Control, hooks: Dictionary, home_data: Dictionary = {}) -> Control:
@@ -159,6 +164,9 @@ func _build_top_bar(content: Control) -> void:
 	coin_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	coin_icon.texture = UiIcons.texture("coin", Color("D99A1E"))
 	_place(coin_pill, coin_icon, Vector2(14, 10), Vector2(28, 28))
+	## 金币弹起 + 旋转 360°（motion.json → coin_pop）：绕图标自身中心转，只动 position/rotation。
+	coin_icon.pivot_offset = coin_icon.size * 0.5
+	UiMotionAnimator.attach_coin(coin_icon)
 	_coins_label = Label.new()
 	_coins_label.name = "HomeCoinsLabel"
 	_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -167,6 +175,9 @@ func _build_top_bar(content: Control) -> void:
 	_coins_label.add_theme_color_override("font_color", UiArt.COL_INK)
 	_coins_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_place(coin_pill, _coins_label, Vector2(46, 4), Vector2(96, 40))
+	_coins_roller = HomeValueRoller.attach(
+		_coins_label, func(n: int) -> String: return format_count(n)
+	)
 
 	var settings := Button.new()
 	settings.name = "BtnSettings"
@@ -422,10 +433,18 @@ func _build_stats(content: Control) -> void:
 		match str(def["id"]):
 			"wins":
 				_wins_label = value
+				_wins_roller = HomeValueRoller.attach(value, func(n: int) -> String: return str(n))
 			"codex":
 				_codex_label = value
+				_codex_roller = HomeValueRoller.attach(
+					value, func(n: int) -> String: return "%d / %d" % [n, _codex_total]
+				)
 			"deepest":
 				_deepest_label = value
+				_deepest_roller = HomeValueRoller.attach(
+					value,
+					func(n: int) -> String: return I18n.t("home.stat.deepest_value", {"n": n})
+				)
 
 
 func refresh_home(data: Dictionary) -> void:
@@ -434,18 +453,27 @@ func refresh_home(data: Dictionary) -> void:
 		return
 	var level := maxi(int(data.get("level", 1)), 1)
 	_level_label.text = I18n.t("home.level", {"level": level})
-	_coins_label.text = format_count(int(data.get("coins", 0)))
+	var coins := int(data.get("coins", 0))
+	_roll_value(_coins_roller, _coins_label, coins, format_count(coins))
 	_stage_tag_label.text = I18n.t("home.stage_tag", {"n": maxi(int(data.get("stage_no", 1)), 1)})
-	_wins_label.text = str(maxi(int(data.get("wins", 0)), 0))
-	_codex_label.text = (
-		"%d / %d"
-		% [maxi(int(data.get("codex_done", 0)), 0), maxi(int(data.get("codex_total", 0)), 0)]
-	)
-	var deepest := int(data.get("deepest", 0))
-	_deepest_label.text = "—" if deepest <= 0 else I18n.t("home.stat.deepest_value", {"n": deepest})
+	var wins := maxi(int(data.get("wins", 0)), 0)
+	_roll_value(_wins_roller, _wins_label, wins, str(wins))
+	var codex_done := maxi(int(data.get("codex_done", 0)), 0)
+	_codex_total = maxi(int(data.get("codex_total", 0)), 0)
+	_roll_value(_codex_roller, _codex_label, codex_done, "%d / %d" % [codex_done, _codex_total])
+	var deepest := maxi(int(data.get("deepest", 0)), 0)
+	var deepest_text := "—" if deepest <= 0 else I18n.t("home.stat.deepest_value", {"n": deepest})
+	_roll_value(_deepest_roller, _deepest_label, deepest, deepest_text)
 	var streak := maxi(int(data.get("daily_streak", 0)), 0)
 	_streak_badge.visible = streak > 0
 	_streak_label.text = I18n.t("home.streak_days", {"n": streak})
+
+
+func _roll_value(roller: HomeValueRoller, label: Label, value: int, final_text: String) -> void:
+	## 稳态先写真实值；滚动器首帧才从 0 滚到 value（滚动中/结束后刷新直接落终值）。
+	label.text = final_text
+	if roller != null and is_instance_valid(roller):
+		roller.set_value(value, final_text)
 
 
 static func format_count(value: int) -> String:

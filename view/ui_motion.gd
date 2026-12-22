@@ -239,3 +239,31 @@ static func carousel_side_transform(distance_slots: float, cfg: Dictionary = {})
 		"scale": lerpf(1.0, sc, d),
 		"opacity": lerpf(1.0, op, d),
 	}
+
+
+# ---- 金币弹起 / 数字滚动（队列 ui-motion-coin） ----
+
+
+## 金币弹起弧线：t ∈ [0,1] → y 偏移（0 → -bounce_px → 0，向上为负；端点精确为 0）。
+static func coin_lift_px(t: float, cfg: Dictionary = {}) -> float:
+	var c: Dictionary = cfg if not cfg.is_empty() else section("coin_pop")
+	var bounce := _num(c, "bounce_px", 18.0)
+	var p := clampf(t, 0.0, 1.0)
+	return -bounce * 4.0 * p * (1.0 - p)
+
+
+## 金币旋转：t ∈ [0,1] → 0..spin_deg（ease_in_out，端点精确 0 / 360）。
+static func coin_spin_deg(t: float, cfg: Dictionary = {}) -> float:
+	var c: Dictionary = cfg if not cfg.is_empty() else section("coin_pop")
+	var spin := _num(c, "spin_deg", 360.0)
+	return spin * ease_in_out(clampf(t, 0.0, 1.0))
+
+
+## 数字滚动：t ∈ [0,1] → from..to 的整数（ease_in_out，端点精确等于 from / to）。
+static func count_value(t: float, from_value: int, to_value: int) -> int:
+	var p := clampf(t, 0.0, 1.0)
+	if p <= 0.0:
+		return from_value
+	if p >= 1.0:
+		return to_value
+	return int(round(lerpf(float(from_value), float(to_value), ease_in_out(p))))
