@@ -41,15 +41,6 @@ func get_combo(combo_id: String) -> Dictionary:
 
 
 func _read_json(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
+	if not GameAssets.exists(path):
 		return {}
-	var text := file.get_as_text()
-	file.close()
-	var json := JSON.new()
-	if json.parse(text) != OK:
-		return {}
-	var data: Variant = json.data
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	return data
+	return GameAssets.json(path)

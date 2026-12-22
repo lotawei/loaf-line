@@ -100,6 +100,9 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 
 | 调用点 | 迁移内容 | 零差异说明 |
 | --- | --- | --- |
+| `sim/unit_catalog.gd` / `sim/combo_catalog.gd` | `_read_json` → 先 `GameAssets.exists` 再 `GameAssets.json`（棋子 / 技能 / 习性 / 组合定义走统一缓存） | 缺失/坏 JSON 仍返回 `{}`；缺失文件不报错（exists 先挡住），坏 JSON 由 GameAssets 记一次 `push_error`；`_normalize_def`（atk/hp 转 int）不变 |
+| `sim/item_catalog.gd` / `sim/shop_event_catalog.gd` / `sim/leader_catalog.gd` | 目录扫描读文件 → 先 `GameAssets.exists` 再 `GameAssets.json` | `all_ids` / `enabled_ids` / 排序与产出数据零差异；缺失文件跳过不报错 |
+| `sim/roster_catalog.gd` | 去掉自有静态 `_cache`，`_ids_from` → 先 `GameAssets.exists` 再 `GameAssets.json` | 缺失文件返回 `[]` 不报错；缓存统一在 GameAssets，改盘后 `GameAssets.clear_cache()` 即重读 |
 | `sim/stage_catalog.gd` | `_read_json` → `GameAssets.json`（`load_all` / `load_stage_index` / `load_run_stage` 全部受益）；`_static_init` 向 `StageService` 注册读取后端 | 解析结果同为 `Dictionary`；缺失/坏 JSON 仍返回 `{}`（新增一次性 `push_error` 日志）；`load_run_stage` 的 `StageSchema` 校验与错误输出不变 |
 | `view/vfx_recipe.gd` | `has_recipe` → `GameAssets.exists`；`load_recipe` → `GameAssets.json`（仍先 `exists` 再读，缺文件不报错）；`clear_cache` 同步清 `GameAssets` | 配方归一化、校验、`MISSING_RECIPE` 哨兵与缓存语义完全一致；所有 `VfxRecipe` 测试通过 |
 | `view/unit_art_flat.gd` | `has_art` / `has_part` → `GameAssets.exists`；`load_composite` / `load_part` → `GameAssets.texture`；`parts_doc` → `GameAssets.json` | 仍保留本类 mipmap 生成与 `(unit_id, part)` 缓存；`ResourceLoader` 语义未变 |
@@ -111,8 +114,10 @@ var run := RunLoop.new(catalog)  # 默认读 StageService.current_stage_id()
 
 | 候选 | 位置 | 暂不迁理由 |
 | --- | --- | --- |
-| `UnitCatalog._read_json` | `sim/unit_catalog.gd` | 纯读、低风险，但一次 `load_all` 读上百个 JSON，缓存常驻内存需评估；下一批优先迁 |
-| 其它 Catalog 读取 | `sim/roster_catalog.gd`、`sim/item_catalog.gd`、`sim/shop_event_catalog.gd`、`sim/leader_catalog.gd`、`sim/habit_catalog.gd` | 同上，逐个确认测试零差异后再迁 |
+| `Balance._read_json` | `sim/balance.gd` | 有自有 warn-once 倍率表语义（缺失静默回落、`_warned` 去重）且读的是可选调参文件；改走 GameAssets 会多 push_error，收益低，后续可迁 |
+| `RollModifierFactory.load_dir` | `sim/roll_modifier_factory.gd` | 逐文件把 JSON 错误收集进 `errors` 数组（不是统一 push_error 一次），校验输出契约不同；后续单独评估 |
+| `StageSchema` 校验读 | `sim/stage_schema.gd` | 校验需要带回 JSON 语法错误信息原文给 `validate_stage_data` 输出，不能退化成 `{}`；不迁 |
+| 存档读写 | `platform/save_store.gd` | 含写入/原子替换与槽位路由，不是资源缓存；不迁 |
 | `GameRouter._schedule_scene_change` / `validate_route` 的 `load` | `view/game_router.gd` | 现有错误码/错误文案被 `test_game_router.gd` 断言；迁 `GameAssets.scene` 需同步改测试，收益低 |
 | 音频 `load` | `view/sfx.gd`、`view/bgm.gd` | 音频播放路径涉及常驻节点与断点；保持零变化，后续可换 `GameAssets.audio` |
 | 现有 RNG（商店抽卡 / 战斗 / 事件等） | `sim/run_loop.gd`、`sim/battle.gd` 等 | **不迁**：RNG 消耗顺序敏感，现有 seed 基线（`tests/fixtures/balance/`）不能变；新随机机制必须用命名流 |

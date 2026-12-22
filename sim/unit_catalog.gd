@@ -100,19 +100,10 @@ func _load_json_dir(dir_path: String, into: Dictionary) -> void:
 
 
 func _read_json(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
+	## 统一走 GameAssets.json（先 exists 再读：缺失不报错返回 {}；坏 JSON 由 GameAssets 记一次错返回 {}）。
+	if not GameAssets.exists(path):
 		return {}
-	var text := file.get_as_text()
-	file.close()
-	var json := JSON.new()
-	var err := json.parse(text)
-	if err != OK:
-		return {}
-	var data: Variant = json.data
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	return data
+	return GameAssets.json(path)
 
 
 func _normalize_def(data: Dictionary) -> Dictionary:

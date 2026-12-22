@@ -56,7 +56,7 @@
 - `sim/run_loop.gd` 冒险环（商店 / 上阵 / 战斗 / 结算）
 - `sim/stage_tables.gd` 关卡数值表（按回合敌阵 / 权重 / 关长度 / 经济覆盖）
 - `sim/stage_schema.gd` 关卡数据唯一校验器（stage / leader / roster / combo 引用）
-- `sim/roster_catalog.gd` 池子表（`data/roster/*.json`）读取
+- `sim/roster_catalog.gd` 池子表（`data/roster/*.json`）读取（走 `GameAssets.json`，改盘后显式 `GameAssets.clear_cache()`）
 
 目录内已有文件（catalog、economy、board、combatant 等）继续承担对应职责；新规则优先扩展这些公开接口与 `data/`，不要复制一套并行实现。
 
