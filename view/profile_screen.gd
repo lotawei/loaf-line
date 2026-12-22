@@ -30,6 +30,10 @@ const STAT_KEYS := [
 	"daily_streak",
 	"journal",
 ]
+## 会从 0 滚到真实值的数值块（profile-motion）；「—」与 journal 分数不滚。
+const ROLL_KEYS := [
+	"runs_cleared", "runs_lost", "runs_started", "best_round", "daily_cleared", "daily_streak"
+]
 
 var _root: Control
 var _canvas: LogicalCanvas
@@ -37,6 +41,8 @@ var _content: Control
 var _hooks: Dictionary = {}
 var _meta: Dictionary = {}
 var _values: Dictionary = {}
+var _card_index: int = 0
+var _rollers: Dictionary = {}
 
 
 func build(parent: Control, hooks: Dictionary = {}) -> Control:
@@ -79,7 +85,6 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_build_daily_card()
 	_build_journal_card()
 	_build_tab_bar()
-	UiMotionAnimator.attach_rise(_content)
 	return _root
 
 
@@ -154,6 +159,9 @@ func _paper_card(node_name: String, pos: Vector2, card_size: Vector2) -> Panel:
 	card.position = pos
 	card.size = card_size
 	_content.add_child(card)
+	## 我的页动效（profile-motion）：三张纸卡按序上浮入场（替换原整页 attach_rise(_content)）。
+	UiMotionAnimator.attach_card_rise(card, _card_index)
+	_card_index += 1
 	return card
 
 
@@ -221,13 +229,15 @@ func _stat_tile(
 
 	var value := Label.new()
 	value.name = "ProfileStat_%s" % key
-	value.text = str(_values.get(key, ""))
+	var display_text := _display_value(key)
+	value.text = display_text
 	value.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	value.add_theme_font_size_override("font_size", 32)
 	value.add_theme_font_override("font", HomeTabBar.bold_font())
 	value.add_theme_color_override("font_color", UiArt.COL_INK)
 	value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(value)
+	_attach_roller(key, value, display_text)
 
 	var caption := Label.new()
 	caption.name = "ProfileStatLabel_%s" % key
@@ -237,6 +247,29 @@ func _stat_tile(
 	caption.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.85))
 	caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(caption)
+
+
+## 数值块显示文本：会滚动的数值走千分位格式（1260 → 1,260），「—」/ journal 分数原样。
+func _display_value(key: String) -> String:
+	var raw := str(_values.get(key, ""))
+	if key in ROLL_KEYS and raw.is_valid_int():
+		return HomeValueRoller.format_count(maxi(int(raw), 0))
+	return raw
+
+
+func _attach_roller(key: String, label: Label, final_text: String) -> void:
+	## 首帧才从 0 滚到真实值（HomeValueRoller 契约）；「—」与 journal 不挂滚动器，
+	## 0 值也不挂（不会闪）。时长读 motion.json `profile_roll.duration_ms`。
+	if not key in ROLL_KEYS:
+		return
+	var to := maxi(_as_int(str(_values.get(key, ""))), 0)
+	if to <= 0:
+		return
+	var roller := HomeValueRoller.attach(
+		label, func(n: int) -> String: return HomeValueRoller.format_count(n), "profile_roll"
+	)
+	roller.set_value(to, final_text)
+	_rollers[key] = roller
 
 
 func _build_battle_card() -> void:

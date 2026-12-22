@@ -265,6 +265,19 @@ static func coin_spin_deg(t: float, cfg: Dictionary = {}) -> float:
 	return spin * ease_in_out(clampf(t, 0.0, 1.0))
 
 
+## 纸卡交错入场（profile-motion）：第 index 张卡的延迟（秒）= stagger_ms * index。
+static func card_enter_delay_s(index: int, cfg: Dictionary = {}) -> float:
+	var c: Dictionary = cfg if not cfg.is_empty() else section("card_enter")
+	return float(maxi(index, 0)) * _num(c, "stagger_ms", 70.0) / 1000.0
+
+
+## 纸卡上浮：t ∈ [0,1] → y 偏移（rise_px → 0，ease_in_out）。
+static func card_enter_offset(t: float, cfg: Dictionary = {}) -> float:
+	var c: Dictionary = cfg if not cfg.is_empty() else section("card_enter")
+	var rise := _num(c, "rise_px", 18.0)
+	return rise * (1.0 - ease_in_out(clampf(t, 0.0, 1.0)))
+
+
 ## 数字滚动：t ∈ [0,1] → from..to 的整数（ease_in_out，端点精确等于 from / to）。
 static func count_value(t: float, from_value: int, to_value: int) -> int:
 	var p := clampf(t, 0.0, 1.0)

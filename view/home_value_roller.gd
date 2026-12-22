@@ -18,15 +18,30 @@ var _done: bool = false
 
 
 ## 挂到数值 Label 上：formatter 把整数 → 显示文本（千分位 / "N / M" / i18n 模板）。
-static func attach(label: Label, formatter: Callable) -> HomeValueRoller:
+## section_key 选时长参数段：首页 `count_roll`（默认），我的页 `profile_roll`。
+static func attach(
+	label: Label, formatter: Callable, section_key: String = "count_roll"
+) -> HomeValueRoller:
 	var roller := HomeValueRoller.new()
 	roller.name = "ValueRoller"
 	roller.target = label
 	roller._formatter = formatter
-	var cfg := UiMotion.section("count_roll")
+	var cfg := UiMotion.section(section_key)
 	roller._duration = UiMotion.duration_s(cfg, "duration_ms", 400.0)
 	label.add_child(roller)
 	return roller
+
+
+## 数字千分位（1260 → 1,260）；负数保留符号。首页 / 我的页共用同一格式器。
+static func format_count(value: int) -> String:
+	var n := absi(value)
+	var digits := str(n)
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	out = digits + out
+	return ("-" + out) if value < 0 else out
 
 
 ## 写入真实值：稳态立刻显示 final_text；若还没开播，首帧 _process 起从 0 滚到 value。

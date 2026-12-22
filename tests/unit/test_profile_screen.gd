@@ -13,6 +13,8 @@ var _screen: ProfileScreen
 
 func before_each() -> void:
 	_rec = {}
+	UiMotion.enabled = true
+	UiMotion.reset_cache()
 	I18n.reset()
 	SaveStore.set_shared(MemorySaveStore.new())
 	GameRouter.reset_for_tests()
@@ -22,6 +24,8 @@ func before_each() -> void:
 
 
 func after_each() -> void:
+	UiMotion.enabled = true
+	UiMotion.reset_cache()
 	I18n.reset()
 	GameRouter.reset_for_tests()
 	DailyChallenge.override_today("")
@@ -169,6 +173,7 @@ func test_profile_page_route_builds_reads_save_and_back_to_main() -> void:
 	var page: Control = packed.instantiate()
 	add_child_autofree(page)
 	await get_tree().process_frame
+	_settle_rollers(page)
 	assert_eq(GameRouter.current_route, "profile", "直接跑场景也补记路由")
 	assert_true(page is BaseScene)
 	assert_eq(
@@ -200,6 +205,16 @@ func _cards(root: Control) -> Array:
 	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
 		out.append(root.find_child(card_name, true, false) as Control)
 	return out
+
+
+func _settle_motion(root: Node) -> void:
+	## 入场动效（profile-motion）把纸卡先摆在基线下 18px 再上浮：布局断言前先推到终帧（归位）。
+	for node in root.find_children("CardRiseAnimator", "", true, false):
+		var anim := node as UiMotionAnimator
+		if anim != null:
+			anim.set_process(false)
+			anim._process(10.0)
+	_settle_rollers(root)
 
 
 func _assert_card_layout_at_720(root: Control, ctx: String) -> void:
@@ -276,6 +291,7 @@ func test_cards_tiles_labels_fit_720x1560_without_overlap() -> void:
 			"daily_best": {"2026-12-22": {"cleared": true, "rounds": 6}},
 		}
 		var root := await _build_sized(Vector2(720, 1560), meta)
+		_settle_motion(root)
 		_assert_card_layout_at_720(root, locale)
 
 
@@ -283,6 +299,7 @@ func test_en_us_labels_fit_own_rects() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var meta := {"runs_cleared": 4, "runs_lost": 2, "runs_started": 7, "best_round": 5}
 	var root := await _build_sized(Vector2(720, 1560), meta)
+	_settle_motion(root)
 	for node in root.find_children("*", "Label", true, false):
 		var label := node as Label
 		if label == null or not label.is_visible_in_tree() or label.text == "":
@@ -341,3 +358,160 @@ func test_profile_cards_and_tiles_have_no_border() -> void:
 				[0, 0, 0, 0],
 				"%s 数据块无描边" % tile.name
 			)
+
+
+func _settle_rollers(root: Node) -> void:
+	## 我的页数值滚动（profile-motion）首帧从 0 起滚：测试推到终帧断言真实值终态。
+	for node in root.find_children("ValueRoller", "", true, false):
+		var roller := node as HomeValueRoller
+		if roller != null:
+			roller.set_process(false)
+			roller._process(10.0)
+
+
+func _roller_for(root: Node, key: String) -> HomeValueRoller:
+	var label := root.find_child("ProfileStat_%s" % key, true, false) as Label
+	assert_not_null(label, "数值节点存在：%s" % key)
+	if label == null:
+		return null
+	return label.find_child("ValueRoller", true, false) as HomeValueRoller
+
+
+func test_profile_motion_params_come_from_motion_json() -> void:
+	var roll_cfg := UiMotion.section("profile_roll")
+	assert_gt(
+		UiMotion.duration_s(roll_cfg, "duration_ms", 0.0),
+		0.0,
+		"profile_roll.duration_ms 来自 motion.json"
+	)
+	assert_almost_eq(
+		UiMotion.duration_s(roll_cfg, "duration_ms", 0.0), 0.48, 0.0001, "profile_roll 480ms"
+	)
+	var card_cfg := UiMotion.section("card_enter")
+	assert_gt(
+		UiMotion.duration_s(card_cfg, "duration_ms", 0.0),
+		0.0,
+		"card_enter.duration_ms 来自 motion.json"
+	)
+	assert_gt(
+		UiMotion.card_enter_delay_s(1, card_cfg),
+		UiMotion.card_enter_delay_s(0, card_cfg),
+		"三张卡按序交错（间隔递增）"
+	)
+	assert_eq(UiMotion.card_enter_delay_s(0, card_cfg), 0.0, "第一张卡无延迟")
+	assert_gt(
+		UiMotion.card_enter_delay_s(2, card_cfg),
+		UiMotion.card_enter_delay_s(1, card_cfg),
+		"第三张卡最后入场"
+	)
+	assert_gt(UiMotion.card_enter_offset(0.0, card_cfg), 0.0, "起始帧在下方（上浮入场）")
+	assert_almost_eq(UiMotion.card_enter_offset(1.0, card_cfg), 0.0, 0.0001, "终帧回到基线位置")
+	var root := _build({"runs_cleared": 4})
+	var roller := _roller_for(root, "runs_cleared")
+	assert_not_null(roller, "数值块挂了 HomeValueRoller")
+	assert_almost_eq(roller._duration, 0.48, 0.0001, "滚动时长走 profile_roll（复用 HomeValueRoller）")
+
+
+func test_profile_value_rollers_roll_from_zero_to_real_meta() -> void:
+	var meta := {
+		"runs_cleared": 4,
+		"runs_lost": 2,
+		"runs_started": 7,
+		"best_round": 5,
+		"daily_best": {"2026-12-22": {"cleared": true, "rounds": 6}},
+	}
+	var root := _build(meta)
+	assert_eq(_stat(root, "runs_cleared"), "4", "建完稳态先显示真实值")
+	assert_eq(_stat(root, "best_round"), "5")
+	for key in [
+		"runs_cleared", "runs_lost", "runs_started", "best_round", "daily_cleared", "daily_streak"
+	]:
+		assert_not_null(_roller_for(root, key), "数值块有滚动器：%s" % key)
+	assert_null(_roller_for(root, "journal"), "手记 N / M 分数不滚动")
+	var roller := _roller_for(root, "runs_cleared")
+	roller.set_process(false)
+	roller._process(0.0)
+	assert_eq(_stat(root, "runs_cleared"), "0", "首帧从 0 起滚")
+	roller._process(0.24)
+	assert_gt(int(_stat(root, "runs_cleared")), 0, "中段在往真实值滚")
+	assert_lt(int(_stat(root, "runs_cleared")), 4, "中段还没到终值")
+	_settle_rollers(root)
+	assert_eq(_stat(root, "runs_cleared"), "4", "滚完落到真实值")
+	assert_eq(_stat(root, "runs_lost"), "2")
+	assert_eq(_stat(root, "runs_started"), "7")
+	assert_eq(_stat(root, "best_round"), "5")
+	assert_eq(_stat(root, "daily_cleared"), "1")
+	assert_eq(_stat(root, "daily_streak"), "1")
+
+
+func test_profile_dash_and_journal_do_not_roll() -> void:
+	var root := _build({})
+	assert_null(_roller_for(root, "best_round"), "空存档最深回合「—」不挂滚动器")
+	assert_eq(_stat(root, "best_round"), "—")
+	assert_null(_roller_for(root, "journal"), "手记分数不挂滚动器")
+	assert_true(_stat(root, "journal").ends_with("/%d" % UnlockTable.entries().size()))
+	var zero := _roller_for(root, "runs_cleared")
+	if zero != null:
+		zero.set_process(false)
+		zero._process(0.05)
+	assert_eq(_stat(root, "runs_cleared"), "0", "0 值不滚")
+
+
+func test_profile_roll_formatter_thousands_separator() -> void:
+	var root := _build({"runs_cleared": 1260, "runs_started": 12345})
+	_settle_rollers(root)
+	assert_eq(_stat(root, "runs_cleared"), "1,260", "滚动格式器千分位")
+	assert_eq(_stat(root, "runs_started"), "12,345")
+	var roller := _roller_for(root, "runs_cleared")
+	assert_not_null(roller)
+	assert_true(roller.is_done(), "推到终帧后滚动器收手")
+	roller.set_value(2000, "2,000")
+	assert_eq(_stat(root, "runs_cleared"), "2,000", "滚动结束后刷新直接落终值（不重播）")
+
+
+func test_profile_motion_disabled_keeps_steady_values_and_cards() -> void:
+	UiMotion.enabled = false
+	var root := _build({"runs_cleared": 4, "best_round": 5})
+	var card := root.find_child("ProfileCard_battle", true, false) as Control
+	var base_y := card.position.y
+	for _i in 6:
+		await get_tree().process_frame
+	assert_eq(_stat(root, "runs_cleared"), "4", "enabled=false 不滚，直接真实值")
+	assert_true(_roller_for(root, "runs_cleared").is_done(), "滚动器直接收手")
+	assert_almost_eq(card.position.y, base_y, 0.01, "enabled=false 卡片不移位")
+	assert_almost_eq(card.modulate.a, 1.0, 0.001, "enabled=false 卡片不淡入")
+
+
+func test_profile_cards_stagger_enter_without_page_rise() -> void:
+	## 替换掉整页 attach_rise(_content)：改为三张纸卡各自 CardRiseAnimator 按 index 交错上浮入场。
+	var root := _build({"runs_cleared": 4})
+	assert_null(root.find_child("RiseAnimator", true, false), "整页 rise 已替换为纸卡交错入场")
+	var delays: Array = []
+	var anims: Array = []
+	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+		var card := root.find_child(card_name, true, false) as Control
+		assert_not_null(card)
+		var anim := card.find_child("CardRiseAnimator", true, false) as UiMotionAnimator
+		assert_not_null(anim, "纸卡有入场动画：%s" % card_name)
+		if anim != null:
+			anims.append(anim)
+			delays.append(anim._delay)
+	assert_true(
+		float(delays[0]) < float(delays[1]) and float(delays[1]) < float(delays[2]), "三张卡延迟递增"
+	)
+	var card1 := root.find_child("ProfileCard_battle", true, false) as Control
+	var card2 := root.find_child("ProfileCard_daily", true, false) as Control
+	var base1 := card1.position.y
+	var base2 := card2.position.y
+	for a in anims:
+		a.set_process(false)
+	anims[0]._process(0.05)
+	assert_gt(card1.position.y, base1 + 0.5, "第一张卡首帧在基线下 18px（上浮入场）")
+	assert_almost_eq(card2.position.y, base2, 0.01, "延迟期间第二张卡仍在基线")
+	for a in anims:
+		a._process(2.0)
+	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+		var card := root.find_child(card_name, true, false) as Control
+		assert_almost_eq(card.modulate.a, 1.0, 0.001, "%s 入场后不透明" % card_name)
+	assert_almost_eq(card1.position.y, base1, 0.01, "第一张卡入场结束归位")
+	assert_almost_eq(card2.position.y, base2, 0.01, "第二张卡入场结束归位")

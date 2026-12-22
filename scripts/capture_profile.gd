@@ -40,6 +40,8 @@ func _run() -> void:
 		quit(1)
 		return
 	DirAccess.make_dir_recursive_absolute(_out_dir)
+	## 1080p 屏上普通窗口会被 macOS 夹到屏高：保持无边框才能真拿到 720×1560。
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
 	root.size = Vector2i(720, 1560)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	Engine.time_scale = 0.0

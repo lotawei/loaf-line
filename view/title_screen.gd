@@ -491,15 +491,8 @@ func _roll_value(roller: HomeValueRoller, label: Label, value: int, final_text: 
 
 
 static func format_count(value: int) -> String:
-	## 数字千分位（1260 → 1,260）；负数保留符号。
-	var n := absi(value)
-	var digits := str(n)
-	var out := ""
-	while digits.length() > 3:
-		out = "," + digits.substr(digits.length() - 3) + out
-		digits = digits.substr(0, digits.length() - 3)
-	out = digits + out
-	return ("-" + out) if value < 0 else out
+	## 数字千分位（1260 → 1,260）；负数保留符号。实现共用 HomeValueRoller.format_count。
+	return HomeValueRoller.format_count(value)
 
 
 func hooks_callback(key: String) -> Callable:

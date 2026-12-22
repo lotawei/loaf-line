@@ -6,6 +6,7 @@ extends Node
 ##   pop  —— 缩放 `bubble_pop.scale`（0.86→1）+ 透明度淡入，参数读 UiMotion.section("bubble_pop")
 ##   rise —— 旧页淡出 / 新页上浮 `page_transition.rise_px` + 淡入，参数读 UiMotion.section("page_transition")
 ##   coin —— 金币图标弹起 `coin_pop.bounce_px` + 旋转 `coin_pop.spin_deg`（position.y + rotation，参数读 coin_pop）
+##   rise(index) —— 纸卡交错入场（`card_enter.rise_px/duration_ms/stagger_ms`，attach_card_rise）
 ## 关键约定：**首帧 _process 才应用起始态**，所以节点初始（稳态 / 暂停截图）就是终态——
 ## golden 抽帧（SceneTree.paused）下零差异；`UiMotion.enabled=false` 时直接不启动。
 
@@ -13,6 +14,8 @@ var target: Control
 var mode: String = "pop"
 var _t: float
 var _duration: float = 0.25
+var _delay: float = 0.0
+var _section_key: String = "page_transition"
 var _started: bool = false
 var _done: bool = false
 var _base_position := Vector2.ZERO
@@ -39,6 +42,20 @@ static func attach_rise(node: Control) -> UiMotionAnimator:
 	anim.mode = "rise"
 	var cfg := UiMotion.section("page_transition")
 	anim._duration = UiMotion.duration_s(cfg, "page_in_ms", 240.0)
+	node.add_child(anim)
+	return anim
+
+
+## 我的页纸卡交错上浮入场（profile-motion）：mode=rise，参数读 `card_enter`，第 index 张延迟 stagger_ms*index。
+static func attach_card_rise(node: Control, index: int) -> UiMotionAnimator:
+	var anim := UiMotionAnimator.new()
+	anim.name = "CardRiseAnimator"
+	anim.target = node
+	anim.mode = "rise"
+	anim._section_key = "card_enter"
+	var cfg := UiMotion.section("card_enter")
+	anim._duration = UiMotion.duration_s(cfg, "duration_ms", 320.0)
+	anim._delay = UiMotion.card_enter_delay_s(index, cfg)
 	node.add_child(anim)
 	return anim
 
@@ -91,6 +108,9 @@ func _process(delta: float) -> void:
 	if not UiMotion.enabled:
 		_finish()
 		return
+	if _delay > 0.0:
+		_delay = maxf(_delay - delta, 0.0)
+		return
 	_capture_base()
 	_t = minf(_t + delta / maxf(_duration, 0.001), 1.0)
 	_apply(_t)
@@ -107,6 +127,10 @@ func _apply(t: float) -> void:
 		var cfg := UiMotion.section("coin_pop")
 		target.position.y = _base_position.y + UiMotion.coin_lift_px(t, cfg)
 		target.rotation_degrees = _base_rotation + UiMotion.coin_spin_deg(t, cfg)
+	elif _section_key == "card_enter":
+		var cfg := UiMotion.section("card_enter")
+		target.position.y = _base_position.y + UiMotion.card_enter_offset(t, cfg)
+		target.modulate.a = UiMotion.ease_in_out(t)
 	else:
 		var cfg := UiMotion.section("page_transition")
 		target.position.y = _base_position.y + UiMotion.page_rise_offset(t, cfg)
