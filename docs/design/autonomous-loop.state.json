@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T23:57:07+08:00",
+  "updated_at": "2026-12-23T00:44:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "philosophy-extract",
+    "id": "skill-runtime-extract",
     "status": "completed",
-    "commit": "acf967a",
-    "at": "2026-12-22T23:57:06+08:00"
+    "commit": "6fce1f0",
+    "at": "2026-12-23T00:44:26+08:00"
   },
   "items": [
     {
@@ -662,6 +662,20 @@
       "order": 50,
       "title": "技术债：sim/skill_runtime.gd（1054 行）拆出内聚块到独立 sim helper",
       "acceptance": "与 battle-extract / philosophy-extract / run-demo-extract 系列同模式：sim/skill_runtime.gd 现 1054 行（gdlint 1200 红线余量 146 行）——挑一个内聚块（候选：被动状态免疫/清理 _immune_statuses 相关；或回合跳过/状态剩余拍数结算；或 on_battle_start 开场效果落地）原样迁到独立 sim helper（如 sim/skill_<topic>.gd，静态 helper 以动态方式读 _battle，不改规则语义、不搬 RNG 调用顺序、不新增 run_loop public 方法）；skill_runtime.gd 降到 ≤950 行；行为零变化：全量 1274+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_skill_<topic>.gd ≥4 条（迁出 helper 直测 + skill_runtime 委托/字段契约）；AGENTS.md sim 说明与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-runtime-extract",
+      "started_at": "2026-12-23T00:33:08+08:00",
+      "commit": "6fce1f0",
+      "done_at": "2026-12-23T00:44:26+08:00",
+      "note": "sim/skill_runtime.gd 状态/姿态类 effect handler 拆 SkillStatusEffects（1054→862 行，行为零变化）",
+      "tests": 1283
+    },
+    {
+      "id": "unit-card-extract",
+      "order": 51,
+      "title": "技术债：view/unit_card.gd（976 行）拆出内聚块到独立 view helper",
+      "acceptance": "与 skill-runtime-extract / battle-extract 系列同模式：view/unit_card.gd 现 976 行（gdlint 全局 1200 红线余量 224 行）——挑一个内聚块（候选 A：竞技场卡块 build_arena / apply_arena_scale / set_arena_ring / arena_scale / arena_foot_local / arena_sprite_rect / arena_star_rect / _scale_arena_font* / _anchor_rect，约 263~663 行；候选 B：货架/备战席块 shop_offer_button / mark_sold / bench_slot_button / _attach_bench_name_tag / _shop_style / _bench_style / shop_card_tier|height / shop_tier_band|price_color，约 714~976 行）原样迁到独立 view helper（如 view/unit_card_arena.gd 或 view/unit_card_shop.gd，全 static class_name UnitCardArena / UnitCardShop；UnitCard 保留同名薄委托，外部与测试调用路径、节点名、样式、颜色、字号逐一不变）；unit_card.gd 降到 ≤720 行；行为/画面零变化：全量 1283+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_unit_card_<topic>.gd ≥4 条（迁出 helper 直测 + UnitCard 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1008,6 +1022,13 @@
       "status": "done",
       "commit": "acf967a",
       "tests": 1274
+    },
+    {
+      "at": "2026-12-23T00:44:26+08:00",
+      "id": "skill-runtime-extract",
+      "status": "done",
+      "commit": "6fce1f0",
+      "tests": 1283
     }
   ]
 }

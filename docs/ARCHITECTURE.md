@@ -49,7 +49,7 @@
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 
-- `sim/skill_runtime.gd` 技能
+- `sim/skill_runtime.gd` 技能通用效果解释器（862 行；状态 / 姿态类 effect handler 拆 `sim/skill_status_effects.gd` 的 `SkillStatusEffects`：`miss_prone/miss_prone_row/raincoat/mark_focus/lure/hug/bath/hide/mail(b, …)` + `nearest_ally`，`_apply_effect` 的 match 分支直接调它，不碰伤害 / 治疗 / 目标选择 helper，不改 RNG）
 - `sim/philosophy_runtime.gd` 处世哲学技能线的通用效果 helper（和光同尘 / 无为而治 / 德不配位 / 知行合一 / 习得性无助，见 `docs/design/philosophy-skills.md`；由 `SkillRuntime._apply_effect` 转交，不另开入口；过犹不及账本拆 `sim/philosophy_ledger.gd` 的 `PhilosophyLedger`：`active/param/ensure_ledger/recompute_over_statuses/unique_top/toggle_over_status/clear_over_statuses/clear_dead_ledger/valid_slot/settle_damage/unit_dead(b, …)`，runtime 保留 `on_damage_settled`/`on_unit_dead` 同名薄委托、`modify_incoming` 直接读 `param`；984 行）
 - `sim/habit_runtime.gd` 系伤
 - `sim/battle.gd` 战斗推进（972 行；统计记账拆 `sim/battle_stats.gd` 的 `BattleStats` 纯函数、目标选择拆 `sim/battle_targets.gd` 的 `BattleTargets`，battle 保留同名薄委托 `_select_*` / `_set_focus` / `_is_front` / `_other_side` / `combatant_stats`，外部调用路径与 RNG 顺序不变）
