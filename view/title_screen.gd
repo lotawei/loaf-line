@@ -263,6 +263,8 @@ func _build_bubble(content: Control) -> void:
 	_bubble_label.add_theme_font_override("font", HomeTabBar.bold_font())
 	_place(bubble, _bubble_label, Vector2(16, 12), Vector2(248, 104))
 	_bubble_anim = UiMotionAnimator.attach_pop(bubble)
+	## 3 句轮流（motion.json → bubble_rotate.period_ms，6s）：切句并复用上面的 pop 重弹。
+	HomeBubbleRotator.attach(_bubble_label, _bubble_anim)
 
 
 ## 点老板娘：BossLady 自己播 squash/尾巴摆，气泡重新弹一下（scale 0.86→1 + fade）。

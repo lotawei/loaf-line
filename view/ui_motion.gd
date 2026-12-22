@@ -181,6 +181,12 @@ static func bubble_fade(t: float, cfg: Dictionary = {}) -> float:
 	return lerpf(pair.x, pair.y, clampf(t, 0.0, 1.0))
 
 
+## 气泡轮流周期（秒）：motion.json → bubble_rotate.period_ms（3 句轮流 6s）。
+static func bubble_rotate_period_s(cfg: Dictionary = {}) -> float:
+	var c: Dictionary = cfg if not cfg.is_empty() else section("bubble_rotate")
+	return duration_s(c, "period_ms", 6000.0)
+
+
 ## tab 选中上跳偏移：0 → jump_px（spring 过冲）→ 0 收尾。
 static func tab_jump_offset(t: float, cfg: Dictionary = {}) -> float:
 	var c: Dictionary = cfg if not cfg.is_empty() else section("tab_select")

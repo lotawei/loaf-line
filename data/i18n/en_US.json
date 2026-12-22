@@ -14,6 +14,8 @@
     "title.daily_best_cleared": "{title} · {date} · Today's Best: Cleared",
     "title.daily_best_round": "{title} · {date} · Today's Best: Round {round}",
     "home.bubble": "Today calls for a good long lounge~",
+    "home.bubble_2": "Take it slow, there's no rush~",
+    "home.bubble_3": "You did great today — rest up~",
     "home.boss_name": "Boss Lady · A-Ju",
     "home.level": "Lv.{level} Little Boss",
     "home.stage_tag": "Stage {n}",

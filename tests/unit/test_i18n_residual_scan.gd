@@ -205,7 +205,9 @@ func test_tables_aligned_and_new_keys_placeholders_match() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 	assert_eq(
-		zh.size(), 389, "界面文案表 342 + 37 个残留静态 key - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2"
+		zh.size(),
+		391,
+		"界面文案表 342 + 37 个残留静态 key - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2"
 	)
 	var re := RegEx.new()
 	re.compile("\\{[a-z_]+\\}")

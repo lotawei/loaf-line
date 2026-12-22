@@ -47,7 +47,7 @@ func test_interface_tables_no_longer_duplicate_title_daily() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_false(zh.has("title.daily"), "zh_CN 不再重复 title.daily（唯一来源是 DailyChallenge.title()）")
 	assert_false(en.has("title.daily"), "en_US 不再重复 title.daily")
-	assert_eq(zh.size(), 389, "界面文案表 379 - 1（去重 title.daily）+ 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2")
+	assert_eq(zh.size(), 391, "界面文案表 379 - 1（去重 title.daily）+ 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2")
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 
 
