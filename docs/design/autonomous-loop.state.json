@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T13:26:32+08:00",
+  "updated_at": "2026-12-22T14:06:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "catalog-gameassets",
+    "id": "gameassets-view-reads",
     "status": "completed",
-    "commit": "4e9dc8c",
-    "at": "2026-12-22T13:26:20+08:00"
+    "commit": "00691be",
+    "at": "2026-12-22T14:06:32+08:00"
   },
   "items": [
     {
@@ -441,6 +441,20 @@
       "order": 34,
       "title": "技术债：view 层与 sim 余下 JSON 读取迁到 GameAssets.json",
       "acceptance": "把剩余直接 FileAccess+JSON.parse_string 的只读 JSON 读取统一迁到 GameAssets.json（先 GameAssets.exists 再读；缺失/坏 JSON 返回 {} 不崩）：sim/roll_modifier_factory.gd load_dir、sim/balance.gd _read_json（保留缺失静默/warn-once 语义）、view/ui_formal_copy.gd、view/star_aura.gd、view/float_number_style.gd、view/ui_theme_config.gd、view/skill_cast_timing.gd、view/hp_bar_fx.gd、view/unit_rig.gd、view/vfx_tier.gd、view/story_copy.gd、view/habit_badge.gd、view/arena_layout.gd；不迁 sim/stage_schema.gd 校验读（需带语法错误原文）与 platform/save_store.gd（存档写入）。行为零差异：全量测试 1180+ 新增全绿且无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python 单测过；新增测试断言这些读取点经 GameAssets._json_cache 且 GameAssets.clear_cache() 后可重读；docs/design/architecture-foundations.md §4 已迁/后续表 + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/gameassets-view-reads",
+      "started_at": "2026-12-22T13:58:05+08:00",
+      "commit": "00691be",
+      "done_at": "2026-12-22T14:06:32+08:00",
+      "note": "view/sim 余下只读 JSON 读取统一 GameAssets.json；test_view_gameassets_reads 6 条；1186/1186 + lint + golden 6/6",
+      "tests": 1186
+    },
+    {
+      "id": "ui-motion-coin",
+      "order": 35,
+      "title": "首页动效补完：金币弹起 + 数据条数字滚动",
+      "acceptance": "沿 `ui-motion-pass` 的 `data/ui/motion.json` + `view/ui_motion.gd` + `view/ui_motion_animator.gd` 模式给首页 TopBar 金币胶囊补弹起 + 数值滚动到真实值、三格数据条数字滚动（参数进 motion.json，view 只读、只动 transform/opacity/数字，不逐帧重画、不新引位图；首帧才应用起始态保证 golden 暂停稳态零像素差异）；`test_ui_motion_pass.gd` 或新测试断言参数来源/滚动插值/终值等于真实 meta 数据/`UiMotion.enabled` 可关；zh_CN golden 6/6 零像素差异；全量 1186+新增全绿无加载失败脚本、lint ok、validate ok；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -675,6 +689,13 @@
       "status": "done",
       "commit": "4e9dc8c",
       "tests": 1180
+    },
+    {
+      "at": "2026-12-22T14:06:32+08:00",
+      "id": "gameassets-view-reads",
+      "status": "done",
+      "commit": "00691be",
+      "tests": 1186
     }
   ]
 }
