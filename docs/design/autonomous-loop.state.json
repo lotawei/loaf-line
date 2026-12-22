@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T02:08:43+08:00",
+  "updated_at": "2026-12-23T02:44:05+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "habit-runtime-extract",
+    "id": "run-memory-item-extract",
     "status": "completed",
-    "commit": "9221ec4",
-    "at": "2026-12-23T02:08:43+08:00"
+    "commit": "6f6a795",
+    "at": "2026-12-23T02:44:05+08:00"
   },
   "items": [
     {
@@ -704,6 +704,20 @@
       "order": 53,
       "title": "技术债：sim/run_memory.gd（876 行）开场饰品激活块拆出到独立 sim helper",
       "acceptance": "与 habit-runtime-extract / skill-runtime-extract 同模式：sim/run_memory.gd 现 876 行（gdlint 1200 红线余量 324 行）——把「开场饰品 / 事件道具激活块」（activate_opening_item / activate_dried_fish / activate_park_bench / activate_morning_fan / activate_yarn_ball / _yarn_forward_target / activate_warm_pad / _adjacent_slots_for）原样迁到独立 sim helper（如 sim/item_activations.gd，全 static、host 传 RunMemory 实例或显式传字段，不反向引用 RunMemory 以免 class_name 循环；不新开 public 入口、不改规则语义、不搬 RNG 调用顺序）；run_memory.gd 保留同名薄委托（sim/run_loop.gd 与既有测试调用路径不变）并降到 ≤700 行；行为零变化：全量 1299+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_item_activations.gd ≥4 条（迁出 helper 直测 + RunMemory 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-memory-item-extract",
+      "started_at": "2026-12-23T02:40:06+08:00",
+      "commit": "6f6a795",
+      "done_at": "2026-12-23T02:44:05+08:00",
+      "note": "sim/run_memory.gd 开场饰品激活块迁到 sim/item_activations.gd（ItemActivations 全 static，host=RunMemory），RunMemory 留 8 个薄委托，876→602 行；新增 test_item_activations.gd 7 条；行为/RNG 零变化",
+      "tests": 1306
+    },
+    {
+      "id": "run-loop-actions-extract",
+      "order": 54,
+      "title": "技术债：sim/run_loop.gd（1112 行）商店/买卖/上阵/合成动作块拆出到独立 sim helper",
+      "acceptance": "与 run-memory-item-extract / habit-runtime-extract 同模式：sim/run_loop.gd 现 1112 行（gdlint 1200 红线余量 88 行、public 方法贴 40 上限不能新增 public）——把「货架购买 / 刷新 / 上阵 / 出售 / 召回 / 挪位 / 交换 / 合成」动作块（buy_shop_slot / reroll_shop / place_from_bench / auto_place_best / sell_field / sell_bench / sell_price_for / _refund_for / recall_field_to_bench / move_field / swap_field / _editable_distinct_slots / _try_merge / _equip_bench_loose_item / _is_loose_item）原样迁到独立 sim helper（如 sim/run_shop_actions.gd，全 static、宿主传 RunLoop 实例或显式字段，不反向引用 RunLoop 以免 class_name 循环；不新增任何 public 方法、不改规则语义、不搬 RNG 调用顺序、不动 ShopRoller 抽取路径）；run_loop.gd 保留同名薄委托（view/测试/探针调用路径不变）并降到 ≤1000 行；行为零变化：全量 1306+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_run_shop_actions.gd ≥5 条（迁出 helper 直测 + RunLoop 委托/字段契约 + 合并/出售/挪位/交换规则回归）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1071,6 +1085,13 @@
       "status": "done",
       "commit": "9221ec4",
       "tests": 1299
+    },
+    {
+      "at": "2026-12-23T02:44:05+08:00",
+      "id": "run-memory-item-extract",
+      "status": "done",
+      "commit": "6f6a795",
+      "tests": 1306
     }
   ]
 }
