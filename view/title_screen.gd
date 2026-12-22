@@ -1,40 +1,192 @@
 class_name TitleScreen
 extends RefCounted
 
-## 标题页：趴趴战线 / Loaf Line；开始冒险、设置。
-## 不做登录、账号、云同步；不画原型底部的预留进度框。
+## 首页（设计稿 docs/design/ui-redesign/home.png / home-codex-redesign.md §2）：
+## TopBar（头像+等级 / 金币胶囊 / 设置）+ 老板娘·阿橘（BossLady 自绘）+ 气泡 + 名牌 +
+## 主 CTA「开始冒险」+ 次按钮行（继续上一局 / 今日挑战 + 连签天数）+ 三格数据条 + HomeTabBar。
+## 文案全部走 I18n key；数值由 app_shell 的 refresh_home(data) 填真实存档数据。
+## 老流程节点名保持：TitleMain / TitleSub / TitlePlaque / BtnStartAdventure / BtnSettings /
+## BtnCollection（由 HomeTabBar 的图鉴 tab 承载）/ BtnDailyChallenge / BtnContinueRun。
+
+const DESIGN_SIZE := Vector2(720, 1560)
+const CTA_POS := Vector2(48, 1004)
+const CTA_SIZE := Vector2(624, 132)
+
+var _root: Control
+var _hooks: Dictionary = {}
+var _tab_bar: HomeTabBar
+var _boss: BossLady
+var _level_label: Label
+var _coins_label: Label
+var _stage_tag_label: Label
+var _wins_label: Label
+var _codex_label: Label
+var _deepest_label: Label
+var _streak_badge: Control
+var _streak_label: Label
+var _bubble_label: Label
 
 
-func build(parent: Control, hooks: Dictionary) -> Control:
+func build(parent: Control, hooks: Dictionary, home_data: Dictionary = {}) -> Control:
+	_hooks = hooks
 	var root := Control.new()
 	root.name = "TitleScreen"
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	parent.add_child(root)
+	_root = root
 
-	var bg := UiArt.make_background()
-	root.add_child(bg)
+	root.add_child(UiArt.make_background())
+	## 设计稿首页：森林底图上罩一层暖纸洗色（让顶部墨字 / 纸卡在浅底上可读，底部纸感更明显）。
+	var scrim := ColorRect.new()
+	scrim.name = "HomeScrim"
+	scrim.color = Color(UiArt.COL_PAPER, 0.68)
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.add_child(scrim)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	root.add_child(center)
+	var canvas := LogicalCanvas.new()
+	canvas.name = "HomeCanvas"
+	root.add_child(canvas)
+	canvas.set_safe_insets(DisplayLayout.current_insets())
+	var vp := root.get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_reapply_insets):
+		vp.size_changed.connect(_reapply_insets.bind(canvas))
 
-	var card := PanelContainer.new()
-	card.name = "TitleCard"
-	card.custom_minimum_size = Vector2(560, 0)
-	card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(22, 1.0))
-	center.add_child(card)
+	var content := Control.new()
+	content.name = "HomeContent"
+	content.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	canvas.add_child(content)
 
-	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xl"))
-	card.add_child(col)
+	_build_top_bar(content)
+	_build_title_plaque(content)
+	_build_boss(content)
+	_build_bubble(content)
+	_build_cta(content)
+	_build_secondary(content)
+	_build_stats(content)
+	_tab_bar = HomeTabBar.new()
+	_tab_bar.build(content, hooks, "house", "BtnCollection")
+	refresh_home(home_data)
+	return root
 
+
+func _reapply_insets(canvas: LogicalCanvas) -> void:
+	if canvas != null and is_instance_valid(canvas):
+		canvas.set_safe_insets(DisplayLayout.current_insets())
+
+
+static func _flat(
+	fill: Color,
+	radius: int,
+	shadow_color: Color = Color(0, 0, 0, 0),
+	shadow_size: int = 0,
+	shadow_offset: Vector2 = Vector2.ZERO
+) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fill
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	if shadow_size > 0 and shadow_color.a > 0.001:
+		sb.shadow_color = shadow_color
+		sb.shadow_size = shadow_size
+		sb.shadow_offset = shadow_offset
+	return sb
+
+
+static func _transparent_button_style(radius: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0, 0, 0, 0)
+	sb.set_corner_radius_all(radius)
+	sb.set_border_width_all(0)
+	return sb
+
+
+func _place(parent: Control, node: Control, pos: Vector2, node_size: Vector2) -> void:
+	node.position = pos
+	node.size = node_size
+	parent.add_child(node)
+
+
+func _build_top_bar(content: Control) -> void:
+	var bar := Control.new()
+	bar.name = "HomeTopBar"
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(content, bar, Vector2(28, 44), Vector2(664, 72))
+
+	## 头像：66 圆纸底 + 矢量猫脸。
+	var avatar := Panel.new()
+	avatar.name = "HomeAvatar"
+	avatar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	avatar.add_theme_stylebox_override(
+		"panel", _flat(UiArt.COL_PAPER_HI, 33, Color(UiArt.COL_SHADOW, 0.12), 8, Vector2(0, 3))
+	)
+	_place(bar, avatar, Vector2(0, 3), Vector2(66, 66))
+	var cat := TextureRect.new()
+	cat.name = "HomeAvatarIcon"
+	cat.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cat.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	cat.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	cat.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	cat.texture = UiIcons.texture("cat", UiArt.COL_WOOD_DK)
+	_place(avatar, cat, Vector2(16, 16), Vector2(34, 34))
+
+	_level_label = Label.new()
+	_level_label.name = "HomeLevelLabel"
+	_level_label.add_theme_font_size_override("font_size", 24)
+	_level_label.add_theme_color_override("font_color", UiArt.COL_INK)
+	_level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(bar, _level_label, Vector2(78, 14), Vector2(240, 42))
+
+	## 金币胶囊：coin 图标 + 数字（数字为真实存档值，缺省 0）。
+	var coin_pill := Panel.new()
+	coin_pill.name = "HomeCoinPill"
+	coin_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin_pill.add_theme_stylebox_override(
+		"panel",
+		_flat(Color(UiArt.COL_PAPER_HI, 0.92), 24, Color(UiArt.COL_SHADOW, 0.12), 8, Vector2(0, 3))
+	)
+	_place(bar, coin_pill, Vector2(392, 12), Vector2(156, 48))
+	var coin_icon := TextureRect.new()
+	coin_icon.name = "HomeCoinIcon"
+	coin_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	coin_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	coin_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	coin_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	coin_icon.texture = UiIcons.texture("coin", Color("D99A1E"))
+	_place(coin_pill, coin_icon, Vector2(14, 10), Vector2(28, 28))
+	_coins_label = Label.new()
+	_coins_label.name = "HomeCoinsLabel"
+	_coins_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_coins_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_coins_label.add_theme_font_size_override("font_size", 24)
+	_coins_label.add_theme_color_override("font_color", UiArt.COL_INK)
+	_coins_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(coin_pill, _coins_label, Vector2(46, 4), Vector2(96, 40))
+
+	var settings := Button.new()
+	settings.name = "BtnSettings"
+	settings.text = I18n.t("title.settings")
+	settings.focus_mode = Control.FOCUS_NONE
+	settings.add_theme_font_size_override("font_size", 16)
+	UiArt.set_button_icon(settings, "settings")
+	UiArt.style_button(settings, "paper")
+	settings.pressed.connect(hooks_callback("on_settings"))
+	_place(bar, settings, Vector2(560, 12), Vector2(104, 48))
+
+
+func _build_title_plaque(content: Control) -> void:
+	## 木牌标题（沿用旧标题牌契约：TitlePlaque + wood_frame_style / radius lg / 无描边）。
 	var plaque := PanelContainer.new()
 	plaque.name = "TitlePlaque"
-	plaque.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
-	col.add_child(plaque)
-	var plaque_col := VBoxContainer.new()
-	plaque_col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	plaque.add_child(plaque_col)
+	plaque.add_theme_stylebox_override("panel", UiArt.wood_frame_style(10, 1.0))
+	_place(content, plaque, Vector2(222, 120), Vector2(276, 88))
+
+	var col := VBoxContainer.new()
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 0)
+	plaque.add_child(col)
 
 	var title_l := Label.new()
 	title_l.name = "TitleMain"
@@ -42,109 +194,264 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	title_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("title"))
 	title_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	plaque_col.add_child(title_l)
+	col.add_child(title_l)
 
 	var sub := Label.new()
 	sub.name = "TitleSub"
 	sub.text = I18n.t("title.sub")
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	sub.add_theme_font_size_override("font_size", 16)
 	sub.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	plaque_col.add_child(sub)
+	col.add_child(sub)
 
-	var shelf := _mascot_shelf()
-	col.add_child(shelf)
+
+func _build_boss(content: Control) -> void:
+	_boss = BossLady.new()
+	_boss.name = "BossLady"
+	_place(content, _boss, Vector2(158, 214), BossLady.DESIGN_SIZE)
+
+	var plate := Panel.new()
+	plate.name = "BossNamePlate"
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", _flat(Color(UiArt.COL_INK, 0.85), 20))
+	_place(content, plate, Vector2(210, 688), Vector2(196, 40))
+	var name_label := Label.new()
+	name_label.name = "BossNameLabel"
+	name_label.text = I18n.t("home.boss_name")
+	name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.add_theme_font_size_override("font_size", 22)
+	name_label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	name_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	plate.add_child(name_label)
+
+
+func _build_bubble(content: Control) -> void:
+	var bubble := Panel.new()
+	bubble.name = "BossBubble"
+	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bubble.add_theme_stylebox_override(
+		"panel",
+		_flat(Color(UiArt.COL_PAPER_HI, 0.96), 32, Color(UiArt.COL_SHADOW, 0.12), 10, Vector2(0, 4))
+	)
+	_place(content, bubble, Vector2(404, 212), Vector2(280, 128))
+	_bubble_label = Label.new()
+	_bubble_label.name = "BossBubbleLabel"
+	_bubble_label.text = I18n.t("home.bubble")
+	_bubble_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_bubble_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_bubble_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_bubble_label.add_theme_font_size_override("font_size", 28)
+	_bubble_label.add_theme_color_override("font_color", UiArt.COL_INK)
+	_bubble_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bubble_label.add_theme_font_override("font", HomeTabBar.bold_font())
+	_place(bubble, _bubble_label, Vector2(16, 12), Vector2(248, 104))
+
+
+func _build_cta(content: Control) -> void:
+	var cta := Control.new()
+	cta.name = "HomeCta"
+	cta.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_place(content, cta, CTA_POS, CTA_SIZE)
+
+	var bg := UiGradientRect.new()
+	bg.name = "HomeCtaGradient"
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.setup(
+		UiArt.COL_ACCENT_LT,
+		UiArt.COL_ACCENT,
+		40,
+		Color(UiArt.COL_ACCENT_DK, 0.33),
+		Vector2(0, 12),
+		28
+	)
+	cta.add_child(bg)
 
 	var start := Button.new()
 	start.name = "BtnStartAdventure"
 	start.text = I18n.t("title.start")
-	start.custom_minimum_size = Vector2(0, 56)
-	UiArt.set_button_icon(start, "go")
-	UiArt.style_button(start, "primary")
-	start.pressed.connect(hooks["on_start"])
-	col.add_child(start)
+	start.focus_mode = Control.FOCUS_NONE
+	start.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for state in ["normal", "hover", "pressed", "disabled", "focus"]:
+		start.add_theme_stylebox_override(state, _transparent_button_style(40))
+	start.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	start.add_theme_color_override("font_hover_color", UiArt.COL_PAPER_HI)
+	start.add_theme_color_override("font_pressed_color", Color(UiArt.COL_PAPER_HI, 0.86))
+	start.add_theme_color_override("font_focus_color", UiArt.COL_PAPER_HI)
+	start.add_theme_font_size_override("font_size", 40)
+	start.icon = UiIcons.texture("swords", UiArt.COL_PAPER_HI)
+	start.add_theme_constant_override("icon_max_width", 40)
+	start.add_theme_constant_override("h_separation", 16)
+	start.pressed.connect(hooks_callback("on_start"))
+	cta.add_child(start)
 
-	## 每日挑战入口：初始文案与 app_shell 刷新同源（DailyChallenge.title()）；日期 + 今日最佳由 app_shell 刷新。
-	var daily := Button.new()
-	daily.name = "BtnDailyChallenge"
-	daily.text = DailyChallenge.title()
-	daily.custom_minimum_size = Vector2(0, 52)
-	daily.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	UiArt.style_button(daily, "paper")
-	daily.pressed.connect(
-		func() -> void:
-			if hooks.has("on_daily"):
-				hooks["on_daily"].call()
-	)
-	col.add_child(daily)
+	var tag := Panel.new()
+	tag.name = "HomeStageTag"
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tag.add_theme_stylebox_override("panel", _flat(Color(UiArt.COL_PAPER_HI, 0.24), 20))
+	_place(cta, tag, Vector2(500, 46), Vector2(104, 40))
+	_stage_tag_label = Label.new()
+	_stage_tag_label.name = "HomeStageTagLabel"
+	_stage_tag_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_stage_tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_stage_tag_label.add_theme_font_size_override("font_size", 20)
+	_stage_tag_label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	_stage_tag_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stage_tag_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tag.add_child(_stage_tag_label)
 
-	## 有断点存档时才显示（app_shell 刷新显隐与摘要文本）；无存档时不占布局、不影响标题页视觉。
+
+func _secondary_visual(
+	btn: Button, icon_name: String, icon_color: Color, label_text: String
+) -> void:
+	## 次按钮可见内容用子节点图画：Button.text 保留完整契约文案（供测试/无障碍）但颜色透明，
+	## 避免中文摘要 / 英文长句撑破 300 宽的按钮。
+	for color_key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(color_key, Color(0, 0, 0, 0))
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	btn.add_child(row)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(30, 30)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.texture = UiIcons.texture(icon_name, icon_color)
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(icon)
+	var label := Label.new()
+	label.text = label_text
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 24)
+	label.add_theme_color_override("font_color", UiArt.COL_INK)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(label)
+
+
+func _build_secondary(content: Control) -> void:
 	var cont := Button.new()
 	cont.name = "BtnContinueRun"
 	cont.text = I18n.t("title.continue")
 	cont.visible = false
-	cont.custom_minimum_size = Vector2(0, 52)
-	UiArt.set_button_icon(cont, "go")
-	UiArt.style_button(cont, "paper")
-	cont.pressed.connect(
-		func() -> void:
-			if hooks.has("on_continue"):
-				hooks["on_continue"].call()
-	)
-	col.add_child(cont)
+	cont.focus_mode = Control.FOCUS_NONE
+	cont.add_theme_stylebox_override("normal", _flat(Color(UiArt.COL_PAPER_HI, 0.9), 40))
+	cont.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, 40))
+	cont.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER, 40))
+	cont.add_theme_stylebox_override("focus", _transparent_button_style(40))
+	cont.pressed.connect(hooks_callback("on_continue"))
+	_place(content, cont, Vector2(48, 1158), Vector2(316, 80))
+	_secondary_visual(cont, "rotate_ccw", UiArt.COL_WOOD_DK, I18n.t("title.continue"))
 
-	var collection := Button.new()
-	collection.name = "BtnCollection"
-	collection.text = I18n.t("title.collection")
-	collection.custom_minimum_size = Vector2(0, 48)
-	collection.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	UiArt.style_button(collection, "paper")
-	collection.pressed.connect(
-		func() -> void:
-			if hooks.has("on_collection"):
-				hooks["on_collection"].call()
-	)
-	col.add_child(collection)
+	var daily := Button.new()
+	daily.name = "BtnDailyChallenge"
+	daily.text = DailyChallenge.title()
+	daily.focus_mode = Control.FOCUS_NONE
+	daily.add_theme_stylebox_override("normal", _flat(Color("FFE3CC"), 40))
+	daily.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, 40))
+	daily.add_theme_stylebox_override("pressed", _flat(Color(UiArt.COL_ACCENT_LT, 0.7), 40))
+	daily.add_theme_stylebox_override("focus", _transparent_button_style(40))
+	daily.pressed.connect(hooks_callback("on_daily"))
+	_place(content, daily, Vector2(372, 1158), Vector2(300, 80))
+	_secondary_visual(daily, "flame", UiArt.COL_ACCENT, DailyChallenge.title())
 
-	var settings := Button.new()
-	settings.name = "BtnSettings"
-	settings.text = I18n.t("title.settings")
-	settings.custom_minimum_size = Vector2(0, 48)
-	settings.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	UiArt.style_button(settings, "paper")
-	settings.pressed.connect(hooks["on_settings"])
-	col.add_child(settings)
+	_streak_badge = Panel.new()
+	_streak_badge.name = "HomeStreakBadge"
+	_streak_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_streak_badge.add_theme_stylebox_override("panel", _flat(UiArt.COL_ACCENT, 16))
+	_streak_badge.visible = false
+	_place(content, _streak_badge, Vector2(590, 1148), Vector2(76, 32))
+	_streak_label = Label.new()
+	_streak_label.name = "HomeStreakLabel"
+	_streak_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_streak_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_streak_label.add_theme_font_size_override("font_size", 18)
+	_streak_label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
+	_streak_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_streak_label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_streak_badge.add_child(_streak_label)
 
-	return root
 
-
-func _mascot_shelf() -> Control:
-	## 木架装饰：用已有六只 idle 立绘摆两排，不引入新资源。
-	var frame := PanelContainer.new()
-	frame.name = "TitleShelf"
-	frame.add_theme_stylebox_override("panel", UiArt.wood_frame_style(12, 1.0))
-	var wrap := VBoxContainer.new()
-	wrap.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	wrap.alignment = BoxContainer.ALIGNMENT_CENTER
-	frame.add_child(wrap)
-	var rows := [
-		["snore_cotton", "otter_towel"],
-		["corgi_wiggle", "hamster_cheek", "sparrow_chorus"],
+func _build_stats(content: Control) -> void:
+	var defs := [
+		{"id": "wins", "caption_key": "home.stat.wins"},
+		{"id": "codex", "caption_key": "home.stat.codex"},
+		{"id": "deepest", "caption_key": "home.stat.deepest"},
 	]
-	for ids in rows:
-		var row := HBoxContainer.new()
-		row.alignment = BoxContainer.ALIGNMENT_CENTER
-		row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-		wrap.add_child(row)
-		for unit_id in ids:
-			var tex := UnitSprites.load_idle_texture(str(unit_id))
-			var sprite := TextureRect.new()
-			sprite.custom_minimum_size = Vector2(72, 72)
-			sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			sprite.texture_filter = UnitArtFlat.filter_for(tex)
-			sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			if tex != null:
-				sprite.texture = tex
-			row.add_child(sprite)
-	return frame
+	for i in defs.size():
+		var def: Dictionary = defs[i]
+		var card := Panel.new()
+		card.name = "HomeStatCard_%s" % str(def["id"])
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_theme_stylebox_override(
+			"panel",
+			_flat(
+				Color(UiArt.COL_PAPER_HI, 0.86), 22, Color(UiArt.COL_SHADOW, 0.10), 8, Vector2(0, 4)
+			)
+		)
+		_place(content, card, Vector2(32.0 + 228.0 * float(i), 1282), Vector2(200, 92))
+		var caption := Label.new()
+		caption.name = "HomeStatCaption_%s" % str(def["id"])
+		caption.text = I18n.t(str(def["caption_key"]))
+		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.add_theme_font_size_override("font_size", 19)
+		caption.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
+		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(card, caption, Vector2(0, 8), Vector2(200, 28))
+		var value := Label.new()
+		value.name = "HomeStatValue_%s" % str(def["id"])
+		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		value.add_theme_font_size_override("font_size", 28)
+		value.add_theme_color_override("font_color", UiArt.COL_INK)
+		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_place(card, value, Vector2(0, 40), Vector2(200, 40))
+		match str(def["id"]):
+			"wins":
+				_wins_label = value
+			"codex":
+				_codex_label = value
+			"deepest":
+				_deepest_label = value
+
+
+func refresh_home(data: Dictionary) -> void:
+	## 首页真实数据（app_shell 从 GameSave meta / 池子读）：缺字段逐项回退零值，不写死任何统计数字。
+	if _level_label == null:
+		return
+	var level := maxi(int(data.get("level", 1)), 1)
+	_level_label.text = I18n.t("home.level", {"level": level})
+	_coins_label.text = format_count(int(data.get("coins", 0)))
+	_stage_tag_label.text = I18n.t("home.stage_tag", {"n": maxi(int(data.get("stage_no", 1)), 1)})
+	_wins_label.text = str(maxi(int(data.get("wins", 0)), 0))
+	_codex_label.text = (
+		"%d / %d"
+		% [maxi(int(data.get("codex_done", 0)), 0), maxi(int(data.get("codex_total", 0)), 0)]
+	)
+	var deepest := int(data.get("deepest", 0))
+	_deepest_label.text = "—" if deepest <= 0 else I18n.t("home.stat.deepest_value", {"n": deepest})
+	var streak := maxi(int(data.get("daily_streak", 0)), 0)
+	_streak_badge.visible = streak > 0
+	_streak_label.text = I18n.t("home.streak_days", {"n": streak})
+
+
+static func format_count(value: int) -> String:
+	## 数字千分位（1260 → 1,260）；负数保留符号。
+	var n := absi(value)
+	var digits := str(n)
+	var out := ""
+	while digits.length() > 3:
+		out = "," + digits.substr(digits.length() - 3) + out
+		digits = digits.substr(0, digits.length() - 3)
+	out = digits + out
+	return ("-" + out) if value < 0 else out
+
+
+func hooks_callback(key: String) -> Callable:
+	## 统一 hooks 调用：缺回调或空 Callable 时 no-op（直接单测 TitleScreen 不传全 hooks 也不报错）。
+	return func() -> void:
+		var cb: Variant = _hooks.get(key, null)
+		if cb is Callable and (cb as Callable).is_valid():
+			(cb as Callable).call()

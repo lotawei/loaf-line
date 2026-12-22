@@ -89,7 +89,7 @@ func test_zh_cn_residual_copy_verbatim() -> void:
 func test_en_us_tables_aligned_and_no_cjk_on_new_keys() -> void:
 	var zh := GameAssets.json("res://data/i18n/zh_CN.json").get("strings", {}) as Dictionary
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
-	assert_eq(en.size(), 365, "界面文案表 297 + 32 + 38 - title.daily 去重")
+	assert_eq(en.size(), 378, "界面文案表 310 + 32 + 38 - title.daily 去重（含首页 home.* 13 key）")
 	var zh_keys: Array = zh.keys()
 	zh_keys.sort()
 	var en_keys: Array = en.keys()

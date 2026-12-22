@@ -36,6 +36,15 @@ static func names() -> Array:
 		"settings",
 		"plus",
 		"power",
+		"book_open",
+		"store",
+		"user_round",
+		"swords",
+		"rotate_ccw",
+		"flame",
+		"search",
+		"filter",
+		"cat",
 	]
 
 
@@ -173,6 +182,24 @@ static func _shape(name: String, p: Vector2) -> float:
 			return _plus(p)
 		"power":
 			return _power(p)
+		"book_open":
+			return _book_open(p)
+		"store":
+			return _store(p)
+		"user_round":
+			return _user_round(p)
+		"swords":
+			return _swords(p)
+		"rotate_ccw":
+			return _rotate_ccw(p)
+		"flame":
+			return _flame(p)
+		"search":
+			return _search(p)
+		"filter":
+			return _filter(p)
+		"cat":
+			return _cat(p)
 	return 1.0e9
 
 
@@ -356,3 +383,106 @@ static func _home(p: Vector2) -> float:
 	)
 	var door := _box(p, Vector2(0.0, 0.34), Vector2(0.20, 0.36), 0.08)
 	return _sub(house, door)
+
+
+static func _book_open(p: Vector2) -> float:
+	## 打开的书：左右两页空心圆角页 + 中缝。
+	var left := absf(_box(p, Vector2(-0.31, 0.02), Vector2(0.27, 0.46), 0.08)) - THIN
+	var right := absf(_box(p, Vector2(0.31, 0.02), Vector2(0.27, 0.46), 0.08)) - THIN
+	var spine := _seg(p, Vector2(0.0, -0.42), Vector2(0.0, 0.46), THIN)
+	return _union(_union(left, right), spine)
+
+
+static func _store(p: Vector2) -> float:
+	## 摊位：遮阳棚 + 屋身，挖一扇圆角门。
+	var awning := _box(p, Vector2(0.0, -0.46), Vector2(0.66, 0.20), 0.08)
+	var body := _box(p, Vector2(0.0, 0.18), Vector2(0.54, 0.44), 0.10)
+	var door := _box(p, Vector2(0.0, 0.36), Vector2(0.16, 0.26), 0.05)
+	return _sub(_union(awning, body), door)
+
+
+static func _user_round(p: Vector2) -> float:
+	## 人物：圆头空心 + 肩部上拱弧线。
+	var head := _ring(p, Vector2(0.0, -0.30), 0.30, THIN)
+	var shoulders := _arc(p, Vector2(0.0, 0.64), 0.50, PI * 1.06, PI * 1.94, THIN)
+	return _union(head, shoulders)
+
+
+static func _swords(p: Vector2) -> float:
+	## 交叉双剑：两条斜刃 + 靠近柄端的短护手。
+	var blade_a := _seg(p, Vector2(-0.58, -0.58), Vector2(0.42, 0.42), STROKE * 0.9)
+	var blade_b := _seg(p, Vector2(0.58, -0.58), Vector2(-0.42, 0.42), STROKE * 0.9)
+	var guard_a := _seg(p, Vector2(0.10, 0.54), Vector2(0.54, 0.10), THIN * 1.1)
+	var guard_b := _seg(p, Vector2(-0.10, 0.54), Vector2(-0.54, 0.10), THIN * 1.1)
+	return _union(_union(blade_a, blade_b), _union(guard_a, guard_b))
+
+
+static func _rotate_ccw(p: Vector2) -> float:
+	## 逆时针回转箭头：大圆弧 + 左端箭头。
+	var a0 := -PI * 0.62
+	var a1 := PI * 0.78
+	var arc := _arc(p, Vector2.ZERO, 0.56, a0, a1, STROKE)
+	var e := Vector2(cos(a0), sin(a0)) * 0.56
+	var tangent := Vector2(-sin(a0), cos(a0))
+	var radial := Vector2(cos(a0), sin(a0))
+	var tip := e + tangent * 0.42
+	var b1 := e + radial * 0.30 - tangent * 0.12
+	var b2 := e - radial * 0.30 - tangent * 0.12
+	var head := _poly(p, [tip, b1, b2]) - 0.04
+	return _union(arc, head)
+
+
+static func _flame(p: Vector2) -> float:
+	## 火苗：外焰水滴形，挖一枚内焰。
+	var outer := [
+		Vector2(0.0, -0.78),
+		Vector2(0.30, -0.26),
+		Vector2(0.50, 0.12),
+		Vector2(0.40, 0.50),
+		Vector2(0.0, 0.74),
+		Vector2(-0.40, 0.50),
+		Vector2(-0.50, 0.12),
+		Vector2(-0.30, -0.26),
+	]
+	var inner := [
+		Vector2(0.0, 0.02),
+		Vector2(0.18, 0.30),
+		Vector2(0.10, 0.52),
+		Vector2(0.0, 0.58),
+		Vector2(-0.10, 0.52),
+		Vector2(-0.18, 0.30),
+	]
+	return _sub(_poly(p, outer) - 0.05, _poly(p, inner) - 0.04)
+
+
+static func _search(p: Vector2) -> float:
+	## 放大镜：镜圈 + 斜柄。
+	var lens := _ring(p, Vector2(-0.10, -0.10), 0.40, STROKE)
+	var handle := _seg(p, Vector2(0.20, 0.20), Vector2(0.58, 0.58), STROKE * 1.05)
+	return _union(lens, handle)
+
+
+static func _filter(p: Vector2) -> float:
+	## 漏斗：上宽下窄的实心漏斗 + 短尾管。
+	var pts := [
+		Vector2(-0.58, -0.50),
+		Vector2(0.58, -0.50),
+		Vector2(0.16, 0.02),
+		Vector2(0.16, 0.50),
+		Vector2(-0.16, 0.30),
+		Vector2(-0.16, 0.02),
+	]
+	return _poly(p, pts) - 0.04
+
+
+static func _cat(p: Vector2) -> float:
+	## 猫头：圆脸 + 两枚三角耳，挖两只圆眼。
+	var face := _circle(p, Vector2(0.0, 0.10), 0.52)
+	var ear_l := (
+		_poly(p, [Vector2(-0.50, -0.10), Vector2(-0.42, -0.76), Vector2(-0.04, -0.38)]) - 0.03
+	)
+	var ear_r := _poly(p, [Vector2(0.50, -0.10), Vector2(0.42, -0.76), Vector2(0.04, -0.38)]) - 0.03
+	var head := _union(_union(face, ear_l), ear_r)
+	var eye_l := _circle(p, Vector2(-0.20, 0.10), 0.075)
+	var eye_r := _circle(p, Vector2(0.20, 0.10), 0.075)
+	return _sub(head, _union(eye_l, eye_r))

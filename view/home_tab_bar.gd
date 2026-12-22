@@ -1,0 +1,214 @@
+class_name HomeTabBar
+extends Control
+
+## 首页 / 图鉴共用底部悬浮 tab 栏（设计稿 docs/design/ui-redesign/home-codex-redesign.md §1）。
+## 4 个 tab：house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；
+## 图标走 UiIcons 矢量 SDF（无位图、无描边）；选中橙 + 图标上方 34×6 胶囊 + 文字加粗。
+## 图鉴 → 路由 collection；摊位 / 我的先占位（点了不崩、不新增规则）。
+## 参数常量与 design_tokens.json → tabs 对齐，避免在多个页面各写一份布局数字。
+
+const TAB_BAR_POS := Vector2(32, 1396)
+const TAB_BAR_SIZE := Vector2(656, 124)
+const TAB_BAR_RADIUS := 44
+const TAB_ICON_SIZE := 36.0
+const TAB_LABEL_SIZE := 20
+const TAB_PILL_SIZE := Vector2(34, 6)
+const TAB_DEFS: Array[Dictionary] = [
+	{"id": "house", "label_key": "home.tab.home", "icon": "home", "route": ""},
+	{
+		"id": "collection",
+		"label_key": "home.tab.collection",
+		"icon": "book_open",
+		"route": "collection",
+	},
+	{"id": "store", "label_key": "home.tab.store", "icon": "store", "route": ""},
+	{"id": "me", "label_key": "home.tab.me", "icon": "user_round", "route": ""},
+]
+
+static var _bold_font: Font
+static var _regular_font: Font
+
+var _active_id: String = "house"
+var _hooks: Dictionary = {}
+var _buttons: Dictionary = {}
+var _icons: Dictionary = {}
+var _labels: Dictionary = {}
+var _pills: Dictionary = {}
+
+
+func build(
+	parent: Control,
+	hooks: Dictionary = {},
+	active_id: String = "house",
+	collection_button_name: String = "Tab_collection"
+) -> Control:
+	_hooks = hooks
+	_active_id = active_id
+	name = "HomeTabBar"
+	position = TAB_BAR_POS
+	size = TAB_BAR_SIZE
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	parent.add_child(self)
+
+	var bg := Panel.new()
+	bg.name = "TabBarBg"
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiArt.COL_PAPER_HI, 0.97)
+	sb.set_corner_radius_all(TAB_BAR_RADIUS)
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	sb.shadow_color = Color(UiArt.COL_SHADOW, 0.18)
+	sb.shadow_size = 26
+	sb.shadow_offset = Vector2(0.0, 10.0)
+	bg.add_theme_stylebox_override("panel", sb)
+	add_child(bg)
+
+	var slot_w := TAB_BAR_SIZE.x / float(TAB_DEFS.size())
+	for i in TAB_DEFS.size():
+		_build_tab(TAB_DEFS[i], i, slot_w, collection_button_name)
+	_apply_active_styles()
+	return self
+
+
+func _build_tab(def: Dictionary, index: int, slot_w: float, collection_button_name: String) -> void:
+	var id := str(def["id"])
+	var btn := Button.new()
+	btn.name = collection_button_name if id == "collection" else "Tab_%s" % id
+	if id == "collection":
+		## 首页旧契约 BtnCollection（text = 图鉴）：文字属性保留但颜色透明（视觉由下方 VBox 标签画），
+		## 这样既有测试按旧节点名/文案查得到，又不会画出两层文字。
+		btn.text = I18n.t(str(def["label_key"]))
+		for color_key in [
+			"font_color",
+			"font_hover_color",
+			"font_pressed_color",
+			"font_focus_color",
+		]:
+			btn.add_theme_color_override(color_key, Color(0, 0, 0, 0))
+	btn.position = Vector2(slot_w * float(index), 0.0)
+	btn.size = Vector2(slot_w, TAB_BAR_SIZE.y)
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_stylebox_override("normal", UiArt.soft_panel_style(Color(0, 0, 0, 0), 24, 0))
+	btn.add_theme_stylebox_override("hover", UiArt.soft_panel_style(Color(1, 1, 1, 0.28), 24, 0))
+	btn.add_theme_stylebox_override("pressed", UiArt.soft_panel_style(Color(1, 1, 1, 0.44), 24, 0))
+	btn.add_theme_stylebox_override("focus", UiArt.soft_panel_style(Color(0, 0, 0, 0), 24, 0))
+	btn.pressed.connect(_on_tab_pressed.bind(id))
+	add_child(btn)
+	_buttons[id] = btn
+
+	var col := VBoxContainer.new()
+	col.name = "TabCol_%s" % id
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 4)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(col)
+
+	var pill_wrap := CenterContainer.new()
+	pill_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill := Panel.new()
+	pill.name = "TabPill_%s" % id
+	pill.custom_minimum_size = TAB_PILL_SIZE
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pill_sb := StyleBoxFlat.new()
+	pill_sb.bg_color = UiArt.COL_ACCENT
+	pill_sb.set_corner_radius_all(3)
+	pill_sb.set_border_width_all(0)
+	pill_sb.anti_aliasing = true
+	pill.add_theme_stylebox_override("panel", pill_sb)
+	pill_wrap.add_child(pill)
+	col.add_child(pill_wrap)
+	_pills[id] = pill
+
+	var icon_wrap := CenterContainer.new()
+	icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var icon := TextureRect.new()
+	icon.name = "TabIcon_%s" % id
+	icon.custom_minimum_size = Vector2(TAB_ICON_SIZE, TAB_ICON_SIZE)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	icon_wrap.add_child(icon)
+	col.add_child(icon_wrap)
+	_icons[id] = icon
+
+	var label_wrap := CenterContainer.new()
+	label_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var label := Label.new()
+	label.name = "TabLabel_%s" % id
+	label.text = I18n.t(str(def["label_key"]))
+	label.add_theme_font_size_override("font_size", TAB_LABEL_SIZE)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label_wrap.add_child(label)
+	col.add_child(label_wrap)
+	_labels[id] = label
+
+
+static func regular_font() -> Font:
+	if _regular_font == null:
+		_regular_font = (
+			load(str(UiThemeConfig.data().get("font_family", "res://fonts/cjk_ui_font.tres")))
+			as Font
+		)
+	return _regular_font
+
+
+static func bold_font() -> Font:
+	if _bold_font == null:
+		var fv := FontVariation.new()
+		fv.base_font = regular_font()
+		fv.variation_embolden = 0.7
+		_bold_font = fv
+	return _bold_font
+
+
+func _apply_active_styles() -> void:
+	for def in TAB_DEFS:
+		var id := str(def["id"])
+		var selected := id == _active_id
+		var color := UiArt.COL_ACCENT if selected else UiArt.COL_WOOD_DK
+		var icon := _icons.get(id) as TextureRect
+		if icon != null:
+			icon.texture = UiIcons.texture(str(def["icon"]), color)
+		var label := _labels.get(id) as Label
+		if label != null:
+			label.add_theme_color_override("font_color", color)
+			label.add_theme_font_override("font", bold_font() if selected else regular_font())
+		var pill := _pills.get(id) as Control
+		if pill != null:
+			pill.visible = selected
+
+
+func active_tab_id() -> String:
+	return _active_id
+
+
+func set_active(id: String) -> void:
+	for def in TAB_DEFS:
+		if str(def["id"]) == id:
+			_active_id = id
+			_apply_active_styles()
+			return
+
+
+func _on_tab_pressed(id: String) -> void:
+	if id == "house":
+		var cb: Variant = _hooks.get("on_home", null)
+		if cb is Callable and (cb as Callable).is_valid():
+			(cb as Callable).call()
+		return
+	for def in TAB_DEFS:
+		if str(def["id"]) != id:
+			continue
+		var route := str(def.get("route", ""))
+		if route == "collection":
+			var col_cb: Variant = _hooks.get("on_collection", null)
+			if col_cb is Callable and (col_cb as Callable).is_valid():
+				(col_cb as Callable).call()
+			else:
+				GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+		## 摊位 / 我的：占位 no-op（后续单接，不新增规则）
+		return

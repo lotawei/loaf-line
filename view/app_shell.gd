@@ -9,6 +9,7 @@ const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 ## 空闲预热是否已跑完（探针 / 调试用；headless 直接为 true）。
 var prewarm_done: bool = false
 var _title: Control
+var _title_screen: TitleScreen
 var _settings: Control
 var _settings_screen: SettingsScreen
 var _leader: Control
@@ -58,9 +59,9 @@ func _on_route_exit() -> void:
 
 func _build_static_pages() -> void:
 	## 搭标题 / 设置 / 带队人 / 选关四个静态页（全部在 build 时按当前 locale 取文案）。
+	_title_screen = TitleScreen.new()
 	(
-		TitleScreen
-		. new()
+		_title_screen
 		. build(
 			self,
 			{
@@ -69,7 +70,9 @@ func _build_static_pages() -> void:
 				"on_continue": _on_continue_run,
 				"on_collection": _on_open_collection,
 				"on_daily": _on_open_daily_challenge,
-			}
+				"on_home": Callable(),
+			},
+			_home_data()
 		)
 	)
 	_title = get_node("TitleScreen") as Control
@@ -116,6 +119,7 @@ func _rebuild_static_pages() -> void:
 	for node in [_title, _settings, _leader, _stage_select]:
 		_detach_control(node as Control)
 	_title = null
+	_title_screen = null
 	_settings = null
 	_leader = null
 	_stage_select = null
@@ -394,6 +398,30 @@ func _on_continue_run() -> void:
 	_pending_resume_snapshot = {}
 
 
+func _home_data() -> Dictionary:
+	## 首页数据条 / 顶部胶囊 / CTA 关卡小签的真实值（全部从存档 meta 与池子读，不写死示例数字）。
+	var meta: Dictionary = GameSave.new().load_meta()
+	var pool_size: int = RunLoop.lean_unit_ids().size()
+	var unlocked: Array = meta.get("unlocked_stages", [])
+	var stage_total: int = StageService.stage_ids().size()
+	return {
+		"level": 1 + int(meta.get("runs_cleared", 0)),
+		"coins": int(meta.get("coins", 0)),
+		"stage_no": clampi(1 + unlocked.size(), 1, maxi(stage_total, 1)),
+		"wins": int(meta.get("runs_cleared", 0)),
+		"codex_done": pool_size,
+		"codex_total": pool_size,
+		"deepest": int(meta.get("best_round", 0)),
+		"daily_streak":
+		DailyChallenge.streak_days(meta.get("daily_best", {}), DailyChallenge.today_date_key()),
+	}
+
+
+func _refresh_home_data() -> void:
+	if _title_screen != null:
+		_title_screen.refresh_home(_home_data())
+
+
 func _refresh_continue_entries() -> void:
 	## 标题页 / 带队人页的「继续上一局」：有可续玩存档才显示，带回合与血量摘要。
 	var snap: Dictionary = GameSave.new().load_run()
@@ -414,6 +442,7 @@ func _refresh_continue_entries() -> void:
 			leader_btn.visible = available
 			leader_btn.text = text
 	_refresh_daily_entry()
+	_refresh_home_data()
 
 
 func _refresh_daily_entry() -> void:

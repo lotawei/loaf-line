@@ -97,6 +97,30 @@ static func today_date_key() -> String:
 	return date_key_for_unix(int(Time.get_unix_time_from_system()), bias)
 
 
+## 日期键前一天（纯 UTC 日历运算，跨月/跨年由 unix 时间回退 86400s 保证）；非法键返回空串。
+static func previous_date_key(date_key: String) -> String:
+	if not _is_date_key(date_key):
+		return ""
+	var dt := Time.get_datetime_dict_from_datetime_string(date_key + "T00:00:00", false)
+	var unix := Time.get_unix_time_from_datetime_dict(dt)
+	return date_key_for_unix(int(unix) - 86400, 0)
+
+
+## 每日挑战连签天数：从今天（今天还没打则从昨天）往前数连续有成绩记录的天数；没记录 = 0。
+static func streak_days(daily_best_raw: Variant, today_key: String) -> int:
+	var best: Dictionary = normalize_best_map(daily_best_raw)
+	if not _is_date_key(today_key) or best.is_empty():
+		return 0
+	var cursor := today_key
+	if not best.has(cursor):
+		cursor = previous_date_key(today_key)
+	var count := 0
+	while cursor != "" and best.has(cursor) and count <= MAX_KEPT_DATES:
+		count += 1
+		cursor = previous_date_key(cursor)
+	return count
+
+
 ## 由一局结果生成记录：{cleared, rounds, stars, leader, score}。
 ## input: {cleared, wins, rounds, stars, hearts, leader}。
 static func make_record(input: Dictionary) -> Dictionary:
