@@ -1,0 +1,49 @@
+{
+  "screen": "720x1560 (Loaf Line 趴趴战线)",
+  "source": "redesign.pen (pen.dev, 3 frames: Home / Codex / Spec)",
+  "colors": {
+    "paper_hi": "#FFF6E6",
+    "paper": "#F7E8CE",
+    "paper_mid": "#EAD3AE",
+    "belly": "#F6C7B0",
+    "accent": "#EE8640",
+    "accent_lt": "#F7B065",
+    "accent_dk": "#B4561F",
+    "leaf": "#7DAF5A",
+    "teal": "#3A7A8C",
+    "pink": "#C85A6A",
+    "pink_lt": "#F29AA8",
+    "yellow": "#F5D15A",
+    "wood": "#B5784E",
+    "wood_dk": "#6A4338",
+    "ink": "#3B2A28",
+    "shadow": "#241811"
+  },
+  "type": {
+    "display": {"family": "ZCOOL KuaiLe", "sizes": [30, 34, 42, 48, 56]},
+    "body": {"family": "Noto Sans SC", "sizes": [19, 20, 22, 26, 28]},
+    "num": {"family": "Noto Sans Mono", "sizes": [22, 24, 28]}
+  },
+  "radius": {"sm": 8, "md": 12, "lg": 16, "xl": 22, "card": 36, "hero": 48, "pill": 999},
+  "shadow": {
+    "card": {"offset": [0, 8], "blur": 20, "color": "#2418111F"},
+    "cta": {"offset": [0, 12], "blur": 28, "color": "#B4561F55"},
+    "tabbar": {"offset": [0, 10], "blur": 26, "color": "#2418112E"}
+  },
+  "tabs": [
+    {"id": "house", "label": "首页", "icon": "lucide:house"},
+    {"id": "book-open", "label": "图鉴", "icon": "lucide:book-open"},
+    {"id": "store", "label": "摊位", "icon": "lucide:store"},
+    {"id": "user-round", "label": "我的", "icon": "lucide:user-round"}
+  ],
+  "motion": {
+    "tab_select": {"jump_px": -6, "dot": "34x6 pill", "duration_ms": 280, "easing": "spring"},
+    "boss_idle": {"type": "breath", "scaleY": [1, 1.03], "period_ms": 1600},
+    "boss_blink": {"random_s": [4, 6], "duration_ms": 120},
+    "boss_tap": {"squashY": [0.94, 1.06, 1.0], "duration_ms": 320, "easing": "ease-out-back"},
+    "bubble_pop": {"scale": [0.86, 1], "duration_ms": 250},
+    "carousel_25d": {"drag_px_per_slot": 120, "side_rotate_deg": 8, "side_scale": 0.86, "side_opacity": 0.55, "snap_ms": 320, "easing": "cubic-bezier(0.22,1,0.36,1)"},
+    "ring_variant": {"per_page": 8, "angle_step_deg": 45, "radius": 240},
+    "transition": {"page_out_ms": 180, "page_in_ms": 240, "rise_px": 12, "hero_ms": 360}
+  }
+}
