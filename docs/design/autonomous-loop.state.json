@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T01:26:06+08:00",
+  "updated_at": "2026-12-23T02:08:43+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-extract",
+    "id": "habit-runtime-extract",
     "status": "completed",
-    "commit": "042384b",
-    "at": "2026-12-23T01:26:06+08:00"
+    "commit": "9221ec4",
+    "at": "2026-12-23T02:08:43+08:00"
   },
   "items": [
     {
@@ -690,6 +690,20 @@
       "order": 52,
       "title": "技术债：sim/habit_runtime.gd（934 行）拆出内聚块到独立 sim helper",
       "acceptance": "与 skill-runtime-extract / battle-extract / unit-card-extract 同模式：sim/habit_runtime.gd 现 934 行（gdlint 1200 红线余量 266 行）——挑一个内聚块（候选 A：水洼/滑倒块 register_puddle / _leave_puddle / _cell_has_puddle / _any_soggy_synergy / _try_puddle_slip_on_actor / _apply_slip / _slip_attacker；候选 B：毛发/羊毛块 _drop_fur / _try_fur_block / _wool_wall_share；候选 C：token 记账块 _register_token / _has_token / _token_max_size / _grow_token / _consume_tokens）原样迁到独立 sim helper（如 sim/habit_puddles.gd，静态 helper 接收 host 实例或显式传字段，不新开 public 入口、不改规则语义、不搬 RNG 调用顺序）；habit_runtime.gd 保留同名薄委托并降到 ≤800 行；行为零变化：全量 1291+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_habit_<topic>.gd ≥4 条（迁出 helper 直测 + habit_runtime 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/habit-runtime-extract",
+      "started_at": "2026-12-23T01:59:05+08:00",
+      "commit": "9221ec4",
+      "done_at": "2026-12-23T02:08:43+08:00",
+      "note": "sim/habit_runtime.gd 934→771 行：水洼/滑倒+毛团/毛墙+token 三块原样迁到 sim/habit_field_objects.gd（HabitFieldObjects 全 static），保留薄委托与常量别名；新增 test_habit_field_objects.gd 8 条",
+      "tests": 1299
+    },
+    {
+      "id": "run-memory-item-extract",
+      "order": 53,
+      "title": "技术债：sim/run_memory.gd（876 行）开场饰品激活块拆出到独立 sim helper",
+      "acceptance": "与 habit-runtime-extract / skill-runtime-extract 同模式：sim/run_memory.gd 现 876 行（gdlint 1200 红线余量 324 行）——把「开场饰品 / 事件道具激活块」（activate_opening_item / activate_dried_fish / activate_park_bench / activate_morning_fan / activate_yarn_ball / _yarn_forward_target / activate_warm_pad / _adjacent_slots_for）原样迁到独立 sim helper（如 sim/item_activations.gd，全 static、host 传 RunMemory 实例或显式传字段，不反向引用 RunMemory 以免 class_name 循环；不新开 public 入口、不改规则语义、不搬 RNG 调用顺序）；run_memory.gd 保留同名薄委托（sim/run_loop.gd 与既有测试调用路径不变）并降到 ≤700 行；行为零变化：全量 1299+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_item_activations.gd ≥4 条（迁出 helper 直测 + RunMemory 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1050,6 +1064,13 @@
       "status": "done",
       "commit": "042384b",
       "tests": 1291
+    },
+    {
+      "at": "2026-12-23T02:08:43+08:00",
+      "id": "habit-runtime-extract",
+      "status": "done",
+      "commit": "9221ec4",
+      "tests": 1299
     }
   ]
 }
