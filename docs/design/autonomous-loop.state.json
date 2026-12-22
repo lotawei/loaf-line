@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T04:52:36+08:00",
+  "updated_at": "2026-12-23T05:30:22+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "synergy-bar-extract",
+    "id": "star-aura-extract",
     "status": "completed",
-    "commit": "d44ab91",
-    "at": "2026-12-23T04:52:36+08:00"
+    "commit": "59d083d",
+    "at": "2026-12-23T05:30:22+08:00"
   },
   "items": [
     {
@@ -760,6 +760,18 @@
       "order": 57,
       "title": "技术债：view/star_aura.gd（915 行）静态表/规格校验块拆出到独立 view helper",
       "acceptance": "与 synergy-bar-extract / unit-card-extract 同模式：`view/star_aura.gd` 现 915 行（gdlint 1200 红线余量 285）——把纯静态表读取/校验/归一化块（`TABLE_PATH`/常量？保持常量在 StarAura 或双声明需说明；候选：`table`/`clear_cache`/`is_valid_table`/`is_valid_tier`/`spec_for`/`spec_in`/`soft_layers_of`/`ground_layers_of`/`ground_alpha_at`/`ground_peak_alpha`/`soft_level`/`soft_alpha_at`/`soft_peak_alpha`/`pool_level`/`_dict_of`/`_layers_ok`/`_pulse_ok`/`_normalize_glow`/`_normalize_motes`/`_normalize_ground`/`_normalize_base_glow`/`_normalize_halo`/`_normalize_sparkles`/`_color_of`，以及贴图生成 `soft_texture`/`pool_texture`/`ring_texture`/`dot_texture`/`_radial`）原样迁到独立 view helper `view/star_aura_table.gd`（如 `StarAuraTable`，全 static、不反向引用 StarAura 以免 class_name 循环；只搬纯函数，`_draw*` 与节点生命周期留在 StarAura）；`star_aura.gd` 保留同名 static 薄委托（既有测试/调用路径不变）并降到 ≤650 行；行为/画面零变化：全量 1325+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 `tests/unit/test_star_aura_table.gd` ≥4 条（表校验合法/坏表拒绝、spec_for 星级映射、归一化后各层 alpha 单调与上限、soft/ground 层与峰值函数、贴图尺寸与渐变、薄委托源码契约 ≤650 行 + helper 不反向引用 StarAura）；`tests/unit/test_star_aura.gd` 原断言不改；`AGENTS.md` 与 `docs/ARCHITECTURE.md` 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 0,
+      "commit": "59d083d",
+      "done_at": "2026-12-23T05:30:22+08:00",
+      "note": "拆出 view/star_aura_table.gd（StarAuraTable 全 static：读表/校验/归一化/叠层峰值/径向贴图）；star_aura 915→521 行；新 test_star_aura_table 6 条；行为/画面零变化",
+      "tests": 1331
+    },
+    {
+      "id": "codex-view-extract",
+      "order": 58,
+      "title": "技术债：view/codex_units_view.gd（785 行）详情卡/图鉴墙构建块拆出到独立 view helper",
+      "acceptance": "与 synergy-bar-extract / star-aura-extract 同模式：view/codex_units_view.gd 现 785 行——把详情卡 + 图鉴墙构建块（_build_detail/_build_wall/_make_wall_card/_on_wall_card_pressed/_on_show_all_pressed/_on_skill_detail_pressed + 静态样式 helper _flat/_transparent_style，约 111~408 行）原样迁到独立 view helper view/codex_units_parts.gd（如 CodexUnitsParts，全 static、host 为 CodexUnitsView 实例动态读 _catalog/_ids/_hooks/_page/_detail_* 并写回 host 字段，不反向引用 CodexUnitsView 以免 class_name 循环；不新增 public 入口、不改节点名/文案/尺寸/配色/信号接线）；codex_units_view.gd 保留同名薄委托并降到 ≤620 行；行为/画面零变化：全量 1331+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_codex_units_parts.gd ≥4 条（详情卡节点/文案/BtnCodexSkillDetail 接线、图鉴墙 4 卡首屏切片 + BtnCodexWallAll、墙卡点击选中/回调、薄委托与源码契约 ≤620 行 + helper 不反向引用 CodexUnitsView）；tests/unit/test_codex_redesign.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1155,6 +1167,13 @@
       "status": "done",
       "commit": "d44ab91",
       "tests": 1325
+    },
+    {
+      "at": "2026-12-23T05:30:22+08:00",
+      "id": "star-aura-extract",
+      "status": "done",
+      "commit": "59d083d",
+      "tests": 1331
     }
   ]
 }
