@@ -34,9 +34,9 @@
       "kind": "zh_color_keyword",
       "reason": "中文正文关键词着色（治疗/犯困/装死等），en 文本不命中、只原样显示，无副作用"
     },
-    "view/star_aura.gd": {
+    "view/star_aura_table.gd": {
       "kind": "diagnostic",
-      "reason": "仅 push_warning 星级光环表结构告警，不上屏"
+      "reason": "仅 push_warning 星级光环表结构告警（从 star_aura.gd 迁入），不上屏"
     },
     "view/tutorial_overlay.gd": {
       "kind": "data_fallback",
