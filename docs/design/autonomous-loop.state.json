@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T06:10:44+08:00",
+  "updated_at": "2026-12-23T06:48:15+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-view-extract",
+    "id": "philosophy-link-extract",
     "status": "completed",
-    "commit": "ad1f4f6",
-    "at": "2026-12-23T06:10:37+08:00"
+    "commit": "191f9cd",
+    "at": "2026-12-23T06:48:15+08:00"
   },
   "items": [
     {
@@ -786,6 +786,18 @@
       "order": 59,
       "title": "技术债：sim/philosophy_runtime.gd（984 行）端水大师链接块拆出到 sim/philosophy_link.gd",
       "acceptance": "与 philosophy-extract / skill-runtime-extract / habit-runtime-extract 同模式：sim/philosophy_runtime.gd 现 984 行（gdlint 1200 红线余量 216）——把端水大师链接块（_effect_link_water / _create_link / link_partner / validate_link / break_link，约 509~627 行）原样迁到独立 sim helper sim/philosophy_link.gd（如 PhilosophyLink，全 static、host 为 PhilosophyRuntime 实例动态读 host._battle 并调 host._emit_shield_gain，不反向引用 PhilosophyRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；philosophy_runtime.gd 保留同名薄委托并降到 ≤850 行；行为零变化：全量 1336+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_link.gd ≥4 条（helper 直测 link 创建/3★ open_shield 与 split_round_up/伙伴校验与断链事件/活死清理、PhilosophyRuntime 薄委托与源码契约 ≤850 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 0,
+      "commit": "191f9cd",
+      "done_at": "2026-12-23T06:48:15+08:00",
+      "note": "拆出 PhilosophyLink（链接创建/校验断链/治疗平摊/open_shield/split_round_up），runtime 984→847 行",
+      "tests": 1341
+    },
+    {
+      "id": "philosophy-effects-extract",
+      "order": 60,
+      "title": "技术债：sim/philosophy_runtime.gd（847 行）主动效果块拆出到 sim/philosophy_effects.gd",
+      "acceptance": "与 philosophy-link-extract / philosophy-extract / skill-runtime-extract 同模式：sim/philosophy_runtime.gd 现 847 行——把主动效果 handler 块（_effect_blend / _effect_lay_flat / _effect_curse / _select_curse_target / _effect_sacrifice / _fallback_shield / _nearest_ally / _effect_head_in_sand / _effect_extra_step / _select_front_or_attack）原样迁到独立 sim helper sim/philosophy_effects.gd（PhilosophyEffects，全 static、host 为 PhilosophyRuntime 实例动态读 host._battle 并调 host._emit_shield_gain / host._emit_bonus_habit，不反向引用 PhilosophyRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；philosophy_runtime.gd 保留同名薄委托（apply_effect match 调用路径不变）并降到 ≤680 行；行为零变化：全量 1341+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_effects.gd ≥5 条（helper 直测 blend_in 平均 atk 与已存在不刷新+busy 3★ bonus_shield / lay_flat 3★ self_shield / curse_envy 3★ hesitate_ticks / sacrifice_shield 抽血护盾与无友军回退 / head_in_sand 两拍循环与 extra_step 犹豫，PhilosophyRuntime 薄委托与源码契约 ≤680 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1195,6 +1207,13 @@
       "status": "done",
       "commit": "ad1f4f6",
       "tests": 1336
+    },
+    {
+      "at": "2026-12-23T06:48:15+08:00",
+      "id": "philosophy-link-extract",
+      "status": "done",
+      "commit": "191f9cd",
+      "tests": 1341
     }
   ]
 }
