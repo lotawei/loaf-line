@@ -90,3 +90,27 @@ static func refresh_enemy(
 		var star := int(piece.get("star", 1)) if not piece.is_empty() else 1
 		IdleCardPainter.paint(panels[slot], unit_id, 1, 1, star, catalog, idle_textures)
 		UnitCard.set_state(panels[slot], unit_id != "", false)
+
+
+static func refresh_cards(demo: Node) -> void:
+	## run_demo 的棋盘卡刷新入口（原 _refresh_lineup_field_cards / _refresh_lineup_enemy_cards 原样迁出）。
+	refresh_player(
+		demo._run,
+		demo._player_slots,
+		demo._catalog,
+		demo._idle_textures,
+		demo._pre_battle_field,
+		demo._selected_field,
+		demo._selected_bench >= 0
+	)
+	refresh_enemy(demo._run, demo._enemy_slots, demo._catalog, demo._idle_textures)
+
+
+static func idle_texture_cache() -> Dictionary:
+	## 待机卡立绘缓存（unit_id → Texture；缺图的跳过）：原 run_demo._cache_idle_textures。
+	var out: Dictionary = {}
+	for unit_id in RunLoop.lean_unit_ids():
+		var tex := UnitSprites.load_idle_texture(unit_id)
+		if tex != null:
+			out[unit_id] = tex
+	return out

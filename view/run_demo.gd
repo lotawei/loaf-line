@@ -168,7 +168,7 @@ func _ready() -> void:
 	_battle_exit.setup(self)
 	_vfx.panel_provider = Callable(_playback, "side_slot_panel")
 	add_child(_vfx)
-	_cache_idle_textures()
+	_idle_textures = LineupCards.idle_texture_cache()
 	_build_ui()
 	_synergy_bar = SynergyBar.new()
 	_synergy_bar.setup(_root, _catalog)
@@ -198,65 +198,17 @@ func start_daily(date_key: String, leader_id: String, stage_id: String) -> void:
 	_save_bridge.start_or_resume({}, leader_id)
 
 
-func _cache_idle_textures() -> void:
-	_idle_textures.clear()
-	for unit_id in RunLoop.lean_unit_ids():
-		var tex := UnitSprites.load_idle_texture(unit_id)
-		if tex != null:
-			_idle_textures[unit_id] = tex
-
-
 func _process(delta: float) -> void:
-	## 屏震：幅度递减曲线在 VfxImpact 里，这里只推进一次计时
-	_vfx.tick_shake(delta)
-	_skill_banner.tick(delta)
-	_toast.tick(delta)
-	_story_beat_toast.tick(delta)
-	RunDemoBattleFeed.tick_bubbles(_bubble_text, _bubble_ttl, delta)
-	RunDemoBattleFeed.tick_bubbles(_float_text, _float_ttl, delta)
-	var phase := int(_run.snapshot()["phase"])
-	if phase == RunLoop.Phase.BATTLE and _fx.advance(delta, _speed):
-		_refresh_battle_cards()
-	if phase != RunLoop.Phase.BATTLE:
-		return
-	if not _playing or _paused:
-		return
-	var dt := delta * _speed
-	## 施法前摇 → strike：只推进表现层计时（sim 已经在拍首结算完，不在这里步进）。
-	_playback.advance(dt, 1.0)
-	_beat_timer += dt
-	if not _playback.beat_ready(_beat_timer, BEAT_INTERVAL_SEC):
-		return
-	_beat_timer = 0.0
-	_playback.step_once()
+	## 帧循环（屏震/横幅/短条/气泡/特效/BATTLE 步进）委托到 view/run_demo_frame_glue.gd。
+	RunDemoFrameGlue.process(self, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_1:
-				_set_speed(1.0)
-			KEY_2:
-				_set_speed(2.0)
-			KEY_3:
-				_set_speed(3.0)
-			KEY_P:
-				if int(_run.snapshot()["phase"]) == RunLoop.Phase.BATTLE:
-					RunDemoModals.toggle_pause(self)
-			KEY_F1:
-				_toggle_log()
-			KEY_M:
-				_save_bridge.toggle_sfx_muted()
+	RunDemoFrameGlue.unhandled_input(self, event)
 
 
 func _apply_safe_insets(insets_override: Dictionary = {}) -> void:
-	## 安全区只交给逻辑画布整体缩放/平移：画布内固定逻辑坐标（720×1560）一律不变。
-	## 绝不 offset _root —— 那会把整屏内容推下刘海高度、底部操作栏被推出视口（真机整块消失）。
-	if _canvas == null:
-		return
-	_canvas.set_safe_insets(
-		insets_override if not insets_override.is_empty() else DisplayLayout.current_insets()
-	)
+	RunDemoFrameGlue.apply_safe_insets(self, insets_override)
 
 
 func _build_ui() -> void:
@@ -265,74 +217,29 @@ func _build_ui() -> void:
 
 
 func _queue_keep_hud_on_top() -> void:
-	## child_order_changed 可能在父节点正在整理子节点时发出（技能说明 move_to_front），
-	## 此时同步 move_child 会报「parent busy」，所以延迟到空闲再挪。
-	if _hud_raise_queued:
-		return
-	_hud_raise_queued = true
-	call_deferred("_keep_hud_on_top")
+	RunDemoFrameGlue.queue_keep_hud_on_top(self)
 
 
 func _keep_hud_on_top() -> void:
-	## 顶部常驻：技能说明等浮层会 move_to_front，HUD 层每次都重新回到画布最上层。
-	_hud_raise_queued = false
-	if _canvas == null or _hud_layer == null or _hud_layer.get_parent() != _canvas:
-		return
-	var last := _canvas.get_child_count() - 1
-	if _hud_layer.get_index() != last:
-		_canvas.move_child(_hud_layer, last)
+	RunDemoFrameGlue.keep_hud_on_top(self)
 
 
 func _refresh_phase() -> void:
-	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd。
-	_phase.refresh()
-	_sync_story_beats()
-	_save_bridge.save_breakpoint()
+	## 测试与截图脚本的公开入口；四屏切换的实体在 run_demo_phase.gd，接线在 run_demo_frame_glue.gd。
+	RunDemoFrameGlue.refresh_phase(self)
 
 
 func _sync_story_beats() -> void:
-	## 局中叙事节拍：只读 run 快照，播不挡操作的短条（文案在 data/story/beats.json）。
-	## 放在 _phase.refresh() 之后，这样首次凑成羁绊横幅已在播时短条能自动避让。
-	if _story_beats == null or _story_beat_toast == null:
-		return
-	var phase := int(_run.snapshot()["phase"])
-	var won := bool(_run.settle_info().get("won", false))
-	for beat in _story_beats.on_phase(_run, phase, _catalog, won):
-		_story_beat_toast.show_beat(beat, _story_beat_top_y())
+	RunDemoFrameGlue.sync_story_beats(self)
 
 
 func queue_unlock_toasts(ids: Array) -> void:
-	## 局外解锁（图鉴「手记」彩蛋）新解锁提示：复用叙事节拍短条（非阻塞、2.8s 淡出、可点掉）。
-	## 只在 RUN_CLEAR / RUN_OVER 结算相位由 RunSaveBridge 触发；文案只读 UnlockTable 数据。
-	if _story_beat_toast == null:
-		return
-	for raw_id in ids:
-		var entry := UnlockTable.entry(str(raw_id))
-		if entry.is_empty():
-			continue
-		(
-			_story_beat_toast
-			. show_beat(
-				{
-					"key": "unlock:%s" % str(entry.get("id", "")),
-					"speaker": I18n.t("story.unlock_speaker"),
-					"line": I18n.t("story.unlock_line", {"title": str(entry.get("title", ""))}),
-				},
-				_story_beat_top_y()
-			)
-		)
+	## 局外解锁短条接线：委托到 view/run_demo_frame_glue.gd（原样迁出，行为零变化）。
+	RunDemoFrameGlue.queue_unlock_toasts(self, ids)
 
 
 func _story_beat_top_y() -> float:
-	## 短条压在羁绊条下沿与棋盘上沿之间的空白带；羁绊横幅同时在播就下移一格避让。
-	var phase := int(_run.snapshot()["phase"])
-	var bar_bottom := SynergyBar.SHOP_RECT.end.y
-	if phase != RunLoop.Phase.SHOP:
-		bar_bottom = SynergyBar.LINEUP_RECT.end.y
-	var top := bar_bottom + 2.0
-	if _synergy_bar != null and _synergy_bar.is_banner_active():
-		top += 72.0
-	return top
+	return RunDemoFrameGlue.story_beat_top_y(self)
 
 
 func restore_run(state: Dictionary) -> bool:
@@ -341,20 +248,7 @@ func restore_run(state: Dictionary) -> bool:
 
 
 func _refresh_lineup_field_cards() -> void:
-	LineupCards.refresh_player(
-		_run,
-		_player_slots,
-		_catalog,
-		_idle_textures,
-		_pre_battle_field,
-		_selected_field,
-		_selected_bench >= 0
-	)
-	_refresh_lineup_enemy_cards()
-
-
-func _refresh_lineup_enemy_cards() -> void:
-	LineupCards.refresh_enemy(_run, _enemy_slots, _catalog, _idle_textures)
+	LineupCards.refresh_cards(self)
 
 
 func _paint_idle_card(
@@ -472,19 +366,11 @@ func _toggle_log() -> void:
 
 
 func _on_speed_pressed() -> void:
-	if _speed < 1.5:
-		_set_speed(2.0)
-	elif _speed < 2.5:
-		_set_speed(3.0)
-	else:
-		_set_speed(1.0)
+	RunDemoFrameGlue.on_speed_pressed(self)
 
 
 func _set_speed(v: float) -> void:
-	_speed = v
-	## 五态代码动效跟战斗倍速同拍（×1/×2/×3 时呼吸/挤压/摊平一起加快）
-	UnitMotion.speed_scale = v
-	_btn_speed.text = "×%.0f" % _speed
+	RunDemoFrameGlue.set_speed(self, v)
 
 
 func _append_log(line: String) -> void:
