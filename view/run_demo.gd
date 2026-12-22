@@ -471,168 +471,52 @@ func _paint_idle_card(
 
 
 func _on_accept_event() -> void:
-	if _run.accept_shop_event():
-		var ev: Dictionary = _run.shop_event()
-		_append_log(
-			RunDemoCopy.accept_event_log(RunDemoCopy.event_name(ev), RunDemoCopy.event_summary(ev))
-		)
-		_story_echo(ev, true)
-		_refresh_phase()
-	else:
-		_append_log(I18n.t("battle.oplog.accept_fail"))
+	## 委托到 view/run_demo_shop_actions.gd（原样迁出，行为零变化）。
+	RunDemoShopActions.accept_event(self)
 
 
 func _on_skip_event() -> void:
-	if _run.skip_shop_event():
-		_append_log(I18n.t("battle.oplog.skip_event"))
-		_story_echo(_run.shop_event(), false)
-		_refresh_phase()
-	else:
-		_append_log(I18n.t("battle.oplog.skip_fail"))
+	RunDemoShopActions.skip_event(self)
 
 
 func _on_buy(index: int) -> void:
-	if not _run.buy_shop_slot(index):
-		_append_log(I18n.t("battle.oplog.buy_fail"))
-		return
-	## 饰品：买入即自动穿戴（规则在 sim/run_memory.gd:auto_equip_item），这里只出提示条
-	var equip: Dictionary = _run.last_item_equip
-	if not equip.is_empty():
-		_toast_show(
-			RunDemoCopy.item_equip_line(equip, _catalog), RunDemoCopy.item_equip_cost_line(equip)
-		)
-		_append_log(RunDemoCopy.item_equip_log(equip, _catalog))
-		_clear_selection()
-		_refresh_phase()
-		return
-	_selected_bench = _run.bench_count() - 1
-	if _selected_bench < 0:
-		for slot in Board.SLOT_COUNT:
-			if _run.field_unit_id(slot) != "":
-				_selected_field = slot
-	_append_log(I18n.t("battle.oplog.bought_hint"))
-	## 买到后只选中，不弹详情浮层；若面板还开着（面板内买入）一并关掉
-	if _skill_info != null:
-		_skill_info.close_panel()
-	_refresh_phase()
+	RunDemoShopActions.buy(self, index)
 
 
 func _on_auto_place() -> void:
-	var placed := _run.auto_place_best()  ## 只填空位，不拆已有阵型
-	_clear_selection()
-	_refresh_phase()
-	if placed > 0:
-		_sfx.play("click")
-	else:
-		_toast_show(I18n.t("battle.auto_place_empty_toast"))
+	RunDemoShopActions.auto_place(self)
 
 
 func _on_sell() -> void:
-	if _skill_info != null and _skill_info.panel.is_open():
-		return
-	var price := 0
-	if _selected_field >= 0 and _run.field_unit_id(_selected_field) != "":
-		price = _run.sell_price_for("field", _selected_field)
-		if not _run.sell_field(_selected_field):
-			_append_log(I18n.t("battle.oplog.sell_fail"))
-			return
-	elif _selected_bench >= 0:
-		price = _run.sell_price_for("bench", _selected_bench)
-		if not _run.sell_bench(_selected_bench):
-			_append_log(I18n.t("battle.oplog.sell_fail"))
-			return
-	else:
-		_append_log(I18n.t("battle.oplog.pick_before_sell"))
-		return
-	_sfx.play("coin")
-	_append_log(I18n.t("battle.oplog.sold", {"price": price}))
-	_clear_selection()
-	_refresh_phase()
+	RunDemoShopActions.sell(self)
 
 
 func _on_reroll() -> void:
-	if _run.reroll_shop():
-		_append_log(I18n.t("battle.oplog.reroll"))
-		_refresh_phase()
-	else:
-		_append_log(I18n.t("battle.oplog.reroll_fail"))
+	RunDemoShopActions.reroll(self)
 
 
 func _clear_selection() -> void:
-	_selected_bench = -1
-	_selected_field = -1
-	if _skill_info != null:
-		_skill_info.close_panel()
+	RunDemoShopActions.clear_selection(self)
 
 
 func _on_shop_cta() -> void:
-	## 商店主 CTA（不再进 LINEUP 中间页）：
-	##   场上无棋 → 一键上阵（和旧次按钮一致，不受事件待处理约束）；
-	##   场上有棋 → 开始本回合（事件须先接受/跳过，直接开战）。
-	if not RunDemoShopView.has_field_unit(_run):
-		_on_auto_place()
-		return
-	if not _run.shop_event_resolved():
-		_event_label.text = I18n.t("battle.event_block_go")
-		_shop_sheet.refresh_event_label_scroll()
-		return
-	_on_fight()
+	RunDemoShopActions.shop_cta(self)
 
 
 func _on_bench_pressed(index: int) -> void:
-	if _skill_info != null and _skill_info.panel.is_open():
-		return  ## 详情浮层打开时底层棋子不可点（遮罩之外的脚本路径也拦住）
-	if _selected_bench >= 0 and _selected_bench != index and _selected_bench < _run.bench_count():
-		if str(_run.bench_piece(_selected_bench).get("unit_id", "")) == "":
-			if _run._equip_bench_loose_item(_selected_bench, index):
-				_clear_selection()
-				_refresh_phase()
-				return
-			_item_equip_refused_hint(_selected_bench, _run.bench_piece(index))
-	## 再点同一只：取消选中并关闭说明（与棋盘「先点再点」一致）
-	if _selected_bench == index:
-		_clear_selection()
-		_refresh_selection_chrome()
-		return
-	var intent: Dictionary = RunDemoGestures.resolve_bench_piece_press(index)
-	_selected_field = -1
-	_selected_bench = int(intent.get("bench", index))
-	_refresh_selection_chrome()
+	RunDemoShopActions.bench_pressed(self, index)
 
 
 func _item_equip_refused_hint(item_index: int, target_piece: Dictionary) -> void:
-	## 手动把散件丢到装不上的地方：给一句明确提示，否则点了毫无反应，像坏了。
-	if not _run._is_loose_item(_run.bench_piece(item_index)):
-		return
-	if str(target_piece.get("unit_id", "")) != "" and str(target_piece.get("item_id", "")) != "":
-		_toast_show(RunDemoCopy.item_slot_full_line())
-	else:
-		_toast_show(RunDemoCopy.item_needs_unit_line())
+	RunDemoShopActions.item_equip_refused_hint(self, item_index, target_piece)
 
 
 func _toast_show(line: String, cost_line: String = "") -> void:
-	## 商店相位压在 HUD 下方；上阵相位改压在中间「VS」条上，别盖住「先点再点」的布局说明。
-	var top_y := ItemEquipToast.DEFAULT_TOP
-	if int(_run.snapshot()["phase"]) != RunLoop.Phase.SHOP:
-		## toast 在固定逻辑画布内用逻辑像素；global 坐标含画布缩放，先换算回逻辑空间
-		var stage_xf := (
-			_canvas.get_global_transform().affine_inverse() * _skill_stage.get_global_transform()
-		)
-		top_y = stage_xf.origin.y - 1.0
-	_toast.show_line(line, top_y, cost_line)
+	RunDemoShopActions.toast_show(self, line, cost_line)
 
 
 func _on_bench_empty_pressed() -> void:
-	if _skill_info != null and _skill_info.panel.is_open():
-		return
-	var intent: Dictionary = RunDemoGestures.resolve_bench_empty_press(_selected_field)
-	if str(intent.get("op", "")) != "recall":
-		return
-	if _run.recall_field_to_bench(int(intent["slot"])):
-		_clear_selection()
-		_refresh_phase()
-	else:
-		_toast_show(I18n.t("battle.bench_full_toast"))
+	RunDemoShopActions.bench_empty_pressed(self)
 
 
 func _on_enemy_slot_pressed(_slot: int) -> void:
@@ -667,55 +551,11 @@ func _on_board_slot_long_press(is_player: bool, slot: int) -> void:
 
 
 func _on_player_slot_pressed(slot: int) -> void:
-	var phase := int(_run.snapshot()["phase"])
-	if phase != RunLoop.Phase.SHOP and phase != RunLoop.Phase.LINEUP:
-		return
-	if _skill_info != null and _skill_info.panel.is_open():
-		return  ## 详情浮层打开时底层棋盘不可点
-	var occupied := _run.field_unit_id(slot) != ""
-	var intent: Dictionary = RunDemoGestures.resolve_field_press(
-		_selected_bench, _selected_field, slot, occupied
-	)
-	match str(intent.get("op", "")):
-		"place_bench":
-			if _run.place_from_bench(int(intent["bench"]), int(intent["slot"])):
-				_clear_selection()
-				_refresh_phase()
-			else:
-				_item_equip_refused_hint(
-					int(intent["bench"]), _run.field_piece(int(intent["slot"]))
-				)
-		"clear":
-			_clear_selection()
-			_refresh_phase()
-		"swap":
-			if _run.swap_field(int(intent["from"]), int(intent["to"])):
-				_clear_selection()
-				_refresh_phase()
-		"move":
-			if _run.move_field(int(intent["from"]), int(intent["to"])):
-				_clear_selection()
-				_refresh_phase()
-		"select_field":
-			if RunPhaseChrome.field_click_without_bench_action() == "select":
-				_selected_bench = -1
-				_selected_field = int(intent["slot"])
-				_refresh_selection_chrome()
-		_:
-			pass
+	RunDemoShopActions.player_slot_pressed(self, slot)
 
 
 func _refresh_selection_chrome() -> void:
-	## 选中变化只刷新高亮/出售可用；若详情浮层还开着（脚本直调路径）先关掉，不留残留模态。
-	if _skill_info != null and _skill_info.panel.is_open():
-		_skill_info.close_panel()
-	var phase := int(_run.snapshot()["phase"])
-	if phase == RunLoop.Phase.SHOP:
-		_shop_view.rebuild_shop_bench()
-		_shop_view.refresh_shop_actions()
-	else:
-		_copy.refresh_sell_button()
-	_refresh_lineup_field_cards()
+	RunDemoShopActions.refresh_selection_chrome(self)
 
 
 func _on_fight() -> void:
@@ -788,13 +628,3 @@ func _set_speed(v: float) -> void:
 func _append_log(line: String) -> void:
 	## 委托到 view/run_demo_log_card.gd（最多 3 行，未开启不记，原样迁出）。
 	RunDemoLogCard.append(self, line)
-
-
-func _story_echo(ev: Dictionary, accepted: bool) -> void:
-	## 事件风味旁白（data/events 的 flavor_accept / flavor_skip）：只出一条 toast + 日志，
-	## 不改按钮、机制与事件条；没有 flavor 就什么都不做。
-	var flavor := StoryCopy.event_flavor(str(ev.get("id", "")), accepted)
-	if flavor == "":
-		return
-	_toast_show(flavor)
-	_append_log("[color=#2F7E7A]%s[/color]" % flavor)
