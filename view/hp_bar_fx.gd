@@ -39,13 +39,10 @@ static func config() -> Dictionary:
 		return _config
 	_config_loaded = true
 	_config = _normalize({})
-	if not FileAccess.file_exists(TABLE_PATH):
+	if not GameAssets.exists(TABLE_PATH):
 		return _config
-	var text := FileAccess.get_file_as_string(TABLE_PATH)
-	if text.strip_edges() == "":
-		return _config
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := GameAssets.json(TABLE_PATH)
+	if parsed.is_empty():
 		return _config
 	_config = _normalize(parsed)
 	return _config

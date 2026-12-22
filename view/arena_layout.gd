@@ -37,10 +37,10 @@ static var _cfg: Dictionary = {}
 static func config() -> Dictionary:
 	if not _cfg.is_empty():
 		return _cfg
-	var parsed: Variant = null
-	if FileAccess.file_exists(PATH):
-		parsed = JSON.parse_string(FileAccess.get_file_as_string(PATH))
-	if parsed is Dictionary:
+	var parsed := {}
+	if GameAssets.exists(PATH):
+		parsed = GameAssets.json(PATH)
+	if not parsed.is_empty():
 		_cfg = parsed
 	else:
 		_cfg = {

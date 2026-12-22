@@ -156,22 +156,22 @@ static func _habit_names() -> PackedStringArray:
 	var file_name := dir.get_next()
 	while file_name != "":
 		if file_name.ends_with(".json"):
-			var raw := FileAccess.get_file_as_string("res://data/habits/%s" % file_name)
-			var parsed: Variant = JSON.parse_string(raw)
-			if typeof(parsed) == TYPE_DICTIONARY:
-				var hd: Dictionary = parsed
-				_append_unique(out, str(hd.get("name", "")))
-				_append_unique(out, str(hd.get("blurb", "")))
-				for tier in hd.get("tiers", []):
-					if typeof(tier) == TYPE_DICTIONARY:
-						_append_unique(out, str((tier as Dictionary).get("name", "")))
-						_append_unique(out, str((tier as Dictionary).get("desc", "")))
+			var path := "res://data/habits/%s" % file_name
+			if GameAssets.exists(path):
+				var hd := GameAssets.json(path)
+				if not hd.is_empty():
+					_append_unique(out, str(hd.get("name", "")))
+					_append_unique(out, str(hd.get("blurb", "")))
+					for tier in hd.get("tiers", []):
+						if typeof(tier) == TYPE_DICTIONARY:
+							_append_unique(out, str((tier as Dictionary).get("name", "")))
+							_append_unique(out, str((tier as Dictionary).get("desc", "")))
 		file_name = dir.get_next()
 	var badges_path := "res://data/ui/habit_badges.json"
-	if FileAccess.file_exists(badges_path):
-		var parsed_badges: Variant = JSON.parse_string(FileAccess.get_file_as_string(badges_path))
-		if typeof(parsed_badges) == TYPE_DICTIONARY:
-			var specs: Variant = (parsed_badges as Dictionary).get("habits", {})
+	if GameAssets.exists(badges_path):
+		var parsed_badges := GameAssets.json(badges_path)
+		if not parsed_badges.is_empty():
+			var specs: Variant = parsed_badges.get("habits", {})
 			if typeof(specs) == TYPE_DICTIONARY:
 				for key in (specs as Dictionary).keys():
 					var spec: Variant = (specs as Dictionary)[key]
@@ -189,11 +189,12 @@ static func _event_copy() -> PackedStringArray:
 	var file_name := dir.get_next()
 	while file_name != "":
 		if file_name.ends_with(".json"):
-			var raw := FileAccess.get_file_as_string("res://data/events/%s" % file_name)
-			var parsed: Variant = JSON.parse_string(raw)
-			if typeof(parsed) == TYPE_DICTIONARY:
-				_append_unique(out, str(parsed.get("name", "")))
-				_append_unique(out, str(parsed.get("summary", "")))
+			var path := "res://data/events/%s" % file_name
+			if GameAssets.exists(path):
+				var parsed := GameAssets.json(path)
+				if not parsed.is_empty():
+					_append_unique(out, str(parsed.get("name", "")))
+					_append_unique(out, str(parsed.get("summary", "")))
 		file_name = dir.get_next()
 	return out
 

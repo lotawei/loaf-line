@@ -58,13 +58,10 @@ static func table() -> Dictionary:
 		return _table
 	_table_loaded = true
 	_table = _fallback_table()
-	if not FileAccess.file_exists(TABLE_PATH):
+	if not GameAssets.exists(TABLE_PATH):
 		return _table
-	var text := FileAccess.get_file_as_string(TABLE_PATH)
-	if text.strip_edges() == "":
-		return _table
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := GameAssets.json(TABLE_PATH)
+	if parsed.is_empty():
 		return _table
 	_table = _normalize(parsed)
 	return _table

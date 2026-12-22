@@ -33,11 +33,11 @@ static func spec(habit_id: String) -> Dictionary:
 
 static func _load_config() -> void:
 	_loaded = true
-	if not FileAccess.file_exists(CONFIG_PATH):
+	if not GameAssets.exists(CONFIG_PATH):
 		push_warning("HabitBadge: 缺少 %s，使用兜底配色" % CONFIG_PATH)
 		return
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CONFIG_PATH))
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := GameAssets.json(CONFIG_PATH)
+	if parsed.is_empty():
 		push_warning("HabitBadge: %s 不是合法 JSON 对象，使用兜底配色" % CONFIG_PATH)
 		return
 	_config = parsed

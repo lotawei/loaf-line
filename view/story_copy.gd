@@ -339,16 +339,9 @@ static func _load_events() -> Dictionary:
 
 
 static func _read_dict(path: String) -> Dictionary:
-	var raw: Variant = _read_json(path)
-	if typeof(raw) != TYPE_DICTIONARY:
+	if not GameAssets.exists(path):
 		return {}
-	return raw as Dictionary
-
-
-static func _read_json(path: String) -> Variant:
-	if not FileAccess.file_exists(path):
-		return null
-	return JSON.parse_string(FileAccess.get_file_as_string(path))
+	return GameAssets.json(path)
 
 
 static func _active_tier(catalog: UnitCatalog, habit_id: String, count: int) -> int:

@@ -80,16 +80,9 @@ static func load_idle_texture(unit_id: String) -> Texture2D:
 
 static func load_animation_meta(unit_id: String) -> Dictionary:
 	var path := animation_path(unit_id)
-	if not FileAccess.file_exists(path):
+	if not GameAssets.exists(path):
 		return {}
-	var f := FileAccess.open(path, FileAccess.READ)
-	if f == null:
-		return {}
-	var text := f.get_as_text()
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return {}
-	return parsed as Dictionary
+	return GameAssets.json(path)
 
 
 static func load_state_frames(unit_id: String, state: String) -> Array:

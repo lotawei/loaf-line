@@ -196,13 +196,10 @@ static func table() -> Dictionary:
 		return _cache
 	_cache_loaded = true
 	_cache = {}
-	if not FileAccess.file_exists(TABLE_PATH):
+	if not GameAssets.exists(TABLE_PATH):
 		return _cache
-	var text := FileAccess.get_file_as_string(TABLE_PATH)
-	if text.strip_edges() == "":
-		return _cache
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := GameAssets.json(TABLE_PATH)
+	if parsed.is_empty():
 		return _cache
 	if not is_valid_table(parsed):
 		push_warning("star_aura 表结构不合法，1★~3★ 一律素身")
@@ -214,6 +211,7 @@ static func table() -> Dictionary:
 static func clear_cache() -> void:
 	_cache = {}
 	_cache_loaded = false
+	GameAssets.clear_cache()
 
 
 ## 结构校验：三档都在；每档的 alpha / 周期 / 粒子数 / 半径都在安全区间。

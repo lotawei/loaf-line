@@ -43,15 +43,11 @@ static func table() -> Dictionary:
 		return _cache
 	_cache_loaded = true
 	_cache = {}
-	if not FileAccess.file_exists(TABLE_PATH):
+	if not GameAssets.exists(TABLE_PATH):
 		return _cache
-	var text := FileAccess.get_file_as_string(TABLE_PATH)
-	if text.strip_edges() == "":
+	var raw := GameAssets.json(TABLE_PATH)
+	if raw.is_empty():
 		return _cache
-	var parsed: Variant = JSON.parse_string(text)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return _cache
-	var raw: Dictionary = parsed
 	if not is_valid_table(raw):
 		push_warning("vfx tiers 表结构不合法，回退 %s" % DEFAULT_TIER)
 		return _cache

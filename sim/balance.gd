@@ -166,15 +166,7 @@ static func _warn_once(key: String, message: String) -> void:
 
 
 static func _read_json(path: String) -> Dictionary:
-	var file := FileAccess.open(path, FileAccess.READ)
-	if file == null:
+	## 只读调参表走 GameAssets 统一缓存；缺失静默回落（load_tables 的 warn-once 语义不变）。
+	if not GameAssets.exists(path):
 		return {}
-	var text := file.get_as_text()
-	file.close()
-	var json := JSON.new()
-	if json.parse(text) != OK:
-		return {}
-	var data: Variant = json.data
-	if typeof(data) != TYPE_DICTIONARY:
-		return {}
-	return data
+	return GameAssets.json(path)

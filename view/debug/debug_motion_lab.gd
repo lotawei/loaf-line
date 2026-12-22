@@ -673,20 +673,15 @@ func _anim_durations(unit_id: String) -> Dictionary:
 
 
 func _roster_ids() -> Array:
-	var parsed: Variant = JSON.parse_string(
-		FileAccess.get_file_as_string(ROSTER_PATH) if FileAccess.file_exists(ROSTER_PATH) else ""
-	)
-	if typeof(parsed) != TYPE_DICTIONARY:
-		return []
-	var units: Variant = (parsed as Dictionary).get("units", [])
+	var doc := _read_json(ROSTER_PATH)
+	var units: Variant = doc.get("units", [])
 	return units if typeof(units) == TYPE_ARRAY else []
 
 
 func _read_json(path: String) -> Dictionary:
-	if not FileAccess.file_exists(path):
+	if not GameAssets.exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	return parsed if typeof(parsed) == TYPE_DICTIONARY else {}
+	return GameAssets.json(path)
 
 
 func _sync_controls() -> void:

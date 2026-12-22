@@ -18,6 +18,11 @@ const MIN_SPAN := 0.01
 static var _config: Dictionary = {}
 
 
+## 测试用：丢掉缓存，让下一次 config() 重新经 GameAssets 读表。
+static func reset() -> void:
+	_config = {}
+
+
 ## 读一次就缓存；文件缺失/写坏时退回默认值，绝不因为数据问题把跳字画成 0 号字。
 static func config() -> Dictionary:
 	if not _config.is_empty():
@@ -29,9 +34,8 @@ static func config() -> Dictionary:
 		"ratio_max": DEFAULT_RATIO_MAX,
 		"heal_font_size": DEFAULT_HEAL,
 	}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-	if parsed is Dictionary:
-		var data: Dictionary = parsed
+	if GameAssets.exists(DATA_PATH):
+		var data := GameAssets.json(DATA_PATH)
 		for key in raw.keys():
 			if data.has(key):
 				raw[key] = data[key]

@@ -94,10 +94,10 @@ static func family_for_skill(skill_id: String) -> String:
 		return str(_family_cache[safe])
 	var family := FALLBACK_FAMILY
 	var path := "%s/skill_%s.json" % [VFX_DIR, safe]
-	if FileAccess.file_exists(path):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-		if typeof(parsed) == TYPE_DICTIONARY:
-			var raw := str((parsed as Dictionary).get("family", ""))
+	if GameAssets.exists(path):
+		var parsed := GameAssets.json(path)
+		if not parsed.is_empty():
+			var raw := str(parsed.get("family", ""))
 			if FAMILIES.has(raw):
 				family = raw
 	_family_cache[safe] = family
@@ -128,13 +128,13 @@ static func _index_units() -> void:
 	while file_name != "":
 		if not dir.current_is_dir() and file_name.ends_with(".json"):
 			var path := "%s/%s" % [UNITS_DIR, file_name]
-			var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-			if typeof(parsed) == TYPE_DICTIONARY:
-				var unit: Dictionary = parsed
-				var sid := str(unit.get("skill_id", "")).strip_edges()
-				var uid := str(unit.get("id", ""))
-				if sid != "" and uid != "" and not _skill_unit.has(sid):
-					_skill_unit[sid] = uid
+			if GameAssets.exists(path):
+				var unit := GameAssets.json(path)
+				if not unit.is_empty():
+					var sid := str(unit.get("skill_id", "")).strip_edges()
+					var uid := str(unit.get("id", ""))
+					if sid != "" and uid != "" and not _skill_unit.has(sid):
+						_skill_unit[sid] = uid
 		file_name = dir.get_next()
 	dir.list_dir_end()
 

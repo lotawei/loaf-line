@@ -67,15 +67,13 @@ static func use_data(overrides: Dictionary) -> void:
 static func load_data(path: String) -> Dictionary:
 	## 纯函数：读 JSON 并逐字段校验回退，返回合并后的完整配置。
 	var merged := DEFAULTS.duplicate(true)
-	if not FileAccess.file_exists(path):
+	if not GameAssets.exists(path):
 		push_warning("UiThemeConfig: 缺少 %s，使用内置默认主题" % path)
 		return merged
-	var text := FileAccess.get_file_as_string(path)
-	var parsed: Variant = JSON.parse_string(text)
-	if not parsed is Dictionary:
+	var raw := GameAssets.json(path)
+	if raw.is_empty():
 		push_warning("UiThemeConfig: %s 不是合法 JSON 对象，使用内置默认主题" % path)
 		return merged
-	var raw: Dictionary = parsed
 	var family := str(raw.get("font_family", ""))
 	if family == "":
 		push_warning("UiThemeConfig: 缺少 font_family，回退 %s" % DEFAULTS["font_family"])

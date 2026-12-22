@@ -58,12 +58,12 @@ static func has_anim(unit_id_in: String) -> bool:
 static func anim_data(unit_id_in: String) -> Dictionary:
 	## 原始 JSON（只读副本）；用于测试与工具，不参与运行时求值。
 	var path := "%s/%s.json" % [ANIM_DIR, unit_id_in]
-	if not FileAccess.file_exists(path):
+	if not GameAssets.exists(path):
 		return {}
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if typeof(parsed) != TYPE_DICTIONARY:
+	var parsed := GameAssets.json(path)
+	if parsed.is_empty():
 		return {}
-	return parsed as Dictionary
+	return parsed
 
 
 static func is_valid_anim(unit_id_in: String, parsed: Variant) -> bool:
@@ -199,10 +199,10 @@ static func _compile(unit_id_in: String) -> Variant:
 	if unit_id_in == "":
 		return null
 	var path := "%s/%s.json" % [ANIM_DIR, unit_id_in]
-	if not FileAccess.file_exists(path):
+	if not GameAssets.exists(path):
 		return null
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
-	if not is_valid_anim(unit_id_in, parsed):
+	var parsed: Variant = GameAssets.json(path)
+	if parsed.is_empty() or not is_valid_anim(unit_id_in, parsed):
 		return null
 	var a: Dictionary = parsed
 	var meta: Dictionary = UnitArtFlat.unit_meta(unit_id_in)

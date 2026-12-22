@@ -77,12 +77,15 @@ static func load_dir(dir_path: String, pool_ids: Array, catalog: UnitCatalog) ->
 			names.append(str(file_name))
 	names.sort()
 	for name in names:
-		var text := FileAccess.get_file_as_string(dir_path.path_join(str(name)))
-		var parsed: Variant = JSON.parse_string(text)
-		if typeof(parsed) != TYPE_DICTIONARY:
+		var path := dir_path.path_join(str(name))
+		if not GameAssets.exists(path):
 			errors.append("%s: 不是 JSON 对象" % str(name))
 			continue
-		var built := from_dict(parsed as Dictionary, pool_ids, catalog)
+		var parsed := GameAssets.json(path)
+		if parsed.is_empty():
+			errors.append("%s: 不是 JSON 对象" % str(name))
+			continue
+		var built := from_dict(parsed, pool_ids, catalog)
 		if built["modifier"] == null:
 			errors.append("%s: %s" % [str(name), str(built["error"])])
 		else:

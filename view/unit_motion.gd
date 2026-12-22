@@ -35,15 +35,19 @@ var _settled := false
 var _suspended := false
 
 
+## 测试用：丢掉缓存，让下一次 config() 重新经 GameAssets 读表。
+static func clear_cache() -> void:
+	_config = {}
+
+
 static func config() -> Dictionary:
 	if not _config.is_empty():
 		return _config
-	var parsed: Variant = null
-	if FileAccess.file_exists(CONFIG_PATH):
-		var text := FileAccess.get_file_as_string(CONFIG_PATH)
-		parsed = JSON.parse_string(text)
-	if typeof(parsed) == TYPE_DICTIONARY:
-		_config = parsed as Dictionary
+	var parsed := {}
+	if GameAssets.exists(CONFIG_PATH):
+		parsed = GameAssets.json(CONFIG_PATH)
+	if not parsed.is_empty():
+		_config = parsed
 	else:
 		_config = _fallback()
 	return _config

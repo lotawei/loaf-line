@@ -201,9 +201,9 @@ func _set_visible_state(on: bool) -> void:
 
 func _load_data() -> void:
 	var data := _default_data()
-	if FileAccess.file_exists(DATA_PATH):
-		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
-		if parsed is Dictionary:
+	if GameAssets.exists(DATA_PATH):
+		var parsed := GameAssets.json(DATA_PATH)
+		if not parsed.is_empty():
 			data = parsed
 		else:
 			push_warning("TutorialOverlay: %s 不是合法 JSON，使用内置引导步骤" % DATA_PATH)
