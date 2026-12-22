@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T17:13:06+08:00",
+  "updated_at": "2026-12-22T17:54:20+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-capture-enus",
+    "id": "profile-motion",
     "status": "completed",
-    "commit": "75ecdae",
-    "at": "2026-12-22T17:13:06+08:00"
+    "commit": "da6a315",
+    "at": "2026-12-22T17:54:20+08:00"
   },
   "items": [
     {
@@ -522,6 +522,20 @@
       "order": 40,
       "title": "我的页动效收尾：数据块数字滚动 + 卡片交错 pop 入场（复用已验收动效体系）",
       "acceptance": "沿 `data/ui/motion.json` + `UiMotion`/`UiMotionAnimator`/`HomeValueRoller`（不新引位图、不逐帧重画）：我的页 6 个数值块（`runs_cleared`/`runs_lost`/`runs_started`/`best_round`/`daily_cleared`/`daily_streak`，`—` 与 `journal` 分数不滚动）从 0 滚到真实值（参数进 `motion.json` 新段，如 `profile_roll.duration_ms`；格式器千分位/i18n，滚动中或结束后刷新直接落终值），三张纸卡按序 pop/上浮入场（间隔与时长进 `motion.json`；`attach_rise` 保留或替换需在测试中说明）；首帧前/暂停态稳态、`UiMotion.enabled=false` 不滚不弹且直接显示真实值、不阻塞点击；`profile` 不在 golden → golden 6/6 零像素差异（不改 golden）；`tests/unit/test_profile_screen.gd` 补 ≥3 条（参数来源/滚动终值=真实 meta/`enabled=false` 静止/`—` 不滚/重绘后终值）+ `scripts/capture_profile.gd` 真渲染复核/OCR；不改 `sim/`；全量 1213+新增全绿无加载失败脚本、lint ok、validate ok、python tools 过；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/profile-motion",
+      "started_at": "2026-12-22T17:45:05+08:00",
+      "commit": "da6a315",
+      "done_at": "2026-12-22T17:54:20+08:00",
+      "note": "我的页数值块数字滚动(HomeValueRoller section=profile_roll)+三张纸卡交错上浮(attach_card_rise/card_enter)；截屏脚本无边框窗口修 1080p 夹高",
+      "tests": 1219
+    },
+    {
+      "id": "capture-1080p-borderless",
+      "order": 41,
+      "title": "抽帧脚本 720×1560 在 1080p 屏不再被系统夹高（统一无边框窗口 helper）",
+      "acceptance": "背景：本机屏 1920×1080，macOS 把 720×1560 普通窗口夹成 441×956，`visual_check`/`capture_*` 真渲染取不到 720×1560（profile-motion 已用 `DisplayServer.window_set_flag(WINDOW_FLAG_BORDERLESS, true)` 修了 `visual_capture.gd`/`capture_profile.gd`，golden 0 像素差异）。本轮把同一修法收成共享 helper（如 `scripts/capture_window.gd`：`static func configure(root: Window, size := Vector2i(720, 1560))` 置无边框 + 设 size，写在注释说明 1080p 夹高原因），并让其余 `root.size = Vector2i(720, 1560)` 的抽帧脚本全部改用（`capture_i18n_en_us.gd`/`capture_collection.gd`/`capture_stage_select.gd`/`capture_story_*.gd`/`capture_combat_impact.gd`/`capture_unit_rig.gd`/`capture_unlock_meta.gd`/`capture_skill_*.gd`/`capture_debug_*_lab.gd`/`capture_daily_title.gd`/`capture_bgm.gd`/`capture_synergy_bar.gd`/`capture_run_demo_phases.gd`/`visual_battle_movie.gd` 等，grep 确认无遗漏）；不改画面/规则/`sim/`；验证：真渲染跑 `capture_i18n_en_us.gd --locale=en_US` 13 屏均为 720×1560 且 `overflow_total=0`，`capture_profile.gd` 与 `./scripts/visual_check.sh --check` golden 6/6 零像素差异（不改 golden）；单测（`tests/tools/` python 或 GUT）断言 helper 行为 + grep 无脚本再直接 `root.size = Vector2i(720, 1560)` 裸设；全量 1219+新增全绿无加载失败脚本、lint ok、validate ok、python tools 过；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -798,6 +812,13 @@
       "status": "done",
       "commit": "75ecdae",
       "tests": 1213
+    },
+    {
+      "at": "2026-12-22T17:54:20+08:00",
+      "id": "profile-motion",
+      "status": "done",
+      "commit": "da6a315",
+      "tests": 1219
     }
   ]
 }
