@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T00:44:32+08:00",
+  "updated_at": "2026-12-23T01:26:06+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-runtime-extract",
+    "id": "unit-card-extract",
     "status": "completed",
-    "commit": "6fce1f0",
-    "at": "2026-12-23T00:44:26+08:00"
+    "commit": "042384b",
+    "at": "2026-12-23T01:26:06+08:00"
   },
   "items": [
     {
@@ -676,6 +676,20 @@
       "order": 51,
       "title": "技术债：view/unit_card.gd（976 行）拆出内聚块到独立 view helper",
       "acceptance": "与 skill-runtime-extract / battle-extract 系列同模式：view/unit_card.gd 现 976 行（gdlint 全局 1200 红线余量 224 行）——挑一个内聚块（候选 A：竞技场卡块 build_arena / apply_arena_scale / set_arena_ring / arena_scale / arena_foot_local / arena_sprite_rect / arena_star_rect / _scale_arena_font* / _anchor_rect，约 263~663 行；候选 B：货架/备战席块 shop_offer_button / mark_sold / bench_slot_button / _attach_bench_name_tag / _shop_style / _bench_style / shop_card_tier|height / shop_tier_band|price_color，约 714~976 行）原样迁到独立 view helper（如 view/unit_card_arena.gd 或 view/unit_card_shop.gd，全 static class_name UnitCardArena / UnitCardShop；UnitCard 保留同名薄委托，外部与测试调用路径、节点名、样式、颜色、字号逐一不变）；unit_card.gd 降到 ≤720 行；行为/画面零变化：全量 1283+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_unit_card_<topic>.gd ≥4 条（迁出 helper 直测 + UnitCard 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unit-card-extract",
+      "started_at": "2026-12-23T01:16:36+08:00",
+      "commit": "042384b",
+      "done_at": "2026-12-23T01:26:06+08:00",
+      "note": "unit_card.gd 竞技场卡块拆 UnitCardArena（976→564 行），+8 测试",
+      "tests": 1291
+    },
+    {
+      "id": "habit-runtime-extract",
+      "order": 52,
+      "title": "技术债：sim/habit_runtime.gd（934 行）拆出内聚块到独立 sim helper",
+      "acceptance": "与 skill-runtime-extract / battle-extract / unit-card-extract 同模式：sim/habit_runtime.gd 现 934 行（gdlint 1200 红线余量 266 行）——挑一个内聚块（候选 A：水洼/滑倒块 register_puddle / _leave_puddle / _cell_has_puddle / _any_soggy_synergy / _try_puddle_slip_on_actor / _apply_slip / _slip_attacker；候选 B：毛发/羊毛块 _drop_fur / _try_fur_block / _wool_wall_share；候选 C：token 记账块 _register_token / _has_token / _token_max_size / _grow_token / _consume_tokens）原样迁到独立 sim helper（如 sim/habit_puddles.gd，静态 helper 接收 host 实例或显式传字段，不新开 public 入口、不改规则语义、不搬 RNG 调用顺序）；habit_runtime.gd 保留同名薄委托并降到 ≤800 行；行为零变化：全量 1291+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_habit_<topic>.gd ≥4 条（迁出 helper 直测 + habit_runtime 委托/字段契约）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
@@ -1029,6 +1043,13 @@
       "status": "done",
       "commit": "6fce1f0",
       "tests": 1283
+    },
+    {
+      "at": "2026-12-23T01:26:06+08:00",
+      "id": "unit-card-extract",
+      "status": "done",
+      "commit": "042384b",
+      "tests": 1291
     }
   ]
 }
