@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T20:23:29+08:00",
+  "updated_at": "2026-12-22T21:06:53+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-demo-extract-tap-actions",
+    "id": "run-demo-extract-frame-glue",
     "status": "completed",
-    "commit": "40e362c",
-    "at": "2026-12-22T20:23:06+08:00"
+    "commit": "343185d",
+    "at": "2026-12-22T21:06:53+08:00"
   },
   "items": [
     {
@@ -592,6 +592,20 @@
       "order": 45,
       "title": "技术债：run_demo 帧循环/键盘/安全区/叙事节拍接线拆到独立脚本（492 → ≤380 行）",
       "acceptance": "与 run-demo-extract / -log / -shop-actions / -tap-actions 同一模式原样迁出、行为/画面零变化：新增 `view/run_demo_frame_glue.gd`（`RunDemoFrameGlue`，全 static 以 demo: Node 操作既有字段/方法）：`process(demo, delta)` 迁 `_process`（屏震 tick、横幅/toast/叙事短条 tick、气泡浮字 tick、BATTLE 相位 fx.advance→刷新卡、暂停早退、`_playback.advance`/`beat_ready`/`step_once` 顺序不变）、`unhandled_input(demo, event)` 迁 `_unhandled_input`（KEY_1/2/3 `_set_speed`、BATTLE 相位 KEY_P `RunDemoModals.toggle_pause`、KEY_F1 `_toggle_log`、KEY_M `_save_bridge.toggle_sfx_muted`）、`apply_safe_insets(demo, insets_override)` 迁 `_apply_safe_insets`、`queue_keep_hud_on_top(demo)`/`keep_hud_on_top(demo)` 迁两函数、`sync_story_beats(demo)`/`queue_unlock_toasts(demo, ids)`/`story_beat_top_y(demo)` 迁叙事节拍接线；`run_demo.gd` 对应方法只留一行委托（信号/生命周期回调（`_process`/`_unhandled_input`）与测试直调路径不变），`wc -l view/run_demo.gd` ≤380；新 `tests/unit/test_run_demo_frame_glue.gd` ≥5 条（帧循环推进：手动调 `demo._process(dt)` 在 BATTLE 相位步进/暂停冻结、键盘 1/2/3→倍速且 `UnitMotion.speed_scale` 同步 / P 仅 BATTLE 切暂停 / F1 切日志 / M 静音、安全区 `_apply_safe_insets(demo, 覆写)` 调 canvas.set_safe_insets、HUD 置顶重排、叙事节拍 `_sync_story_beats`/`queue_unlock_toasts` 行为与迁出前一致、run_demo 委托与外部字段契约）；全量 1242+新增全绿无加载失败脚本（`grep \\\"Failed to load script\\\\|Ignoring script\\\"` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`；docs + AGENTS 计数同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-demo-extract-frame-glue",
+      "started_at": "2026-12-22T20:57:10+08:00",
+      "commit": "343185d",
+      "done_at": "2026-12-22T21:06:53+08:00",
+      "note": "run_demo 帧循环/键盘/安全区/HUD 置顶/叙事节拍接线拆到 view/run_demo_frame_glue.gd（+ LineupCards.refresh_cards/idle_texture_cache、_refresh_phase 接线），492 → 378 行；新增 test_run_demo_frame_glue.gd 7 条",
+      "tests": 1249
+    },
+    {
+      "id": "run-demo-extract-boot",
+      "order": 46,
+      "title": "技术债：run_demo._ready 初始化接线拆到独立脚本（378 → ≤340 行）",
+      "acceptance": "与 run-demo-extract / -log / -shop-actions / -tap-actions / -frame-glue 同一模式原样迁出、行为/画面零变化：新增 `view/run_demo_boot.gd`（`RunDemoBoot.boot(demo)` 全 static 以 demo: Node 写既有字段/调既有方法）：迁 `run_demo._ready` 全部 44 行初始化顺序（`_catalog` load_all → `_run` → `_save_bridge.setup(self)` → `_hooks`/`_feedback`/`_shell` → `apply_settings` → `_sfx` add_child → `_copy.setup` → `_shop_view.setup` → `_playback.setup` → `_phase.setup` → `_battle_exit.setup` → `_vfx.panel_provider` + add_child → `_idle_textures = LineupCards.idle_texture_cache()` → `_build_ui()` → `_synergy_bar.setup` → `get_viewport().size_changed.connect(_apply_safe_insets)` → `_skill_info.setup` → `_top_menu.setup/build` → `_tutorial.setup/add_child` → `_canvas.child_order_changed.connect(_queue_keep_hud_on_top)` → `_keep_hud_on_top()` → `_daily_date = pending_daily_date` → `_save_bridge.start_or_resume(pending_resume_snapshot, pending_leader_id)`）；`run_demo.gd` 的 `_ready` 只留一行委托（生命周期回调与测试/抽帧直调路径不变）；`wc -l view/run_demo.gd` ≤340；新 `tests/unit/test_run_demo_boot.gd` ≥4 条（boot 后 catalog/run/save_bridge/hooks/feedback/shell/sfx/copy/shop_view/playback/phase/battle_exit 全非空且节点在树、`_idle_textures` 非空、`_hud_layer` 在画布最上层、`_skill_info/_top_menu/_tutorial/_synergy_bar/_story_beats/_story_beat_toast` 建好、viewport `size_changed` 与 canvas `child_order_changed` 已接线（切换安全区/挪 child 生效）、`_save_bridge.start_or_resume` 进了 SHOP 且 `_daily_date == pending_daily_date`、`start_daily()` 入口仍可用、run_demo 委托与外部字段契约）；全量 1249+新增全绿无加载失败脚本（`grep \"Failed to load script\\|Ignoring script\"` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 15 过；不改 `sim/`；docs + AGENTS 计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -903,6 +917,13 @@
       "status": "done",
       "commit": "40e362c",
       "tests": 1242
+    },
+    {
+      "at": "2026-12-22T21:06:53+08:00",
+      "id": "run-demo-extract-frame-glue",
+      "status": "done",
+      "commit": "343185d",
+      "tests": 1249
     }
   ]
 }
