@@ -90,6 +90,8 @@
 
 ## 4. 待龙伟拍板（自主循环不擅自做）
 
+- **已拍板（2026-12-22 龙伟）**：首页 / 图鉴 pen.dev 重设计稿（`docs/design/ui-redesign/`）由自主循环落地——队列 29 `ui-home-redesign` → 30 `ui-codex-redesign` → 31 `ui-motion-pass`，不算待拍板；规格见 `docs/design/ui-redesign/home-codex-redesign.md`。
+
 - 试玩切分 + IAP（StoreKit / Play Billing 或直接付费下载）、定价
 - 商店素材（图标/截图/预告片定稿）、软著/备案/App Store 提审
 - iOS 真机验收（BGM/特效/安全区/帧率）与 App Store Connect 操作

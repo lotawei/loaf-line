@@ -387,7 +387,9 @@
       "title": "首页重设计：底部 tab 栏 + 老板娘精灵 + 气泡 + CTA/数据条（稿 docs/design/ui-redesign/home.png）",
       "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §1-§2 与 home.png 落地。新增独立 view/home_tab_bar.gd（class_name HomeTabBar，4 tab: house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；矢量图标无描边；选中橙色+顶部 34x6 胶囊+文字加粗；图鉴->GameRouter.to_scene(\"collection\")，摊位/我的先占位不崩）。app_shell 标题页按稿：TopBar(头像+等级/金币胶囊等宽数字/设置齿轮沿用 BtnSettings)+老板娘·阿橘（纯平色几何件自绘，独立 view/boss_lady.gd，无描边，无新位图）+气泡（走 i18n key，en_US 补）+名牌+主 CTA「开始冒险」渐变 #F7B065->#EE8640+关卡小签+副按钮「继续上一局 / 今日挑战(连签天数读真实数据)」+三格数据条（胜场/图鉴/最深读真实数据）+底部 TabBar。老流程 0 回归：设置/图鉴/今日挑战/继续上一局/开始冒险->带队人->选关->run 全部可用。不写死数字（读 data/ui/theme.json 或 design_tokens.json 落成常量表）；不引入新字体（ZCOOL 缺则兜底现有字体）；不改 sim/；不堆 run_demo.gd。全量 1138+新增全绿、grep Failed to load script 空、lint ok、golden --update 并写明变了首页、抽帧复核 720x1560。",
       "status": "queued",
-      "attempts": 0
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确交由自主循环落地，非待拍板）",
+      "note": "设计稿+规格：docs/design/ui-redesign/（home.png / codex.png / motion-spec.png / design_tokens.json / home-codex-redesign.md）"
     },
     {
       "id": "ui-codex-redesign",
@@ -395,7 +397,9 @@
       "title": "图鉴页重设计：2.5D 轮播 + 详情卡 + 图鉴墙（稿 docs/design/ui-redesign/codex.png）",
       "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §1/§3 与 codex.png 改造 CollectionScreen。Header（图鉴 56 + 24 位伙伴 · 已收集 N 真实计数 + 搜索/筛选圆按钮：筛选可先视觉占位但不崩）；分段仍四页 棋子/饰品/羁绊/手记（计数真实）；棋子页主视图改 2.5D 轮播：中卡 400x520 纸底双阴影+光环+真实精灵308+底座+名字42+chips；侧卡 220x300 opacity 0.86 精灵180+名字+稀有度小字；左右 64 圆箭头 + 底部圆点（选中橙 26x10）；24 只全员可达（首尾循环或到边停，写进测试），点侧卡旋到中心/点箭头步进；拖动（每 120px 一格，松手 snap）若本轮预算紧可先箭头+点卡，留给 ui-motion-pass 但要在 note 写明；详情卡 y884 h214：技能行（图标+技能名34+右侧 前排·攻·血 等宽）+ 技能机制文案（取真实数据/skill_info_copy）+ 习性/羁绊 chips + 技能详情> 接已有面板；图鉴墙 y1112：4 个 fill_container 小卡（精灵112+名字19）在 #EAD3AE66 货架里，完整 24 只仍走棋子分段页滚动/网格（不出现灰色滚动条）。底部复用 HomeTabBar（图鉴 active）。无描边、无新位图字体、文案走 i18n key+en_US；不改 sim/；不堆 run_demo.gd。全量 1138+新增全绿、lint ok、golden --update 写明变了图鉴屏、抽帧复核。",
       "status": "queued",
-      "attempts": 0
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确交由自主循环落地，非待拍板）",
+      "note": "设计稿+规格：docs/design/ui-redesign/（home.png / codex.png / motion-spec.png / design_tokens.json / home-codex-redesign.md）"
     },
     {
       "id": "ui-motion-pass",
@@ -403,7 +407,9 @@
       "title": "首页/图鉴 动效 pass：老板娘呼吸眨眼回弹 + tab 弹跳 + 轮播 snap（稿 motion-spec.png）",
       "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §4 与 motion-spec.png 给 ui-home-redesign / ui-codex-redesign 两单补动效（若两单未都在 main 上，先等它们完成或只做已落地部分并在 note 注明）。参数进数据文件（data/ui/motion.json 或 design_tokens 对应项，view 只读）：老板待机呼吸 scaleY 1->1.03 1.6s ease-in-out；4-6s 随机眨眼 0.12s；点击 squashY 0.94->1.06->1.0 0.32s ease-out-back + 尾巴摆；气泡 scale 0.86->1 fade 0.25s；tab 选中上跳 -6px spring 0.28s + 胶囊滑入；切页 0.18s 淡出/0.24s 上浮 12px 淡入；金币弹起+数字滚动（可选）；图鉴轮播拖动每 120px 一格、侧卡 rotate +-8deg scale 0.86 opacity 0.55、松手 snap 0.32s cubic-bezier(0.22,1,0.36,1)、首尾循环边界。只对 transform/opacity 动画、单屏 <=8 个同时动画；不逐帧重画；测试（动效参数/状态机可测 + 交互测试）+ 抽帧对比；full 1138+新增全绿、lint ok、golden 必要时 --update 并说明。",
       "status": "queued",
-      "attempts": 0
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确交由自主循环落地，非待拍板）",
+      "note": "设计稿+规格：docs/design/ui-redesign/（home.png / codex.png / motion-spec.png / design_tokens.json / home-codex-redesign.md）"
     },
     {
       "id": "catalog-gameassets",
