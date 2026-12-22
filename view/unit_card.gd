@@ -8,14 +8,11 @@ extends RefCounted
 const CARD_WIDTH := 152.0
 const SPRITE_SIZE := 112.0
 const NAME_HEIGHT := 26.0
-## 竞技场棋盘面板（透明无壳）的 meta 标记：IdleCardPainter / BattleFx / EmptySlotMark 据此切换表现
-const ARENA_META := "arena_piece"
-const ARENA_SPRITE := 104.0
-## 星级★ 标签尺寸（逻辑像素，随 k 缩放）与「贴立绘右上角」的内缩。
-## ★ 与立绘同一坐标系：锚在 arena_sprite_rect 本体上（立绘框右上角内侧、与立绘叠住一点），
-## 不再按「草格左上角外」的血条行偏移落位；草墩锚点 / 棋盘缩放 / 安全区整体平移时随立绘一起走。
-const STAR_SIZE := Vector2(40.0, 21.0)
-const STAR_INSET := Vector2(4.0, 10.0)
+## 竞技场标记 / 尺寸常量真值在 UnitCardArena（单向引用避免 class_name 循环），这里保留同名别名给外部读。
+const ARENA_META := UnitCardArena.ARENA_META
+const ARENA_SPRITE := UnitCardArena.ARENA_SPRITE
+const STAR_SIZE := UnitCardArena.STAR_SIZE
+const STAR_INSET := UnitCardArena.STAR_INSET
 ## 商店货架卡：按价格档（1/2/3 金）逐个抬高，1 金卡最矮、3 金卡保持原高，整排高度不越界。
 const SHOP_CARD_WIDTH := 116.0
 ## 货架五张卡统一高度（价格档只换底色/色带/价格颜色，不再换尺寸——饰品卡与棋子卡一样大）。
@@ -26,35 +23,8 @@ const SHOP_TIER_BAND := ["C4A06A", "7EC8C4", "F29AA8"]
 const SHOP_TIER_PRICE := ["EE8640", "3A7A8C", "9C3446"]
 
 
-class ArenaRing:
-	extends Control
-
-	## 草垫脚下的选中/受击椭圆圈：只画一圈椭圆描边，不套卡片壳、不画矩形底。
-	var ring_color := Color(1, 1, 1, 0)
-
-	func _ready() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		visible = false
-
-	func set_ring(color: Color) -> void:
-		ring_color = color
-		visible = color.a > 0.01
-		queue_redraw()
-
-	func _draw() -> void:
-		if ring_color.a <= 0.01:
-			return
-		var rx := size.x * 0.5 - 1.0
-		var ry := size.y * 0.5 - 1.0
-		if rx <= 1.0 or ry <= 1.0:
-			return
-		draw_set_transform(size * 0.5, 0.0, Vector2(1.0, ry / rx))
-		draw_arc(Vector2.ZERO, rx, 0.0, TAU, 40, ring_color, 2.5, true)
-		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-
 static func is_arena(panel: Control) -> bool:
-	return panel != null and bool(panel.get_meta(ARENA_META, false))
+	return UnitCardArena.is_arena(panel)
 
 
 static func bind_rig(sprite: TextureRect, unit_id: String) -> UnitRig:
@@ -69,34 +39,12 @@ static func bind_rig(sprite: TextureRect, unit_id: String) -> UnitRig:
 
 
 static func empty_panel_style() -> StyleBox:
-	## 竞技场面板：透明、无描边、无投影（棋盘格位不再是卡片）。
-	return StyleBoxEmpty.new()
+	return UnitCardArena.empty_panel_style()
 
 
 static func name_color(panel: Control, alpha := 0.88) -> Color:
 	## 名单卡（备战席/商店）用墨色；竞技场棋盘上压在草地上，用描边亮纸色。
 	return Color(UiArt.COL_PAPER_HI, alpha) if is_arena(panel) else Color(UiArt.COL_INK, alpha)
-
-
-static func _anchor_rect(
-	c: Control,
-	al: float,
-	at: float,
-	ar: float,
-	ab: float,
-	ol: float,
-	ot: float,
-	orr: float,
-	ob: float
-) -> void:
-	c.anchor_left = al
-	c.anchor_top = at
-	c.anchor_right = ar
-	c.anchor_bottom = ab
-	c.offset_left = ol
-	c.offset_top = ot
-	c.offset_right = orr
-	c.offset_bottom = ob
 
 
 static func section_label(text: String) -> Label:
@@ -267,396 +215,31 @@ static func build_arena(
 	on_press: Callable,
 	on_long_press: Callable = Callable()
 ) -> PanelContainer:
-	## 棋盘上的棋子：无卡片壳（透明底、无描边），只留立绘 + 脚下椭圆硬投影 + 头顶血条/星级。
-	## 不显示棋子名称（Name 节点保留但永远隐藏，兼容旧路径）；星级改由 Star 极小标签承担。
-	## 节点路径沿用 VBoxContainer/Sprite|Name|Star|Hp|Bar|Status，IdleCardPainter/BattleFx 不用改路径。
-	var panel := PanelContainer.new()
-	panel.name = "ArenaSlot%d" % slot
-	panel.custom_minimum_size = Vector2.ZERO
-	panel.clip_contents = false
-	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_theme_stylebox_override("panel", empty_panel_style())
-	panel.set_meta(ARENA_META, true)
-	panel.set_meta("board_slot", slot)
-	panel.set_meta("arena_side", "player" if is_player else "enemy")
-	panel.set_meta("fill_alpha", 0.0)
-	var box := Control.new()
-	box.name = "VBoxContainer"
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(box)
-	## 选中/受击椭圆圈（画在草垫上，不画矩形底）
-	var ring := ArenaRing.new()
-	ring.name = "Ring"
-	## 脚下锚点 = 面板高度 57%（面板中心 = 草垫中心，草垫半高 ≈ 面板半高的 94% → 脚下落在草垫中心略下）
-	_anchor_rect(ring, 0.5, 0.57, 0.5, 0.57, -56.0, -18.0, 56.0, 18.0)
-	box.add_child(ring)
-	## 立绘：去掉名字标签后把立绘放大到 104px，底部落在草垫中心略下，避免下方留空。
-	## 扁平矢量棋子：线性 + mipmap 平滑缩放（像素风 NEAREST 会把矢量切出锯齿），并挂五态代码动效驱动。
-	var sprite := TextureRect.new()
-	sprite.name = "Sprite"
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.texture_filter = UnitArtFlat.FILTER_FLAT
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_anchor_rect(
-		sprite,
-		0.5,
-		0.5,
-		0.5,
-		0.5,
-		-ARENA_SPRITE * 0.5,
-		10.0 - ARENA_SPRITE,
-		ARENA_SPRITE * 0.5,
-		10.0 + ARENA_SPRITE * UnitArtFlat.FOOT_PAD_RATIO
-	)
-	box.add_child(sprite)
-	UnitMotion.attach(sprite)
-	var pedestal := TextureRect.new()
-	pedestal.name = "Pedestal"
-	pedestal.texture = UiArt.soft_shadow()
-	pedestal.show_behind_parent = true
-	pedestal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	pedestal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	pedestal.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	pedestal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_anchor_rect(pedestal, 0.0, 1.0, 1.0, 1.0, 8.0, -19.0, -8.0, -1.0)
-	sprite.add_child(pedestal)
-	var spark := TextureRect.new()
-	spark.name = "Spark"
-	spark.texture = UiArt.hit_spark()
-	spark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	spark.offset_left = -14
-	spark.offset_top = -14
-	spark.offset_right = 14
-	spark.offset_bottom = 14
-	spark.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	spark.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	spark.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
-	spark.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	spark.visible = false
-	sprite.add_child(spark)
-	EmptySlotMark.attach(sprite)
-	## 头顶血条：小条压在立绘上方，不挡立绘（待机隐藏，战斗里由 BattleFx 打开）
-	var bar := ProgressBar.new()
-	bar.name = "Bar"
-	bar.min_value = 0
-	bar.max_value = 1
-	bar.value = 1
-	bar.show_percentage = false
-	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bar.add_theme_stylebox_override("background", UiArt.bar_bg_style())
-	bar.add_theme_stylebox_override("fill", UiArt.bar_fill_style())
-	## 血条压在立绘头顶上方，不挡立绘
-	_anchor_rect(bar, 0.5, 0.5, 0.5, 0.5, -36.0, -107.0, 36.0, -102.0)
-	bar.visible = false
-	box.add_child(bar)
-	## 血条伤害反馈覆盖层（延迟掉血残影 + 受击闪白）：画在既有 Bar 之上，同矩形同缩放
-	var bar_fx := HpBarFx.new()
-	bar_fx.name = HpBarFx.NODE_NAME
-	bar_fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_anchor_rect(bar_fx, 0.5, 0.5, 0.5, 0.5, -36.0, -107.0, 36.0, -102.0)
-	bar_fx.visible = false
-	box.add_child(bar_fx)
-	var hp_l := Label.new()
-	hp_l.name = "Hp"
-	hp_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hp_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	hp_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.95))
-	hp_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
-	hp_l.add_theme_constant_override("outline_size", 4)
-	hp_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hp_l.visible = false
-	_anchor_rect(hp_l, 0.5, 0.5, 0.5, 0.5, -44.0, -128.0, 44.0, -108.0)
-	box.add_child(hp_l)
-	## 名字：棋盘上不再显示棋子名，节点保留但永远隐藏（旧路径兼容）
-	var name_l := Label.new()
-	name_l.name = "Name"
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
-	name_l.add_theme_color_override("font_color", Color(UiArt.COL_PAPER_HI, 0.96))
-	name_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
-	name_l.add_theme_constant_override("outline_size", 4)
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_l.visible = false
-	_anchor_rect(name_l, 0.0, 0.57, 1.0, 0.57, 0.0, 5.0, 0.0, 26.0)
-	box.add_child(name_l)
-	## 星级：极小号描边「★N」，与立绘同一坐标系（arena_star_rect）贴在立绘框右上角——
-	## 不挡脸/血条，也不飘出棋子本体；真实落位在 apply_arena_scale 里按 k 重锚（此处只是初值）
-	var star_l := Label.new()
-	star_l.name = "Star"
-	star_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	star_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	star_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
-	star_l.add_theme_color_override("font_color", Color(UiArt.COL_YELLOW, 0.98))
-	star_l.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
-	star_l.add_theme_constant_override("outline_size", 4)
-	star_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	star_l.visible = false
-	_anchor_rect(star_l, 0.5, 0.5, 0.5, 0.5, -20.0, -64.0, 20.0, -43.0)
-	box.add_child(star_l)
-	## 星级徽章接管画面（1★ 黄底单星 / 2★ 银底双星 / 3★ 金底三星）：文本仍写「★N」供旧判定读取，字形设透明
-	StarBadge.attach(star_l)
-	star_l.add_theme_color_override("font_color", Color(0, 0, 0, 0))
-	star_l.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0))
-	var pill := Label.new()
-	pill.name = "Status"
-	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	pill.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	pill.add_theme_color_override("font_color", Color(UiArt.COL_CARD, 0.95))
-	pill.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_TEAL, 0.88)))
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pill.visible = false
-	_anchor_rect(pill, 0.5, 0.5, 0.5, 0.5, -66.0, -152.0, 66.0, -132.0)
-	box.add_child(pill)
-	## 浮层：气泡 / 贴花 / 跳字（挂在立绘上，与名单卡同路径）
-	var badge := Label.new()
-	badge.name = "Bubble"
-	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	badge.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	badge.add_theme_color_override("font_color", UiArt.COL_INK)
-	badge.add_theme_stylebox_override("normal", UiArt.chip_style(UiArt.COL_CREAM))
-	badge.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	badge.offset_top = -8
-	badge.offset_bottom = 12
-	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badge.visible = false
-	sprite.add_child(badge)
-	var decal := TextureRect.new()
-	decal.name = "Decal"
-	decal.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	decal.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	decal.custom_minimum_size = Vector2(28, 28)
-	decal.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	decal.offset_top = -28
-	decal.offset_bottom = 0
-	decal.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	decal.visible = false
-	sprite.add_child(decal)
-	var flo := Label.new()
-	flo.name = "Float"
-	flo.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	flo.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	flo.add_theme_font_size_override("font_size", int(FloatNumberStyle.config()["font_size_max"]))
-	flo.set_meta("base_font_size", int(FloatNumberStyle.config()["font_size_max"]))
-	flo.add_theme_color_override("font_color", UiArt.COL_PINK)
-	flo.add_theme_color_override("font_outline_color", UiArt.COL_SHADOW)
-	flo.add_theme_constant_override("outline_size", 4)
-	flo.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	flo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	flo.visible = false
-	sprite.add_child(flo)
-	## 透明热区：整块草垫都能点；短按 / 长按语义与名单卡一致
-	var btn := Button.new()
-	btn.name = "Hotspot"
-	btn.flat = true
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if on_long_press.is_valid():
-		PieceGestures.wire(btn, on_press.bind(slot), on_long_press.bind(slot))
-	else:
-		btn.pressed.connect(on_press.bind(slot))
-	panel.add_child(btn)
-	parent.add_child(panel)
-	## 草垫缩放变化（舞台尺寸/相位变化）时所有部件跟着等比缩放，永远不脱版
-	panel.resized.connect(apply_arena_scale.bind(panel))
-	apply_arena_scale(panel)
-	return panel
+	return UnitCardArena.build_arena(parent, is_player, slot, on_press, on_long_press)
 
 
 static func arena_scale(panel: Control) -> float:
-	## 棋子视觉缩放 = 舞台等比缩放 × 该行 piece_scale。
-	## 舞台尺寸来自 ArenaBoard.place_hotspot 写入的 stage_size meta（与草墩/热区同一份 rect），
-	## 不再从面板尺寸反推（面板尺寸只因布局原因变过就会和草墩脱节），也不做 clamp。
-	if panel.size.x <= 1.0:
-		return 1.0
-	var stage_size: Vector2 = panel.get_meta("stage_size", ArenaLayout.stage_rect(false).size)
-	var stage_k := 1.0
-	if stage_size.x > 1.0:
-		stage_k = ArenaBoard.stage_scale(stage_size)
-	return stage_k * float(panel.get_meta("piece_scale", 1.0))
+	return UnitCardArena.arena_scale(panel)
 
 
 static func arena_foot_local(panel: Control) -> Vector2:
-	## 棋子脚底锚点（面板局部坐标）：由 ArenaBoard 从 ArenaLayout.pad_spec_for 的 anchor
-	## （center.y + half.y*anchor_ratio）直接换算写入，与草墩同源，不在这里二次推导。
-	var foot: Variant = panel.get_meta("foot_local") if panel.has_meta("foot_local") else null
-	if foot is Vector2:
-		return foot as Vector2
-	return Vector2(panel.size.x * 0.5, panel.size.y * float(panel.get_meta("foot_ratio", 0.5)))
+	return UnitCardArena.arena_foot_local(panel)
 
 
 static func arena_sprite_rect(panel: Control, k: float) -> Rect2:
-	## 立绘框（面板局部坐标）：方形 s×s（s = ARENA_SPRITE × k）。
-	## 合成图脚底枢轴（parts.json pivot_feet）x 对草垫中轴；图内实际有像素的最低点（bbox 底）
-	## 落在脚底锚点 y 上 —— 不同棋子的透明留白 / 躺姿 / 尾巴偏置不会再让它浮空或偏向一侧。
-	var foot := arena_foot_local(panel)
-	var s := ARENA_SPRITE * k
-	var unit_id := str(panel.get_meta("arena_unit_id", ""))
-	var pivot := UnitArtFlat.pivot_feet(unit_id)
-	var ink_bottom := UnitArtFlat.ground_bottom(unit_id)
-	var left := foot.x - s * pivot.x / UnitArtFlat.UNIT_SPACE
-	var top := foot.y - s * ink_bottom / UnitArtFlat.UNIT_SPACE
-	return Rect2(left, top, s, s)
+	return UnitCardArena.arena_sprite_rect(panel, k)
 
 
 static func arena_star_rect(panel: Control, k: float) -> Rect2:
-	## 星级★ 的棋盘局部矩形（panel 局部坐标）：由立绘框 arena_sprite_rect 直接派生，
-	## 因此与立绘永远同源：换行（piece_scale）/ 紧凑舞台（stage_k）/ 脚底枢轴变化都同步。
-	var art := arena_sprite_rect(panel, k)
-	var w := STAR_SIZE.x * k
-	var h := STAR_SIZE.y * k
-	return Rect2(art.end.x - STAR_INSET.x * k - w, art.position.y + STAR_INSET.y * k, w, h)
+	return UnitCardArena.arena_star_rect(panel, k)
 
 
 static func apply_arena_scale(panel: PanelContainer) -> void:
-	## 棋盘棋子全部件按「行 piece_scale × 舞台缩放」等比定位：
-	## 脚底锚点 = 该行草墩下沿（center.y + ry*0.55）；立绘 / 椭圆圈 / 脚下投影 / 血条 / 星级 /
-	## 状态 / 跳字全按同一个 k 缩放，锚点以下的脚底不浮空，缩放后也不压到相邻草墩。
-	if not is_arena(panel):
-		return
-	var k := arena_scale(panel)
-	var box := panel.get_node_or_null("VBoxContainer") as Control
-	if box == null:
-		return
-	var foot := arena_foot_local(panel)
-	var ax := foot.x
-	var ay := foot.y
-	var side := str(panel.get_meta("arena_side", "player"))
-	var slot := int(panel.get_meta("board_slot", 0))
-	## 行信息带下移量：敌方后排贴围栏，整组血条/HP/状态按 JSON 行参数内移，避免压在栅栏上看不清。
-	var info_dy := ArenaLayout.info_offset_y_for(side, slot) * k
-	var ring := box.get_node_or_null("Ring") as Control
-	if ring != null:
-		_anchor_rect(
-			ring, 0.0, 0.0, 0.0, 0.0, ax - 56.0 * k, ay - 18.0 * k, ax + 56.0 * k, ay + 18.0 * k
-		)
-	var sprite := box.get_node_or_null("Sprite") as Control
-	if sprite != null:
-		## 立绘框 = 方形 s×s，按「合成图脚底枢轴（parts.json pivot_feet）」落位：
-		## 枢轴 x 对草垫中轴、枢轴 y 对脚底锚点 ay；再按该只图里真正有像素的最低点（bbox 底）
-		## 把基线补齐 —— 不同棋子留白/躺姿/尾巴偏置不同，这样每只画出来的脚都踩在同一条锚点上。
-		var art := arena_sprite_rect(panel, k)
-		_anchor_rect(
-			sprite, 0.0, 0.0, 0.0, 0.0, art.position.x, art.position.y, art.end.x, art.end.y
-		)
-		var pedestal := sprite.get_node_or_null("Pedestal") as Control
-		if pedestal != null:
-			_anchor_rect(pedestal, 0.0, 1.0, 1.0, 1.0, 8.0 * k, -19.0 * k, -8.0 * k, -1.0 * k)
-		var spark := sprite.get_node_or_null("Spark") as Control
-		if spark != null:
-			_anchor_rect(spark, 0.0, 0.0, 1.0, 1.0, -14.0 * k, -14.0 * k, 14.0 * k, 14.0 * k)
-		var bubble := sprite.get_node_or_null("Bubble") as Control
-		if bubble != null:
-			_anchor_rect(bubble, 0.0, 0.0, 1.0, 0.0, 0.0, -8.0 * k, 0.0, 12.0 * k)
-		var decal := sprite.get_node_or_null("Decal") as Control
-		if decal != null:
-			decal.custom_minimum_size = Vector2(28.0, 28.0) * k
-			_anchor_rect(decal, 0.0, 1.0, 1.0, 1.0, 0.0, -28.0 * k, 0.0, 0.0)
-		var flo := sprite.get_node_or_null("Float") as Label
-		if flo != null:
-			_scale_arena_font(flo, int(flo.get_meta("base_font_size", 24)), k)
-	var bar := box.get_node_or_null("Bar") as Control
-	if bar != null:
-		_anchor_rect(
-			bar,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			ax - 36.0 * k,
-			ay - 117.0 * k + info_dy,
-			ax + 36.0 * k,
-			ay - 112.0 * k + info_dy
-		)
-		var bar_fx := box.get_node_or_null(HpBarFx.NODE_NAME) as Control
-		if bar_fx != null:
-			_anchor_rect(
-				bar_fx,
-				0.0,
-				0.0,
-				0.0,
-				0.0,
-				ax - 36.0 * k,
-				ay - 117.0 * k + info_dy,
-				ax + 36.0 * k,
-				ay - 112.0 * k + info_dy
-			)
-	var hp_l := box.get_node_or_null("Hp") as Label
-	if hp_l != null:
-		_anchor_rect(
-			hp_l,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			ax - 44.0 * k,
-			ay - 138.0 * k + info_dy,
-			ax + 44.0 * k,
-			ay - 118.0 * k + info_dy
-		)
-		_scale_arena_font_token(hp_l, "caption", k)
-	var name_l := box.get_node_or_null("Name") as Label
-	if name_l != null:
-		_anchor_rect(
-			name_l, 0.0, 0.0, 0.0, 0.0, ax - 60.0 * k, ay + 4.0 * k, ax + 60.0 * k, ay + 25.0 * k
-		)
-		_scale_arena_font_token(name_l, "small", k)
-	var star_l := box.get_node_or_null("Star") as Label
-	if star_l != null:
-		## 与立绘同一坐标系：锚在立绘框右上角（见 arena_star_rect），不再用血条行的外扩偏移。
-		var star_r := arena_star_rect(panel, k)
-		_anchor_rect(
-			star_l,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			star_r.position.x,
-			star_r.position.y,
-			star_r.end.x,
-			star_r.end.y
-		)
-		_scale_arena_font_token(star_l, "small", k)
-	var pill := box.get_node_or_null("Status") as Label
-	if pill != null:
-		_anchor_rect(
-			pill,
-			0.0,
-			0.0,
-			0.0,
-			0.0,
-			ax - 66.0 * k,
-			ay - 162.0 * k + info_dy,
-			ax + 66.0 * k,
-			ay - 142.0 * k + info_dy
-		)
-		_scale_arena_font_token(pill, "caption", k)
-
-
-static func _scale_arena_font_token(label: Label, token: String, k: float) -> void:
-	_scale_arena_font(label, UiThemeConfig.font_size(token), k)
-
-
-static func _scale_arena_font(label: Label, base_px: int, k: float) -> void:
-	## 字号随舞台等比缩小，但不低于 9px（再小就糊成一团）；设计尺度下保持原字号。
-	var scaled := int(round(float(base_px) * minf(k, 1.0)))
-	label.add_theme_font_size_override("font_size", maxi(scaled, 9))
+	UnitCardArena.apply_arena_scale(panel)
 
 
 static func set_arena_ring(panel: Control, state: String) -> void:
-	## 竞技场棋盘的选中/受击反馈：只亮脚下椭圆圈（不套卡片壳、不换底色）。
-	var ring := panel.get_node_or_null("VBoxContainer/Ring") as ArenaRing
-	if ring == null:
-		return
-	var col := Color(0, 0, 0, 0)
-	match state:
-		"selected":
-			col = Color(UiArt.COL_ACCENT, 0.95)
-		"hit":
-			col = Color(UiArt.COL_PINK, 0.95)
-		"placeable":
-			col = Color(UiArt.COL_CREAM, 0.72)
-	ring.set_ring(col)
+	UnitCardArena.set_arena_ring(panel, state)
 
 
 ## 占用 / 空位 / 选中：无描边；状态靠底毡换挡（暗毡 / 亮毡 / 肚皮底）+ 厚度边换色。
