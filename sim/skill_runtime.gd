@@ -446,7 +446,7 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 		"delay_action", "yawn", "tangle":
 			result = _effect_yawn(actor, effect, context_target)
 		"miss_prone":
-			result = _effect_miss_prone(effect, context_target)
+			result = SkillStatusEffects.miss_prone(_battle, effect, context_target)
 		"heal_self":
 			_heal_unit(actor, actor, int(effect.get("amount", 1)))
 			result = actor
@@ -464,7 +464,7 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 			_battle._habits._drop_fur(actor)
 			result = actor
 		"grant_raincoat":
-			result = _effect_raincoat(actor, effect)
+			result = SkillStatusEffects.raincoat(_battle, actor, effect)
 		"spawn_yarn":
 			_battle._habits._register_token(
 				"yarn", actor.side, actor.slot, int(effect.get("size", 1))
@@ -482,31 +482,31 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 			_invite_lively(actor, invite_at)
 			result = invite_at
 		"mark_focus":
-			_effect_mark_focus(actor, effect)
+			SkillStatusEffects.mark_focus(_battle, actor, effect)
 			result = actor
 		"lure_enemies_with_habit":
-			_effect_lure(actor, effect)
+			SkillStatusEffects.lure(_battle, actor, effect)
 			result = actor
 		"sunbathe":
 			_effect_sunbathe(actor, effect)
 			result = actor
 		"hug_adjacent":
-			_effect_hug(actor, effect)
+			SkillStatusEffects.hug(_battle, actor, effect)
 			result = actor
 		"lend_shield":
 			result = _effect_lend(actor, effect)
 		"bath":
-			_effect_bath(actor, effect)
+			SkillStatusEffects.bath(_battle, actor, effect)
 			result = actor
 		"slide_strike":
 			result = _effect_slide(actor, effect)
 		"hide_in_box":
-			_effect_hide(actor, effect)
+			SkillStatusEffects.hide(_battle, actor, effect)
 			result = actor
 		"roll_and_eat":
 			result = _effect_roll(actor, effect)
 		"deliver_mail":
-			result = _effect_mail(actor, effect)
+			result = SkillStatusEffects.mail(_battle, actor, effect)
 		"apply_wet":
 			result = _effect_wet(actor, effect)
 		"play_dead":
@@ -522,7 +522,7 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 			_effect_heal_count(actor, effect)
 			result = actor
 		"miss_prone_row":
-			_effect_miss_prone_row(actor, effect)
+			SkillStatusEffects.miss_prone_row(_battle, actor, effect)
 			result = actor
 		"scare_on_miss_while_play_dead":
 			## 被动标记，由 on_attacker_missed 解释
@@ -597,25 +597,6 @@ func _effect_yawn(actor: Combatant, effect: Dictionary, context_target: Combatan
 	return target
 
 
-func _effect_miss_prone(effect: Dictionary, context_target: Combatant) -> Combatant:
-	if context_target == null or not context_target.is_alive() or context_target.is_play_dead():
-		return context_target
-	context_target.apply_status("miss_prone", int(effect.get("beats", 1)))
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "miss_prone",
-				"side": context_target.side,
-				"slot": context_target.slot,
-				"beats": int(effect.get("beats", 1)),
-			}
-		)
-	)
-	return context_target
-
-
 func _effect_heal_lowest(actor: Combatant, amount: int) -> Combatant:
 	var lowest := _lowest_ally(actor, false)
 	if lowest != null:
@@ -637,26 +618,6 @@ func _effect_heal_habits(actor: Combatant, effect: Dictionary) -> void:
 				break
 		if ok:
 			_heal_unit(actor, ally, amount)
-
-
-func _effect_raincoat(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _battle._select_ally_front(actor.side)
-	if target == null:
-		return null
-	target.apply_status("raincoat", 2)
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "raincoat",
-				"side": target.side,
-				"slot": target.slot,
-				"beats": int(effect.get("slip_immunity", 1)),
-			}
-		)
-	)
-	return target
 
 
 func _effect_throw_yarn(actor: Combatant, effect: Dictionary) -> Combatant:
@@ -689,51 +650,6 @@ func _effect_throw_yarn(actor: Combatant, effect: Dictionary) -> Combatant:
 	return target
 
 
-func _effect_mark_focus(actor: Combatant, effect: Dictionary) -> void:
-	var enemy_side := _battle._other_side(actor.side)
-	var best: Combatant = null
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
-			if best == null or unit.hp < best.hp:
-				best = unit
-	if best == null:
-		best = _battle._select_attack_target(actor.side)
-	# 血最低优先；若前排不是最低，改选全场最低
-	for slot in range(Board.SLOT_COUNT):
-		var unit2: Combatant = _battle.get_combatant(enemy_side, slot)
-		if unit2 == null or not unit2.is_alive() or unit2.is_untargetable():
-			continue
-		if best == null or unit2.hp < best.hp:
-			best = unit2
-	if best == null:
-		return
-	_battle._set_focus(actor.side, best.side, best.slot, int(effect.get("beats", 1)))
-	(
-		_battle
-		. _emit(
-			{
-				"type": "focus",
-				"side": actor.side,
-				"slot": actor.slot,
-				"target_side": best.side,
-				"target_slot": best.slot,
-				"unit_id": actor.unit_id,
-			}
-		)
-	)
-
-
-func _effect_lure(actor: Combatant, effect: Dictionary) -> void:
-	var habit_id := str(effect.get("habit", "glutton"))
-	var beats := int(effect.get("beats", 1))
-	var enemy_side := _battle._other_side(actor.side)
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
-		if unit != null and unit.is_alive() and unit.has_habit(habit_id):
-			unit.apply_status("lured", beats)
-
-
 func _effect_sunbathe(actor: Combatant, effect: Dictionary) -> void:
 	if actor.has_status("wet"):
 		var shield := int(effect.get("nearby_nap_shield", 1))
@@ -744,32 +660,6 @@ func _effect_sunbathe(actor: Combatant, effect: Dictionary) -> void:
 				ally.apply_status("nap_blanket", 1)
 	else:
 		_heal_unit(actor, actor, int(effect.get("heal", 1)))
-
-
-func _effect_hug(actor: Combatant, effect: Dictionary) -> void:
-	var hugged := _nearest_ally(actor)
-	if hugged == null:
-		return
-	var beats := int(effect.get("sleep_beats", 1))
-	var shield := int(effect.get("shield", 1))
-	for unit in [actor, hugged]:
-		unit.apply_status("drowsy", beats)
-		unit._add_shield(shield)
-		unit.apply_status("nap_blanket", 1)
-	if bool(effect.get("stretch_hugged", false)):
-		hugged._mark_stretch_ready()
-	(
-		_battle
-		. _emit(
-			{
-				"type": "hug",
-				"side": actor.side,
-				"slot": actor.slot,
-				"target_slot": hugged.slot,
-				"unit_id": actor.unit_id,
-			}
-		)
-	)
 
 
 func _effect_lend(actor: Combatant, effect: Dictionary) -> Combatant:
@@ -784,15 +674,6 @@ func _effect_lend(actor: Combatant, effect: Dictionary) -> Combatant:
 	return target
 
 
-func _effect_bath(actor: Combatant, effect: Dictionary) -> void:
-	actor._enter_bath(
-		int(effect.get("damage_reduce", 2)), bool(effect.get("on_hit_puddle_enemy_row", true))
-	)
-	_battle._emit(
-		{"type": "bath", "side": actor.side, "slot": actor.slot, "unit_id": actor.unit_id}
-	)
-
-
 func _effect_slide(actor: Combatant, effect: Dictionary) -> Combatant:
 	var target := _battle._select_enemy_front(actor.side, false)
 	if target == null:
@@ -804,39 +685,6 @@ func _effect_slide(actor: Combatant, effect: Dictionary) -> Combatant:
 	return target
 
 
-func _effect_hide(actor: Combatant, effect: Dictionary) -> void:
-	actor._enter_hide(int(effect.get("beats", 2)))
-	_battle._emit(
-		{"type": "hide", "side": actor.side, "slot": actor.slot, "unit_id": actor.unit_id}
-	)
-	_battle._skills.validate_link()
-	var squeezed := false
-	for slot in _battle._habits.adjacent_slots(actor.slot):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally != null and ally.is_alive() and ally.has_habit("lively"):
-			actor._mark_squeezed(int(effect.get("squeeze_burst_beats", 1)))
-			squeezed = true
-			break
-	if actor.item_id() == "bell_collar":
-		## 铃铛项圈代价：戴着钻纸箱更容易被挤（少躲一拍，接 box_squeeze 触发）。
-		actor._mark_squeezed(int(effect.get("squeeze_burst_beats", 1)))
-		squeezed = true
-		(
-			_battle
-			. _emit(
-				{
-					"type": "item_proc",
-					"item_id": "bell_collar",
-					"side": actor.side,
-					"slot": actor.slot,
-					"unit_id": actor.unit_id,
-				}
-			)
-		)
-	if squeezed:
-		_battle._combos.emit_combo("box_squeeze", actor.side, actor.slot)
-
-
 func _effect_roll(actor: Combatant, effect: Dictionary) -> Combatant:
 	var eaten: int = _battle._habits._consume_tokens(effect.get("eat_kinds", []), actor.side)
 	var amount := _amount(actor, effect) + eaten * int(effect.get("bonus_per_eat", 1))
@@ -845,16 +693,6 @@ func _effect_roll(actor: Combatant, effect: Dictionary) -> Combatant:
 		target = _battle._select_attack_target(actor.side)
 	if target != null:
 		_battle._deal_skill_damage(actor, target, amount)
-	return target
-
-
-func _effect_mail(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _battle._select_ally_front(actor.side)
-	if target == null:
-		return null
-	target._add_shield(int(effect.get("shield", 1)))
-	if bool(effect.get("hang", true)):
-		actor._set_hanging(true)
 	return target
 
 
@@ -950,14 +788,6 @@ func _lowest_ally(actor: Combatant, include_self: bool = true) -> Combatant:
 	return lowest
 
 
-func _nearest_ally(actor: Combatant) -> Combatant:
-	for slot in _battle._habits.adjacent_slots(actor.slot):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally != null and ally.is_alive() and not ally.is_play_dead() and not ally._is_hidden():
-			return ally
-	return null
-
-
 func _invite_lively(actor: Combatant, target: Combatant) -> void:
 	if target == null:
 		return
@@ -1015,28 +845,6 @@ func _effect_heal_count(actor: Combatant, effect: Dictionary) -> void:
 		healed_n += 1
 	if include_self and actor.is_alive() and not actor.is_play_dead():
 		_heal_unit(actor, actor, amount)
-
-
-func _effect_miss_prone_row(actor: Combatant, effect: Dictionary) -> void:
-	var beats := int(effect.get("beats", 1))
-	var enemy_side := _battle._other_side(actor.side)
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
-		if unit == null or not unit.is_alive() or unit.is_play_dead():
-			continue
-		unit.apply_status("miss_prone", beats)
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": "miss_prone",
-					"side": unit.side,
-					"slot": unit.slot,
-					"beats": beats,
-				}
-			)
-		)
 
 
 func _emit_skill(unit: Combatant) -> void:
