@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-22T09:23:11+08:00",
+  "updated_at": "2026-12-22T10:00:45+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "i18n-daily-title-source",
+    "id": "run-demo-extract",
     "status": "completed",
-    "commit": "3de4e10",
-    "at": "2026-12-22T09:23:11+08:00"
+    "commit": "f54f56a",
+    "at": "2026-12-22T10:00:45+08:00"
   },
   "items": [
     {
@@ -369,9 +369,47 @@
     },
     {
       "id": "run-demo-extract",
-      "order": 29,
+      "order": 32,
       "title": "技术债：view/run_demo.gd 拆出内聚表现块（961/1000 行缓冲）",
       "acceptance": "view/run_demo.gd 已 961 行（自限 1000、gdlint 全局 1200）；挑一个内聚块（如结算/弹窗层 `_modal_layer/_settle_panel/_pause_panel`，或战斗日志卡 `_log_card/_log/_log_lines/_btn_log`）原样迁到独立 view 脚本（组合容器/helper，沿用现有 view/*.gd 模式），行为与画面零变化：全量测试 1138+ 全绿、grep \"Failed to load script\" 空、lint ok、golden 6/6 零像素差异（不改 golden）、wc -l view/run_demo.gd 明显下降（目标 ≤880）；不新增 sim/ 规则、不改 run_loop.gd public；docs（AGENTS「run_demo 自限」行/架构说明如涉及）同步。",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-demo-extract",
+      "started_at": "2026-12-22T09:55:07+08:00",
+      "commit": "f54f56a",
+      "done_at": "2026-12-22T10:00:45+08:00",
+      "note": "弹窗层拆 RunDemoModals（run_demo.gd 961->860）；特征测试 5 条；golden 0 差异",
+      "tests": 1143
+    },
+    {
+      "id": "ui-home-redesign",
+      "order": 29,
+      "title": "首页重设计：底部 tab 栏 + 老板娘精灵 + 气泡 + CTA/数据条（稿 docs/design/ui-redesign/home.png）",
+      "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §1-§2 与 home.png 落地。新增独立 view/home_tab_bar.gd（class_name HomeTabBar，4 tab: house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；矢量图标无描边；选中橙色+顶部 34x6 胶囊+文字加粗；图鉴->GameRouter.to_scene(\"collection\")，摊位/我的先占位不崩）。app_shell 标题页按稿：TopBar(头像+等级/金币胶囊等宽数字/设置齿轮沿用 BtnSettings)+老板娘·阿橘（纯平色几何件自绘，独立 view/boss_lady.gd，无描边，无新位图）+气泡（走 i18n key，en_US 补）+名牌+主 CTA「开始冒险」渐变 #F7B065->#EE8640+关卡小签+副按钮「继续上一局 / 今日挑战(连签天数读真实数据)」+三格数据条（胜场/图鉴/最深读真实数据）+底部 TabBar。老流程 0 回归：设置/图鉴/今日挑战/继续上一局/开始冒险->带队人->选关->run 全部可用。不写死数字（读 data/ui/theme.json 或 design_tokens.json 落成常量表）；不引入新字体（ZCOOL 缺则兜底现有字体）；不改 sim/；不堆 run_demo.gd。全量 1138+新增全绿、grep Failed to load script 空、lint ok、golden --update 并写明变了首页、抽帧复核 720x1560。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "ui-codex-redesign",
+      "order": 30,
+      "title": "图鉴页重设计：2.5D 轮播 + 详情卡 + 图鉴墙（稿 docs/design/ui-redesign/codex.png）",
+      "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §1/§3 与 codex.png 改造 CollectionScreen。Header（图鉴 56 + 24 位伙伴 · 已收集 N 真实计数 + 搜索/筛选圆按钮：筛选可先视觉占位但不崩）；分段仍四页 棋子/饰品/羁绊/手记（计数真实）；棋子页主视图改 2.5D 轮播：中卡 400x520 纸底双阴影+光环+真实精灵308+底座+名字42+chips；侧卡 220x300 opacity 0.86 精灵180+名字+稀有度小字；左右 64 圆箭头 + 底部圆点（选中橙 26x10）；24 只全员可达（首尾循环或到边停，写进测试），点侧卡旋到中心/点箭头步进；拖动（每 120px 一格，松手 snap）若本轮预算紧可先箭头+点卡，留给 ui-motion-pass 但要在 note 写明；详情卡 y884 h214：技能行（图标+技能名34+右侧 前排·攻·血 等宽）+ 技能机制文案（取真实数据/skill_info_copy）+ 习性/羁绊 chips + 技能详情> 接已有面板；图鉴墙 y1112：4 个 fill_container 小卡（精灵112+名字19）在 #EAD3AE66 货架里，完整 24 只仍走棋子分段页滚动/网格（不出现灰色滚动条）。底部复用 HomeTabBar（图鉴 active）。无描边、无新位图字体、文案走 i18n key+en_US；不改 sim/；不堆 run_demo.gd。全量 1138+新增全绿、lint ok、golden --update 写明变了图鉴屏、抽帧复核。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "ui-motion-pass",
+      "order": 31,
+      "title": "首页/图鉴 动效 pass：老板娘呼吸眨眼回弹 + tab 弹跳 + 轮播 snap（稿 motion-spec.png）",
+      "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §4 与 motion-spec.png 给 ui-home-redesign / ui-codex-redesign 两单补动效（若两单未都在 main 上，先等它们完成或只做已落地部分并在 note 注明）。参数进数据文件（data/ui/motion.json 或 design_tokens 对应项，view 只读）：老板待机呼吸 scaleY 1->1.03 1.6s ease-in-out；4-6s 随机眨眼 0.12s；点击 squashY 0.94->1.06->1.0 0.32s ease-out-back + 尾巴摆；气泡 scale 0.86->1 fade 0.25s；tab 选中上跳 -6px spring 0.28s + 胶囊滑入；切页 0.18s 淡出/0.24s 上浮 12px 淡入；金币弹起+数字滚动（可选）；图鉴轮播拖动每 120px 一格、侧卡 rotate +-8deg scale 0.86 opacity 0.55、松手 snap 0.32s cubic-bezier(0.22,1,0.36,1)、首尾循环边界。只对 transform/opacity 动画、单屏 <=8 个同时动画；不逐帧重画；测试（动效参数/状态机可测 + 交互测试）+ 抽帧对比；full 1138+新增全绿、lint ok、golden 必要时 --update 并说明。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "catalog-gameassets",
+      "order": 33,
+      "title": "技术债：catalog 读取迁到 GameAssets.json（架构清单「下一批优先迁」）",
+      "acceptance": "按 docs/design/architecture-foundations.md §4「后续可迁」首条：`sim/unit_catalog.gd` 的 `_read_json`（FileAccess+JSON.parse_string）改走 `GameAssets.json(path)`（先 `GameAssets.exists` 再读；缺失/坏 JSON 仍返回 `{}`、不报错），同批迁 `sim/roster_catalog.gd`、`sim/item_catalog.gd`、`sim/shop_event_catalog.gd`、`sim/leader_catalog.gd`、`sim/combo_catalog.gd` 的同款读法（每个 catalog 逐个确认零差异，不碰 RNG/规则/数值）。行为零差异：catalog 产出数据不变，全量测试 1143+ 全绿且无加载失败脚本；测试里改盘后要重读就显式 `GameAssets.clear_cache()`（按需在测试 teardown 清，别让缓存跨用例串味）。lint ok、golden 6/6 零像素差异（不改 golden）、`validate_stage_data` ok、`python3 -m unittest discover -s tests/tools` 全过；不新增 public 方法到 `sim/run_loop.gd`。文档：architecture-foundations.md §4 把已迁项移入「已迁移」表（含缓存语义说明）、AGENTS 测试计数同步。",
       "status": "queued",
       "attempts": 0
     }
@@ -571,6 +609,13 @@
       "status": "done",
       "commit": "3de4e10",
       "tests": 1138
+    },
+    {
+      "at": "2026-12-22T10:00:45+08:00",
+      "id": "run-demo-extract",
+      "status": "done",
+      "commit": "f54f56a",
+      "tests": 1143
     }
   ]
 }
