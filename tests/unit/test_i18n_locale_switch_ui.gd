@@ -39,7 +39,6 @@ func _install_en() -> void:
 				"title.start": "Start Adventure",
 				"title.settings": "Settings",
 				"title.collection": "Collection",
-				"title.daily": "Daily",
 				"title.continue": "Continue",
 				"settings.title": "Settings",
 				"settings.language": "Language",

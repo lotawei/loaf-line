@@ -427,8 +427,8 @@ func _refresh_daily_entry() -> void:
 
 static func daily_button_text(date_key: String, best: Dictionary) -> String:
 	## 例：今日挑战 · 12-21 / 今日挑战 · 12-21 · 今日最佳 通关 / … 今日最佳 第3回合
-	var daily_id := str(DailyChallenge.rules().get("id", "daily_challenge"))
-	var title := I18n.content_text("daily", daily_id, "title", DailyChallenge.title())
+	## 标题单一来源：DailyChallenge.title()（已含当前语言 content 覆写）。
+	var title := DailyChallenge.title()
 	var short_date := date_key
 	var parts := date_key.split("-")
 	if parts.size() == 3:

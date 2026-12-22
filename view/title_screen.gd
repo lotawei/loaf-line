@@ -64,10 +64,10 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	start.pressed.connect(hooks["on_start"])
 	col.add_child(start)
 
-	## 每日挑战入口：文案（日期 + 今日最佳）由 app_shell 刷新。
+	## 每日挑战入口：初始文案与 app_shell 刷新同源（DailyChallenge.title()）；日期 + 今日最佳由 app_shell 刷新。
 	var daily := Button.new()
 	daily.name = "BtnDailyChallenge"
-	daily.text = I18n.t("title.daily")
+	daily.text = DailyChallenge.title()
 	daily.custom_minimum_size = Vector2(0, 52)
 	daily.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
 	UiArt.style_button(daily, "paper")

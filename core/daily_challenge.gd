@@ -14,6 +14,7 @@ const MASTER_SEED := 20261221
 const STREAM_PREFIX := "daily/"
 const MAX_KEPT_DATES := 30
 const DEFAULT_RULES := {
+	"id": "daily_challenge",
 	"stage_id": "stage_1",
 	"title": "今日挑战",
 	"score":
@@ -35,6 +36,8 @@ static func rules() -> Dictionary:
 	var out := DEFAULT_RULES.duplicate(true)
 	if parsed.is_empty():
 		return out
+	if str(parsed.get("id", "")) != "":
+		out["id"] = str(parsed["id"])
 	if str(parsed.get("stage_id", "")) != "":
 		out["stage_id"] = str(parsed["stage_id"])
 	if str(parsed.get("title", "")) != "":
@@ -52,8 +55,16 @@ static func stage_id() -> String:
 	return str(rules().get("stage_id", "stage_1"))
 
 
+static func daily_id() -> String:
+	return str(rules().get("id", "daily_challenge"))
+
+
+## 每日挑战标题的唯一显示入口：当前语言的内容覆写（data/i18n/<locale>/content.json 的
+## `daily.<id>.title`）优先，缺译 / 默认 zh_CN 用 data/daily/daily.json 的 `title`（缺数据回落「今日挑战」）。
+## 界面文案表里不再重复 `title.daily`——要改标题只改数据表（或对应语言的 content.json）。
 static func title() -> String:
-	return str(rules().get("title", "今日挑战"))
+	var raw := str(rules().get("title", "今日挑战"))
+	return I18n.content_text("daily", daily_id(), "title", raw)
 
 
 ## 日期键 → 确定性 seed：同日期永远同值；不同日期独立。

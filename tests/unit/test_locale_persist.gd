@@ -10,7 +10,6 @@ const EN_TITLE := {
 	"title.main": "Loaf Line",
 	"title.sub": "Nap Battle",
 	"title.start": "Start Adventure",
-	"title.daily": "Daily",
 	"title.continue": "Continue",
 	"title.collection": "Collection",
 	"title.settings": "Settings",

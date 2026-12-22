@@ -13,3 +13,4 @@
   `rounds` = 结束时到达的回合号，`stars` = 场上 + 备战席棋子星级总和。
 - **只升不降**：`merge_best` / `GameSave.record_daily_result` 只在 `score` 更高（同分再比 `cleared` → `rounds` → `stars`）时替换；日期表最多保留最近 `MAX_KEPT_DATES = 30` 天。
 - **独立于主线存档**：每日挑战不写/不清 `run` 槽（断点续玩不受影响），不记 `runs_started/runs_cleared/runs_lost`，不解锁关卡；整趟通关/失败由 `RunSaveBridge.save_breakpoint()` 调 `record_daily_result`。
+- **标题单一来源**：`DailyChallenge.title()` 是唯一显示入口（`title()` = `I18n.content_text("daily", daily_id(), "title", daily.json 的 title)`：zh 数据原文「今日挑战」，en 覆写走 `data/i18n/en_US/content.json` 的 `daily.daily_challenge.title` = `Daily Challenge`，缺译回退原文）；界面文案表不再有 `title.daily`，`TitleScreen` 每日按钮初始文案与 `app_shell.daily_button_text`（`title.daily_with_date|daily_best_*` 模板）都调它。
