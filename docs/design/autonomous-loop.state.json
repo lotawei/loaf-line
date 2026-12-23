@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T19:09:17+08:00",
+  "updated_at": "2026-12-23T19:49:40+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "top-menu-extract",
+    "id": "codex-carousel-extract",
     "status": "completed",
-    "commit": "b1f2c7a",
-    "at": "2026-12-23T19:09:07+08:00"
+    "commit": "586bd4c",
+    "at": "2026-12-23T19:49:40+08:00"
   },
   "items": [
     {
@@ -1026,18 +1026,25 @@
       "order": 76,
       "title": "技术债：view/codex_units_view.gd（616 行）轮播块拆出到 view/codex_carousel.gd",
       "acceptance": "与 top-menu-extract / battle-fx-extract 同模式：view/codex_units_view.gd 现 616 行（自限 ≤620）——把轮播块（_build_carousel/_build_arrows/_step/_refresh/_refresh_carousel/_make_side_card/_on_side_card_pressed/_make_center_card，约 136~450 行）原样迁到独立 view helper view/codex_carousel.gd（CodexCarousel，全 static、host 为 CodexUnitsView 实例动态读 host._catalog/_ids/_index/_hooks/_carousel_layer/_drag/_dots_row 并调 host 既有方法，不反向引用 CodexUnitsView 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/透明度/信号接线）；codex_units_view.gd 保留同名薄委托并降到 ≤470 行；行为/画面零变化：全量 1465+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_codex_carousel.gd ≥5 条（中卡/侧卡/箭头/圆点节点名与首尾循环、点箭头/侧卡/圆点切索引并刷新详情、拖动层 CodexCarouselDrag 接线与 snap 目标、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_codex_redesign.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/codex-carousel-extract",
+      "started_at": "2026-12-23T19:41:06+08:00",
+      "commit": "586bd4c",
+      "done_at": "2026-12-23T19:49:40+08:00",
+      "note": "codex_units_view 616→381 行，轮播块迁 CodexCarousel（9 static + 常量别名 + 薄委托），新增 test_codex_carousel 5 条",
+      "tests": 1470
+    },
+    {
+      "id": "collection-cards-extract",
+      "order": 77,
+      "title": "技术债：view/collection_screen.gd（612 行）分段卡构建块拆出到 view/collection_cards.gd",
+      "acceptance": "与 codex-carousel-extract / codex-units-parts 同模式：view/collection_screen.gd 现 612 行——把四个分段列表的卡片构建块（_make_journal_card/_make_item_card/_body_label/_make_habit_card，约 417~612 行）原样迁到独立 view helper view/collection_cards.gd（CollectionCards，全 static、host 为 CollectionScreen 实例动态读 host._catalog/_hooks/_meta 并调 host 既有 helper，不反向引用 CollectionScreen 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/信号接线）；collection_screen.gd 保留同名薄委托并降到 ≤470 行；行为/画面零变化：全量 1470+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden，图鉴不在 golden）、validate ok、python tools 21 过；新 tests/unit/test_collection_cards.gd ≥5 条（饰品卡/羁绊卡/手记卡节点名·文案·锁定态基线、卡片点击/回调接线、空表与坏数据降级、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_codex_redesign.gd 与其 i18n 相关原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T01:01:56+08:00",
-      "id": "i18n-content-wire",
-      "status": "done",
-      "commit": "8b85863",
-      "tests": 1072
-    },
     {
       "at": "2026-12-22T01:46:39+08:00",
       "id": "i18n-content-wire-story",
@@ -1450,6 +1457,13 @@
       "status": "done",
       "commit": "b1f2c7a",
       "tests": 1465
+    },
+    {
+      "at": "2026-12-23T19:49:40+08:00",
+      "id": "codex-carousel-extract",
+      "status": "done",
+      "commit": "586bd4c",
+      "tests": 1470
     }
   ]
 }
