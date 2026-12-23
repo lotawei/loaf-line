@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T20:27:58+08:00",
+  "updated_at": "2026-12-23T21:08:45+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "collection-cards-extract",
+    "id": "synergy-bar-parts-extract",
     "status": "completed",
-    "commit": "c6ebaa9",
-    "at": "2026-12-23T20:27:58+08:00"
+    "commit": "880454f",
+    "at": "2026-12-23T21:08:36+08:00"
   },
   "items": [
     {
@@ -1054,18 +1054,25 @@
       "order": 78,
       "title": "技术债：view/synergy_bar.gd（712 行）chip/全览卡构建与静态样式块拆出到 view/synergy_bar_parts.gd",
       "acceptance": "与 codex-carousel-extract / collection-cards-extract 同模式：view/synergy_bar.gd 现 712 行——把顶条全羁绊卡与羁绊 chip 的构建块 + 静态样式 helper（_make_chip/_make_more_button/_fill_chips/_chips_available_width/_style_near_tag/_bar_style/_chip_style/_near_tag_style/_more_style/_banner_style/_small_label/_wrap_label）原样迁到独立 view helper view/synergy_bar_parts.gd（SynergyBarParts，全 static、host 为 SynergyBar 实例动态读 host._catalog/_analysis/_bar_row/_chips_host/_all_flow 等字段并调 host 既有 helper；不反向引用 SynergyBar 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/字号/信号接线）；synergy_bar.gd 保留同名薄委托与常量别名并降到 ≤470 行；行为/画面零变化：全量 1475+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_synergy_bar_parts.gd ≥5 条（chip/全部按钮/全羁绊卡节点名·文案·配色·计数基线、点 chip/更多/全览/关闭回调接线、样式 helper 与宿主薄委托同源、空/缺数据降级、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_synergy_bar.gd 与 test_synergy_detail_card.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/synergy-bar-parts-extract",
+      "started_at": "2026-12-23T21:00:12+08:00",
+      "commit": "880454f",
+      "done_at": "2026-12-23T21:08:36+08:00",
+      "note": "synergy_bar 的 chip/全览卡/横幅构建+静态样式拆出 SynergyBarParts，712→456 行，新增 test_synergy_bar_parts 7 条",
+      "tests": 1482
+    },
+    {
+      "id": "unit-card-shop-extract",
+      "order": 79,
+      "title": "技术债：view/unit_card.gd（559 行）货架/备战席卡构建块拆出到 view/unit_card_shop.gd",
+      "acceptance": "与 synergy-bar-parts-extract / unit-card-extract 同模式（候选 A 竞技场块已迁 view/unit_card_arena.gd）：view/unit_card.gd 现 559 行——把候选 B 货架/备战席块（shop_card_tier/shop_card_height/shop_tier_band_color/shop_tier_price_color/shop_offer_button/mark_sold/bench_slot_button/_attach_bench_name_tag/_shop_style/_bench_style，约 281~559 行）与货架常量（SHOP_CARD_WIDTH/SHOP_CARD_HEIGHTS/SHOP_SPRITE_SIZE/SHOP_TIER_BAND/SHOP_TIER_PRICE）原样迁到 view/unit_card_shop.gd（UnitCardShop，全 static、按原签名传入参数或 host，不反向引用 UnitCard 避免 class_name 循环；不新增 public 入口、不改节点名/文案/配色/尺寸/无描边样式/信号接线）；unit_card.gd 保留同名薄委托与常量别名并降到 ≤330 行；行为/画面零变化：全量 1482+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_unit_card_shop.gd ≥5 条（货架卡节点/价格/tier 色/Sold 覆盖基线、备战席卡节点与选中/按下态、shop_card_tier/height/tier_band_color/tier_price_color 映射、薄委托与常量别名同源、源码契约 ≤330 行 + helper 不反向引用）；test_unit_card_arena.gd/test_shop_flow.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T02:30:54+08:00",
-      "id": "i18n-content-wire-combos",
-      "status": "done",
-      "commit": "d2c2509",
-      "tests": 1079
-    },
     {
       "at": "2026-12-22T03:09:02+08:00",
       "id": "i18n-language-switch-ui",
@@ -1478,6 +1485,13 @@
       "status": "done",
       "commit": "c6ebaa9",
       "tests": 1475
+    },
+    {
+      "at": "2026-12-23T21:08:36+08:00",
+      "id": "synergy-bar-parts-extract",
+      "status": "done",
+      "commit": "880454f",
+      "tests": 1482
     }
   ]
 }
