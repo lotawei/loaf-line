@@ -171,193 +171,27 @@ func step() -> bool:
 	return false
 
 
+## 回合解析块（装死/跳过/德不配位/回合末状态跳拍）见 sim/battle_turn.gd，battle 只留薄委托。
+
+
 func _resolve_actor_turn(actor: Combatant) -> void:
-	_current_actor = actor
-	_turn_attack = false
-	var faints_before := _faint_serial
-	_resolve_actor_turn_inner(actor)
-	_current_actor = null
-	# 攻击行动结算完（无论是否击杀）：喂给习得性无助等「攻击未击杀」光环。
-	if _turn_attack:
-		_skills.note_attack_resolved(actor, _beat, _faint_serial > faints_before)
-	_tick_turn_end_statuses(actor)
+	BattleTurn.resolve_actor_turn(self, actor)
 
 
 func _resolve_actor_turn_inner(actor: Combatant) -> void:
-	## 湿毛巾 3★ 盖巾：持续 1 拍，到自己下一次行动开始才收掉。
-	actor._tick_towel_cover()
-	if actor.is_play_dead():
-		_resolve_play_dead_turn(actor)
-		return
-	# 德不配位：目标每次行动开始先吃 DoT；第 2 次行动被犹豫跳过，第 3 次掉血后清除。
-	# 装死期间不 tick（上面已 return），即「装死期间暂停计数」。
-	if actor._envy_beats > 0:
-		_tick_envy_curse(actor)
-		if not actor.is_alive():
-			return
-	if _resolve_skip_turn(actor):
-		return
-	_perform_action(actor)
-	_habits.after_action(actor)
-	_notify_wets()
+	BattleTurn.resolve_actor_turn_inner(self, actor)
 
 
 func _resolve_play_dead_turn(actor: Combatant) -> void:
-	_skip(actor, "play_dead")
-	if actor.tick_play_dead():
-		_emit(
-			{
-				"type": "revive",
-				"side": actor.side,
-				"slot": actor.slot,
-				"hp": actor.hp,
-				"unit_id": actor.unit_id,
-			}
-		)
-		_skills.on_revive(actor)
+	BattleTurn.resolve_play_dead_turn(self, actor)
 
 
 func _resolve_skip_turn(actor: Combatant) -> bool:
-	## 本拍是否「跳过行动」：隐藏 / 拖鞋 / 泡澡 / 无为而治躺平 / drowsy·hesitate。
-	## 返回 true 表示这一拍不行动（原因已通过 _skip 广播，躺平学等羁绊在 _skip 里结算）。
-	if actor._is_hidden():
-		_skip(actor, "hide")
-		if actor._tick_hide() and actor.hide_pounces():
-			_skills.try_pounce(actor)
-		return true
-	if actor._is_slipper():
-		_skip(actor, "slipper")
-		actor._tick_slipper()
-		return true
-	if actor._is_bathing() and not actor._bath_skipped:
-		_skip(actor, "bath")
-		actor._mark_bath_skipped()
-		return true
-	if actor._is_bathing() and actor._bath_skipped:
-		actor._end_bath()
-	# 无为而治：躺 2 拍，每次轮到自己跳过行动并给相邻友军 +1 护盾；优先于 drowsy/hesitate 消耗。
-	if actor.has_status("wuwei_lay"):
-		_skip(actor, "lay_flat")
-		_skills.on_wuwei_lay_turn(actor)
-		return true
-	var skip_reason := actor.consume_status_for_action()
-	if skip_reason != "":
-		_skip(actor, skip_reason)
-		return true
-	return false
+	return BattleTurn.resolve_skip_turn(self, actor)
 
 
 func _skip(actor: Combatant, reason: String) -> void:
-	_emit(
-		{
-			"type": "skip",
-			"side": actor.side,
-			"slot": actor.slot,
-			"reason": reason,
-			"unit_id": actor.unit_id,
-		}
-	)
-	_habits.on_unit_skipped(actor, reason)
-	_skills.on_skip_tick(actor)
-
-
-func _tick_envy_curse(actor: Combatant) -> void:
-	## 德不配位 DoT：每个目标行动开始掉 max(1, floor(max_hp * pct)) 真伤（不吃护盾/减伤、
-	## 不触发受击类羁绊）；第 hesitate 个目标行动额外 hesitate 拍；最后一次掉血后清除诅咒。
-	## 犹豫 tick 序号表来自 effect.hesitate_ticks（缺省回退单个 hesitate_on_tick）。
-	var dmg := maxi(1, int(floor(float(actor.max_hp) * actor._envy_pct)))
-	var tick_index := actor._envy_beats_total - actor._envy_beats + 1
-	actor._envy_beats -= 1
-	_deal_direct(null, actor, dmg, true, true, true, true)
-	if not actor.is_alive():
-		actor._envy_beats = 0
-		actor._envy_beats_total = 0
-		actor.clear_status("envy_curse")
-		return
-	var hesitate_now := _envy_hesitate_on(actor, tick_index)
-	if actor._envy_beats == 0:
-		actor._envy_beats_total = 0
-		actor.clear_status("envy_curse")
-		_emit(
-			{
-				"type": "status_cleared",
-				"status": "envy_curse",
-				"side": actor.side,
-				"slot": actor.slot,
-			}
-		)
-		if hesitate_now:
-			_apply_envy_hesitate(actor)
-		return
-	if hesitate_now:
-		_apply_envy_hesitate(actor)
-
-
-func _envy_hesitate_on(actor: Combatant, tick_index: int) -> bool:
-	if actor._envy_hesitate_ticks.is_empty():
-		return tick_index == actor._envy_hesitate_on_tick
-	for tick in actor._envy_hesitate_ticks:
-		if int(tick) == tick_index:
-			return true
-	return false
-
-
-func _apply_envy_hesitate(actor: Combatant) -> void:
-	var hesitate := actor._envy_hesitate_beats
-	actor.apply_status("hesitate", hesitate)
-	_emit(
-		{
-			"type": "status_applied",
-			"status": "hesitate",
-			"side": actor.side,
-			"slot": actor.slot,
-			"beats": hesitate,
-			"source": "envy_curse",
-		}
-	)
-
-
-func _tick_turn_end_statuses(actor: Combatant) -> void:
-	## 和光同尘：blend 按自己的行动拍 tick，2 拍结束后恢复原 atk（施放拍本身不 tick）。
-	## 上善若水：enlighten 同样按自己的行动拍 tick，2 拍结束时结算普度众生 + 自回 1 血。
-	if actor == null:
-		return
-	if actor.has_status("blend"):
-		if actor._blend_skip_tick:
-			actor._blend_skip_tick = false
-		else:
-			var left := actor._status_beats("blend") - 1
-			if left <= 0:
-				actor.clear_status("blend")
-				if actor.is_alive():
-					actor.atk = maxi(1, actor._blend_orig_atk)
-				_emit(
-					{
-						"type": "blend_end",
-						"side": actor.side,
-						"slot": actor.slot,
-						"unit_id": actor.unit_id,
-						"atk": actor.atk,
-					}
-				)
-			else:
-				actor._statuses["blend"] = left
-	if actor.has_status("enlighten"):
-		var left_en := actor._status_beats("enlighten") - 1
-		if left_en <= 0:
-			actor.clear_status("enlighten")
-			_emit(
-				{
-					"type": "status_cleared",
-					"status": "enlighten",
-					"side": actor.side,
-					"slot": actor.slot,
-					"source": "enlighten",
-				}
-			)
-			_skills.on_enlighten_end(actor)
-		else:
-			actor._statuses["enlighten"] = left_en
+	BattleTurn.skip(self, actor, reason)
 
 
 func run_until_end(max_beats: int = 100) -> StringName:
