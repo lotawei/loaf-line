@@ -38,9 +38,9 @@
       "kind": "diagnostic",
       "reason": "仅 push_warning 星级光环表结构告警（从 star_aura.gd 迁入），不上屏"
     },
-    "view/tutorial_overlay.gd": {
+    "view/tutorial_copy_data.gd": {
       "kind": "data_fallback",
-      "reason": "data/ui/tutorial.json 缺失/损坏时的内置兜底步骤 + push_warning；正常读表且正文走 content_text"
+      "reason": "data/ui/tutorial.json 缺失/损坏时的内置兜底步骤 + push_warning（从 tutorial_overlay.gd 迁入）；正常读表且正文走 content_text"
     },
     "view/ui_art.gd": {
       "kind": "diagnostic",

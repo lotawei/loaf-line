@@ -7,7 +7,7 @@ extends Control
 ## 不挡目标控件点击：遮罩 / 光圈 / 气泡都是 MOUSE_FILTER_IGNORE；
 ## 只有右上角「跳过」按钮与第 4 步的「点任意处」接收点击。
 
-const DATA_PATH := "res://data/ui/tutorial.json"
+const DATA_PATH := TutorialCopyData.DATA_PATH
 const CANVAS_W := 720.0
 const CANVAS_H := 1560.0
 const HOLE_PAD := 10.0
@@ -196,139 +196,32 @@ func _set_visible_state(on: bool) -> void:
 	queue_redraw()
 
 
-# —— 数据 ——
-
-
 func _load_data() -> void:
-	var data := _default_data()
-	if GameAssets.exists(DATA_PATH):
-		var parsed := GameAssets.json(DATA_PATH)
-		if not parsed.is_empty():
-			data = parsed
-		else:
-			push_warning("TutorialOverlay: %s 不是合法 JSON，使用内置引导步骤" % DATA_PATH)
-	else:
-		push_warning("TutorialOverlay: 缺少 %s，使用内置引导步骤" % DATA_PATH)
-	var dim: Variant = data.get("dim_alpha", 0.5)
-	if dim is int or dim is float:
-		_dim_alpha = clampf(float(dim), 0.0, 0.9)
-	var min_w: Variant = data.get("bubble_min_width", 420.0)
-	if min_w is int or min_w is float:
-		_bubble_min_width = maxf(float(min_w), 120.0)
-	_steps.clear()
-	_step_by_id.clear()
-	var raw_steps: Variant = data.get("steps", [])
-	if not (raw_steps is Array):
-		return
-	for entry in raw_steps:
-		if not (entry is Dictionary):
-			continue
-		var step: Dictionary = entry
-		var id := str(step.get("id", ""))
-		if id == "" or _step_by_id.has(id):
-			continue
-		_steps.append(step)
-		_step_by_id[id] = step
+	TutorialCopyData.load_data(self)
 
 
 func _default_data() -> Dictionary:
-	return {
-		"dim_alpha": 0.5,
-		"bubble_min_width": 420,
-		"steps":
-		[
-			{
-				"id": "buy",
-				"kicker": "第 1 步 / 共 4 步",
-				"text": "点一张货架上的棋子卡，买下它",
-				"placement": "above",
-			},
-			{
-				"id": "deploy",
-				"kicker": "第 2 步 / 共 4 步",
-				"text": "点「一键上阵」，让它上棋盘",
-				"placement": "above",
-			},
-			{
-				"id": "battle",
-				"kicker": "第 3 步 / 共 4 步",
-				"text": "点「开始本回合」开战",
-				"placement": "above",
-				"stages":
-				{
-					"event_pending": {"text": "先点「跳过」或「接受」处理事件"},
-					"shop_go": {"text": "点「开始本回合」开战"},
-				},
-			},
-			{
-				"id": "explain",
-				"kicker": "第 4 步 / 共 4 步",
-				"text": "赢了挣金币，输了掉 1 心\n撑过 {rounds} 回合就通关！",
-				"hint": "点任意处继续",
-				"placement": "below",
-			},
-		],
-	}
+	return TutorialCopyData.default_data()
 
 
 func _localized_copy(step: Dictionary, copy: Dictionary, stage_key: String) -> Dictionary:
-	## 引导步骤文案走数据内容文本覆写：tutorial.<step_id>.kicker|text|hint；
-	## battle 分阶段 id 为 tutorial.battle.<stage_key>.<field>（缺译回退步骤基础文本，再回退原文）。
-	var out := copy.duplicate()
-	var step_id := str(step.get("id", ""))
-	if step_id == "":
-		return out
-	var sub_id := ""
-	if step_id == "battle" and stage_key != "":
-		sub_id = step_id + "." + stage_key
-	for field in ["kicker", "text", "hint"]:
-		if not out.has(field):
-			continue
-		var raw := str(out.get(field, ""))
-		if raw == "":
-			continue
-		var text := raw
-		if sub_id != "" and I18n.has_content("tutorial", sub_id, field):
-			text = I18n.content_text("tutorial", sub_id, field, raw)
-		else:
-			text = I18n.content_text("tutorial", step_id, field, raw)
-		out[field] = text
-	return out
+	return TutorialCopyData.localized_copy(step, copy, stage_key)
 
 
 func _format_copy(text: String) -> String:
-	## 文案占位符 {rounds} = 本关通关所需胜场（关卡 rounds.length），引导不写死回合数。
-	if text.find("{rounds}") < 0:
-		return text
-	var round_cap := 0
-	if _demo != null and _demo._run != null:
-		round_cap = int(_demo._run.snapshot().get("wins_to_clear", 0))
-	if round_cap <= 0:
-		var stage: Dictionary = StageCatalog.new().load_run_stage(StageTables.DEFAULT_STAGE_ID)
-		var rounds: Variant = stage.get("rounds", [])
-		if typeof(rounds) == TYPE_ARRAY:
-			round_cap = (rounds as Array).size()
-	return text.replace("{rounds}", str(maxi(round_cap, 1)))
+	return TutorialCopyData.format_copy(self, text)
 
 
 func _index_of(step_id: String) -> int:
-	for i in _steps.size():
-		if str((_steps[i] as Dictionary).get("id", "")) == step_id:
-			return i
-	return -1
+	return TutorialCopyData.index_of(self, step_id)
 
 
 func _last_step_id() -> String:
-	if _steps.is_empty():
-		return ""
-	return str((_steps[_steps.size() - 1] as Dictionary).get("id", ""))
+	return TutorialCopyData.last_step_id(self)
 
 
 func _merged_step(step: Dictionary, override: Dictionary) -> Dictionary:
-	var merged: Dictionary = step.duplicate()
-	for key in override.keys():
-		merged[key] = override[key]
-	return merged
+	return TutorialCopyData.merged_step(step, override)
 
 
 # —— 起停与推进 ——
@@ -564,95 +457,36 @@ func _battle_stage_ctrl() -> Control:
 	return _demo._hud_bar as Control
 
 
-# —— 目标解析 ——
-
-
 func _resolve_target_rect(step: Dictionary) -> Rect2:
-	return _canvas_rect(_resolve_target_ctrl(step))
+	return TutorialTargets.resolve_target_rect(self, step)
 
 
 func _resolve_target_ctrl(step: Dictionary) -> Control:
-	var named := str(step.get("target", ""))
-	if named != "":
-		return _resolve_named_target(named)
-	match str(step.get("id", "")):
-		"buy":
-			return _first_offer_button()
-		"deploy":
-			return _deploy_button()
-		"battle":
-			return _battle_stage_ctrl()
-		"explain":
-			return _demo._hud_bar as Control
-		_:
-			pass
-	return null
+	return TutorialTargets.resolve_target_ctrl(self, step)
 
 
 func _resolve_named_target(target_name: String) -> Control:
-	var ctrl: Control = null
-	match target_name:
-		"offer":
-			ctrl = _first_offer_button()
-		"auto":
-			ctrl = _deploy_button()
-		"fight", "go":
-			ctrl = _demo._btn_shop_cta as Control
-		"event":
-			ctrl = _demo._event_card as Control
-		"hud":
-			ctrl = _demo._hud_bar as Control
-		_:
-			pass
-	return ctrl
+	return TutorialTargets.resolve_named_target(self, target_name)
 
 
 func _first_offer_button() -> Control:
-	if _demo._shop_row == null:
-		return null
-	for child in _demo._shop_row.get_children():
-		if not (child is Button) or child.is_queued_for_deletion():
-			continue
-		var btn := child as Button
-		if not btn.disabled:
-			return btn
-	return null
+	return TutorialTargets.first_offer_button(self)
 
 
 func _deploy_button() -> Control:
-	## 商店底部当前可见的「一键上阵」：空场时是主 CTA，有棋时是左侧次按钮。
-	var sheet: ShopSheet = _demo._shop_sheet
-	if sheet != null:
-		var btn: Button = sheet.deploy_button()
-		if btn != null and btn.is_visible_in_tree():
-			return btn as Control
-	return null
+	return TutorialTargets.deploy_button(self)
 
 
 func _canvas_rect(ctrl: Control) -> Rect2:
-	if ctrl == null or not is_instance_valid(ctrl):
-		return Rect2()
-	if _demo == null or _demo._canvas == null:
-		return Rect2()
-	if not ctrl.is_visible_in_tree():
-		return Rect2()
-	var to_canvas: Transform2D = _demo._canvas.get_global_transform().affine_inverse()
-	var xf: Transform2D = to_canvas * ctrl.get_global_transform()
-	return Rect2(xf.origin, ctrl.size * xf.get_scale())
+	return TutorialTargets.canvas_rect(self, ctrl)
 
 
 func _has_field_unit() -> bool:
-	for slot in Board.SLOT_COUNT:
-		if _demo._run.field_unit_id(slot) != "":
-			return true
-	return false
+	return TutorialTargets.has_field_unit(self)
 
 
 func _any_sold_offer() -> bool:
-	for offer in _demo._run.shop_offers():
-		if typeof(offer) == TYPE_DICTIONARY and bool((offer as Dictionary).get("sold", false)):
-			return true
-	return false
+	return TutorialTargets.any_sold_offer(self)
 
 
 # —— 绘制 ——

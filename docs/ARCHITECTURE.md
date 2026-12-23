@@ -51,6 +51,7 @@
 - 羁绊顶条：`view/synergy_bar.gd`（712 行，chip/展开卡/首次横幅/相位布局）+ `view/synergy_detail_card.gd`（`SynergyDetailCard`：详情卡构建块 `rebuild_detail`/`make_status_box`/`make_tier_row`/`progress_line`，全 static、host 为 SynergyBar 实例；`SynergyBar` 保留同名薄委托与 `_wrap_label`/`_style_near_tag`/`close_detail`）
 - 星级光环：`view/star_aura.gd`（521 行，节点生命周期 + `_draw_*` 渲染 + `sync/clear/of/apply`）+ `view/star_aura_table.gd`（`StarAuraTable`：`data/vfx/star_aura.json` 读表/校验/归一化/叠层与峰值函数/径向贴图生成 `soft_texture`/`pool_texture`/`ring_texture`/`dot_texture`，全 static、不反向引用 `StarAura`；`StarAura` 保留同名 static 薄委托与 `MAX_ALPHA`/`MAX_RADIUS` 等常量别名，真值在 helper）
 - 图鉴棋子页：`view/codex_units_view.gd`（616 行，2.5D 轮播中卡/侧卡 + 箭头/圆点 + 详情卡/图鉴墙薄委托 + 下方 24 只网格）+ `view/codex_units_parts.gd`（`CodexUnitsParts`：详情卡 `build_detail` + 图鉴墙 `build_wall`/`make_wall_card` + `on_wall_card_pressed`/`on_show_all_pressed`/`on_skill_detail_pressed` + `flat`/`transparent_style`，全 static、host 为 `CodexUnitsView` 实例；`CodexUnitsView` 保留同名薄委托）
+- 新手引导：`view/tutorial_overlay.gd`（560 行，遮罩/光圈/气泡/跳过/推进 + 15 个同名薄委托）+ `view/tutorial_copy_data.gd`（`TutorialCopyData`：`data/ui/tutorial.json` 读表 + 内置兜底步骤 + `default_data`/`merged_step`/`index_of`/`last_step_id` + `localized_copy`/`format_copy` 文案覆写与 `{rounds}`，全 static、host 为 `TutorialOverlay` 实例）+ `view/tutorial_targets.gd`（`TutorialTargets`：`resolve_target_rect`/`resolve_target_ctrl`/`resolve_named_target`/`first_offer_button`/`deploy_button`/`canvas_rect`/`has_field_unit`/`any_sold_offer`，全 static、不反向引用 `TutorialOverlay`）
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 
