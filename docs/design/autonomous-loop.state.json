@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T08:09:25+08:00",
+  "updated_at": "2026-12-23T08:53:28+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "philosophy-effects-extract",
+    "id": "philosophy-passives-extract",
     "status": "completed",
-    "commit": "2c900e9",
-    "at": "2026-12-23T08:09:24+08:00"
+    "commit": "89442a0",
+    "at": "2026-12-23T08:53:28+08:00"
   },
   "items": [
     {
@@ -812,17 +812,25 @@
       "order": 61,
       "title": "技术债：sim/philosophy_runtime.gd（626 行）被动触发/伤害修正块拆出到 sim/philosophy_passives.gd",
       "acceptance": "与 philosophy-effects-extract / philosophy-link-extract 同模式：sim/philosophy_runtime.gd 现 626 行——把被动触发/伤害修正块（modify_incoming / account_damage / on_beat_tick / note_karma_debt / on_ally_faint_after / resolve_enlighten_end / roll_dodge / roll_whiff / _cycle_has / _fortune_modify / _settle_karma / _trigger_enlighten / _find_aura_unit / on_own_action / on_skip_tick / attack_bonus / note_attack_resolved / on_wuwei_lay_turn / _buff_misstep_swing / _emit_bonus_habit / _skill_effect_param / _find_skill_effect）原样迁到独立 sim helper sim/philosophy_passives.gd（PhilosophyPassives，全 static、host 为 PhilosophyRuntime 实例动态读 host._battle / host._helpless_streak / host._helpless_last_beat 并调 host._emit_shield_gain，不反向引用 PhilosophyRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；philosophy_runtime.gd 保留全部同名薄委托（apply_effect match / SkillRuntime / Battle 调用路径不变）并降到 ≤280 行；行为零变化：全量 1348+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_philosophy_passives.gd ≥6 条（helper 直测 modify_incoming 福祸相依/过犹不及倍率、note_karma_debt+on_beat_tick 结算与 cap、enlighten 触发与 resolve_enlighten_end、roll_dodge/roll_whiff 5 拍轮转、attack_bonus 厚积薄发/以静制动/破罐破摔、note_attack_resolved 习得性无助、on_wuwei_lay_turn/_buff_misstep_swing；薄委托与源码契约 ≤280 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/philosophy-passives-extract",
+      "started_at": "2026-12-23T08:42:06+08:00",
+      "commit": "89442a0",
+      "done_at": "2026-12-23T08:53:28+08:00",
+      "note": "被动触发/伤害修正块迁 PhilosophyPassives，runtime 626→232 行，+8 测试",
+      "tests": 1356
+    },
+    {
+      "id": "skill-runtime-effects-extract",
+      "order": 62,
+      "title": "技术债：sim/skill_runtime.gd（862 行）通用效果 handler 块拆出到 sim/skill_effect_handlers.gd",
+      "acceptance": "与 skill-runtime-extract / philosophy-effects-extract 同模式：sim/skill_runtime.gd 现 862 行——把通用效果 handler 块（_effect_damage/_effect_puddle/_effect_yawn/_effect_heal_lowest/_effect_heal_habits/_effect_throw_yarn/_effect_sunbathe/_effect_lend/_effect_slide/_effect_roll/_effect_wet/_pounce_with_squeezers/_select_by_key/_amount/_heal_unit/_lowest_ally/_invite_lively/_needy_adjacent/_effect_heal_count，约 553~849 行）原样迁到独立 sim helper sim/skill_effect_handlers.gd（SkillEffectHandlers，全 static、host 为 SkillRuntime 实例动态读 host._battle 并调既有 helper，不反向引用 SkillRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；skill_runtime.gd 保留全部同名薄委托（_apply_effect match / Battle / 测试调用路径不变）并降到 ≤500 行；行为零变化：全量 1356+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_skill_effect_handlers.gd ≥6 条（handler 直测 damage/puddle/yawn/heal_lowest/heal_habits/throw_yarn/sunbathe/lend/slide/roll/wet + 选择·治疗 helper + 薄委托与源码契约 ≤500 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T11:20:00+08:00",
-      "id": "stage-2",
-      "status": "done",
-      "commit": "5963729"
-    },
     {
       "at": "2026-12-21T11:35:00+08:00",
       "id": "collection",
@@ -1235,6 +1243,13 @@
       "status": "done",
       "commit": "2c900e9",
       "tests": 1348
+    },
+    {
+      "at": "2026-12-23T08:53:28+08:00",
+      "id": "philosophy-passives-extract",
+      "status": "done",
+      "commit": "89442a0",
+      "tests": 1356
     }
   ]
 }
