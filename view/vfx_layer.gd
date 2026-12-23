@@ -4,6 +4,8 @@ extends Node2D
 ## 单层特效：一层一个 CanvasItem，才可能各用各的混合模式（加色层要单独发光）。
 ## 这一层只认配方给的数：颜色、宽度、透明度、弧长区间、时长都不在这里写死。
 ## 自己不算时间：父特效每帧把 progress（0~1）推进来，负值表示还没轮到它。
+## 16 种旧 kind 的绘制块已原样迁到 VfxLegacyDraw（view/vfx_legacy_draw.gd）；
+## 这里保留 _draw 分派 / KIND_* 常量 / 节点生命周期 / _eased / peak_alpha 与同名薄委托。
 
 const KIND_BLADE := "blade"
 const KIND_FLASH := "flash"
@@ -253,428 +255,82 @@ func _shape_params() -> Dictionary:
 
 ## 刀身：从 len_from 扫到 len_to，尾部留 trail 那么长的一条；加色三层叠出「芯亮边软」。
 func _draw_sweep(is_residue: bool) -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var head := lerpf(_len_from, _len_to, _eased(t))
-	var tail := clampf(head - _trail, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	var width := lerpf(_width_from, _width_to, t)
-	if alpha <= 0.01 or width <= 0.05:
-		return
-	var slice := _slice(tail, head)
-	if slice.size() < 2:
-		return
-	## 外层柔光 + 主笔 + 亮芯：加色模式下自然叠成带光晕的刀光
-	draw_polyline(slice, Color(color, alpha * _glow_alpha), width * 1.9, true)
-	draw_polyline(slice, Color(color, alpha), width, true)
-	if is_residue:
-		return
-	draw_polyline(slice, Color(core_color, alpha * _core_alpha), maxf(width * 0.34, 0.8), true)
-	var tip := slice[slice.size() - 1]
-	draw_circle(tip, maxf(width * 0.7, 1.0), Color(core_color, alpha * _core_alpha))
+	VfxLegacyDraw.draw_sweep(self, is_residue)
 
 
 ## 命中闪光：圆心亮斑 + 更亮的内核 + 可选的扩散环，尺寸/透明度全来自配方。
 func _draw_flash() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var eased := _eased(t)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var radius := lerpf(_radius_from, _radius_to, eased)
-	draw_circle(_origin, radius, Color(color, alpha * _glow_alpha))
-	draw_circle(_origin, radius * 0.62, Color(color, alpha * minf(_glow_alpha * 1.7, 1.0)))
-	draw_circle(_origin, maxf(radius * _core_scale, 1.0), Color(core_color, alpha * _core_alpha))
-	if _ring_alpha > 0.01:
-		var ring := maxf(radius * 1.5, 2.0)
-		draw_arc(
-			_origin,
-			ring,
-			0.0,
-			TAU,
-			28,
-			Color(color, alpha * _ring_alpha),
-			maxf(_ring_width * (1.0 - t), 0.6),
-			true
-		)
+	VfxLegacyDraw.draw_flash(self)
 
 
 ## 星芒射线：从命中点朝 rays 个方向炸开的短线，射程按配方从内圈撑到外圈。
 func _draw_burst() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var reach := lerpf(_radius_from, _radius_to, _eased(t))
-	var width := lerpf(_width_from, _width_to, t)
-	if reach <= 0.5 or width <= 0.05:
-		return
-	var inner := reach * _inner_ratio
-	var glow := Color(color, alpha * _glow_alpha)
-	for i in _rays:
-		var axis := Vector2.RIGHT.rotated(TAU * float(i) / float(_rays) + _phase)
-		var near := _origin + axis * inner
-		var far := _origin + axis * reach
-		draw_line(near, far, glow, maxf(width * 2.2, 1.0), true)
-		draw_line(near, far, Color(core_color, alpha * _core_alpha), width, true)
+	VfxLegacyDraw.draw_burst(self)
 
 
 ## 上浮颗粒：motes 颗光点各自错拍往上飘，散开幅度与颗粒大小都来自配方。
 func _draw_mote() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var radius := lerpf(_radius_from, _radius_to, t)
-	for i in _motes:
-		var lag := _stagger * float(i) / float(_motes)
-		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
-		if own <= 0.0:
-			continue
-		## 黄金角散布：相位固定，同一份配方每次演出来颗粒位置一致，不抖
-		var sway := sin(float(i) * 2.399963 + _phase) * _spread_px
-		var pos := _origin + Vector2(sway, -_rise_px * _eased(own))
-		var r := radius * (0.55 + 0.45 * sin(own * PI))
-		var a := alpha * (1.0 - own * 0.45)
-		draw_circle(pos, r + 1.4, Color(color, a * _glow_alpha))
-		draw_circle(pos, r, Color(color, a))
-		draw_circle(pos, maxf(r * 0.45, 0.8), Color(core_color, a * _core_alpha))
+	VfxLegacyDraw.draw_mote(self)
 
 
 ## 弧段（半环）：只画面向出手者的一段圆弧，半径收缩/张开与张角都来自配方。
 func _draw_ring() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var radius := lerpf(_radius_from, _radius_to, _eased(t))
-	var width := lerpf(_width_from, _width_to, t)
-	if radius <= 0.5 or width <= 0.05:
-		return
-	var half := deg_to_rad(_span_deg) * 0.5
-	var start := facing.angle() - half
-	var end := facing.angle() + half
-	draw_arc(_origin, radius, start, end, 26, Color(color, alpha * _glow_alpha), width * 2.0, true)
-	draw_arc(_origin, radius, start, end, 26, Color(color, alpha), width, true)
-	if _core_alpha <= 0.01:
-		return
-	draw_arc(
-		_origin,
-		maxf(radius - width * 1.6, 0.5),
-		facing.angle() - half * 0.86,
-		facing.angle() + half * 0.86,
-		22,
-		Color(core_color, alpha * _core_alpha),
-		maxf(width * 0.4, 0.8),
-		true
-	)
+	VfxLegacyDraw.draw_ring(self)
 
 
-## 软光池：≥4 层同心填充椭圆，半径非等距、alpha 逐层递减，最外层极淡——不是描边环。
+## 软光池：多层同心填充椭圆，半径非等距、alpha 逐层递减——不是描边环。
 func _draw_pool() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var radius := lerpf(_radius_from, _radius_to, _eased(t))
-	if radius <= 0.5:
-		return
-	## 非等距层距：越外越疏，避免「等距环线」读成描边
-	var ratios := [0.22, 0.42, 0.64, 0.82, 1.0]
-	var alphas := [0.9, 0.55, 0.32, 0.14, 0.04]
-	for i in ratios.size():
-		var r := radius * float(ratios[i])
-		var a := alpha * _glow_alpha * float(alphas[i])
-		if a <= 0.008:
-			continue
-		draw_circle(_origin, r, Color(color, a))
-	var core_r := maxf(radius * _core_scale * 0.55, 1.2)
-	draw_circle(_origin, core_r, Color(core_color, alpha * _core_alpha))
+	VfxLegacyDraw.draw_pool(self)
 
 
 ## 柔光连线：出手→目标；宽度与透明度随进度收窄淡出。
 func _draw_link() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var a := _link_from
-	var b := _link_to
-	if not _has_link_ends:
-		a = _origin
-		b = _origin + facing * 40.0
-	if a.distance_squared_to(b) < 1.0:
-		return
-	var width := lerpf(_width_from, _width_to, t)
-	if width <= 0.05:
-		return
-	draw_line(a, b, Color(color, alpha * _glow_alpha), width * 2.2, true)
-	draw_line(a, b, Color(color, alpha), width, true)
-	draw_line(a, b, Color(core_color, alpha * _core_alpha), maxf(width * 0.35, 0.8), true)
-	draw_circle(a, maxf(width * 0.7, 1.2), Color(core_color, alpha * _core_alpha))
-	draw_circle(b, maxf(width * 0.85, 1.4), Color(core_color, alpha * _core_alpha))
+	VfxLegacyDraw.draw_link(self)
 
 
 ## 诅咒/轮回标记：目标点上方一颗小菱形，靠填充不靠描边。
 func _draw_mark() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var size := lerpf(_radius_from, _radius_to, _eased(t))
-	var lift := Vector2(0.0, -18.0 - 6.0 * (1.0 - t))
-	var c := _origin + lift
-	var pts := PackedVector2Array(
-		[
-			c + Vector2(0.0, -size),
-			c + Vector2(size * 0.72, 0.0),
-			c + Vector2(0.0, size),
-			c + Vector2(-size * 0.72, 0.0),
-		]
-	)
-	draw_colored_polygon(pts, Color(color, alpha * _glow_alpha))
-	var inner := PackedVector2Array(
-		[
-			c + Vector2(0.0, -size * 0.55),
-			c + Vector2(size * 0.4, 0.0),
-			c + Vector2(0.0, size * 0.55),
-			c + Vector2(-size * 0.4, 0.0),
-		]
-	)
-	draw_colored_polygon(inner, Color(core_color, alpha * _core_alpha))
+	VfxLegacyDraw.draw_mark(self)
 
 
-## 音符：茎 + 符头椭圆 + 小旗，错拍上浮——合唱类专用，绝不用星芒射线冒充。
+## 音符：茎 + 符头椭圆 + 小旗，错拍上浮——合唱类专用。
 func _draw_note() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var size := lerpf(_radius_from, _radius_to, t)
-	for i in _motes:
-		var lag := _stagger * float(i) / float(_motes)
-		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
-		if own <= 0.0:
-			continue
-		var sway := sin(float(i) * 2.399963 + _phase) * _spread_px
-		var pos := _origin + Vector2(sway, -_rise_px * _eased(own))
-		var a := alpha * (1.0 - own * 0.4)
-		var head_r := size * (0.7 + 0.3 * sin(own * PI))
-		var stem_h := size * 2.4
-		var stem_w := maxf(size * 0.22, 1.0)
-		draw_circle(pos, head_r * 1.15, Color(color, a * _glow_alpha))
-		draw_circle(pos, head_r, Color(color, a))
-		draw_circle(
-			pos + Vector2(-head_r * 0.15, 0.0), head_r * 0.55, Color(core_color, a * _core_alpha)
-		)
-		var stem_top := pos + Vector2(head_r * 0.55, -stem_h)
-		draw_line(
-			pos + Vector2(head_r * 0.55, -head_r * 0.2), stem_top, Color(color, a), stem_w, true
-		)
-		var flag := PackedVector2Array(
-			[
-				stem_top,
-				stem_top + Vector2(size * 1.1, size * 0.35),
-				stem_top + Vector2(size * 0.15, size * 0.95),
-			]
-		)
-		draw_colored_polygon(flag, Color(core_color, a * _core_alpha))
+	VfxLegacyDraw.draw_note(self)
 
 
-## 云团：3~5 个错位软椭圆叠成一团——哈欠/迷雾/埋沙，读成「气」而不是光点。
+## 云团：3~5 个错位软椭圆叠成一团——哈欠/迷雾/埋沙。
 func _draw_cloud() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var radius := lerpf(_radius_from, _radius_to, _eased(t))
-	if radius <= 0.5:
-		return
-	var lift := Vector2(0.0, -8.0 - 10.0 * _eased(t))
-	var blobs := [
-		Vector2(0.0, 0.0),
-		Vector2(-radius * 0.55, radius * 0.08),
-		Vector2(radius * 0.5, radius * 0.1),
-		Vector2(-radius * 0.15, -radius * 0.35),
-		Vector2(radius * 0.2, -radius * 0.28),
-	]
-	var scales := [1.0, 0.72, 0.68, 0.55, 0.5]
-	var n := mini(_motes, blobs.size())
-	n = maxi(n, 3)
-	for i in n:
-		var pos: Vector2 = _origin + lift + blobs[i] * (0.85 + 0.15 * sin(_phase + float(i)))
-		var r: float = radius * float(scales[i])
-		var a := alpha * (0.55 - 0.06 * float(i))
-		draw_circle(pos, r, Color(color, a * _glow_alpha))
-		draw_circle(pos, r * 0.72, Color(color, a * 0.85))
-		draw_circle(pos, r * 0.35, Color(core_color, a * _core_alpha * 0.6))
+	VfxLegacyDraw.draw_cloud(self)
 
 
 ## 水滴：尖头朝下的泪滴，溅开时略外甩——湿毛巾/水花。
 func _draw_droplet() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var size := lerpf(_radius_from, _radius_to, t)
-	for i in _motes:
-		var lag := _stagger * float(i) / float(_motes)
-		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
-		if own <= 0.0:
-			continue
-		var ang := -0.55 + 1.1 * float(i) / float(maxi(_motes - 1, 1))
-		var dist := _spread_px * (0.35 + 0.65 * _eased(own))
-		var pos := _origin + Vector2(sin(ang), cos(ang) * 0.35).normalized() * dist
-		pos.y += _rise_px * 0.15 * own
-		var a := alpha * (1.0 - own * 0.5)
-		var s := size * (0.7 + 0.3 * (1.0 - own))
-		var tip := pos + Vector2(0.0, s * 1.15)
-		var left := pos + Vector2(-s * 0.7, -s * 0.15)
-		var right := pos + Vector2(s * 0.7, -s * 0.15)
-		var top := pos + Vector2(0.0, -s * 0.55)
-		var pts := PackedVector2Array([tip, right, top, left])
-		draw_colored_polygon(pts, Color(color, a * _glow_alpha))
-		draw_colored_polygon(
-			PackedVector2Array(
-				[
-					pos + Vector2(0.0, s * 0.55),
-					pos + Vector2(s * 0.35, 0.0),
-					pos + Vector2(0.0, -s * 0.25),
-					pos + Vector2(-s * 0.35, 0.0),
-				]
-			),
-			Color(core_color, a * _core_alpha)
-		)
+	VfxLegacyDraw.draw_droplet(self)
 
 
-## 十字：治疗上浮的 + 号，竖横两笔——绝不用圆光点冒充回血。
+## 十字：治疗上浮的 + 号，竖横两笔。
 func _draw_plus() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var size := lerpf(_radius_from, _radius_to, t)
-	var thick := maxf(size * 0.35, 1.4)
-	for i in _motes:
-		var lag := _stagger * float(i) / float(_motes)
-		var own := clampf((t - lag) / maxf(1.0 - lag, 0.001), 0.0, 1.0)
-		if own <= 0.0:
-			continue
-		var sway := sin(float(i) * 2.399963 + _phase) * _spread_px
-		var pos := _origin + Vector2(sway, -_rise_px * _eased(own))
-		var a := alpha * (1.0 - own * 0.4)
-		var arm := size * (0.85 + 0.15 * sin(own * PI))
-		draw_line(
-			pos + Vector2(0.0, -arm),
-			pos + Vector2(0.0, arm),
-			Color(color, a * _glow_alpha),
-			thick * 1.8,
-			true
-		)
-		draw_line(
-			pos + Vector2(-arm, 0.0),
-			pos + Vector2(arm, 0.0),
-			Color(color, a * _glow_alpha),
-			thick * 1.8,
-			true
-		)
-		draw_line(pos + Vector2(0.0, -arm), pos + Vector2(0.0, arm), Color(color, a), thick, true)
-		draw_line(pos + Vector2(-arm, 0.0), pos + Vector2(arm, 0.0), Color(color, a), thick, true)
-		draw_circle(pos, thick * 0.55, Color(core_color, a * _core_alpha))
+	VfxLegacyDraw.draw_plus(self)
 
 
 ## 折线闪电：诅咒/讨债——短锯齿折线，不是星芒射线。
 func _draw_bolt() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var reach := lerpf(_radius_from, _radius_to, _eased(t))
-	var width := lerpf(_width_from, _width_to, t)
-	if reach <= 1.0 or width <= 0.05:
-		return
-	for i in maxi(_rays, 1):
-		var base_ang := TAU * float(i) / float(maxi(_rays, 1)) + _phase
-		var dir := Vector2.RIGHT.rotated(base_ang)
-		var perp := Vector2(-dir.y, dir.x)
-		var pts := PackedVector2Array()
-		var steps := 5
-		for s in steps:
-			var u := float(s) / float(steps - 1)
-			var zig := 1.0 if s % 2 == 0 else -1.0
-			pts.append(_origin + dir * reach * u + perp * zig * reach * 0.18 * (1.0 - u * 0.3))
-		if pts.size() < 2:
-			continue
-		draw_polyline(pts, Color(color, alpha * _glow_alpha), width * 2.2, true)
-		draw_polyline(pts, Color(core_color, alpha * _core_alpha), width, true)
+	VfxLegacyDraw.draw_bolt(self)
 
 
 ## 穹顶护盾：填充半椭圆泡，读成「罩住」而不是细线半环。
 func _draw_dome() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var rx := lerpf(_radius_from, _radius_to, _eased(t))
-	var ry := rx * 0.72
-	if rx <= 0.5:
-		return
-	var pts := PackedVector2Array()
-	var samples := 18
-	for i in samples + 1:
-		var ang := PI + PI * float(i) / float(samples)
-		pts.append(_origin + Vector2(cos(ang) * rx, sin(ang) * ry))
-	pts.append(_origin + Vector2(0.0, ry * 0.15))
-	draw_colored_polygon(pts, Color(color, alpha * _glow_alpha * 0.85))
-	var rim := PackedVector2Array()
-	for i in samples + 1:
-		var ang2 := PI + PI * float(i) / float(samples)
-		rim.append(_origin + Vector2(cos(ang2) * rx, sin(ang2) * ry))
-	draw_polyline(rim, Color(core_color, alpha * _core_alpha), maxf(_width_from * 0.5, 1.5), true)
+	VfxLegacyDraw.draw_dome(self)
 
 
-## 厚楔重击：粗扇形块从中心炸开——受击「砸一下」，区别于细星芒射线。
+## 厚楔重击：粗扇形块从中心炸开——受击「砸一下」。
 func _draw_wedge() -> void:
-	var t := clampf(progress, 0.0, 1.0)
-	var alpha := lerpf(_alpha_from, _alpha_to, t)
-	if alpha <= 0.01:
-		return
-	var reach := lerpf(_radius_from, _radius_to, _eased(t))
-	if reach <= 0.5:
-		return
-	var count := maxi(_rays, 4)
-	var half := TAU / float(count) * 0.32
-	for i in count:
-		var mid := TAU * float(i) / float(count) + _phase
-		var pts := PackedVector2Array(
-			[
-				_origin,
-				_origin + Vector2.RIGHT.rotated(mid - half) * reach,
-				_origin + Vector2.RIGHT.rotated(mid + half) * reach,
-			]
-		)
-		draw_colored_polygon(pts, Color(color, alpha * _glow_alpha))
-		draw_colored_polygon(
-			PackedVector2Array(
-				[
-					_origin,
-					_origin + Vector2.RIGHT.rotated(mid - half * 0.45) * reach * 0.55,
-					_origin + Vector2.RIGHT.rotated(mid + half * 0.45) * reach * 0.55,
-				]
-			),
-			Color(core_color, alpha * _core_alpha)
-		)
+	VfxLegacyDraw.draw_wedge(self)
 
 
 ## 弧上 [from, to] 这一段；to 越界时夹到最后一个点，避免 slice 空掉。
 func _slice(from: float, to: float) -> PackedVector2Array:
-	if _arc.size() < 2:
-		return PackedVector2Array()
-	var last := float(_arc.size() - 1)
-	var a := clampi(int(round(from * last)), 0, _arc.size() - 1)
-	var b := clampi(int(round(to * last)), 0, _arc.size() - 1)
-	if b <= a:
-		return PackedVector2Array()
-	return _arc.slice(a, b + 1)
+	return VfxLegacyDraw._slice(self, from, to)
 
 
 ## 这一层最亮能画到多少（配方 alpha 乘完后的最大通道值）：峰值亮度上限测试用。
