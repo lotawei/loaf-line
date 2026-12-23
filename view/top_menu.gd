@@ -241,94 +241,11 @@ func _make_option(spec: Dictionary) -> Button:
 
 
 func _build_settings() -> void:
-	_settings_layer = CenterContainer.new()
-	_settings_layer.name = "TopMenuSettings"
-	_settings_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_layer.add_child(_settings_layer)
-	_settings_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_settings_layer.visible = false
-	var card := PanelContainer.new()
-	card.name = "SettingsCard"
-	card.custom_minimum_size = Vector2(440, 0)
-	card.add_theme_stylebox_override("panel", UiArt.paper_style(20, 0.98))
-	_settings_layer.add_child(card)
-	var col := VBoxContainer.new()
-	col.name = "SettingsBody"
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	card.add_child(col)
-	var title := Label.new()
-	title.text = I18n.t("settings.title")
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h1"))
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(title)
-	_sound_btn = Button.new()
-	_sound_btn.name = "BtnSettingsSound"
-	_sound_btn.custom_minimum_size = Vector2(0, 54)
-	_sound_btn.text = _sound_text()
-	_sound_btn.pressed.connect(_on_toggle_sound)
-	UiArt.set_button_icon(_sound_btn, "accept")
-	UiArt.style_button(_sound_btn, "paper")
-	col.add_child(_sound_btn)
-	_bgm_btn = Button.new()
-	_bgm_btn.name = "BtnSettingsBgm"
-	_bgm_btn.custom_minimum_size = Vector2(0, 54)
-	_bgm_btn.text = _bgm_text()
-	_bgm_btn.pressed.connect(_on_toggle_bgm)
-	UiArt.set_button_icon(_bgm_btn, "accept")
-	UiArt.style_button(_bgm_btn, "paper")
-	col.add_child(_bgm_btn)
-	col.add_child(_build_bgm_volume_row())
-	_haptic_btn = Button.new()
-	_haptic_btn.name = "BtnSettingsHaptics"
-	_haptic_btn.custom_minimum_size = Vector2(0, 54)
-	_haptic_btn.text = _haptic_text()
-	_haptic_btn.pressed.connect(_on_toggle_haptics)
-	UiArt.set_button_icon(_haptic_btn, "accept")
-	UiArt.style_button(_haptic_btn, "paper")
-	col.add_child(_haptic_btn)
-	var close_btn := Button.new()
-	close_btn.name = "BtnSettingsClose"
-	close_btn.text = I18n.t("top_menu.close")
-	close_btn.custom_minimum_size = Vector2(0, 50)
-	close_btn.pressed.connect(close)
-	UiArt.set_button_icon(close_btn, "back")
-	UiArt.style_button(close_btn, "primary")
-	col.add_child(close_btn)
+	TopMenuSettings.build_settings(self)
 
 
 func _build_bgm_volume_row() -> Control:
-	## 音乐音量：0~100% 滑条 + 当前百分比；改动即时写进 Bgm（同时落盘）。
-	var row := HBoxContainer.new()
-	row.name = "TopMenuBgmVolumeRow"
-	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	var label := Label.new()
-	label.text = I18n.t("top_menu.volume")
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	label.add_theme_color_override("font_color", UiArt.COL_INK)
-	row.add_child(label)
-	_bgm_slider = HSlider.new()
-	_bgm_slider.name = "BgmVolumeSlider"
-	_bgm_slider.min_value = 0.0
-	_bgm_slider.max_value = 100.0
-	_bgm_slider.step = 1.0
-	_bgm_slider.custom_minimum_size = Vector2(0, 40)
-	_bgm_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_bgm_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_bgm_slider.value_changed.connect(_on_bgm_volume_changed)
-	row.add_child(_bgm_slider)
-	_bgm_value = Label.new()
-	_bgm_value.name = "BgmVolumeValue"
-	_bgm_value.custom_minimum_size = Vector2(60, 0)
-	_bgm_value.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_bgm_value.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	_bgm_value.add_theme_color_override("font_color", UiArt.COL_INK)
-	row.add_child(_bgm_value)
-	var bgm := Bgm.shared()
-	if bgm != null:
-		_bgm_slider.value = float(bgm.volume_percent)
-		_bgm_value.text = "%d%%" % bgm.volume_percent
-	return row
+	return TopMenuSettings.build_bgm_volume_row(self)
 
 
 func _build_main_button() -> void:
@@ -417,35 +334,23 @@ func _set_main_icon(icon_name: String) -> void:
 
 
 func _toggle_text(label_key: String, on: bool) -> String:
-	return (
-		I18n
-		. t(
-			"top_menu.toggle",
-			{
-				"label": I18n.t(label_key),
-				"state": I18n.t("settings.on" if on else "settings.off"),
-			}
-		)
-	)
+	return TopMenuSettings.toggle_text(label_key, on)
 
 
 func _sound_text() -> String:
-	return _toggle_text("settings.sfx", not Sfx.muted)
+	return TopMenuSettings.sound_text()
 
 
 func _bgm_text() -> String:
-	var bgm := Bgm.shared()
-	return _toggle_text("settings.bgm", bgm != null and bgm.enabled)
+	return TopMenuSettings.bgm_text()
 
 
 func _haptics_on() -> bool:
-	if _demo != null and _demo._shell != null:
-		return bool(_demo._shell.haptic_enabled)
-	return GameSave.new().haptics_enabled()
+	return TopMenuSettings.haptics_on(self)
 
 
 func _haptic_text() -> String:
-	return _toggle_text("settings.haptic", _haptics_on())
+	return TopMenuSettings.haptic_text(self)
 
 
 # —— 交互 ——
@@ -490,52 +395,25 @@ func _open_settings() -> void:
 		btn.modulate = Color(1, 1, 1, 1)
 		_place_option(btn, i)
 	_mask.visible = true
-	_sound_btn.text = _sound_text()
-	_bgm_btn.text = _bgm_text()
-	var bgm := Bgm.shared()
-	if bgm != null and _bgm_slider != null:
-		_bgm_slider.set_value_no_signal(float(bgm.volume_percent))
-		if _bgm_value != null:
-			_bgm_value.text = "%d%%" % bgm.volume_percent
-	if _haptic_btn != null:
-		_haptic_btn.text = _haptic_text()
+	TopMenuSettings.refresh_settings(self)
 	_settings_layer.visible = true
 	_set_main_icon("exit")
 
 
 func _on_toggle_sound() -> void:
-	var muted := Sfx.toggle_mute()
-	GameSave.new().set_sfx_muted(muted)
-	_sound_btn.text = _sound_text()
-	if not muted and _demo != null and _demo._sfx != null:
-		_demo._sfx.play("click")
+	TopMenuSettings.on_toggle_sound(self)
 
 
 func _on_toggle_bgm() -> void:
-	var bgm := Bgm.shared()
-	if bgm == null:
-		return
-	bgm.set_enabled(not bgm.enabled)
-	_bgm_btn.text = _bgm_text()
-	if bgm.enabled and _demo != null and _demo._sfx != null:
-		_demo._sfx.play("click")
+	TopMenuSettings.on_toggle_bgm(self)
 
 
 func _on_bgm_volume_changed(value: float) -> void:
-	var bgm := Bgm.shared()
-	if bgm == null:
-		return
-	bgm.set_volume_percent(int(round(value)))
-	if _bgm_value != null:
-		_bgm_value.text = "%d%%" % bgm.volume_percent
+	TopMenuSettings.on_bgm_volume_changed(self, value)
 
 
 func _on_toggle_haptics() -> void:
-	var enabled := not _haptics_on()
-	GameSave.new().set_haptics(enabled)
-	if _demo != null and _demo._shell != null:
-		_demo._shell.haptic_enabled = enabled
-	_haptic_btn.text = _haptic_text()
+	TopMenuSettings.on_toggle_haptics(self)
 
 
 func _place_option(btn: Button, index: int) -> void:
