@@ -8,12 +8,12 @@ extends Control
 ## 只有右上角「跳过」按钮与第 4 步的「点任意处」接收点击。
 
 const DATA_PATH := TutorialCopyData.DATA_PATH
-const CANVAS_W := 720.0
-const CANVAS_H := 1560.0
-const HOLE_PAD := 10.0
-const BUBBLE_GAP := 18.0
-const RING_RADIUS := 20
-const SKIP_RECT := Rect2(604.0, 100.0, 104.0, 42.0)
+const CANVAS_W := TutorialOverlayView.CANVAS_W
+const CANVAS_H := TutorialOverlayView.CANVAS_H
+const HOLE_PAD := TutorialOverlayView.HOLE_PAD
+const BUBBLE_GAP := TutorialOverlayView.BUBBLE_GAP
+const RING_RADIUS := TutorialOverlayView.RING_RADIUS
+const SKIP_RECT := TutorialOverlayView.SKIP_RECT
 
 var _demo: Node
 var _steps: Array = []
@@ -126,74 +126,15 @@ func _process(delta: float) -> void:
 
 
 func _build_ui() -> void:
-	_catcher = Control.new()
-	_catcher.name = "TutorialCatcher"
-	_catcher.mouse_filter = Control.MOUSE_FILTER_STOP
-	_catcher.visible = false
-	add_child(_catcher)
-	_catcher.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_catcher.gui_input.connect(_on_catcher_input)
-
-	_bubble = PanelContainer.new()
-	_bubble.name = "TutorialBubble"
-	_bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bubble.add_theme_stylebox_override("panel", UiArt.paper_style(18, 0.98))
-	_bubble.visible = false
-	add_child(_bubble)
-	var col := VBoxContainer.new()
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	_bubble.add_child(col)
-	_kicker_label = Label.new()
-	_kicker_label.name = "TutorialKicker"
-	_kicker_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_kicker_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	_kicker_label.add_theme_color_override("font_color", UiArt.COL_ACCENT_DK)
-	col.add_child(_kicker_label)
-	_text_label = Label.new()
-	_text_label.name = "TutorialText"
-	_text_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_text_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
-	_text_label.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(_text_label)
-	_hint_label = Label.new()
-	_hint_label.name = "TutorialHint"
-	_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hint_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	_hint_label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	col.add_child(_hint_label)
-
-	_skip_btn = Button.new()
-	_skip_btn.name = "BtnTutorialSkip"
-	_skip_btn.text = I18n.t("tutorial.skip")
-	_skip_btn.tooltip_text = I18n.t("tutorial.skip_tooltip")
-	_skip_btn.focus_mode = Control.FOCUS_NONE
-	_skip_btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	UiArt.style_button(_skip_btn, "paper")
-	_skip_btn.position = SKIP_RECT.position
-	_skip_btn.size = SKIP_RECT.size
-	_skip_btn.visible = false
-	_skip_btn.pressed.connect(skip)
-	add_child(_skip_btn)
-
-	_ring_box = _make_ring_box(RING_RADIUS)
-	_glow_box = _make_ring_box(RING_RADIUS)
+	TutorialOverlayView.build_ui(self)
 
 
 func _make_ring_box(radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.draw_center = false
-	sb.set_corner_radius_all(radius)
-	sb.anti_aliasing = true
-	return sb
+	return TutorialOverlayView.make_ring_box(radius)
 
 
 func _set_visible_state(on: bool) -> void:
-	_bubble.visible = on
-	_skip_btn.visible = on
-	_catcher.visible = on and _step_id == "explain"
-	queue_redraw()
+	TutorialOverlayView.set_visible_state(self, on)
 
 
 func _load_data() -> void:
@@ -409,34 +350,11 @@ func _sync() -> void:
 
 
 func _refresh_bubble() -> void:
-	_kicker_label.text = _kicker
-	_kicker_label.visible = _kicker != ""
-	_text_label.text = _text
-	_hint_label.text = _hint
-	_hint_label.visible = _hint != ""
-	_bubble.reset_size()
-	var min_size := _bubble.get_combined_minimum_size()
-	var w: float = maxf(min_size.x, _bubble_min_width)
-	var h: float = maxf(min_size.y, 1.0)
-	_bubble_rect = _place_bubble_rect(w, h)
-	_bubble.position = _bubble_rect.position
-	_bubble.size = _bubble_rect.size
-	queue_redraw()
+	TutorialOverlayView.refresh_bubble(self)
 
 
 func _place_bubble_rect(w: float, h: float) -> Rect2:
-	var x := (CANVAS_W - w) * 0.5
-	if _has_target:
-		x = clampf(_target_rect.get_center().x - w * 0.5, 16.0, CANVAS_W - 16.0 - w)
-	var y := (CANVAS_H - h) * 0.5
-	if _bubble_y >= 0.0:
-		y = _bubble_y
-	elif _has_target and _placement == "below":
-		y = _target_rect.end.y + BUBBLE_GAP
-	elif _has_target:
-		y = _target_rect.position.y - BUBBLE_GAP - h
-	y = clampf(y, 104.0, CANVAS_H - 16.0 - h)
-	return Rect2(x, y, w, h)
+	return TutorialOverlayView.place_bubble_rect(self, w, h)
 
 
 func _battle_stage() -> String:
@@ -493,65 +411,16 @@ func _any_sold_offer() -> bool:
 
 
 func _draw() -> void:
-	if not _active:
-		return
-	var dim := Color(UiArt.COL_SHADOW, _dim_alpha)
-	if _has_target:
-		var hole := _hole_rect()
-		draw_rect(Rect2(0.0, 0.0, CANVAS_W, hole.position.y), dim)
-		draw_rect(Rect2(0.0, hole.end.y, CANVAS_W, CANVAS_H - hole.end.y), dim)
-		draw_rect(Rect2(0.0, hole.position.y, hole.position.x, hole.size.y), dim)
-		draw_rect(Rect2(hole.end.x, hole.position.y, CANVAS_W - hole.end.x, hole.size.y), dim)
-		_draw_pulse(hole)
-	else:
-		draw_rect(Rect2(0.0, 0.0, CANVAS_W, CANVAS_H), dim)
-	_draw_tail()
+	TutorialOverlayView.paint(self)
 
 
 func _hole_rect() -> Rect2:
-	var x0 := clampf(_target_rect.position.x - HOLE_PAD, 2.0, CANVAS_W)
-	var y0 := clampf(_target_rect.position.y - HOLE_PAD, 2.0, CANVAS_H)
-	var x1 := clampf(_target_rect.end.x + HOLE_PAD, 0.0, CANVAS_W - 2.0)
-	var y1 := clampf(_target_rect.end.y + HOLE_PAD, 0.0, CANVAS_H - 2.0)
-	return Rect2(x0, y0, maxf(x1 - x0, 1.0), maxf(y1 - y0, 1.0))
+	return TutorialOverlayView.hole_rect(self)
 
 
 func _draw_pulse(hole: Rect2) -> void:
-	var pulse := 0.5 + 0.5 * sin(_time * 5.0)
-	_glow_box.border_color = Color(UiArt.COL_ACCENT, 0.16 + 0.14 * pulse)
-	_glow_box.set_border_width_all(12 + int(round(pulse * 6.0)))
-	_ring_box.border_color = Color(UiArt.COL_ACCENT, 0.72 + 0.28 * pulse)
-	_ring_box.set_border_width_all(4 + int(round(pulse * 2.0)))
-	draw_style_box(_glow_box, hole.grow(4.0 + pulse * 2.0))
-	draw_style_box(_ring_box, hole.grow(1.0))
+	TutorialOverlayView.draw_pulse(self, hole)
 
 
 func _draw_tail() -> void:
-	if not _has_target or _bubble_rect.size.x <= 0.0:
-		return
-	var target_center := _target_rect.get_center()
-	var bubble_center := _bubble_rect.get_center()
-	var color := Color(UiArt.COL_PAPER_HI, 1.0)
-	var half := 10.0
-	var tall := 14.0
-	var x := clampf(target_center.x, _bubble_rect.position.x + 26.0, _bubble_rect.end.x - 26.0)
-	if bubble_center.y >= target_center.y:
-		var y_top := _bubble_rect.position.y + 1.0
-		draw_colored_polygon(
-			PackedVector2Array(
-				[Vector2(x - half, y_top), Vector2(x + half, y_top), Vector2(x, y_top - tall)]
-			),
-			color
-		)
-	else:
-		var y_bottom := _bubble_rect.end.y - 1.0
-		draw_colored_polygon(
-			PackedVector2Array(
-				[
-					Vector2(x - half, y_bottom),
-					Vector2(x + half, y_bottom),
-					Vector2(x, y_bottom + tall),
-				]
-			),
-			color
-		)
+	TutorialOverlayView.draw_tail(self)
