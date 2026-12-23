@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T01:49:19+08:00",
+  "updated_at": "2026-12-24T02:26:46+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "settings-screen-parts-extract",
+    "id": "tutorial-overlay-ui-extract",
     "status": "completed",
-    "commit": "0474aa4",
-    "at": "2026-12-24T01:48:48+08:00"
+    "commit": "1cb0d2b",
+    "at": "2026-12-24T02:26:46+08:00"
   },
   "items": [
     {
@@ -1164,18 +1164,25 @@
       "order": 86,
       "title": "技术债：view/tutorial_overlay.gd（557 行）UI 构建/绘制/显隐块拆出到 view/tutorial_overlay_view.gd",
       "acceptance": "同 settings-screen-parts-extract：把 _build_ui/_make_ring_box/_set_visible_state 与绘制段原样迁到 view/tutorial_overlay_view.gd（TutorialOverlayView，全 static、host 为 TutorialOverlay 实例、不反向引用宿主），tutorial_overlay.gd 保留同名薄委托与常量别名并降到 ≤500 行；行为/画面零变化（全量 1527+新增、lint ok、golden 6/6 零像素、validate ok、python tools 过）；新 tests/unit/test_tutorial_overlay_view.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/tutorial-overlay-ui-extract",
+      "started_at": "2026-12-24T02:20:05+08:00",
+      "commit": "1cb0d2b",
+      "done_at": "2026-12-24T02:26:46+08:00",
+      "note": "引导 UI 构建/绘制/显隐块拆出 TutorialOverlayView（557→426 行）",
+      "tests": 1532
+    },
+    {
+      "id": "skill-info-panel-extract",
+      "order": 87,
+      "title": "技术债：view/skill_info_panel.gd（506 行）卡片构建/绘制/样式块拆出到 view/skill_info_panel_view.gd",
+      "acceptance": "同 tutorial-overlay-ui-extract 模式：_build/_paint/_hint_for/_habit_progress_label/_add_cost_label/_rich_skill_body/_color_current_damage/_add_chip/_frame_style 原样迁到 view/skill_info_panel_view.gd（SkillInfoPanelView，全 static、host 为 SkillInfoPanel 实例、不反向引用）；skill_info_panel.gd 保留同名薄委托与常量别名并降到 ≤360 行；行为/画面零变化（全量 1532+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过）；新 tests/unit/test_skill_info_panel_view.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T08:04:18+08:00",
-      "id": "i18n-residual-view-copy",
-      "status": "done",
-      "commit": "95a390e",
-      "tests": 1126
-    },
     {
       "at": "2026-12-22T08:42:15+08:00",
       "id": "i18n-residual-scan",
@@ -1588,6 +1595,13 @@
       "status": "done",
       "commit": "0474aa4",
       "tests": 1527
+    },
+    {
+      "at": "2026-12-24T02:26:46+08:00",
+      "id": "tutorial-overlay-ui-extract",
+      "status": "done",
+      "commit": "1cb0d2b",
+      "tests": 1532
     }
   ]
 }
