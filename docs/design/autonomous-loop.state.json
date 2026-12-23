@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T08:53:28+08:00",
+  "updated_at": "2026-12-23T09:43:04+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "philosophy-passives-extract",
+    "id": "skill-runtime-effects-extract",
     "status": "completed",
-    "commit": "89442a0",
-    "at": "2026-12-23T08:53:28+08:00"
+    "commit": "bb827de",
+    "at": "2026-12-23T09:42:42+08:00"
   },
   "items": [
     {
@@ -826,18 +826,25 @@
       "order": 62,
       "title": "技术债：sim/skill_runtime.gd（862 行）通用效果 handler 块拆出到 sim/skill_effect_handlers.gd",
       "acceptance": "与 skill-runtime-extract / philosophy-effects-extract 同模式：sim/skill_runtime.gd 现 862 行——把通用效果 handler 块（_effect_damage/_effect_puddle/_effect_yawn/_effect_heal_lowest/_effect_heal_habits/_effect_throw_yarn/_effect_sunbathe/_effect_lend/_effect_slide/_effect_roll/_effect_wet/_pounce_with_squeezers/_select_by_key/_amount/_heal_unit/_lowest_ally/_invite_lively/_needy_adjacent/_effect_heal_count，约 553~849 行）原样迁到独立 sim helper sim/skill_effect_handlers.gd（SkillEffectHandlers，全 static、host 为 SkillRuntime 实例动态读 host._battle 并调既有 helper，不反向引用 SkillRuntime 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；skill_runtime.gd 保留全部同名薄委托（_apply_effect match / Battle / 测试调用路径不变）并降到 ≤500 行；行为零变化：全量 1356+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline / test_balance_probe_policy 全绿；新 tests/unit/test_skill_effect_handlers.gd ≥6 条（handler 直测 damage/puddle/yawn/heal_lowest/heal_habits/throw_yarn/sunbathe/lend/slide/roll/wet + 选择·治疗 helper + 薄委托与源码契约 ≤500 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-runtime-effects-extract",
+      "started_at": "2026-12-23T09:31:12+08:00",
+      "commit": "bb827de",
+      "done_at": "2026-12-23T09:42:42+08:00",
+      "note": "通用效果 handler 块拆至 sim/skill_effect_handlers.gd（SkillEffectHandlers），skill_runtime 862→453 行，13 条新测试",
+      "tests": 1369
+    },
+    {
+      "id": "battle-damage-extract",
+      "order": 63,
+      "title": "技术债：sim/battle.gd（972 行）伤害结算管线拆出到 sim/battle_damage.gd",
+      "acceptance": "与 skill-runtime-effects-extract / battle-extract 同模式：sim/battle.gd 现 972 行——把伤害结算管线（_apply_damage 600~700 / _prepare_incoming 701~710 / _deal_direct 711~834，约 235 行）原样迁到独立 sim helper sim/battle_damage.gd（BattleDamage，全 static、host 为 Battle 实例动态读 host._skills/host._habits/host._stats/host._beat/_lines 并调 host._emit 等既有 helper，不写 host: Battle 也不反向引用 Battle 以免 class_name 循环，同 battle_targets.gd/battle_stats.gd；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；battle.gd 保留 _apply_damage/_prepare_incoming/_deal_direct 同名薄委托（Callable(self, \"_deal_direct\") 接线与所有调用路径不变）并降到 ≤800 行；行为零变化：全量 1369+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_damage.gd ≥6 条（伤害管线直测：常规伤害与护盾/雨衣/减伤/装死·隐藏不可选、福祸相依等 skill 修正入口、真伤 no_habit_triggers/no_ledger、row_hit 穿透 blend/enlighten、击杀与 hp_after 事件、薄委托与源码契约 ≤800 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T11:35:00+08:00",
-      "id": "collection",
-      "status": "done",
-      "commit": "e2503d5",
-      "tests": 976
-    },
     {
       "at": "2026-12-21T12:40:00+08:00",
       "id": "daily-challenge",
@@ -1250,6 +1257,13 @@
       "status": "done",
       "commit": "89442a0",
       "tests": 1356
+    },
+    {
+      "at": "2026-12-23T09:42:42+08:00",
+      "id": "skill-runtime-effects-extract",
+      "status": "done",
+      "commit": "bb827de",
+      "tests": 1369
     }
   ]
 }
