@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T12:48:34+08:00",
+  "updated_at": "2026-12-23T13:30:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-page",
+    "id": "stall-title-wear",
     "status": "completed",
-    "commit": "b87af55",
-    "at": "2026-12-23T12:48:34+08:00"
+    "commit": "67ee84c",
+    "at": "2026-12-23T13:30:56+08:00"
   },
   "items": [
     {
@@ -899,9 +899,15 @@
       "order": 67,
       "title": "摊位 4/4：我的页 Header 显示当前佩戴称号（ProfileTitleBadge）+ 抽帧溢出复核",
       "acceptance": "按 docs/design/stall/README.md §5：`view/profile_screen.gd` 在 Header 标题行下/旁显示当前佩戴称号小纸胶囊 `ProfileTitleBadge`（文案取 stall-store 的 equipped_title()，I18n.content_text 明文；无描边；未佩戴（空串）不显示不占位）；文本超宽省略（en_US 长称号）且不越出 720×1560 安全区；`scripts/capture_profile.gd` 示例 meta 加 stall_equipped（+ owned/coins 可选）重拍 `profile_zh.png`/`profile_en.png`（profile 不在 golden 6 屏，不影响 golden），真渲染 720×1560 + OCR 复核称号显示；`tests/unit/test_profile_screen.gd` 增 ≥3 条（已佩戴显示正确明文、未佩戴不显示、720×1560 zh/en 文本宽 ≤ 自身矩形/不越界/不压三卡；卡片无描边既有断言保留）；不改 sim/、golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0,
-      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+      "status": "done",
+      "attempts": 1,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）",
+      "branch": "auto/stall-title-wear",
+      "started_at": "2026-12-23T13:23:11+08:00",
+      "commit": "67ee84c",
+      "done_at": "2026-12-23T13:30:56+08:00",
+      "note": "我的页 Header 佩戴称号胶囊 ProfileTitleBadge + 抽帧 OCR",
+      "tests": 1412
     },
     {
       "id": "habit-effects-extract",
@@ -913,13 +919,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T16:17:46+08:00",
-      "id": "unlock-meta",
-      "status": "done",
-      "commit": "848fe3d",
-      "tests": 1021
-    },
     {
       "at": "2026-12-21T17:00:39+08:00",
       "id": "scheduler-adopt",
@@ -1332,6 +1331,13 @@
       "status": "done",
       "commit": "b87af55",
       "tests": 1407
+    },
+    {
+      "at": "2026-12-23T13:30:56+08:00",
+      "id": "stall-title-wear",
+      "status": "done",
+      "commit": "67ee84c",
+      "tests": 1412
     }
   ]
 }

@@ -80,6 +80,8 @@
 - `view/profile_screen.gd`：Header 标题行下/旁显示当前佩戴称号小纸胶囊（`ProfileTitleBadge`，`I18n.content_text` 明文）；未佩戴（空）不显示、不占位。
 - 布局守 720×1560 zh/en 不溢出（新增断言在 `test_profile_screen.gd`）；`scripts/capture_profile.gd` 示例 meta 带 `stall_equipped`，重拍 `profile_zh/en.png` 并用 OCR 复核（profile 不在 golden 6 屏，不影响 golden）。
 
+**已落地（`67ee84c`）**：`ProfileTitleBadge`（`ProfileTitleBadgeLabel`）在标题文本右侧、圆角 20 纸胶囊无描边，`clip_text` + 省略号（超长称号不越 Header）；未佩戴/无效 → 不建节点不占位；`capture_profile.gd` 示例 meta 带 `coins/stall_owned/stall_equipped`，`test_profile_screen.gd` +5。
+
 ## 6. 拆单（连续 order，自主循环按序做）
 
 | order | id | 内容 | 门槛 |
