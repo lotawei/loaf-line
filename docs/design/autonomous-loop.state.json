@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T17:08:48+08:00",
+  "updated_at": "2026-12-23T17:48:57+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "vfx-layer-extract",
+    "id": "skill-info-copy-extract",
     "status": "completed",
-    "commit": "b13235d",
-    "at": "2026-12-23T17:07:51+08:00"
+    "commit": "650d3a2",
+    "at": "2026-12-23T17:48:57+08:00"
   },
   "items": [
     {
@@ -984,18 +984,25 @@
       "order": 73,
       "title": "技术债：view/skill_info_copy.gd（667 行）静态表 + _effect_phrase + leader_stage_* 拆出到独立 view helper",
       "acceptance": "与 vfx-layer-extract / vfx-shapes-extract 同模式：view/skill_info_copy.gd 现 667 行（纯数据 + 静态文案函数，不碰节点）——① 把三张静态表常量 LEAN_SKILL / ITEM_SUMMARY_COPY / TRIGGER_KEY 原样搬到 view/skill_info_copy_data.gd（如 `SkillInfoCopyData`，const 表，不反向引用 SkillInfoCopy），SkillInfoCopy 里保留 `const LEAN_SKILL := SkillInfoCopyData.LEAN_SKILL` 等同名常量别名（外部读法不变）；② 把 `_effect_phrase(eff, atk)`（约 128 行）与 `leader_stage_line/leader_stage_rows/leader_stage_tooltip`（约 73 行）原样搬到 view/skill_info_copy_parts.gd（如 `SkillInfoCopyParts`，全 static 纯函数、入参 dict、不反向引用 SkillInfoCopy），SkillInfoCopy 保留同名 static 薄委托；skill_info_copy.gd 降到 ≤420 行；文案逐字不变、不改 data/skills|items|leaders 校验；不改渲染/规则/数值/RNG；门禁：全量 1446+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate_stage_data ok、python tools 21 过；新 tests/unit/test_skill_info_copy_parts.gd ≥5 条（常量别名同源 `SkillInfoCopy.LEAN_SKILL == SkillInfoCopyData.LEAN_SKILL`、build/build_item/habit_tier2_text 输出与拆分前逐字节基线（固定 2~3 个 skill id + item id 的断言）、_effect_phrase 逐类 effect 输出与薄委托同源、leader_stage_rows 三行与 tooltip 薄委托同源、源码契约 skill_info_copy ≤420 行 + helper 不反向引用 SkillInfoCopy）；tests/unit/test_skill_info_copy*.gd 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-info-copy-extract",
+      "started_at": "2026-12-23T17:40:09+08:00",
+      "commit": "650d3a2",
+      "done_at": "2026-12-23T17:48:57+08:00",
+      "note": "skill_info_copy 拆 SkillInfoCopyData + SkillInfoCopyParts，667→310 行",
+      "tests": 1452
+    },
+    {
+      "id": "battle-fx-extract",
+      "order": 74,
+      "title": "技术债：view/battle_fx.gd（691 行）棋子卡绘制/HP 叠层块拆出到独立 view helper",
+      "acceptance": "与 vfx-layer-extract / stall-screen-extract 同模式：view/battle_fx.gd 现 691 行——把棋子卡绘制与 HP 叠层块（paint_battle_card / clear_card_fx / _hp_state_for / _apply_hp_pop / reset_hp_card / hide_card_overlays / _apply_decal_node，约 383~690 行）原样迁到独立 view helper view/battle_fx_card.gd（如 `BattleFxCard`，全 static、host 为 BattleFx 实例动态读 host 字段并调 host 既有 helper，不反向引用 BattleFx 以免 class_name 循环，同 vfx_legacy_draw.gd；不新增 public 入口、不改节点名/配色/字号/布局/绘制顺序，RNG 无变化）；battle_fx.gd 保留 tick/状态机/play/push_* 与同名薄委托，降到 ≤520 行；行为/画面零变化（不改数据/VFX 配方）：全量 1452+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；新 tests/unit/test_battle_fx_card.gd ≥5 条（paint_battle_card 在真 PanelContainer/UnitCard 上产出的子节点名与 HP/星级/状态文本基线、_hp_state_for 各档阈值、_apply_hp_pop 与 reset_hp_card 回初态、薄委托与 host 同源、源码契约 battle_fx ≤520 行 + helper 不反向引用 BattleFx）；tests/unit/test_battle_fx*.gd 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T21:00:54+08:00",
-      "id": "i18n-settle-actions",
-      "status": "done",
-      "commit": "b571b07",
-      "tests": 1045
-    },
     {
       "at": "2026-12-21T21:40:16+08:00",
       "id": "i18n-locale-persist",
@@ -1408,6 +1415,13 @@
       "status": "done",
       "commit": "b13235d",
       "tests": 1446
+    },
+    {
+      "at": "2026-12-23T17:48:57+08:00",
+      "id": "skill-info-copy-extract",
+      "status": "done",
+      "commit": "650d3a2",
+      "tests": 1452
     }
   ]
 }
