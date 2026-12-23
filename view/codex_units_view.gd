@@ -12,20 +12,20 @@ extends RefCounted
 ## 首尾循环（取模），24 只全员可达。
 ## 只读表现层：不改 sim 规则。
 
-const PAGE_W := 720.0
+const PAGE_W := CodexCarousel.PAGE_W
 const HERO_H := 1168.0
-const CAROUSEL_TOP := 4.0
-const CENTER_SIZE := Vector2(400, 520)
-const CENTER_POS := Vector2(160, 26)
-const SIDE_SIZE := Vector2(220, 300)
-const SIDE_TOP := 122.0
-const SIDE_LEFT_X := 4.0
-const SIDE_RIGHT_X := 496.0
-const SIDE_ALPHA := 0.86
-const ARROW_SIZE := 64.0
-const ARROW_Y := 254.0
-const CENTER_RADIUS := 48
-const SIDE_RADIUS := 36
+const CAROUSEL_TOP := CodexCarousel.CAROUSEL_TOP
+const CENTER_SIZE := CodexCarousel.CENTER_SIZE
+const CENTER_POS := CodexCarousel.CENTER_POS
+const SIDE_SIZE := CodexCarousel.SIDE_SIZE
+const SIDE_TOP := CodexCarousel.SIDE_TOP
+const SIDE_LEFT_X := CodexCarousel.SIDE_LEFT_X
+const SIDE_RIGHT_X := CodexCarousel.SIDE_RIGHT_X
+const SIDE_ALPHA := CodexCarousel.SIDE_ALPHA
+const ARROW_SIZE := CodexCarousel.ARROW_SIZE
+const ARROW_Y := CodexCarousel.ARROW_Y
+const CENTER_RADIUS := CodexCarousel.CENTER_RADIUS
+const SIDE_RADIUS := CodexCarousel.SIDE_RADIUS
 const DETAIL_POS := Vector2(28, 638)
 const DETAIL_SIZE := Vector2(664, 214)
 const WALL_TITLE_POS := Vector2(28, 862)
@@ -35,7 +35,7 @@ const WALL_ALL_SIZE := Vector2(156, 40)
 const WALL_SHELF_POS := Vector2(28, 912)
 const WALL_SHELF_SIZE := Vector2(664, 228)
 const WALL_SLICE := 4
-const DOTS_Y := 560.0
+const DOTS_Y := CodexCarousel.DOTS_Y
 const GRID_MARGIN := 28
 
 var _catalog: UnitCatalog
@@ -134,83 +134,16 @@ func _bold_font() -> Font:
 
 
 func _build_carousel(hero: Control) -> void:
-	_drag = CodexCarouselDrag.new()
-	_drag.name = "CarouselDragSurface"
-	_drag.mouse_filter = Control.MOUSE_FILTER_STOP
-	_place(hero, _drag, Vector2(0, CAROUSEL_TOP), Vector2(PAGE_W, 600.0))
-
-	_carousel_layer = Control.new()
-	_carousel_layer.name = "CodexCarousel"
-	_carousel_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_carousel_layer.position = Vector2(0, CAROUSEL_TOP)
-	_carousel_layer.size = Vector2(PAGE_W, 600.0)
-	hero.add_child(_carousel_layer)
-	_drag.setup(_carousel_layer)
-	_drag.step_requested.connect(_step)
-
-	_dots_row = HBoxContainer.new()
-	_dots_row.name = "CarouselDots"
-	_dots_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_dots_row.add_theme_constant_override("separation", 6)
-	_dots_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(hero, _dots_row, Vector2(0, DOTS_Y), Vector2(PAGE_W, 20.0))
+	## 薄委托：轮播块迁到 CodexCarousel（节点名/尺寸/配色/透明度/接线不变）。
+	CodexCarousel.build_carousel(self, hero)
 
 
 func _build_arrows(hero: Control) -> void:
-	var prev := Button.new()
-	prev.name = "BtnCarouselPrev"
-	prev.focus_mode = Control.FOCUS_NONE
-	prev.tooltip_text = ""
-	prev.add_theme_stylebox_override(
-		"normal",
-		_flat(
-			UiArt.COL_PAPER_HI,
-			int(ARROW_SIZE / 2.0),
-			Color(UiArt.COL_SHADOW, 0.14),
-			14,
-			Vector2(0, 4)
-		)
-	)
-	prev.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, int(ARROW_SIZE / 2.0)))
-	prev.add_theme_stylebox_override(
-		"pressed", _flat(Color(UiArt.COL_PAPER, 0.95), int(ARROW_SIZE / 2.0))
-	)
-	prev.add_theme_stylebox_override("focus", _transparent_style(int(ARROW_SIZE / 2.0)))
-	prev.icon = UiIcons.texture("chevron_left", UiArt.COL_WOOD_DK)
-	prev.expand_icon = true
-	prev.add_theme_constant_override("icon_max_width", 34)
-	prev.pressed.connect(_step.bind(-1))
-	_place(hero, prev, Vector2(12, ARROW_Y), Vector2(ARROW_SIZE, ARROW_SIZE))
-
-	var next := Button.new()
-	next.name = "BtnCarouselNext"
-	next.focus_mode = Control.FOCUS_NONE
-	next.add_theme_stylebox_override(
-		"normal",
-		_flat(
-			UiArt.COL_PAPER_HI,
-			int(ARROW_SIZE / 2.0),
-			Color(UiArt.COL_SHADOW, 0.14),
-			14,
-			Vector2(0, 4)
-		)
-	)
-	next.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, int(ARROW_SIZE / 2.0)))
-	next.add_theme_stylebox_override(
-		"pressed", _flat(Color(UiArt.COL_PAPER, 0.95), int(ARROW_SIZE / 2.0))
-	)
-	next.add_theme_stylebox_override("focus", _transparent_style(int(ARROW_SIZE / 2.0)))
-	next.icon = UiIcons.texture("chevron_right", UiArt.COL_WOOD_DK)
-	next.expand_icon = true
-	next.add_theme_constant_override("icon_max_width", 34)
-	next.pressed.connect(_step.bind(1))
-	_place(
-		hero, next, Vector2(PAGE_W - ARROW_SIZE - 12.0, ARROW_Y), Vector2(ARROW_SIZE, ARROW_SIZE)
-	)
+	CodexCarousel.build_arrows(self, hero)
 
 
 func _step(delta: int) -> void:
-	select_index(_index + delta)
+	CodexCarousel.step(self, delta)
 
 
 func _build_detail(hero: Control) -> void:
@@ -245,196 +178,28 @@ func _refresh() -> void:
 
 
 func _refresh_carousel() -> void:
-	for child in _carousel_layer.get_children():
-		_carousel_layer.remove_child(child)
-		child.queue_free()
-	if _ids.is_empty():
-		return
-	var n := _ids.size()
-	var prev_id := _ids[posmod(_index - 1, n)]
-	var next_id := _ids[posmod(_index + 1, n)]
-	var center_id := _ids[_index]
-	_make_side_card(prev_id, "CarouselSidePrev", SIDE_LEFT_X, -1)
-	_make_side_card(next_id, "CarouselSideNext", SIDE_RIGHT_X, 1)
-	_make_center_card(center_id)
+	CodexCarousel.refresh_carousel(self)
 
 
 func _make_side_card(unit_id: String, node_name: String, x: float, delta: int) -> Control:
-	var btn := Button.new()
-	btn.name = node_name
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.add_theme_stylebox_override(
-		"normal",
-		_flat(
-			Color(UiArt.COL_PAPER_HI, SIDE_ALPHA),
-			SIDE_RADIUS,
-			Color(UiArt.COL_SHADOW, 0.10),
-			14,
-			Vector2(0, 6)
-		)
-	)
-	btn.add_theme_stylebox_override(
-		"hover",
-		_flat(UiArt.COL_PAPER_HI, SIDE_RADIUS, Color(UiArt.COL_SHADOW, 0.14), 16, Vector2(0, 6))
-	)
-	btn.add_theme_stylebox_override("pressed", _flat(Color(UiArt.COL_PAPER_HI, 0.95), SIDE_RADIUS))
-	btn.add_theme_stylebox_override("focus", _transparent_style(SIDE_RADIUS))
-	btn.pressed.connect(_on_side_card_pressed.bind(delta))
-	_place(_carousel_layer, btn, Vector2(x, SIDE_TOP), SIDE_SIZE)
-	## 2.5D 侧卡：rotate ±8° / scale 0.86 / opacity 0.55（参数读 motion.json；只改 transform/opacity）。
-	var side := UiMotion.carousel_side_transform(float(delta))
-	btn.pivot_offset = SIDE_SIZE * 0.5
-	btn.rotation_degrees = float(side.get("rotate_deg", 0.0))
-	var side_scale := float(side.get("scale", 1.0))
-	btn.scale = Vector2(side_scale, side_scale)
-	btn.modulate.a = float(side.get("opacity", 1.0))
-
-	var sprite := TextureRect.new()
-	sprite.name = "SideSprite"
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var tex := UnitSprites.load_idle_texture(unit_id)
-	sprite.texture_filter = UnitArtFlat.filter_for(tex)
-	if tex != null:
-		sprite.texture = tex
-	_place(btn, sprite, Vector2(20, 22), Vector2(180, 180))
-
-	var def: Dictionary = _catalog.get_unit(unit_id)
-	var name_l := Label.new()
-	name_l.name = "SideName"
-	name_l.text = I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id)))
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_l.add_theme_font_size_override("font_size", 24)
-	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	_place(btn, name_l, Vector2(0, 200), Vector2(220, 34))
-
-	var rarity := str(def.get("rarity", "common"))
-	var rarity_l := Label.new()
-	rarity_l.name = "SideRarity"
-	rarity_l.text = SkillInfoCopy.rarity_label(rarity)
-	rarity_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	rarity_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rarity_l.add_theme_font_size_override("font_size", 18)
-	rarity_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.62))
-	_place(btn, rarity_l, Vector2(0, 238), Vector2(220, 26))
-	return btn
+	return CodexCarousel.make_side_card(self, unit_id, node_name, x, delta)
 
 
 func _on_side_card_pressed(delta: int) -> void:
-	_step(delta)
+	CodexCarousel.on_side_card_pressed(self, delta)
 
 
 func _make_center_card(unit_id: String) -> Control:
-	var card := Panel.new()
-	card.name = "CarouselCenter"
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override(
-		"panel",
-		_flat(UiArt.COL_PAPER_HI, CENTER_RADIUS, Color(UiArt.COL_SHADOW, 0.14), 22, Vector2(0, 10))
-	)
-	_place(_carousel_layer, card, CENTER_POS, CENTER_SIZE)
-
-	var halo := Panel.new()
-	halo.name = "CarouselCenterHalo"
-	halo.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	halo.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_ACCENT_LT, 0.38), 999, 0)
-	)
-	_place(card, halo, Vector2(80, 96), Vector2(240, 84))
-
-	var sprite := TextureRect.new()
-	sprite.name = "CarouselCenterSprite"
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var tex := UnitSprites.load_idle_texture(unit_id)
-	sprite.texture_filter = UnitArtFlat.filter_for(tex)
-	if tex != null:
-		sprite.texture = tex
-	_place(card, sprite, Vector2(46, 58), Vector2(308, 308))
-
-	var base := Panel.new()
-	base.name = "CarouselCenterBase"
-	base.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	base.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.72), 999, 0)
-	)
-	_place(card, base, Vector2(70, 350), Vector2(260, 46))
-
-	var model := SkillInfoCopy.build(_catalog, unit_id, 1, {})
-	var name_l := Label.new()
-	name_l.name = "CarouselCenterName"
-	name_l.text = str(model.get("name", unit_id))
-	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	name_l.clip_text = true
-	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	name_l.tooltip_text = name_l.text
-	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	name_l.add_theme_font_size_override("font_size", 42)
-	name_l.add_theme_font_override("font", _bold_font())
-	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	_place(card, name_l, Vector2(12, 398), Vector2(376, 58))
-
-	var chips := HBoxContainer.new()
-	chips.name = "CarouselCenterChips"
-	chips.alignment = BoxContainer.ALIGNMENT_CENTER
-	chips.add_theme_constant_override("separation", 8)
-	chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_place(card, chips, Vector2(12, 462), Vector2(376, 38))
-	chips.add_child(_make_chip(str(model.get("rarity_label", "")), Color(UiArt.COL_PAPER_MID, 0.8)))
-	chips.add_child(_make_chip(str(model.get("row_label", "")), Color(UiArt.COL_ACCENT_LT, 0.55)))
-	for raw_habit in model.get("habits", []):
-		if typeof(raw_habit) != TYPE_DICTIONARY:
-			continue
-		var hname := str((raw_habit as Dictionary).get("name", ""))
-		if hname != "":
-			chips.add_child(_make_chip(hname, Color(UiArt.COL_TEAL, 0.16)))
-	return card
+	return CodexCarousel.make_center_card(self, unit_id)
 
 
 func _make_chip(text: String, fill: Color) -> PanelContainer:
-	var chip := PanelContainer.new()
-	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.set_corner_radius_all(16)
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 12.0
-	sb.content_margin_right = 12.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	chip.add_theme_stylebox_override("panel", sb)
-	var label := Label.new()
-	label.text = text
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", UiArt.COL_INK)
-	chip.add_child(label)
-	return chip
+	## 薄委托：真值在 CodexCarousel.make_chip（轮播中心卡与详情卡 chips 共用）。
+	return CodexCarousel.make_chip(text, fill)
 
 
 func _refresh_dots() -> void:
-	for child in _dots_row.get_children():
-		_dots_row.remove_child(child)
-		child.queue_free()
-	for i in _ids.size():
-		var dot := Panel.new()
-		dot.name = "CarouselDot_%d" % i
-		dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		dot.set_meta("active", i == _index)
-		var active := i == _index
-		dot.custom_minimum_size = Vector2(26 if active else 10, 10)
-		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		dot.add_theme_stylebox_override(
-			"panel", _flat(UiArt.COL_ACCENT if active else Color("D9C4A6"), 5)
-		)
-		_dots_row.add_child(dot)
+	CodexCarousel.refresh_dots(self)
 
 
 func _refresh_detail() -> void:
