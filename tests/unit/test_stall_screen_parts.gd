@@ -294,7 +294,7 @@ func test_stall_screen_keeps_thin_delegates_and_moved_impls_gone() -> void:
 		assert_false(src.contains(gone), "迁出实现不应留在 stall_screen.gd：%s" % gone)
 	for delegate in [
 		"StallScreenParts.flat(fill, radius, shadow_color, shadow_size, shadow_offset)",
-		"StallScreenParts.build_cta(self)",
+		"StallScreenBuild.build_cta(self)",
 		"StallScreenParts.populate_shelf(self, offers)",
 		"StallScreenParts.build_offer_card(self, offer, index)",
 		"StallScreenParts.refresh_card(self, offer)",

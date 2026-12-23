@@ -8,19 +8,19 @@ extends RefCounted
 ## 规则只在 stall-store（core/stall_offers.gd / GameSave.stall_*）：view 只读 meta 展示并调用存档 API，不写规则。
 ## 文案全部走 i18n（stall.* 静态文案 + content_text 的 stall 商品 name/desc）。
 
-const TITLE_POS := Vector2(28, 44)
-const HEADER_SIZE := Vector2(664, 100)
-const TITLE_SIZE := Vector2(440, 74)
-const SUBTITLE_SIZE := Vector2(440, 30)
-const BALANCE_POS := Vector2(492, 44)
-const BALANCE_SIZE := Vector2(200, 60)
-const KEEPER_POS := Vector2(44, 164)
-const KEEPER_SIZE := Vector2(176, 258)
-const KEEPER_PLATE_POS := Vector2(22, 430)
-const KEEPER_PLATE_SIZE := Vector2(220, 36)
-const BUBBLE_POS := Vector2(256, 176)
-const BUBBLE_SIZE := Vector2(436, 116)
-const SHELF_POS := Vector2(28, 500)
+const TITLE_POS := StallScreenBuild.TITLE_POS
+const HEADER_SIZE := StallScreenBuild.HEADER_SIZE
+const TITLE_SIZE := StallScreenBuild.TITLE_SIZE
+const SUBTITLE_SIZE := StallScreenBuild.SUBTITLE_SIZE
+const BALANCE_POS := StallScreenBuild.BALANCE_POS
+const BALANCE_SIZE := StallScreenBuild.BALANCE_SIZE
+const KEEPER_POS := StallScreenBuild.KEEPER_POS
+const KEEPER_SIZE := StallScreenBuild.KEEPER_SIZE
+const KEEPER_PLATE_POS := StallScreenBuild.KEEPER_PLATE_POS
+const KEEPER_PLATE_SIZE := StallScreenBuild.KEEPER_PLATE_SIZE
+const BUBBLE_POS := StallScreenBuild.BUBBLE_POS
+const BUBBLE_SIZE := StallScreenBuild.BUBBLE_SIZE
+const SHELF_POS := StallScreenBuild.SHELF_POS
 const SHELF_SIZE := StallScreenParts.SHELF_SIZE
 const CARD_SIZE := StallScreenParts.CARD_SIZE
 const CARD_GAP := StallScreenParts.CARD_GAP
@@ -29,10 +29,10 @@ const CARD_PAD := StallScreenParts.CARD_PAD
 const CARD_RADIUS := StallScreenParts.CARD_RADIUS
 const CTA_POS := StallScreenParts.CTA_POS
 const CTA_SIZE := StallScreenParts.CTA_SIZE
-const TOAST_POS := Vector2(48, 1300)
-const TOAST_SIZE := Vector2(624, 36)
-const TOAST_HOLD_S := 1.4
-const TOAST_FADE_S := 0.35
+const TOAST_POS := StallScreenBuild.TOAST_POS
+const TOAST_SIZE := StallScreenBuild.TOAST_SIZE
+const TOAST_HOLD_S := StallScreenBuild.TOAST_HOLD_S
+const TOAST_FADE_S := StallScreenBuild.TOAST_FADE_S
 const CARD_SELECTED_FILL := StallScreenParts.CARD_SELECTED_FILL
 
 var _root: Control
@@ -154,186 +154,39 @@ static func _text_width(text: String, font_size: int, bold: bool) -> float:
 
 
 func _initial_meta(hooks: Dictionary) -> Dictionary:
-	var raw: Variant = hooks.get("meta", null)
-	if typeof(raw) == TYPE_DICTIONARY:
-		return (raw as Dictionary).duplicate(true)
-	return GameSave.new().load_meta()
+	return StallScreenBuild.initial_meta(hooks)
 
 
 func _build_header() -> void:
-	var header := Control.new()
-	header.name = "StallHeader"
-	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.position = TITLE_POS
-	header.size = HEADER_SIZE
-	_content.add_child(header)
-
-	var title := Label.new()
-	title.name = "StallTitle"
-	title.text = I18n.t("stall.title")
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_size_override("font_size", 56)
-	title.add_theme_font_override("font", HomeTabBar.bold_font())
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	title.position = Vector2.ZERO
-	title.size = TITLE_SIZE
-	header.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.name = "StallSubtitle"
-	subtitle.text = I18n.t("stall.subtitle")
-	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	subtitle.add_theme_font_size_override("font_size", 22)
-	subtitle.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	subtitle.position = Vector2(0, 68)
-	subtitle.size = SUBTITLE_SIZE
-	header.add_child(subtitle)
-
-	var capsule := Panel.new()
-	capsule.name = "StallBalance"
-	capsule.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capsule.add_theme_stylebox_override(
-		"panel",
-		_flat(Color(UiArt.COL_PAPER_HI, 0.96), 30, Color(UiArt.COL_SHADOW, 0.14), 12, Vector2(0, 4))
-	)
-	capsule.position = BALANCE_POS
-	capsule.size = BALANCE_SIZE
-	_content.add_child(capsule)
-
-	var icon := TextureRect.new()
-	icon.name = "StallCoinIcon"
-	icon.texture = UiIcons.texture("coin", UiArt.COL_ACCENT)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.position = Vector2(18, 15)
-	icon.size = Vector2(30, 30)
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capsule.add_child(icon)
-
-	_balance_value = Label.new()
-	_balance_value.name = "StallBalanceValue"
-	_balance_value.text = balance_text(_meta)
-	_balance_value.position = Vector2(58, 8)
-	_balance_value.size = Vector2(126, 44)
-	_balance_value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_balance_value.clip_text = true
-	_balance_value.add_theme_font_size_override("font_size", 28)
-	_balance_value.add_theme_font_override("font", HomeTabBar.bold_font())
-	_balance_value.add_theme_color_override("font_color", UiArt.COL_INK)
-	_balance_value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	capsule.add_child(_balance_value)
+	StallScreenBuild.build_header(self)
 
 
 func _build_keeper() -> void:
-	var boss := BossLady.new()
-	boss.name = "StallKeeper"
-	boss.custom_minimum_size = KEEPER_SIZE
-	boss.position = KEEPER_POS
-	boss.size = KEEPER_SIZE
-	boss.tapped.connect(_on_keeper_tapped)
-	_content.add_child(boss)
-
-	var plate := Panel.new()
-	plate.name = "StallKeeperPlate"
-	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	plate.add_theme_stylebox_override("panel", _flat(Color(UiArt.COL_INK, 0.85), 18))
-	plate.position = KEEPER_PLATE_POS
-	plate.size = KEEPER_PLATE_SIZE
-	_content.add_child(plate)
-
-	var label := Label.new()
-	label.name = "StallKeeperLabel"
-	label.text = I18n.t("stall.keeper")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", 18)
-	label.add_theme_color_override("font_color", UiArt.COL_PAPER_HI)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	plate.add_child(label)
+	StallScreenBuild.build_keeper(self)
 
 
 func _on_keeper_tapped() -> void:
-	if _bubble_anim != null and is_instance_valid(_bubble_anim):
-		_bubble_anim.restart()
+	StallScreenBuild.on_keeper_tapped(self)
 
 
 func _build_bubble() -> void:
-	var bubble := Panel.new()
-	bubble.name = "StallBubble"
-	bubble.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bubble.add_theme_stylebox_override(
-		"panel",
-		_flat(Color(UiArt.COL_PAPER_HI, 0.96), 28, Color(UiArt.COL_SHADOW, 0.12), 10, Vector2(0, 4))
-	)
-	bubble.position = BUBBLE_POS
-	bubble.size = BUBBLE_SIZE
-	_content.add_child(bubble)
-
-	var label := Label.new()
-	label.name = "StallBubbleLabel"
-	label.text = I18n.t("stall.bubble")
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", 24)
-	label.add_theme_font_override("font", HomeTabBar.bold_font())
-	label.add_theme_color_override("font_color", UiArt.COL_INK)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label.position = Vector2(20, 14)
-	label.size = Vector2(396, 88)
-	bubble.add_child(label)
-	_bubble_anim = UiMotionAnimator.attach_pop(bubble)
+	StallScreenBuild.build_bubble(self)
 
 
 func _build_shelf() -> void:
-	_shelf = Control.new()
-	_shelf.name = "StallShelf"
-	_shelf.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_shelf.position = SHELF_POS
-	_shelf.size = SHELF_SIZE
-	_content.add_child(_shelf)
+	StallScreenBuild.build_shelf(self)
 
 
 func _build_cta() -> void:
-	StallScreenParts.build_cta(self)
+	StallScreenBuild.build_cta(self)
 
 
 func _build_toast() -> void:
-	_toast = Label.new()
-	_toast.name = "StallToast"
-	_toast.text = ""
-	_toast.modulate.a = 0.0
-	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_toast.add_theme_font_size_override("font_size", 22)
-	_toast.add_theme_font_override("font", HomeTabBar.bold_font())
-	_toast.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
-	_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast.position = TOAST_POS
-	_toast.size = TOAST_SIZE
-	_content.add_child(_toast)
-	_toast_timer = Timer.new()
-	_toast_timer.name = "StallToastTimer"
-	_toast_timer.one_shot = true
-	_toast_timer.wait_time = TOAST_HOLD_S
-	_toast_timer.timeout.connect(_on_toast_timeout)
-	_content.add_child(_toast_timer)
+	StallScreenBuild.build_toast(self)
 
 
 func _build_tab_bar() -> void:
-	var tab_bar := HomeTabBar.new()
-	tab_bar.build(
-		_content,
-		{
-			"on_home": func() -> void: _on_back_hook(),
-			"on_collection": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_COLLECTION),
-			"on_stall": func() -> void: pass,
-			"on_profile": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_PROFILE),
-		},
-		"store"
-	)
+	StallScreenBuild.build_tab_bar(self)
 
 
 ## 重新读 meta 派生内容：余额、货架卡片（角标 / 选中态）、CTA 四态。卡片节点建一次，后续原地刷新。
