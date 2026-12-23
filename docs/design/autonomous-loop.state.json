@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T15:00:44+08:00",
+  "updated_at": "2026-12-23T15:41:35+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "tutorial-overlay-extract",
+    "id": "stall-screen-extract",
     "status": "completed",
-    "commit": "4c8375d",
-    "at": "2026-12-23T15:00:44+08:00"
+    "commit": "6294e96",
+    "at": "2026-12-23T15:41:35+08:00"
   },
   "items": [
     {
@@ -942,18 +942,25 @@
       "order": 70,
       "title": "技术债：view/stall_screen.gd（733 行）商品卡构建/刷新块拆出到独立 view helper",
       "acceptance": "与 tutorial-overlay-extract / synergy-bar-extract 同模式：view/stall_screen.gd 现 733 行（gdlint 1200 红线余量 467）——把商品卡构建/刷新块（_build_offer_card/_refresh_card/_refresh_badge/_build_card_pill/_build_card_name/_build_card_desc/_build_card_badge，约 421~602 行）+ 静态样式/文本宽 helper（_flat/_transparent_style/_text_width）原样迁到独立 view helper view/stall_screen_parts.gd（如 `StallScreenParts`，全 static、host 为 StallScreen 实例动态读写 host 字段并调 host 既有方法，不反向引用 StallScreen 以免 class_name 循环；不新增 public 入口、不改节点名/文案/配色/尺寸/信号接线）；stall_screen.gd 保留同名薄委托并降到 ≤540 行；行为/画面零变化：全量 1429+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden，stall 不在 golden）、validate ok、python tools 21 过；新 tests/unit/test_stall_screen_parts.gd ≥5 条（商品卡节点/胶囊/名字/描述/角标构建、刷新角标价格·已拥有·佩戴中、空表降级、样式 helper、薄委托与源码契约 ≤540 行 + helper 不反向引用 StallScreen）；tests/unit/test_stall_screen.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stall-screen-extract",
+      "started_at": "2026-12-23T15:33:58+08:00",
+      "commit": "6294e96",
+      "done_at": "2026-12-23T15:41:35+08:00",
+      "note": "stall_screen 商品卡构建/刷新+样式块拆 StallScreenParts，733→529 行",
+      "tests": 1435
+    },
+    {
+      "id": "vfx-shapes-extract",
+      "order": 71,
+      "title": "技术债：view/vfx_shapes.gd（762 行）11 种元素形状绘制 + 几何 helper 拆出到独立 view helper",
+      "acceptance": "与 stall-screen-extract / tutorial-overlay-extract 同模式：view/vfx_shapes.gd 现 762 行——把 11 个元素形状绘制（draw_flame/draw_ember/draw_shard/draw_frost_ring/draw_ripple/draw_splash/draw_smoke/draw_miasma/draw_bubble/draw_dizzy/draw_mist）与私有几何 helper（_ribbon_points/_puff/_splash_pos/_tongue_points/_ellipse_points/_blob_points/_star_points/_fpos/_ease）原样迁到独立 view helper view/vfx_shape_draw.gd（如 `VfxShapeDraw`，全 static、纯函数式画布调用，不反向引用 VfxShapes 以免 class_name 循环；不新增 public 入口、不改种子/取点顺序/颜色/alpha/绘制命令顺序，RNG 无变化）；vfx_shapes.gd 保留 is_element_kind / draw_kind 分派与 GOLDEN/SEGS/ELEMENT_KINDS 常量别名 + 同名 static 薄委托，降到 ≤220 行；行为/画面零变化（不改数据/VFX 配方）：全量 1435+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；新 tests/unit/test_vfx_shape_draw.gd ≥5 条（记录型假画布逐 kind 绘制命令数与首命令确定性、同一参数两次绘制字节一致、draw_kind 分派与薄委托同源、is_element_kind 名单与未知 kind 守门、样式 helper 签名/参数夹取边界、源码契约 vfx_shapes ≤220 行 + helper 不反向引用 VfxShapes）；tests/unit/test_vfx_elements.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T19:05:11+08:00",
-      "id": "i18n-pages",
-      "status": "done",
-      "commit": "dc96e24",
-      "tests": 1036
-    },
     {
       "at": "2026-12-21T19:43:39+08:00",
       "id": "i18n-battle-pages",
@@ -1366,6 +1373,13 @@
       "status": "done",
       "commit": "4c8375d",
       "tests": 1429
+    },
+    {
+      "at": "2026-12-23T15:41:35+08:00",
+      "id": "stall-screen-extract",
+      "status": "done",
+      "commit": "6294e96",
+      "tests": 1435
     }
   ]
 }
