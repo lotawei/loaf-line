@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T06:28:14+08:00",
+  "updated_at": "2026-12-24T07:08:33+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-screen-build-extract",
+    "id": "battle-playback-cast-extract",
     "status": "completed",
-    "commit": "bdb0a87",
-    "at": "2026-12-24T06:28:12+08:00"
+    "commit": "d6cd806",
+    "at": "2026-12-24T07:08:30+08:00"
   },
   "items": [
     {
@@ -1262,18 +1262,25 @@
       "order": 93,
       "title": "技术债：view/run_demo_battle_playback.gd（527 行）施法前摇阶段块拆出到 view/battle_playback_cast.gd",
       "acceptance": "与 stall-screen-build-extract / battle-fx-extract 同模式：view/run_demo_battle_playback.gd 现 527 行——把施法前摇/cast staging 块（_should_stage_cast/_begin_cast/_present_cast_start/_play_cast_charge/_recipe_for_skill/flush_cast/cancel_cast/advance 调度与 pending_* 查询，约 67~224 行）原样迁到独立 view helper view/battle_playback_cast.gd（BattlePlaybackCast，全 static、host 为 RunDemoBattlePlayback 实例动态读写 _scheduler/_demo/_pending_* 并调 host 既有 helper，不反向引用 RunDemoBattlePlayback 以免 class_name 循环；不新增 public 入口、不改前摇时序/GameScheduler tag=\"cast\"/事件展示/画面）；run_demo_battle_playback.gd 保留全部既有 public 方法同名薄委托与 CAST_TAG 常量别名、降到 ≤400 行；行为/画面零变化：全量 1566+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_battle_playback_cast.gd ≥5 条（_should_stage_cast 判定/_begin_cast 起始事件与 pending 状态/advance 步进与倍速/flush_cast·cancel_cast/pending_elapsed_ms+scheduler_pending_count/薄委托与源码契约 ≤400 行 + helper 不反向引用）；test_skill_cast_timing.gd/test_run_demo_battle_playback*.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/battle-playback-cast-extract",
+      "started_at": "2026-12-24T07:01:08+08:00",
+      "commit": "d6cd806",
+      "done_at": "2026-12-24T07:08:30+08:00",
+      "note": "view/run_demo_battle_playback.gd 527→344 行，施法前摇/cast staging + strike 批次块拆出 view/battle_playback_cast.gd（BattlePlaybackCast）；行为/画面零变化",
+      "tests": 1572
+    },
+    {
+      "id": "vfx-shape-geom-extract",
+      "order": 94,
+      "title": "技术债：view/vfx_shape_draw.gd（720 行）元素形状几何 helper 拆出到 view/vfx_shape_geom.gd",
+      "acceptance": "与 vfx-shapes-extract / unit-rig-anim-extract 同模式：view/vfx_shape_draw.gd 现 720 行——把纯几何 / 采样 helper 块（_ribbon_points/_puff/_splash_pos/_tongue_points/_ellipse_points/_blob_points/_star_points/_fpos/_ease，约 586~720 行）原样迁到独立 view helper view/vfx_shape_geom.gd（VfxShapeGeom，全 static 纯函数：入参只有数值/字典，不碰 canvas、不读 host、不反向引用 VfxShapeDraw 以免 class_name 循环；不新增 public 入口、不改任何 draw_* 取点顺序/颜色/alpha/绘制命令）；vfx_shape_draw.gd 保留 9 个同名 _ 前缀薄委托（供既有调用与测试直调）+ 11 个 draw_* 原样、降到 ≤620 行；行为/画面零变化：全量 1572+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_vfx_shape_geom.gd ≥5 条（ribbon/puff/splash/tongue/ellipse/blob/star 采样输出与拆分前逐值基线一致、fpos 伪随机确定性与范围、ease 四档端点与单调、边界（点数 <2 / 退化尺寸）不崩、薄委托与源码契约 ≤620 行 + helper 不反向引用 VfxShapeDraw 且无 canvas 调用）；test_vfx_shape_draw.gd / test_vfx_elements.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T13:26:20+08:00",
-      "id": "catalog-gameassets",
-      "status": "done",
-      "commit": "4e9dc8c",
-      "tests": 1180
-    },
     {
       "at": "2026-12-22T14:06:32+08:00",
       "id": "gameassets-view-reads",
@@ -1686,6 +1693,13 @@
       "status": "done",
       "commit": "bdb0a87",
       "tests": 1566
+    },
+    {
+      "at": "2026-12-24T07:08:30+08:00",
+      "id": "battle-playback-cast-extract",
+      "status": "done",
+      "commit": "d6cd806",
+      "tests": 1572
     }
   ]
 }
