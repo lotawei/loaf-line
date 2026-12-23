@@ -38,9 +38,9 @@
       "kind": "data_fallback",
       "reason": "通用效果短语 / 带队人阶段兜底文案（从 skill_info_copy.gd 原样迁入），显示口经 I18n.content_text / I18n.t 覆写"
     },
-    "view/skill_info_panel.gd": {
+    "view/skill_info_panel_view.gd": {
       "kind": "zh_color_keyword",
-      "reason": "中文正文关键词着色（治疗/犯困/装死等），en 文本不命中、只原样显示，无副作用"
+      "reason": "中文正文关键词着色（治疗/犯困/装死等，从 skill_info_panel.gd 迁入），en 文本不命中、只原样显示，无副作用"
     },
     "view/star_aura_table.gd": {
       "kind": "diagnostic",
