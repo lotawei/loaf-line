@@ -72,51 +72,7 @@ func perform_priority_skill(actor: Combatant) -> void:
 
 
 func on_attacker_missed(attacker: Combatant) -> void:
-	## 通用：装死单位若带 scare_on_miss_while_play_dead，打空者下一拍犹豫。
-	if attacker == null:
-		return
-	var enemy_side := _battle._other_side(attacker.side)
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _battle.get_combatant(enemy_side, slot)
-		if unit == null or not unit.is_play_dead():
-			continue
-		var scare := false
-		var hesitate := 1
-		for effect in unit.skill.get("effects", []):
-			if str(effect.get("type", "")) == "scare_on_miss_while_play_dead":
-				scare = true
-				hesitate = int(effect.get("hesitate_beats", 1))
-				break
-		if not scare:
-			continue
-		unit._force_wake()
-		(
-			_battle
-			. _emit(
-				{
-					"type": "revive",
-					"side": unit.side,
-					"slot": unit.slot,
-					"hp": unit.hp,
-					"unit_id": unit.unit_id,
-					"source": "scare",
-				}
-			)
-		)
-		attacker.apply_status("hesitate", hesitate)
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": "hesitate",
-					"side": attacker.side,
-					"slot": attacker.slot,
-					"beats": hesitate,
-				}
-			)
-		)
-		break
+	SkillEffectHandlers.on_attacker_missed(self, attacker)
 
 
 func after_basic_attack(actor: Combatant, target: Combatant) -> void:
@@ -201,60 +157,11 @@ func heal_unit(
 
 
 func reduce_incoming(target: Combatant, attacker: Combatant, amount: int) -> int:
-	var remaining := amount
-	if target.has_status("raincoat") and attacker != null and attacker.is_alive():
-		attacker.apply_status("wet", 2)
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": "wet",
-					"side": attacker.side,
-					"slot": attacker.slot,
-					"beats": 2,
-				}
-			)
-		)
-	if str(target.skill.get("trigger", "")) != "on_hit_taken":
-		return remaining
-	_emit_skill(target)
-	for effect in target.skill.get("effects", []):
-		var etype := str(effect.get("type", ""))
-		if etype == "drop_fur":
-			_battle._habits._drop_fur(target)
-		elif etype == "slipper_flop" and target._can_enter_slipper():
-			var reduce := int(effect.get("damage_reduce", 1))
-			remaining = maxi(0, remaining - reduce)
-			target._enter_slipper(int(effect.get("beats", 1)))
-			_battle._emit(
-				{
-					"type": "slipper",
-					"side": target.side,
-					"slot": target.slot,
-					"unit_id": target.unit_id
-				}
-			)
-	return remaining
+	return SkillEffectHandlers.reduce_incoming(self, target, attacker, amount)
 
 
 func maybe_hang_play_dead(target: Combatant) -> bool:
-	if target == null or not target._is_hanging():
-		return false
-	if not target.can_trigger_play_dead() and target._play_dead_used:
-		# 送信挂着被打：即使没有 on_lethal，也装死一拍
-		pass
-	if target.is_play_dead() or target.is_fainted():
-		return false
-	var beats := 1
-	for effect in target.skill.get("effects", []):
-		if str(effect.get("type", "")) == "deliver_mail":
-			beats = int(effect.get("on_hit_play_dead_beats", 1))
-	target.enter_play_dead(beats, 1)
-	_battle._emit(
-		{"type": "play_dead", "side": target.side, "slot": target.slot, "unit_id": target.unit_id}
-	)
-	return true
+	return SkillEffectHandlers.maybe_hang_play_dead(self, target)
 
 
 func on_revive(unit: Combatant) -> void:
@@ -297,112 +204,15 @@ func try_pounce(actor: Combatant) -> void:
 
 
 func apply_lemon_on_lick(source: Combatant, target: Combatant) -> void:
-	## 柠檬片：被舔到酸得弹起来——清 drowsy（提前醒）。装死反击仍走 friendly_interact。
-	if source == null or target == null:
-		return
-	var sour := source.item_id() == "lemon_slice" or target.item_id() == "lemon_slice"
-	if not sour:
-		return
-	if target.has_status("drowsy"):
-		target.clear_status("drowsy")
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_cleared",
-					"status": "drowsy",
-					"side": target.side,
-					"slot": target.slot,
-					"source": "lemon_slice",
-				}
-			)
-		)
-	if source.has_status("drowsy"):
-		source.clear_status("drowsy")
+	SkillEffectHandlers.apply_lemon_on_lick(self, source, target)
 
 
 func _apply_drowsy_with_items(unit: Combatant, beats: int) -> void:
-	## 小被子：被哈欠时改为回 1 血（dried_fish/fluff 量）再睡 1 拍（无半拍系统）。
-	if unit == null or beats <= 0:
-		return
-	if unit.item_id() == "small_quilt":
-		_battle._heal_unit(unit, 1, {"source": "small_quilt"})
-		unit.apply_status("drowsy", maxi(1, beats))
-		unit._mark_just_yawned()
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": "drowsy",
-					"side": unit.side,
-					"slot": unit.slot,
-					"beats": maxi(1, beats),
-					"source": "small_quilt",
-				}
-			)
-		)
-		return
-	unit.apply_status("drowsy", beats)
-	unit._mark_just_yawned()
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "drowsy",
-				"side": unit.side,
-				"slot": unit.slot,
-				"beats": beats,
-			}
-		)
-	)
+	SkillEffectHandlers.apply_drowsy_with_items(self, unit, beats)
 
 
 func friendly_interact(source: Combatant, target: Combatant) -> bool:
-	if source == null or target == null:
-		return false
-	apply_lemon_on_lick(source, target)
-	if not target.is_play_dead():
-		return false
-	target._force_wake()
-	(
-		_battle
-		. _emit(
-			{
-				"type": "revive",
-				"side": target.side,
-				"slot": target.slot,
-				"hp": target.hp,
-				"unit_id": target.unit_id,
-				"source": "friendly",
-			}
-		)
-	)
-	var dmg := target.atk + 1
-	var victim: Combatant = _battle.get_combatant(
-		target._last_attacker_side, target._last_attacker_slot
-	)
-	if victim == null or not victim.is_alive() or victim.is_untargetable():
-		victim = _battle._select_enemy_front(target.side, false)
-	if victim != null:
-		(
-			_battle
-			. _emit(
-				{
-					"type": "counter",
-					"side": target.side,
-					"slot": target.slot,
-					"target_side": victim.side,
-					"target_slot": victim.slot,
-					"damage": dmg,
-					"unit_id": target.unit_id,
-				}
-			)
-		)
-		_battle._deal_skill_damage(target, victim, dmg)
-	_battle._combos.on_friendly_wake(source, target)
-	return true
+	return SkillEffectHandlers.friendly_interact(self, source, target)
 
 
 func _run_effect_list(
@@ -553,298 +363,79 @@ func _apply_effect(actor: Combatant, effect: Dictionary, context_target: Combata
 func _effect_damage(
 	actor: Combatant, effect: Dictionary, etype: String, context_target: Combatant
 ) -> Combatant:
-	var target: Combatant = context_target
-	if etype == "damage_enemy_front":
-		target = _battle._select_enemy_front(actor.side, false)
-	elif etype == "damage_enemy_back":
-		target = _battle._select_enemy_back(actor.side)
-	elif target == null or not target.is_alive() or target.is_untargetable():
-		target = _battle._select_attack_target(actor.side)
-	if target == null:
-		return null
-	_battle._deal_skill_damage(actor, target, _amount(actor, effect))
-	return target
+	return SkillEffectHandlers.effect_damage(self, actor, effect, etype, context_target)
 
 
 func _effect_puddle(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _select_by_key(actor, str(effect.get("target", "enemy_front")), false)
-	if target != null:
-		_battle._habits.register_puddle(target.side, target.slot, actor.side, actor.slot)
-	return target
+	return SkillEffectHandlers.effect_puddle(self, actor, effect)
 
 
 func _effect_yawn(actor: Combatant, effect: Dictionary, context_target: Combatant) -> Combatant:
-	var key := str(effect.get("target", "enemy_front_same_column"))
-	var beats := int(effect.get("beats", 1))
-	if key == "enemy_front_row":
-		var last: Combatant = null
-		var enemy_side := _battle._other_side(actor.side)
-		for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-			var unit: Combatant = _battle.get_combatant(enemy_side, slot)
-			if unit == null or not unit.is_alive():
-				continue
-			_apply_drowsy_with_items(unit, beats)
-			last = unit
-		actor._mark_just_yawned()
-		return last
-	var target := _select_by_key(actor, key, true)
-	if target == null and context_target != null:
-		target = context_target
-	if target == null:
-		return null
-	_apply_drowsy_with_items(target, beats)
-	actor._mark_just_yawned()
-	return target
+	return SkillEffectHandlers.effect_yawn(self, actor, effect, context_target)
 
 
 func _effect_heal_lowest(actor: Combatant, amount: int) -> Combatant:
-	var lowest := _lowest_ally(actor, false)
-	if lowest != null:
-		_heal_unit(actor, lowest, amount)
-	return lowest
+	return SkillEffectHandlers.effect_heal_lowest(self, actor, amount)
 
 
 func _effect_heal_habits(actor: Combatant, effect: Dictionary) -> void:
-	var wanted: Array = effect.get("habits", [])
-	var amount := int(effect.get("amount", 1))
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		var ok := false
-		for habit_id in wanted:
-			if ally.has_habit(str(habit_id)):
-				ok = true
-				break
-		if ok:
-			_heal_unit(actor, ally, amount)
+	SkillEffectHandlers.effect_heal_habits(self, actor, effect)
 
 
 func _effect_throw_yarn(actor: Combatant, effect: Dictionary) -> Combatant:
-	var grown := _battle._habits._token_max_size("yarn") >= 2
-	var target := _battle._select_enemy_back(actor.side)
-	if target == null:
-		target = _battle._select_enemy_front(actor.side, false)
-	if target != null:
-		_battle._deal_skill_damage(actor, target, _amount(actor, effect))
-		target.apply_status("drowsy", int(effect.get("tangle_beats", 1)))
-		target._mark_just_yawned()
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_applied",
-					"status": "drowsy",
-					"side": target.side,
-					"slot": target.slot,
-					"beats": int(effect.get("tangle_beats", 1)),
-				}
-			)
-		)
-	if grown:
-		for slot in range(Board.SLOT_COUNT):
-			var enemy: Combatant = _battle.get_combatant(_battle._other_side(actor.side), slot)
-			if enemy == null or not enemy.is_alive() or enemy == target:
-				continue
-			enemy.apply_status("drowsy", int(effect.get("tangle_beats", 1)))
-	return target
+	return SkillEffectHandlers.effect_throw_yarn(self, actor, effect)
 
 
 func _effect_sunbathe(actor: Combatant, effect: Dictionary) -> void:
-	if actor.has_status("wet"):
-		var shield := int(effect.get("nearby_nap_shield", 1))
-		for slot in _battle._habits.adjacent_slots(actor.slot):
-			var ally: Combatant = _battle.get_combatant(actor.side, slot)
-			if ally != null and ally.is_alive() and ally.has_habit("nap"):
-				ally._add_shield(shield)
-				ally.apply_status("nap_blanket", 1)
-	else:
-		_heal_unit(actor, actor, int(effect.get("heal", 1)))
+	SkillEffectHandlers.effect_sunbathe(self, actor, effect)
 
 
 func _effect_lend(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _needy_adjacent(actor)
-	if target == null:
-		return null
-	target._add_shield(int(effect.get("amount", 1)))
-	if bool(effect.get("pass_among_lively", false)) and target.has_habit("lively"):
-		target._add_shield(0)
-	if bool(effect.get("friendly_lick", false)):
-		friendly_interact(actor, target)
-	return target
+	return SkillEffectHandlers.effect_lend(self, actor, effect)
 
 
 func _effect_slide(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _battle._select_enemy_front(actor.side, false)
-	if target == null:
-		return null
-	var amount := _amount(actor, effect)
-	if _battle._habits._cell_has_puddle(target.side, target.slot):
-		amount += int(effect.get("puddle_bonus", 1))
-	_battle._deal_skill_damage(actor, target, amount)
-	return target
+	return SkillEffectHandlers.effect_slide(self, actor, effect)
 
 
 func _effect_roll(actor: Combatant, effect: Dictionary) -> Combatant:
-	var eaten: int = _battle._habits._consume_tokens(effect.get("eat_kinds", []), actor.side)
-	var amount := _amount(actor, effect) + eaten * int(effect.get("bonus_per_eat", 1))
-	var target := _battle._select_enemy_front(actor.side, false)
-	if target == null:
-		target = _battle._select_attack_target(actor.side)
-	if target != null:
-		_battle._deal_skill_damage(actor, target, amount)
-	return target
+	return SkillEffectHandlers.effect_roll(self, actor, effect)
 
 
 func _effect_wet(actor: Combatant, effect: Dictionary) -> Combatant:
-	var target := _select_by_key(actor, str(effect.get("target", "enemy_front")), true)
-	if target != null:
-		target.apply_status("wet", int(effect.get("beats", 2)))
-	return target
+	return SkillEffectHandlers.effect_wet(self, actor, effect)
 
 
 func _pounce_with_squeezers(cat: Combatant, target: Combatant) -> void:
-	if target == null or not target.is_alive():
-		return
-	for slot in _battle._habits.adjacent_slots(cat.slot):
-		var ally: Combatant = _battle.get_combatant(cat.side, slot)
-		if (
-			ally == null
-			or not ally.is_alive()
-			or ally.is_play_dead()
-			or not ally.has_habit("lively")
-		):
-			continue
-		(
-			_battle
-			. _emit(
-				{
-					"type": "pounce",
-					"side": ally.side,
-					"slot": ally.slot,
-					"unit_id": ally.unit_id,
-					"target_side": target.side,
-					"target_slot": target.slot,
-				}
-			)
-		)
-		_battle._deal_skill_damage(ally, target, ally.atk)
-		break
+	SkillEffectHandlers.pounce_with_squeezers(self, cat, target)
 
 
 func _select_by_key(actor: Combatant, key: String, include_play_dead: bool) -> Combatant:
-	var found: Combatant = _battle._select_enemy_front(actor.side, include_play_dead)
-	match key:
-		"enemy_front":
-			found = _battle._select_enemy_front(actor.side, include_play_dead)
-		"enemy_front_same_column":
-			found = _battle._select_enemy_front_same_column(actor, include_play_dead)
-		"enemy_back":
-			found = _battle._select_enemy_back(actor.side)
-		"attack_target":
-			found = _battle._select_attack_target(actor.side)
-		"ally_front":
-			found = _battle._select_ally_front(actor.side)
-		"self":
-			found = actor
-		_:
-			found = _battle._select_enemy_front(actor.side, include_play_dead)
-	return found
+	return SkillEffectHandlers.select_by_key(self, actor, key, include_play_dead)
 
 
 func _amount(actor: Combatant, effect: Dictionary) -> int:
-	var amount := actor.atk + actor.consume_stretch_bonus()
-	if str(effect.get("amount_from", "")) != "atk":
-		if effect.has("amount"):
-			amount = int(effect.get("amount", amount))
-	return amount
+	return SkillEffectHandlers.amount(self, actor, effect)
 
 
 func _heal_unit(source: Combatant, target: Combatant, amount: int) -> void:
-	(
-		_battle
-		. _heal_unit(
-			target,
-			amount,
-			{
-				"source_side": source.side,
-				"source_slot": source.slot,
-				"skill_id": source.skill_id,
-			}
-		)
-	)
+	SkillEffectHandlers.heal_unit(self, source, target, amount)
 
 
 func _lowest_ally(actor: Combatant, include_self: bool = true) -> Combatant:
-	var lowest: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		if not include_self and ally == actor:
-			continue
-		if lowest == null or ally.hp < lowest.hp:
-			lowest = ally
-	return lowest
+	return SkillEffectHandlers.lowest_ally(self, actor, include_self)
 
 
 func _invite_lively(actor: Combatant, target: Combatant) -> void:
-	if target == null:
-		return
-	for slot in _battle._habits.adjacent_slots(actor.slot):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		if not ally.has_habit("lively") or ally == actor:
-			continue
-		_battle._join_one(ally, target, actor.slot)
-		break
+	SkillEffectHandlers.invite_lively(self, actor, target)
 
 
 func _needy_adjacent(actor: Combatant) -> Combatant:
-	var best: Combatant = null
-	for slot in _battle._habits.adjacent_slots(actor.slot):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or ally.is_fainted():
-			continue
-		if ally.is_play_dead():
-			return ally
-		if not ally.is_alive():
-			continue
-		if best == null:
-			best = ally
-		elif ally.hp < best.hp:
-			best = ally
-		elif (
-			ally.hp == best.hp and _battle._is_front(ally.slot) and not _battle._is_front(best.slot)
-		):
-			best = ally
-	return best
+	return SkillEffectHandlers.needy_adjacent(self, actor)
 
 
 func _effect_heal_count(actor: Combatant, effect: Dictionary) -> void:
-	var amount := int(effect.get("amount", 1))
-	var count := int(effect.get("count", 1))
-	var include_self := bool(effect.get("include_self", false))
-	var picks: Array = []
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		if not include_self and ally == actor:
-			continue
-		picks.append(ally)
-	picks.sort_custom(func(a, b): return a.hp < b.hp)
-	var healed_n := 0
-	for ally2 in picks:
-		if healed_n >= count:
-			break
-		if ally2 == actor:
-			continue
-		_heal_unit(actor, ally2, amount)
-		healed_n += 1
-	if include_self and actor.is_alive() and not actor.is_play_dead():
-		_heal_unit(actor, actor, amount)
+	SkillEffectHandlers.effect_heal_count(self, actor, effect)
 
 
 func _emit_skill(unit: Combatant) -> void:
