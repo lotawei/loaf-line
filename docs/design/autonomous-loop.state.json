@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T21:08:45+08:00",
+  "updated_at": "2026-12-23T21:47:00+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "synergy-bar-parts-extract",
+    "id": "unit-card-shop-extract",
     "status": "completed",
-    "commit": "880454f",
-    "at": "2026-12-23T21:08:36+08:00"
+    "commit": "a44e6e5",
+    "at": "2026-12-23T21:46:47+08:00"
   },
   "items": [
     {
@@ -1068,18 +1068,25 @@
       "order": 79,
       "title": "技术债：view/unit_card.gd（559 行）货架/备战席卡构建块拆出到 view/unit_card_shop.gd",
       "acceptance": "与 synergy-bar-parts-extract / unit-card-extract 同模式（候选 A 竞技场块已迁 view/unit_card_arena.gd）：view/unit_card.gd 现 559 行——把候选 B 货架/备战席块（shop_card_tier/shop_card_height/shop_tier_band_color/shop_tier_price_color/shop_offer_button/mark_sold/bench_slot_button/_attach_bench_name_tag/_shop_style/_bench_style，约 281~559 行）与货架常量（SHOP_CARD_WIDTH/SHOP_CARD_HEIGHTS/SHOP_SPRITE_SIZE/SHOP_TIER_BAND/SHOP_TIER_PRICE）原样迁到 view/unit_card_shop.gd（UnitCardShop，全 static、按原签名传入参数或 host，不反向引用 UnitCard 避免 class_name 循环；不新增 public 入口、不改节点名/文案/配色/尺寸/无描边样式/信号接线）；unit_card.gd 保留同名薄委托与常量别名并降到 ≤330 行；行为/画面零变化：全量 1482+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_unit_card_shop.gd ≥5 条（货架卡节点/价格/tier 色/Sold 覆盖基线、备战席卡节点与选中/按下态、shop_card_tier/height/tier_band_color/tier_price_color 映射、薄委托与常量别名同源、源码契约 ≤330 行 + helper 不反向引用）；test_unit_card_arena.gd/test_shop_flow.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unit-card-shop-extract",
+      "started_at": "2026-12-23T21:40:07+08:00",
+      "commit": "a44e6e5",
+      "done_at": "2026-12-23T21:46:47+08:00",
+      "note": "view/unit_card.gd 货架/备战席块拆出 UnitCardShop（559→323 行）+7 测试",
+      "tests": 1489
+    },
+    {
+      "id": "unit-rig-anim-extract",
+      "order": 80,
+      "title": "技术债：view/unit_rig.gd（713 行）动画表校验/编译/采样块拆出到 view/unit_rig_anim.gd",
+      "acceptance": "与 unit-card-shop-extract / synergy-bar-parts-extract 同模式：view/unit_rig.gd 现 713 行——把动画表校验/编译/求值纯函数块（is_valid_anim/_state_valid/_vec2_valid/_compiled_for/_compile/_compile_track/ease_value/evaluate/_time_in_state/_eval_compiled/_is_rest_local/_resolve_part/_local_xform/_sample_track/_eval_float/_eval_vec2 与常量 CHANNELS/EASE_NAMES/EPS，约 24~502 行）原样迁到 view/unit_rig_anim.gd（UnitRigAnim，全 static 纯函数、入参为 unit_id/state/时间/编译表，不反向引用 UnitRig 避免 class_name 循环；compile cache 可留在 UnitRigAnim 或改由 host 传参）；unit_rig.gd 保留同名 static 薄委托（has_anim/anim_data/is_valid_anim/ease_value/evaluate 等既有 public 入口签名不变）与常量别名，降到 ≤400 行；不新增 public 入口、不改动画求值结果（evaluate 输出逐字段一致）/节点名/信号接线；行为/画面零变化：全量 1489+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_unit_rig_anim.gd ≥5 条（is_valid_anim 坏表拒绝/好表接受、ease_value 四档边界、evaluate 各态输出与 UnitRig 委托一致、编译缓存复用、薄委托与常量别名同源、源码契约 ≤400 行 + helper 不反向引用 UnitRig）；test_unit_rig*.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/动画表",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T03:09:02+08:00",
-      "id": "i18n-language-switch-ui",
-      "status": "done",
-      "commit": "4777753",
-      "tests": 1087
-    },
     {
       "at": "2026-12-22T03:56:32+08:00",
       "id": "i18n-en-us-ui",
@@ -1492,6 +1499,13 @@
       "status": "done",
       "commit": "880454f",
       "tests": 1482
+    },
+    {
+      "at": "2026-12-23T21:46:47+08:00",
+      "id": "unit-card-shop-extract",
+      "status": "done",
+      "commit": "a44e6e5",
+      "tests": 1489
     }
   ]
 }
