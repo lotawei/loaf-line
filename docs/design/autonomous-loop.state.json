@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T19:49:40+08:00",
+  "updated_at": "2026-12-23T20:27:58+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-carousel-extract",
+    "id": "collection-cards-extract",
     "status": "completed",
-    "commit": "586bd4c",
-    "at": "2026-12-23T19:49:40+08:00"
+    "commit": "c6ebaa9",
+    "at": "2026-12-23T20:27:58+08:00"
   },
   "items": [
     {
@@ -1040,18 +1040,25 @@
       "order": 77,
       "title": "技术债：view/collection_screen.gd（612 行）分段卡构建块拆出到 view/collection_cards.gd",
       "acceptance": "与 codex-carousel-extract / codex-units-parts 同模式：view/collection_screen.gd 现 612 行——把四个分段列表的卡片构建块（_make_journal_card/_make_item_card/_body_label/_make_habit_card，约 417~612 行）原样迁到独立 view helper view/collection_cards.gd（CollectionCards，全 static、host 为 CollectionScreen 实例动态读 host._catalog/_hooks/_meta 并调 host 既有 helper，不反向引用 CollectionScreen 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/信号接线）；collection_screen.gd 保留同名薄委托并降到 ≤470 行；行为/画面零变化：全量 1470+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden，图鉴不在 golden）、validate ok、python tools 21 过；新 tests/unit/test_collection_cards.gd ≥5 条（饰品卡/羁绊卡/手记卡节点名·文案·锁定态基线、卡片点击/回调接线、空表与坏数据降级、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_codex_redesign.gd 与其 i18n 相关原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/collection-cards-extract",
+      "started_at": "2026-12-23T20:21:10+08:00",
+      "commit": "c6ebaa9",
+      "done_at": "2026-12-23T20:27:58+08:00",
+      "note": "collection_screen 分段卡构建块拆出 CollectionCards（612→430 行），1475/1475 全绿",
+      "tests": 1475
+    },
+    {
+      "id": "synergy-bar-parts-extract",
+      "order": 78,
+      "title": "技术债：view/synergy_bar.gd（712 行）chip/全览卡构建与静态样式块拆出到 view/synergy_bar_parts.gd",
+      "acceptance": "与 codex-carousel-extract / collection-cards-extract 同模式：view/synergy_bar.gd 现 712 行——把顶条全羁绊卡与羁绊 chip 的构建块 + 静态样式 helper（_make_chip/_make_more_button/_fill_chips/_chips_available_width/_style_near_tag/_bar_style/_chip_style/_near_tag_style/_more_style/_banner_style/_small_label/_wrap_label）原样迁到独立 view helper view/synergy_bar_parts.gd（SynergyBarParts，全 static、host 为 SynergyBar 实例动态读 host._catalog/_analysis/_bar_row/_chips_host/_all_flow 等字段并调 host 既有 helper；不反向引用 SynergyBar 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/字号/信号接线）；synergy_bar.gd 保留同名薄委托与常量别名并降到 ≤470 行；行为/画面零变化：全量 1475+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_synergy_bar_parts.gd ≥5 条（chip/全部按钮/全羁绊卡节点名·文案·配色·计数基线、点 chip/更多/全览/关闭回调接线、样式 helper 与宿主薄委托同源、空/缺数据降级、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_synergy_bar.gd 与 test_synergy_detail_card.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T01:46:39+08:00",
-      "id": "i18n-content-wire-story",
-      "status": "done",
-      "commit": "95126da",
-      "tests": 1076
-    },
     {
       "at": "2026-12-22T02:30:54+08:00",
       "id": "i18n-content-wire-combos",
@@ -1464,6 +1471,13 @@
       "status": "done",
       "commit": "586bd4c",
       "tests": 1470
+    },
+    {
+      "at": "2026-12-23T20:27:58+08:00",
+      "id": "collection-cards-extract",
+      "status": "done",
+      "commit": "c6ebaa9",
+      "tests": 1475
     }
   ]
 }
