@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T00:26:38+08:00",
+  "updated_at": "2026-12-24T01:07:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "app-shell-prewarm-extract",
+    "id": "run-items-extract",
     "status": "completed",
-    "commit": "e1d6e5a",
-    "at": "2026-12-24T00:26:34+08:00"
+    "commit": "ea7be5d",
+    "at": "2026-12-24T01:07:59+08:00"
   },
   "items": [
     {
@@ -1136,18 +1136,25 @@
       "order": 84,
       "title": "技术债：sim/run_memory.gd（602 行）饰品发放/自动穿戴/佩戴块拆出到 sim/run_items.gd",
       "acceptance": "与 run-memory-item-extract / philosophy-effects-extract 同模式：把饰品块（make_item_offer / receive_item / _make_loose_item / _equip_result / item_slots_used / has_free_item_slot / auto_equip_item / _best_field_item_target / _best_bench_item_target / _has_any_item_candidate / _is_loose_item / equip_loose_item_on_field / equip_loose_item_on_bench / place_forced_item_offer）原样迁到独立 sim helper sim/run_items.gd（RunItems，全 static、host 为 RunMemory 实例动态读 r._bench/_field/_item_catalog/_next_piece_uid 并调 r.piece_power，不反向引用 RunMemory 以免 class_name 循环；不新增 public 入口、不改规则语义、不搬 RNG 顺序）；run_memory.gd 保留同名薄委托（RunShopActions/RunLoop/测试直调路径不变）并降到 ≤470 行；行为零变化：全量 1512+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 balance 基线测试全绿；新 tests/unit/test_run_items.gd ≥5 条（make_item_offer/receive_item 散件进备战席、auto_equip_item 场上优先·备战次之·全满 all_full/无棋 no_unit、equip_loose_item_on_field/_bench 与满槽/无槽拒绝、薄委托与源码契约 ≤470 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-items-extract",
+      "started_at": "2026-12-24T00:58:08+08:00",
+      "commit": "ea7be5d",
+      "done_at": "2026-12-24T01:07:59+08:00",
+      "note": "饰品块拆出 sim/run_items.gd（RunItems）；run_memory 602→446 行；test_run_items 8 条",
+      "tests": 1520
+    },
+    {
+      "id": "settings-screen-parts-extract",
+      "order": 85,
+      "title": "技术债：view/settings_screen.gd（492 行）静态样式与行构建块拆出到 view/settings_screen_parts.gd",
+      "acceptance": "与 title-screen-parts-extract / top-menu-extract 同模式：把静态样式（`_card_style`/`_pill_style`/`_style_pill`/`_style_slider`/`_grabber_texture`/`_transparent_style`）与行构建块（`_toggle_button`/`_toggle_row`/`_build_bgm_volume_row`/`_build_language_row`/`_build_back_cta`/`_refresh_pair`/`_refresh_toggle`/`_refresh_locale_buttons`/`_refresh_bgm_value`/`_refresh_haptic`）原样迁到独立 view helper `view/settings_screen_parts.gd`（`SettingsScreenParts`，全 static、host 为 SettingsScreen 实例动态读写 `_root`/`_content`/`_sfx_on_btn`/`_sfx_off_btn`/`_bgm_on_btn`/`_bgm_off_btn`/`_bgm_slider`/`_bgm_value_label`/`_haptic_on`/`_haptic_on_btn`/`_haptic_off_btn`/`_locale_buttons` 并调 host 既有方法，不反向引用 SettingsScreen 以免 class_name 循环）；`view/settings_screen.gd` 保留同名薄委托与常量别名（`BGM_SLIDER_WIDTH`/`CARD_RADIUS`/`PILL_RADIUS`/`TOGGLE_BUTTON_SIZE`/`LOCALE_BUTTON_MIN_WIDTH` 真值在 helper，`test_settings_home_style.gd` 读 `SettingsScreen.CARD_RADIUS` 等）；**492 → ≤300 行**；节点名/文案 key/配色/字号/信号接线逐字不变；行为零变化：全量 1520+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（设置页不在 golden，不改 golden）、validate ok、python tools 21 过、`tests/fixtures/balance/*.csv` 逐字节不变；新 `tests/unit/test_settings_screen_parts.gd` ≥5 条（卡片/胶囊/滑条样式与常量别名同源、开关行与文案、音量滑条行与持久化、语言行与切换、返回 CTA 与薄委托同源 + 源码契约 ≤300 行 + helper 不反向引用）；`test_settings_home_style.gd`/`test_i18n.gd`/`test_bgm.gd` 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T06:41:02+08:00",
-      "id": "i18n-content-en-us-4",
-      "status": "done",
-      "commit": "cad967b",
-      "tests": 1113
-    },
     {
       "at": "2026-12-22T07:24:45+08:00",
       "id": "i18n-en-us-layout",
@@ -1560,6 +1567,13 @@
       "status": "done",
       "commit": "e1d6e5a",
       "tests": 1512
+    },
+    {
+      "at": "2026-12-24T01:07:59+08:00",
+      "id": "run-items-extract",
+      "status": "done",
+      "commit": "ea7be5d",
+      "tests": 1520
     }
   ]
 }
