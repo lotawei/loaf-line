@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T07:08:33+08:00",
+  "updated_at": "2026-12-24T07:50:00+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-playback-cast-extract",
+    "id": "vfx-shape-geom-extract",
     "status": "completed",
-    "commit": "d6cd806",
-    "at": "2026-12-24T07:08:30+08:00"
+    "commit": "e0141ee",
+    "at": "2026-12-24T07:49:48+08:00"
   },
   "items": [
     {
@@ -1276,18 +1276,25 @@
       "order": 94,
       "title": "技术债：view/vfx_shape_draw.gd（720 行）元素形状几何 helper 拆出到 view/vfx_shape_geom.gd",
       "acceptance": "与 vfx-shapes-extract / unit-rig-anim-extract 同模式：view/vfx_shape_draw.gd 现 720 行——把纯几何 / 采样 helper 块（_ribbon_points/_puff/_splash_pos/_tongue_points/_ellipse_points/_blob_points/_star_points/_fpos/_ease，约 586~720 行）原样迁到独立 view helper view/vfx_shape_geom.gd（VfxShapeGeom，全 static 纯函数：入参只有数值/字典，不碰 canvas、不读 host、不反向引用 VfxShapeDraw 以免 class_name 循环；不新增 public 入口、不改任何 draw_* 取点顺序/颜色/alpha/绘制命令）；vfx_shape_draw.gd 保留 9 个同名 _ 前缀薄委托（供既有调用与测试直调）+ 11 个 draw_* 原样、降到 ≤620 行；行为/画面零变化：全量 1572+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_vfx_shape_geom.gd ≥5 条（ribbon/puff/splash/tongue/ellipse/blob/star 采样输出与拆分前逐值基线一致、fpos 伪随机确定性与范围、ease 四档端点与单调、边界（点数 <2 / 退化尺寸）不崩、薄委托与源码契约 ≤620 行 + helper 不反向引用 VfxShapeDraw 且无 canvas 调用）；test_vfx_shape_draw.gd / test_vfx_elements.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-shape-geom-extract",
+      "started_at": "2026-12-24T07:41:44+08:00",
+      "commit": "e0141ee",
+      "done_at": "2026-12-24T07:49:48+08:00",
+      "note": "vfx_shape_draw 几何 helper 拆出 VfxShapeGeom（720→619 行，新增 6 条测试）",
+      "tests": 1578
+    },
+    {
+      "id": "ui-art-flat-table-extract",
+      "order": 95,
+      "title": "技术债：view/ui_art.gd（668 行）扁平皮肤数据表与样式解析拆出到 view/ui_art_flat_table.gd",
+      "acceptance": "与 vfx-shape-geom-extract / star-aura-extract 同模式：view/ui_art.gd 现 668 行——把扁平皮肤数据表（FLAT_FILLS/FLAT_ALPHA/FLAT_RADIUS/FLAT_SHADOW/FLAT_PADS 五张 const 表）+ 纯解析函数 _flat_spec 原样迁到独立 view helper view/ui_art_flat_table.gd（UiArtFlatTable，全 static 纯函数：只读常量表返回字典、不碰 StyleBox/节点/缓存/静态状态，不反向引用 UiArt 以免 class_name 循环；push_warning 未知样式文案随迁，data/i18n/residual_whitelist.json 的 view/ui_art.gd 条目改指/补新文件）；view/ui_art.gd 保留五张表的同名 const 别名（FLAT_FILLS := UiArtFlatTable.FLAT_FILLS 等，保持 UiArt.FLAT_FILLS 供 test_flat_ui_skin.gd 等直读）+ `_flat_spec` 同名 static 薄委托，其余 flat_style/_build_flat/_with_alpha/全部 *_style 函数原样、降到 ≤530 行；行为/画面零变化（_flat_spec 同输入返回同字典、未知样式回退 panel_paper 与 push_warning 不变）；全量 1578+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_ui_art_flat_table.gd ≥5 条（五张表与 UiArt 常量别名同源逐键相等、_flat_spec 已知样式/悬停提亮/未知回退与返回字典逐键基线、pressed 判定、薄委托同源、源码契约 ≤530 行 + helper 不引用 UiArt 且无 StyleBox/节点/缓存调用）；test_flat_ui_skin.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T14:06:32+08:00",
-      "id": "gameassets-view-reads",
-      "status": "done",
-      "commit": "00691be",
-      "tests": 1186
-    },
     {
       "at": "2026-12-22T14:54:17+08:00",
       "id": "ui-motion-coin",
@@ -1700,6 +1707,13 @@
       "status": "done",
       "commit": "d6cd806",
       "tests": 1572
+    },
+    {
+      "at": "2026-12-24T07:49:48+08:00",
+      "id": "vfx-shape-geom-extract",
+      "status": "done",
+      "commit": "e0141ee",
+      "tests": 1578
     }
   ]
 }
