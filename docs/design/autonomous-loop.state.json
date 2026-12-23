@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T13:30:56+08:00",
+  "updated_at": "2026-12-23T14:12:06+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-title-wear",
+    "id": "habit-effects-extract",
     "status": "completed",
-    "commit": "67ee84c",
-    "at": "2026-12-23T13:30:56+08:00"
+    "commit": "7b27619",
+    "at": "2026-12-23T14:11:52+08:00"
   },
   "items": [
     {
@@ -914,18 +914,25 @@
       "order": 68,
       "title": "技术债：sim/habit_runtime.gd（771 行）受击/跳过/连携触发块拆出到 sim/habit_effects.gd",
       "acceptance": "与 battle-damage-extract / habit-runtime-extract 同模式：sim/habit_runtime.gd 现 771 行（gdlint 1200 红线余量 429）——把受击/跳过/连携触发块（on_hit_resolved / before_damage / on_faint / try_cheat_death / on_unit_skipped / _try_pass_buck / try_join_attack / note_target_hit / _side_has_item，约 160~500 行）原样迁到独立 sim helper sim/habit_effects.gd（HabitEffects，全 static、host 为 HabitRuntime 实例动态读 host._lines/_puddles/_emit 并调 host.active_tier/host.effect_param/host.adjacent_slots/host._emit_habit 等既有 helper，不反向引用 HabitRuntime 避免 class_name 循环，同 sim/habit_field_objects.gd；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；habit_runtime.gd 保留同名薄委托（battle/_skills/skill_effect_handlers 与全部测试调用路径不变）并降到 ≤520 行；行为零变化：全量 1376+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_habit_effects.gd ≥6 条（受击减伤/老油条脸皮厚/福祸相关触发、on_hit_resolved 毛发·反伤类触发、try_cheat_death 天命人命硬、on_unit_skipped 跳过触发、try_join_attack 连携、薄委托与源码契约 ≤520 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/habit-effects-extract",
+      "started_at": "2026-12-23T14:02:11+08:00",
+      "commit": "7b27619",
+      "done_at": "2026-12-23T14:11:52+08:00",
+      "note": "habit_runtime 受击/跳过/连携触发块拆出 sim/habit_effects.gd（771→473 行），行为零变化",
+      "tests": 1423
+    },
+    {
+      "id": "tutorial-overlay-extract",
+      "order": 69,
+      "title": "技术债：view/tutorial_overlay.gd（723 行）数据/文案与目标解析块拆出到独立 view helper",
+      "acceptance": "与 habit-effects-extract / synergy-bar-extract 同模式：view/tutorial_overlay.gd 现 723 行（gdlint 1200 红线余量 477）——把数据/文案块（_load_data/_default_data/_localized_copy/_format_copy/_merged_step/_index_of/_last_step_id，约 202~336 行）拆到 view/tutorial_copy_data.gd，目标解析块（_resolve_target_rect/_resolve_target_ctrl/_resolve_named_target/_first_offer_button/_deploy_button/_canvas_rect/_has_field_unit/_any_sold_offer，约 570~660 行）拆到 view/tutorial_targets.gd（如 TutorialCopyData / TutorialTargets，全 static、host 为 TutorialOverlay 实例动态读写 host 字段并调 host 既有方法，不反向引用 TutorialOverlay 以免 class_name 循环；不新增 public 入口、不改文案/节点名/布局/输入行为）；tutorial_overlay.gd 保留同名薄委托并降到 ≤560 行；行为/画面零变化：全量 1423+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_tutorial_parts.gd ≥5 条（数据默认表与合并覆盖、en_US 本地化与 {rounds} 格式化、目标解析命名目标/首选货架/上阵按钮/画布矩形、薄委托与源码契约 ≤560 行 + helper 不反向引用 TutorialOverlay）；tests/unit/test_tutorial_overlay.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T17:00:39+08:00",
-      "id": "scheduler-adopt",
-      "status": "done",
-      "commit": "1d89342",
-      "tests": 1026
-    },
     {
       "at": "2026-12-21T18:48:11+08:00",
       "id": "i18n-foundation",
@@ -1338,6 +1345,13 @@
       "status": "done",
       "commit": "67ee84c",
       "tests": 1412
+    },
+    {
+      "at": "2026-12-23T14:11:52+08:00",
+      "id": "habit-effects-extract",
+      "status": "done",
+      "commit": "7b27619",
+      "tests": 1423
     }
   ]
 }
