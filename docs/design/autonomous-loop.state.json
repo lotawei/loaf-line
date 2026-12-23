@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T23:08:14+08:00",
+  "updated_at": "2026-12-23T23:44:02+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "title-screen-parts-extract",
+    "id": "battle-turn-extract",
     "status": "completed",
-    "commit": "a5cac55",
-    "at": "2026-12-23T23:08:14+08:00"
+    "commit": "0efaebe",
+    "at": "2026-12-23T23:44:02+08:00"
   },
   "items": [
     {
@@ -1110,18 +1110,23 @@
       "order": 82,
       "title": "技术债：sim/battle.gd（764 行）回合解析块拆出到 sim/battle_turn.gd",
       "acceptance": "与 battle-damage-extract / skill-runtime-effects-extract 同模式：`sim/battle.gd` 现 764 行——把回合解析块（`_resolve_actor_turn`/`_resolve_actor_turn_inner`/`_resolve_play_dead_turn`/`_resolve_skip_turn`/`_skip`/`_tick_envy_curse`/`_envy_hesitate_on`/`_apply_envy_hesitate`/`_tick_turn_end_statuses`，约 174~362 行）原样迁到独立 sim helper `sim/battle_turn.gd`（`BattleTurn`，全 static、host 为 Battle 实例动态读 `host._skills`/`_habits`/`_lines`/`_beat` 并调 `host._emit`/`get_combatant`/`_is_front` 等既有 helper，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 `battle_damage.gd`/`battle_targets.gd`；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；`battle.gd` 保留同名薄委托（`step` 调用路径不变）并降到 ≤600 行；行为零变化：全量 1501+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、`tests/fixtures/balance/*.csv` 逐字节不变且 `test_balance_baseline`/`test_balance_probe_policy` 全绿；新 `tests/unit/test_battle_turn.gd` ≥5 条（正常出手 / 装死回合 `_resolve_play_dead_turn` / 跳过原因 `_skip` 与 `_resolve_skip_turn`（含 hide_pounces 扑击门控）/ envy_curse 拍段 `_tick_envy_curse`+犹豫 / 回合末状态跳拍 `_tick_turn_end_statuses` 掉血与到期、薄委托与源码契约 ≤600 行 + helper 不反向引用）；`AGENTS.md` 与 `docs/ARCHITECTURE.md` 同步；不改 view/data",
+      "status": "done",
+      "attempts": 0,
+      "commit": "0efaebe",
+      "done_at": "2026-12-23T23:44:02+08:00",
+      "note": "battle.gd 764→598 回合解析块拆 BattleTurn；1507 全绿 lint ok golden 6/6",
+      "tests": 1507
+    },
+    {
+      "id": "app-shell-prewarm-extract",
+      "order": 83,
+      "title": "`app-shell-prewarm-extract`",
+      "acceptance": "与 title-screen-parts-extract 同模式：`view/app_shell.gd` 现 650 行——把预热带（`_prewarm_run_assets`/`_prewarm_run_steps`/`_prewarm_alive`/`_prepare_run_node`，约 191~270 行）原样迁到 `view/app_shell_prewarm.gd`（`AppShellPrewarm`，全 static、`host` 为 AppShell 实例动态读写 `host._run_demo`/`host._run_host`/`host.prewarm_done` 并调 `host.is_in_run()`/`host._on_exit_to_title`/`host._on_replay_requested`，不写 `host: AppShell` 也不反向引用 AppShell 避免 class_name 循环）；`app_shell.gd` 保留 4 个同名薄委托（`_prewarm_run_assets`/`_prewarm_run_steps`/`_prewarm_alive`/`_prepare_run_node`，`_ready` 调用与 `test_settings_home_style`/`test_daily_challenge` 直调路径不变）并降到 ≤590 行；异步协程 await 前仍确认 `host.is_inside_tree() and host.get_tree() != null`（切路由/释放即停手，不报 `data.tree is null`）；不新增 public 入口、不改预热顺序/信号接线；行为零变化：全量 1507+新增全绿无加载失败脚本（grep \"Failed to load script",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T05:21:01+08:00",
-      "id": "i18n-content-en-us-2",
-      "status": "done",
-      "commit": "7682609",
-      "tests": 1104
-    },
     {
       "at": "2026-12-22T06:01:17+08:00",
       "id": "i18n-content-en-us-3",
@@ -1534,6 +1539,13 @@
       "status": "done",
       "commit": "a5cac55",
       "tests": 1501
+    },
+    {
+      "at": "2026-12-23T23:44:02+08:00",
+      "id": "battle-turn-extract",
+      "status": "done",
+      "commit": "0efaebe",
+      "tests": 1507
     }
   ]
 }
