@@ -413,6 +413,8 @@ func test_profile_motion_params_come_from_motion_json() -> void:
 
 
 func test_profile_value_rollers_roll_from_zero_to_real_meta() -> void:
+	# 连签按「今天」往前数：固定今天，避免跨天后硬编码日期让 daily_streak 变 0（时间炸弹）。
+	DailyChallenge.override_today("2026-12-22")
 	var meta := {
 		"runs_cleared": 4,
 		"runs_lost": 2,
