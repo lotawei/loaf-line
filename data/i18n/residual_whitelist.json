@@ -28,7 +28,15 @@
     },
     "view/skill_info_copy.gd": {
       "kind": "data_fallback",
-      "reason": "LEAN_SKILL / STAR2 / 3★ 待实装前缀 / 通用效果描述是数据默认文案，显示口全部经 I18n.content_text 覆写（en_US 120 字段全覆盖）"
+      "reason": "STAR2 / 3★ 待实装前缀是数据默认文案，显示口全部经 I18n.content_text 覆写（en_US 120 字段全覆盖）"
+    },
+    "view/skill_info_copy_data.gd": {
+      "kind": "data_fallback",
+      "reason": "LEAN_SKILL / ITEM_SUMMARY_COPY 静态表（从 skill_info_copy.gd 原样迁入）是数据默认文案，显示口全部经 I18n.content_text 覆写"
+    },
+    "view/skill_info_copy_parts.gd": {
+      "kind": "data_fallback",
+      "reason": "通用效果短语 / 带队人阶段兜底文案（从 skill_info_copy.gd 原样迁入），显示口经 I18n.content_text / I18n.t 覆写"
     },
     "view/skill_info_panel.gd": {
       "kind": "zh_color_keyword",
