@@ -4,7 +4,7 @@ extends Control
 ## 首页 / 图鉴共用底部悬浮 tab 栏（设计稿 docs/design/ui-redesign/home-codex-redesign.md §1）。
 ## 4 个 tab：house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；
 ## 图标走 UiIcons 矢量 SDF（无位图、无描边）；选中橙 + 图标上方 34×6 胶囊 + 文字加粗。
-## 图鉴 → 路由 collection；我的 → 路由 profile（hook on_profile，缺省直走路由）；摊位仍占位（点了不崩）。
+## 图鉴 → 路由 collection；我的 → 路由 profile；摊位 → 路由 stall（hook on_collection/on_profile/on_stall，缺省直走路由）。
 ## 参数常量与 design_tokens.json → tabs 对齐，避免在多个页面各写一份布局数字。
 
 const TAB_BAR_POS := Vector2(32, 1396)
@@ -21,7 +21,7 @@ const TAB_DEFS: Array[Dictionary] = [
 		"icon": "book_open",
 		"route": "collection",
 	},
-	{"id": "store", "label_key": "home.tab.store", "icon": "store", "route": ""},
+	{"id": "store", "label_key": "home.tab.store", "icon": "store", "route": "stall"},
 	{"id": "me", "label_key": "home.tab.me", "icon": "user_round", "route": "profile"},
 ]
 
@@ -271,7 +271,8 @@ func _on_tab_pressed(id: String) -> void:
 			_call_route_hook("on_collection", GameRouter.ROUTE_COLLECTION)
 		elif route == "profile":
 			_call_route_hook("on_profile", GameRouter.ROUTE_PROFILE)
-		## 摊位：占位 no-op（后续单接，不新增规则）
+		elif route == "stall":
+			_call_route_hook("on_stall", GameRouter.ROUTE_STALL)
 		return
 
 

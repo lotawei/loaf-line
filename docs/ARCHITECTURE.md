@@ -22,7 +22,7 @@
   - `data/roster` 池子表（`pool_24.json` / `reserve.json`）
   - `data/balance` 系数层：经济常量与全局乘区（`sim/balance.gd` 是唯一公式入口，见该目录 README）
   - `data/i18n` 界面文案表（`index.json` + `<locale>.json`，经 `core/i18n.gd` 读取，见 `docs/design/i18n.md`）
-  - `data/stall` 摊位：局外金币表 `coins.json` + 商品表 `offers.json`（3 件称号，英文覆写 `data/i18n/en_US/content.json` 的 `stall.*`；摊位页面在后续切片，见 `docs/design/stall/README.md`）
+  - `data/stall` 摊位：局外金币表 `coins.json` + 商品表 `offers.json`（3 件称号，英文覆写 `data/i18n/en_US/content.json` 的 `stall.*`；摊位页面 `stall` 路由 `view/stall.tscn` + `view/stall_screen.gd`，HomeTabBar store tab 直连，见 `docs/design/stall/README.md`）
 - **`tests/`**：GUT 单测；规则以模拟层测试为第一证明，不要只靠手玩。
 - **`art/`**：调色板与单位精灵契约；`scripts/` 提供 `run_tests.sh` 与 `lint.sh`。
 

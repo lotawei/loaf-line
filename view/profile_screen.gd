@@ -341,6 +341,7 @@ func _build_tab_bar() -> void:
 			"on_home": func() -> void: _on_back_hook(),
 			"on_collection": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_COLLECTION),
 			"on_profile": func() -> void: pass,
+			"on_stall": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_STALL),
 		},
 		"me"
 	)

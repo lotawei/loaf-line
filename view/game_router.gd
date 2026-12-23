@@ -11,6 +11,7 @@ const ROUTE_MAIN := "main"
 const ROUTE_STAGE_SELECT := "stage_select"
 const ROUTE_COLLECTION := "collection"
 const ROUTE_PROFILE := "profile"
+const ROUTE_STALL := "stall"
 const ROUTE_DEBUG_VFX := "debug_vfx"
 const ROUTE_DEBUG_MOTION := "debug_motion"
 ## 路由表：路由 id → 场景路径 + 元信息（title 给文档/调试看；debug 标记调试页）。
@@ -37,6 +38,12 @@ const ROUTES := {
 	{
 		"scene": "res://view/profile.tscn",
 		"title": "我的",
+		"debug": false,
+	},
+	"stall":
+	{
+		"scene": "res://view/stall.tscn",
+		"title": "杂货摊",
 		"debug": false,
 	},
 	"debug_vfx":

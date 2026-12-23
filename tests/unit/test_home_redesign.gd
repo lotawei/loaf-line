@@ -45,6 +45,7 @@ func _hooks(rec: Dictionary) -> Dictionary:
 		"on_continue": func() -> void: rec["continue"] = int(rec.get("continue", 0)) + 1,
 		"on_collection": func() -> void: rec["collection"] = int(rec.get("collection", 0)) + 1,
 		"on_profile": func() -> void: rec["profile"] = int(rec.get("profile", 0)) + 1,
+		"on_stall": func() -> void: rec["stall"] = int(rec.get("stall", 0)) + 1,
 		"on_daily": func() -> void: rec["daily"] = int(rec.get("daily", 0)) + 1,
 	}
 
@@ -81,7 +82,7 @@ func test_home_tab_bar_has_four_tabs_with_single_selected_pill() -> void:
 	assert_eq(bar.active_tab_id(), "collection")
 
 
-func test_home_tab_bar_collection_tab_routes_and_placeholders_are_safe() -> void:
+func test_home_tab_bar_collection_tab_routes_and_stall_hook_wired() -> void:
 	var rec := {}
 	var title := _title(rec)
 	var collection := title.find_child("BtnCollection", true, false) as Button
@@ -96,7 +97,8 @@ func test_home_tab_bar_collection_tab_routes_and_placeholders_are_safe() -> void
 	store.pressed.emit()
 	me.pressed.emit()
 	assert_eq(int(rec.get("profile", 0)), 1, "我的 tab 走 on_profile hook")
-	assert_eq(int(rec.get("collection", 0)), 1, "摊位占位不触发现有回调")
+	assert_eq(int(rec.get("stall", 0)), 1, "摊位 tab 走 on_stall hook（队列 stall-page 接线）")
+	assert_eq(int(rec.get("collection", 0)), 1, "摊位 tab 不误触图鉴回调")
 	assert_eq(GameRouter.current_route, "", "有 hook 时不切路由、不崩溃")
 
 
@@ -116,6 +118,15 @@ func test_home_tab_bar_me_without_hook_falls_back_to_profile_route() -> void:
 	var me := bar.find_child("Tab_me", true, false) as Button
 	me.pressed.emit()
 	assert_eq(GameRouter.current_route, "profile", "无 on_profile hook 时我的 tab 直走 profile 路由")
+
+
+func test_home_tab_bar_store_without_hook_falls_back_to_stall_route() -> void:
+	var host := Control.new()
+	add_child_autofree(host)
+	var bar := HomeTabBar.new().build(host, {}, "house", "BtnCollection")
+	var store := bar.find_child("Tab_store", true, false) as Button
+	store.pressed.emit()
+	assert_eq(GameRouter.current_route, "stall", "无 on_stall hook 时摊位 tab 直走 stall 路由")
 
 
 func test_title_screen_home_layout_nodes_and_boss_is_vector_drawn() -> void:
