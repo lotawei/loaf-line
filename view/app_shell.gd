@@ -58,95 +58,22 @@ func _on_route_exit() -> void:
 
 
 func _build_static_pages() -> void:
-	## 搭标题 / 设置 / 带队人 / 选关四个静态页（全部在 build 时按当前 locale 取文案）。
-	_title_screen = TitleScreen.new()
-	(
-		_title_screen
-		. build(
-			self,
-			{
-				"on_start": _on_start_adventure,
-				"on_settings": _on_open_settings,
-				"on_continue": _on_continue_run,
-				"on_collection": _on_open_collection,
-				"on_profile": _on_open_profile,
-				"on_stall": _on_open_stall,
-				"on_daily": _on_open_daily_challenge,
-				"on_home": Callable(),
-			},
-			_home_data()
-		)
-	)
-	_title = get_node("TitleScreen") as Control
-
-	_settings_screen = SettingsScreen.new()
-	_settings_screen.build(
-		self, {"on_back": _on_settings_back, "on_haptics_changed": _on_haptics_changed}
-	)
-	_settings = get_node("SettingsScreen") as Control
-
-	_leader_screen = LeaderScreen.new()
-	(
-		_leader_screen
-		. build(
-			self,
-			{
-				"on_back": _on_leader_back,
-				"on_depart": _on_leader_depart,
-				"on_continue": _on_continue_run,
-			}
-		)
-	)
-	_leader = get_node("LeaderScreen") as Control
-
-	_stage_select_screen = StageSelectScreen.new()
-	_stage_select = _stage_select_screen.build(
-		self, {"on_back": _on_stage_back, "on_depart": _on_stage_depart}
-	)
+	## 实现已迁 view/app_shell_pages.gd（AppShellPages.build_static_pages）。
+	AppShellPages.build_static_pages(self)
 
 
-func _on_locale_changed(_payload: Dictionary) -> void:
-	## LocalePrefs 切语言后按新 locale 重建静态页（标题 / 设置 / 带队人 / 选关）。
-	_rebuild_static_pages()
+func _on_locale_changed(payload: Dictionary) -> void:
+	## 实现已迁 view/app_shell_pages.gd：切 locale 后重建静态页并保持当前可见页。
+	AppShellPages.on_locale_changed(self, payload)
 
 
 func _rebuild_static_pages() -> void:
-	## 只重建静态页并保持当前可见页；局内 run_demo（_run_host）不重建，
-	## 避免丢当前局/战斗中状态——局内文案按开局时语言显示，回标题后即新语言。
-	var show_title := is_on_title()
-	var show_settings := is_on_settings()
-	var show_leader := is_on_leader()
-	var show_stage := is_on_stage_select()
-	_dismiss_story()
-	for node in [_title, _settings, _leader, _stage_select]:
-		_detach_control(node as Control)
-	_title = null
-	_title_screen = null
-	_settings = null
-	_leader = null
-	_stage_select = null
-	_settings_screen = null
-	_leader_screen = null
-	_stage_select_screen = null
-	_build_static_pages()
-	_title.visible = show_title
-	_settings.visible = show_settings
-	_leader.visible = show_leader
-	_stage_select.visible = show_stage
-	if show_settings:
-		_settings_screen.refresh()
-	elif show_stage:
-		_stage_select_screen.refresh(GameSave.new().load_meta())
-	_refresh_continue_entries()
+	## 实现已迁 view/app_shell_pages.gd：只重建静态页，局内 run_demo 不重建。
+	AppShellPages.rebuild_static_pages(self)
 
 
 static func _detach_control(node: Control) -> void:
-	if node == null or not is_instance_valid(node):
-		return
-	var parent := node.get_parent()
-	if parent != null:
-		parent.remove_child(node)
-	node.queue_free()
+	AppShellPages.detach_control(node)
 
 
 func _handle_cli_route(route: String) -> void:
