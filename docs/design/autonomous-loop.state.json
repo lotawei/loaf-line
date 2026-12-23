@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T11:57:04+08:00",
+  "updated_at": "2026-12-23T12:48:34+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-store",
+    "id": "stall-page",
     "status": "completed",
-    "commit": "d19137d",
-    "at": "2026-12-23T11:57:04+08:00"
+    "commit": "b87af55",
+    "at": "2026-12-23T12:48:34+08:00"
   },
   "items": [
     {
@@ -884,9 +884,15 @@
       "order": 66,
       "title": "摊位 3/4：杂货摊页面 + 路由 stall + HomeTabBar store tab 接线 + 真渲染抽帧",
       "acceptance": "按 docs/design/stall/README.md §4（视觉/交互以该文档为准，首页同风格：森林底+暖纸洗色+LogicalCanvas+56 粗标题+高光纸卡无描边+底部复用 HomeTabBar store active）：新增 `view/stall_screen.gd`（`StallScreen`：Header `StallTitle`「杂货摊」+ 余额胶囊 `StallBalance` 真实 meta.coins 千分位；摊主复用 `BossLady` 小尺寸 + 气泡 `stall.bubble` + 名牌；货架 `StallShelf` 商品卡 `StallOffer_<id>`（2 列，程序化称号纸胶囊预览 + name + desc + 价格/已拥有/佩戴中角标，选中态无描边）；唯一主 CTA `BtnStallAction`（底部渐变圆角，默认选第一件；四态：购买·N 金 / 还差 N 金 禁用 / 佩戴 / 佩戴中 禁用）；点卡选中不直接买；购买/佩戴后即时刷新余额、角标、CTA（调 stall-store 逻辑，view 不写规则））；新增 `view/stall.tscn` + `view/stall.gd`（extends BaseScene：`_on_route_enter` 建 StallScreen、订阅 GameEvents locale_changed 重建、house tab 回 main）；`view/game_router.gd` 加 `ROUTE_STALL = \"stall\"` → view/stall.tscn，`-- --route=stall` 可开（GUT 保护沿用）；`view/home_tab_bar.gd` store tab 改走 `hooks.on_stall`（缺省 `GameRouter.to_scene(\"stall\")`），title/profile/collection/app_shell 的 HomeTabBar hooks 补 `on_stall`；新 `scripts/capture_stall.gd`（非 headless、`CaptureWindow.configure(root, Vector2i(720,1560))`、content_scale_mode DISABLED、MemorySaveStore 示例 meta 含 coins/owned/equipped，出 `stall_zh.png`/`stall_en.png` 到 /Users/work/loaf-line-artifacts/stall/），OCR 复核 + 像素采样（选中橙/纸卡/无描边）+ 文本不溢出（en_US 长描述两行不溢出）；新 `tests/unit/test_stall_screen.gd` ≥8 条（路由/标题与 store active/余额真实值/三商品卡与四态 CTA、点卡选中、购买扣款与刷新、余额不足禁用「还差 N 金」、佩戴写 equipped、en_US 无中文残留、house 回 main）；已有 test_home_redesign 摊位占位断言改为接路由；不改 sim/、golden 6/6 零像素差异（不改 golden）；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步（含新增页面路由契约）。",
-      "status": "queued",
-      "attempts": 0,
-      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+      "status": "done",
+      "attempts": 1,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）",
+      "branch": "auto/stall-page",
+      "started_at": "2026-12-23T12:29:10+08:00",
+      "commit": "b87af55",
+      "done_at": "2026-12-23T12:48:34+08:00",
+      "note": "杂货摊页面 StallScreen + stall 路由 + HomeTabBar store tab 接线 + capture_stall 真渲染抽帧（zh/en OCR+像素采样）+ test_stall_screen 12 条",
+      "tests": 1407
     },
     {
       "id": "stall-title-wear",
@@ -907,13 +913,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T15:19:58+08:00",
-      "id": "story-beats",
-      "status": "done",
-      "commit": "5074b28",
-      "tests": 1013
-    },
     {
       "at": "2026-12-21T16:17:46+08:00",
       "id": "unlock-meta",
@@ -1326,6 +1325,13 @@
       "status": "done",
       "commit": "d19137d",
       "tests": 1394
+    },
+    {
+      "at": "2026-12-23T12:48:34+08:00",
+      "id": "stall-page",
+      "status": "done",
+      "commit": "b87af55",
+      "tests": 1407
     }
   ]
 }
