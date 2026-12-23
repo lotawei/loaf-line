@@ -5,7 +5,8 @@ extends RefCounted
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
 ##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100), locale}
-##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round, unlocked_stages, daily_best, unlocks}
+##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round,
+##               unlocked_stages, daily_best, unlocks, coins}
 ##   daily_best → {YYYY-MM-DD: {cleared, rounds, stars, leader, score}}（每日挑战当日最佳，独立于主线 run 槽）
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
@@ -34,6 +35,7 @@ const DEFAULT_META := {
 	"unlocked_stages": [],
 	"daily_best": {},
 	"unlocks": [],
+	"coins": 0,
 }
 
 var store: SaveStore
@@ -138,6 +140,7 @@ func load_meta() -> Dictionary:
 	out["unlocked_stages"] = _as_id_list(d.get("unlocked_stages", []))
 	out["daily_best"] = DailyChallenge.normalize_best_map(d.get("daily_best", {}))
 	out["unlocks"] = _as_id_list(d.get("unlocks", []))
+	out["coins"] = maxi(_as_int(d.get("coins", 0), 0), 0)
 	return out
 
 
@@ -151,6 +154,7 @@ func save_meta(meta: Dictionary) -> Error:
 		"unlocked_stages": _as_id_list(meta.get("unlocked_stages", [])),
 		"daily_best": DailyChallenge.normalize_best_map(meta.get("daily_best", {})),
 		"unlocks": _as_id_list(meta.get("unlocks", [])),
+		"coins": maxi(_as_int(meta.get("coins", 0), 0), 0),
 	}
 	return store.save(SLOT_META, clean)
 
@@ -171,10 +175,11 @@ func record_run_started() -> void:
 	save_meta(meta)
 
 
-func finish_run(cleared: bool, round_index: int, stage_id: String = "") -> Array:
+func finish_run(cleared: bool, round_index: int, stage_id: String = "", wins: int = 0) -> Array:
 	## 整趟结束（通关/失败）：记入 meta 并清掉进行中的一趟。
 	## 通关时按关卡索引解锁下一关（stage_id 为空 = 旧调用方，不解锁）。
-	## 同时登记本次新解锁的局外内容（UnlockTable.sync），返回新解锁 id 列表给提示层。
+	## 同时按真实胜场入账局外金币（StallCoins.run_reward；旧调用方不传 wins 按 0 胜，
+	## 通关仍拿 clear_bonus），并登记本次新解锁的局外内容（UnlockTable.sync），返回新解锁 id 列表。
 	var meta := load_meta()
 	if cleared:
 		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
@@ -184,10 +189,38 @@ func finish_run(cleared: bool, round_index: int, stage_id: String = "") -> Array
 	else:
 		meta["runs_lost"] = int(meta.get("runs_lost", 0)) + 1
 	meta["best_round"] = maxi(int(meta.get("best_round", 0)), round_index)
+	meta["coins"] = int(meta.get("coins", 0)) + StallCoins.run_reward(cleared, wins)
 	var new_ids: Array = UnlockTable.sync(meta)
 	save_meta(meta)
 	clear_run()
 	return new_ids
+
+
+func add_coins(amount: int) -> int:
+	## 局外金币入账（摊位用）：负数忽略，返回入账后余额。
+	var gain := maxi(amount, 0)
+	var meta := load_meta()
+	var current := int(meta.get("coins", 0))
+	if gain <= 0:
+		return current
+	meta["coins"] = current + gain
+	save_meta(meta)
+	return current + gain
+
+
+func spend_coins(amount: int) -> bool:
+	## 局外金币扣款：余额不足 / 负数 → 不扣返 false；0 → true；成功扣款落盘。
+	if amount < 0:
+		return false
+	if amount == 0:
+		return true
+	var meta := load_meta()
+	var current := int(meta.get("coins", 0))
+	if current < amount:
+		return false
+	meta["coins"] = current - amount
+	save_meta(meta)
+	return true
 
 
 func sync_unlocks() -> Array:

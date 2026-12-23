@@ -98,7 +98,8 @@ func save_breakpoint() -> void:
 		var new_ids: Array = game_save.finish_run(
 			phase == RunLoop.Phase.RUN_CLEAR,
 			int(snap.get("round_index", 1)),
-			str(snap.get("stage_id", run._stage_id))
+			str(snap.get("stage_id", run._stage_id)),
+			int(snap.get("wins", 0))
 		)
 		_notify_unlocks(new_ids)
 
