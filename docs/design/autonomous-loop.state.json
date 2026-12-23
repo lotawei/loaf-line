@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T10:26:06+08:00",
+  "updated_at": "2026-12-23T11:11:18+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-damage-extract",
+    "id": "stall-coins",
     "status": "completed",
-    "commit": "bd4ccaa",
-    "at": "2026-12-23T10:25:56+08:00"
+    "commit": "ecf4234",
+    "at": "2026-12-23T11:11:18+08:00"
   },
   "items": [
     {
@@ -854,9 +854,15 @@
       "order": 64,
       "title": "摊位 1/4：局外金币产出与存档（data/stall/coins.json + core/stall_coins.gd + GameSave.coins）",
       "acceptance": "按 docs/design/stall/README.md §1-§2：新增 `data/stall/coins.json`（schema_version、per_win=1、clear_bonus=3）；新增 `core/stall_coins.gd`（读表经 GameAssets.json、纯函数 `run_reward(cleared, wins) -> int` = per_win*wins + (cleared?clear_bonus:0)）；`platform/game_save.gd`：DEFAULT_META 加 `coins: 0`、load_meta/save_meta 规范化 maxi(int,0)（老存档缺字段回落 0）、`add_coins(amount)->int`、`spend_coins(amount)->bool`（不足不扣返 false）、`finish_run(cleared, round_index, stage_id=\"\", wins=0)` 内按 StallCoins.run_reward 入账；`view/run_save_bridge.gd` 在 RUN_CLEAR/RUN_OVER 调 finish_run 时传真实胜场（从 run 快照/统计取，写清字段来源并测试）；不产每日挑战金币（规格 §1）；不改 sim/ 不动 balance 基线；新 `tests/unit/test_stall_coins.gd` ≥6 条（表值/边界 0 胜失败 0 金/1 胜 1 金/通关额外 3/老存档 coins 缺省 0/add_coins·spend_coins 足与不足/finish_run 主线入账且 RunSaveBridge 传胜场）；首页 TopBar 金币胶囊已读 `_home_data()[\"coins\"]`（真实 meta.coins，验证/加断言）；不改任何画面 → golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0,
-      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+      "status": "done",
+      "attempts": 1,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）",
+      "branch": "auto/stall-coins",
+      "started_at": "2026-12-23T10:57:12+08:00",
+      "commit": "ecf4234",
+      "done_at": "2026-12-23T11:11:18+08:00",
+      "note": "局外金币 coins.json + StallCoins.run_reward + GameSave coins/add_coins/spend_coins/finish_run(win) + RunSaveBridge 真实胜场；每日不产金；9 条新测试",
+      "tests": 1385
     },
     {
       "id": "stall-store",
@@ -895,13 +901,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T13:34:59+08:00",
-      "id": "park-ranger",
-      "status": "done",
-      "commit": "0e5e941",
-      "tests": 991
-    },
     {
       "at": "2026-12-21T14:28:31+08:00",
       "id": "stage-1-hard",
@@ -1314,6 +1313,13 @@
       "status": "done",
       "commit": "bd4ccaa",
       "tests": 1376
+    },
+    {
+      "at": "2026-12-23T11:11:18+08:00",
+      "id": "stall-coins",
+      "status": "done",
+      "commit": "ecf4234",
+      "tests": 1385
     }
   ]
 }
