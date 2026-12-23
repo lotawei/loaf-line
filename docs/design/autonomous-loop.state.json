@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T22:28:48+08:00",
+  "updated_at": "2026-12-23T23:08:14+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-rig-anim-extract",
+    "id": "title-screen-parts-extract",
     "status": "completed",
-    "commit": "bce3a5b",
-    "at": "2026-12-23T22:28:03+08:00"
+    "commit": "a5cac55",
+    "at": "2026-12-23T23:08:14+08:00"
   },
   "items": [
     {
@@ -1096,18 +1096,25 @@
       "order": 81,
       "title": "技术债：`view/title_screen.gd`（503 行）首页块构建与静态样式拆出到 `view/title_screen_parts.gd`",
       "acceptance": "与 codex-units-parts-extract / synergy-bar-parts-extract 同模式：`view/title_screen.gd` 现 503 行——把首页块构建与静态样式（`_flat`/`_transparent_button_style`/`_place`/`_build_top_bar`/`_fit_settings_row`/`_build_title_plaque`/`_build_boss`/`_build_bubble`/`_build_cta`/`_secondary_visual`/`_build_secondary`/`_build_stats`，约 86~462 行）原样迁到 `view/title_screen_parts.gd`（`TitleScreenParts`，全 static、host 为 `TitleScreen` 实例动态写 `host._level_label`/`_coins_label`/`_stage_tag_label`/`_wins_label`/`_codex_label`/`_deepest_label`/`_streak_badge`/`_streak_label`/`_bubble_label`/`_bubble_anim`/`_coins_roller`/`_wins_roller`/`_codex_roller`/`_deepest_roller`/`_codex_total`/`_boss` 并调 `host._place`/`host.hooks_callback`/`host._on_boss_tapped`，不反向引用 `TitleScreen` 避免 class_name 循环）；`title_screen.gd` 保留同名薄委托（`_flat`/`_transparent_button_style`/`_place`/`_build_top_bar`/`_fit_settings_row`/`_build_title_plaque`/`_build_boss`/`_build_bubble`/`_build_cta`/`_secondary_visual`/`_build_secondary`/`_build_stats`）与常量别名（`DESIGN_SIZE`/`CTA_POS`/`CTA_SIZE`），`build`/`refresh_home`/`_reapply_insets`/`_on_boss_tapped`/`_roll_value`/`format_count`/`hooks_callback` 留在宿主；降到 ≤230 行；不新增 public 入口、不改节点名/文案 key/坐标/配色/字号/无描边样式/信号接线；行为/画面零变化：全量 1495+新增全绿无加载失败脚本（grep \"Failed to load script",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/title-screen-parts-extract",
+      "started_at": "2026-12-23T23:00:10+08:00",
+      "commit": "a5cac55",
+      "done_at": "2026-12-23T23:08:14+08:00",
+      "note": "首页块构建与静态样式拆到 TitleScreenParts，title_screen 503→189 行；+6 测试 1501；golden 6/6 零差异",
+      "tests": 1501
+    },
+    {
+      "id": "battle-turn-extract",
+      "order": 82,
+      "title": "技术债：sim/battle.gd（764 行）回合解析块拆出到 sim/battle_turn.gd",
+      "acceptance": "与 battle-damage-extract / skill-runtime-effects-extract 同模式：`sim/battle.gd` 现 764 行——把回合解析块（`_resolve_actor_turn`/`_resolve_actor_turn_inner`/`_resolve_play_dead_turn`/`_resolve_skip_turn`/`_skip`/`_tick_envy_curse`/`_envy_hesitate_on`/`_apply_envy_hesitate`/`_tick_turn_end_statuses`，约 174~362 行）原样迁到独立 sim helper `sim/battle_turn.gd`（`BattleTurn`，全 static、host 为 Battle 实例动态读 `host._skills`/`_habits`/`_lines`/`_beat` 并调 `host._emit`/`get_combatant`/`_is_front` 等既有 helper，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 `battle_damage.gd`/`battle_targets.gd`；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；`battle.gd` 保留同名薄委托（`step` 调用路径不变）并降到 ≤600 行；行为零变化：全量 1501+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、`tests/fixtures/balance/*.csv` 逐字节不变且 `test_balance_baseline`/`test_balance_probe_policy` 全绿；新 `tests/unit/test_battle_turn.gd` ≥5 条（正常出手 / 装死回合 `_resolve_play_dead_turn` / 跳过原因 `_skip` 与 `_resolve_skip_turn`（含 hide_pounces 扑击门控）/ envy_curse 拍段 `_tick_envy_curse`+犹豫 / 回合末状态跳拍 `_tick_turn_end_statuses` 掉血与到期、薄委托与源码契约 ≤600 行 + helper 不反向引用）；`AGENTS.md` 与 `docs/ARCHITECTURE.md` 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T04:39:53+08:00",
-      "id": "i18n-content-en-us-1",
-      "status": "done",
-      "commit": "aa47698",
-      "tests": 1099
-    },
     {
       "at": "2026-12-22T05:21:01+08:00",
       "id": "i18n-content-en-us-2",
@@ -1520,6 +1527,13 @@
       "status": "done",
       "commit": "bce3a5b",
       "tests": 1495
+    },
+    {
+      "at": "2026-12-23T23:08:14+08:00",
+      "id": "title-screen-parts-extract",
+      "status": "done",
+      "commit": "a5cac55",
+      "tests": 1501
     }
   ]
 }
