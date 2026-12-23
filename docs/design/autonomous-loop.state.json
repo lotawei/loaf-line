@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T18:29:33+08:00",
+  "updated_at": "2026-12-23T19:09:17+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-fx-extract",
+    "id": "top-menu-extract",
     "status": "completed",
-    "commit": "051998e",
-    "at": "2026-12-23T18:29:33+08:00"
+    "commit": "b1f2c7a",
+    "at": "2026-12-23T19:09:07+08:00"
   },
   "items": [
     {
@@ -1012,18 +1012,25 @@
       "order": 75,
       "title": "技术债：view/top_menu.gd（582 行）设置面板/开关文案块拆出到独立 view helper",
       "acceptance": "与 battle-fx-extract / stall-screen-extract 同模式：view/top_menu.gd 现 582 行——把设置面板与开关文案块（_build_settings / _build_bgm_volume_row / _toggle_text / _sound_text / _bgm_text / _haptics_on / _haptic_text，及必要的私有样式 helper）原样迁到独立 view helper view/top_menu_settings.gd（如 `TopMenuSettings`，全 static、host 为 TopMenu 实例动态读 host._demo 等字段并调 host 既有 helper / 写回 host 节点字段，不反向引用 TopMenu 以免 class_name 循环，同 battle_fx_card.gd；不新增 public 入口、不改节点名/文案 key/配色/字号/布局/信号接线，RNG 无变化）；top_menu.gd 保留环菜单/遮罩/选项/音量行、同名薄委托并降到 ≤470 行；行为/画面零变化（不改数据/文案表）：全量 1458+新增全绿无加载失败脚本（grep \\\"Failed to load script|Ignoring script\\\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；新 tests/unit/test_top_menu_settings.gd ≥5 条（设置面板节点名与中英开关文案基线、音量行构建与持久化读写、薄委托与 helper 同源、源码契约 top_menu ≤470 行 + helper 不反向引用 TopMenu）；tests/unit/test_top_menu*.gd 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/top-menu-extract",
+      "started_at": "2026-12-23T19:01:10+08:00",
+      "commit": "b1f2c7a",
+      "done_at": "2026-12-23T19:09:07+08:00",
+      "note": "top_menu 设置面板/开关文案块拆出 TopMenuSettings，582→460 行",
+      "tests": 1465
+    },
+    {
+      "id": "codex-carousel-extract",
+      "order": 76,
+      "title": "技术债：view/codex_units_view.gd（616 行）轮播块拆出到 view/codex_carousel.gd",
+      "acceptance": "与 top-menu-extract / battle-fx-extract 同模式：view/codex_units_view.gd 现 616 行（自限 ≤620）——把轮播块（_build_carousel/_build_arrows/_step/_refresh/_refresh_carousel/_make_side_card/_on_side_card_pressed/_make_center_card，约 136~450 行）原样迁到独立 view helper view/codex_carousel.gd（CodexCarousel，全 static、host 为 CodexUnitsView 实例动态读 host._catalog/_ids/_index/_hooks/_carousel_layer/_drag/_dots_row 并调 host 既有方法，不反向引用 CodexUnitsView 避免 class_name 循环；不新增 public 入口、不改节点名/尺寸/配色/透明度/信号接线）；codex_units_view.gd 保留同名薄委托并降到 ≤470 行；行为/画面零变化：全量 1465+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_codex_carousel.gd ≥5 条（中卡/侧卡/箭头/圆点节点名与首尾循环、点箭头/侧卡/圆点切索引并刷新详情、拖动层 CodexCarouselDrag 接线与 snap 目标、薄委托与源码契约 ≤470 行 + helper 不反向引用）；tests/unit/test_codex_redesign.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T00:10:40+08:00",
-      "id": "i18n-content-text",
-      "status": "done",
-      "commit": "bd5964c",
-      "tests": 1066
-    },
     {
       "at": "2026-12-22T01:01:56+08:00",
       "id": "i18n-content-wire",
@@ -1436,6 +1443,13 @@
       "status": "done",
       "commit": "051998e",
       "tests": 1458
+    },
+    {
+      "at": "2026-12-23T19:09:07+08:00",
+      "id": "top-menu-extract",
+      "status": "done",
+      "commit": "b1f2c7a",
+      "tests": 1465
     }
   ]
 }

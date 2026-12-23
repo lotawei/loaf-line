@@ -56,6 +56,7 @@
 - 旧 kind 特效绘制：`view/vfx_layer.gd`（355 行，`_draw` 分派 / `KIND_*` 常量 / `setup`·`set_progress`·`_shape_params`·`peak_alpha`·`_eased` 生命周期 + 16 个同名薄委托）+ `view/vfx_legacy_draw.gd`（`VfxLegacyDraw`：16 种旧 kind 绘制块 `draw_sweep/flash/burst/mote/ring/pool/link/mark/note/cloud/droplet/plus/bolt/dome/wedge` + `_slice`，全 static、host 为 VfxLayer 实例动态读配方字段并调 `host._eased`，不反向引用 `VfxLayer`；确定性同参数同命令）
 - 技能说明文案：`view/skill_info_copy.gd`（310 行，`trigger_label/star_multiplier/scaled_stat/rarity_label/row_label/build/item_*/cost_line/build_item/habit_tier2_text` 等入口 + 常量别名 `LEAN_SKILL`/`ITEM_SUMMARY_COPY`/`TRIGGER_KEY`（真值在 `SkillInfoCopyData`）+ `_effect_phrase`/`leader_stage_line/rows/tooltip` 同名薄委托）+ `view/skill_info_copy_data.gd`（`SkillInfoCopyData`：三张静态表常量原样迁出，不反向引用）+ `view/skill_info_copy_parts.gd`（`SkillInfoCopyParts`：`effect_phrase(eff, atk)` + `leader_stage_line/rows/tooltip(leader_def)`，全 static、入参 dict、不反向引用；文案逐字不变）
 - 棋盘卡绘制：`view/battle_fx.gd`（400 行，槽位动画状态机 / tick / `play`·`push_*` + 7 个同名薄委托 + `POSE_KEYS` 别名）+ `view/battle_fx_card.gd`（`BattleFxCard`：`paint_battle_card`·`clear_card_fx`·`hp_state_for`·`apply_hp_pop`·`reset_hp_card`·`hide_card_overlays`·`apply_decal_node` + `POSE_KEYS`，全 static、host 为 BattleFx 实例动态读字段并调既有 helper，不反向引用 `BattleFx`；行为/画面不变）
+- 环形功能菜单：`view/top_menu.gd`（460 行，环菜单/遮罩/选项/环形展开动效 + 11 个同名薄委托）+ `view/top_menu_settings.gd`（`TopMenuSettings`：设置卡节点构建 / 音量滑条行 / 开关文案 / 打开回填 / 四个开关与音量回调，全 static、host 为 TopMenu 实例，不反向引用 `TopMenu`；行为/画面不变）
 
 模拟层须保持表驱动、通用效果，禁止按角色加 `if unit_id == ...` 分支：
 
