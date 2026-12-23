@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T15:41:35+08:00",
+  "updated_at": "2026-12-23T16:24:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-screen-extract",
+    "id": "vfx-shapes-extract",
     "status": "completed",
-    "commit": "6294e96",
-    "at": "2026-12-23T15:41:35+08:00"
+    "commit": "eeda650",
+    "at": "2026-12-23T16:24:46+08:00"
   },
   "items": [
     {
@@ -956,18 +956,25 @@
       "order": 71,
       "title": "技术债：view/vfx_shapes.gd（762 行）11 种元素形状绘制 + 几何 helper 拆出到独立 view helper",
       "acceptance": "与 stall-screen-extract / tutorial-overlay-extract 同模式：view/vfx_shapes.gd 现 762 行——把 11 个元素形状绘制（draw_flame/draw_ember/draw_shard/draw_frost_ring/draw_ripple/draw_splash/draw_smoke/draw_miasma/draw_bubble/draw_dizzy/draw_mist）与私有几何 helper（_ribbon_points/_puff/_splash_pos/_tongue_points/_ellipse_points/_blob_points/_star_points/_fpos/_ease）原样迁到独立 view helper view/vfx_shape_draw.gd（如 `VfxShapeDraw`，全 static、纯函数式画布调用，不反向引用 VfxShapes 以免 class_name 循环；不新增 public 入口、不改种子/取点顺序/颜色/alpha/绘制命令顺序，RNG 无变化）；vfx_shapes.gd 保留 is_element_kind / draw_kind 分派与 GOLDEN/SEGS/ELEMENT_KINDS 常量别名 + 同名 static 薄委托，降到 ≤220 行；行为/画面零变化（不改数据/VFX 配方）：全量 1435+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；新 tests/unit/test_vfx_shape_draw.gd ≥5 条（记录型假画布逐 kind 绘制命令数与首命令确定性、同一参数两次绘制字节一致、draw_kind 分派与薄委托同源、is_element_kind 名单与未知 kind 守门、样式 helper 签名/参数夹取边界、源码契约 vfx_shapes ≤220 行 + helper 不反向引用 VfxShapes）；tests/unit/test_vfx_elements.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-shapes-extract",
+      "started_at": "2026-12-23T16:13:11+08:00",
+      "commit": "eeda650",
+      "done_at": "2026-12-23T16:24:46+08:00",
+      "note": "vfx_shapes 11 形状+几何 helper 拆 VfxShapeDraw；vfx_shapes 762→147 行（≤220）；ghost.png 零变化",
+      "tests": 1441
+    },
+    {
+      "id": "vfx-layer-extract",
+      "order": 72,
+      "title": "技术债：view/vfx_layer.gd（699 行）16 种旧 kind 绘制块拆出到独立 view helper",
+      "acceptance": "与 vfx-shapes-extract / stall-screen-extract 同模式：view/vfx_layer.gd 现 699 行——把 16 种旧 kind 的绘制块（_draw_sweep(is_residue)/_draw_flash/_draw_burst/_draw_mote/_draw_ring/_draw_pool/_draw_link/_draw_mark/_draw_note/_draw_cloud/_draw_droplet/_draw_plus/_draw_bolt/_draw_dome/_draw_wedge + _slice，约 255~681 行）原样迁到独立 view helper view/vfx_legacy_draw.gd（如 `VfxLegacyDraw`，全 static、host 为 VfxLayer 实例动态读 host 字段并调既有 helper，不反向引用 VfxLayer 以免 class_name 循环，同 vfx_shape_draw.gd；不新增 public 入口、不改种子/取点顺序/颜色/alpha/绘制命令顺序，RNG 无变化）；vfx_layer.gd 保留 _draw 分派与 KIND_* 常量 + 节点生命周期（setup/_apply_blend/set_progress/set_link_ends/_shape_params/peak_alpha）+ 同名薄委托，降到 ≤470 行；行为/画面零变化（不改数据/VFX 配方）：全量 1441+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；新 tests/unit/test_vfx_legacy_draw.gd ≥5 条（记录型假画布逐旧 kind 绘制命令数与首命令确定性、同一参数两次绘制字节一致、_draw 分派与薄委托同源、_slice 夹取与未知 kind 守门、源码契约 vfx_layer ≤470 行 + helper 不反向引用 VfxLayer）；tests/unit/test_vfx_elements.gd 与 test_vfx_library.gd 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data/配方",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T19:43:39+08:00",
-      "id": "i18n-battle-pages",
-      "status": "done",
-      "commit": "856aea4",
-      "tests": 1038
-    },
     {
       "at": "2026-12-21T20:23:58+08:00",
       "id": "i18n-battle-log",
@@ -1380,6 +1387,13 @@
       "status": "done",
       "commit": "6294e96",
       "tests": 1435
+    },
+    {
+      "at": "2026-12-23T16:24:46+08:00",
+      "id": "vfx-shapes-extract",
+      "status": "done",
+      "commit": "eeda650",
+      "tests": 1441
     }
   ]
 }
