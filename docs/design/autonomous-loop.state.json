@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T09:43:04+08:00",
+  "updated_at": "2026-12-23T10:26:06+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-runtime-effects-extract",
+    "id": "battle-damage-extract",
     "status": "completed",
-    "commit": "bb827de",
-    "at": "2026-12-23T09:42:42+08:00"
+    "commit": "bd4ccaa",
+    "at": "2026-12-23T10:25:56+08:00"
   },
   "items": [
     {
@@ -840,18 +840,25 @@
       "order": 63,
       "title": "技术债：sim/battle.gd（972 行）伤害结算管线拆出到 sim/battle_damage.gd",
       "acceptance": "与 skill-runtime-effects-extract / battle-extract 同模式：sim/battle.gd 现 972 行——把伤害结算管线（_apply_damage 600~700 / _prepare_incoming 701~710 / _deal_direct 711~834，约 235 行）原样迁到独立 sim helper sim/battle_damage.gd（BattleDamage，全 static、host 为 Battle 实例动态读 host._skills/host._habits/host._stats/host._beat/_lines 并调 host._emit 等既有 helper，不写 host: Battle 也不反向引用 Battle 以免 class_name 循环，同 battle_targets.gd/battle_stats.gd；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；battle.gd 保留 _apply_damage/_prepare_incoming/_deal_direct 同名薄委托（Callable(self, \"_deal_direct\") 接线与所有调用路径不变）并降到 ≤800 行；行为零变化：全量 1369+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_damage.gd ≥6 条（伤害管线直测：常规伤害与护盾/雨衣/减伤/装死·隐藏不可选、福祸相依等 skill 修正入口、真伤 no_habit_triggers/no_ledger、row_hit 穿透 blend/enlighten、击杀与 hp_after 事件、薄委托与源码契约 ≤800 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/battle-damage-extract",
+      "started_at": "2026-12-23T10:16:09+08:00",
+      "commit": "bd4ccaa",
+      "done_at": "2026-12-23T10:25:56+08:00",
+      "note": "伤害结算管线拆到 sim/battle_damage.gd（972→764 行），7 条新测试",
+      "tests": 1376
+    },
+    {
+      "id": "habit-effects-extract",
+      "order": 64,
+      "title": "技术债：sim/habit_runtime.gd（771 行）受击/跳过/连携触发块拆出到 sim/habit_effects.gd",
+      "acceptance": "与 battle-damage-extract / habit-runtime-extract 同模式：sim/habit_runtime.gd 现 771 行（gdlint 1200 红线余量 429）——把受击/跳过/连携触发块（on_hit_resolved / before_damage / on_faint / try_cheat_death / on_unit_skipped / _try_pass_buck / try_join_attack / note_target_hit / _side_has_item，约 160~500 行）原样迁到独立 sim helper sim/habit_effects.gd（HabitEffects，全 static、host 为 HabitRuntime 实例动态读 host._lines/_puddles/_emit 并调 host.active_tier/host.effect_param/host.adjacent_slots/host._emit_habit 等既有 helper，不反向引用 HabitRuntime 避免 class_name 循环，同 sim/habit_field_objects.gd；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；habit_runtime.gd 保留同名薄委托（battle/_skills/skill_effect_handlers 与全部测试调用路径不变）并降到 ≤520 行；行为零变化：全量 1376+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_habit_effects.gd ≥6 条（受击减伤/老油条脸皮厚/福祸相关触发、on_hit_resolved 毛发·反伤类触发、try_cheat_death 天命人命硬、on_unit_skipped 跳过触发、try_join_attack 连携、薄委托与源码契约 ≤520 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T12:40:00+08:00",
-      "id": "daily-challenge",
-      "status": "done",
-      "commit": "b62c62f",
-      "tests": 989
-    },
     {
       "at": "2026-12-21T13:34:59+08:00",
       "id": "park-ranger",
@@ -1264,6 +1271,13 @@
       "status": "done",
       "commit": "bb827de",
       "tests": 1369
+    },
+    {
+      "at": "2026-12-23T10:25:56+08:00",
+      "id": "battle-damage-extract",
+      "status": "done",
+      "commit": "bd4ccaa",
+      "tests": 1376
     }
   ]
 }
