@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T01:07:59+08:00",
+  "updated_at": "2026-12-24T01:49:19+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-items-extract",
+    "id": "settings-screen-parts-extract",
     "status": "completed",
-    "commit": "ea7be5d",
-    "at": "2026-12-24T01:07:59+08:00"
+    "commit": "0474aa4",
+    "at": "2026-12-24T01:48:48+08:00"
   },
   "items": [
     {
@@ -1150,18 +1150,25 @@
       "order": 85,
       "title": "技术债：view/settings_screen.gd（492 行）静态样式与行构建块拆出到 view/settings_screen_parts.gd",
       "acceptance": "与 title-screen-parts-extract / top-menu-extract 同模式：把静态样式（`_card_style`/`_pill_style`/`_style_pill`/`_style_slider`/`_grabber_texture`/`_transparent_style`）与行构建块（`_toggle_button`/`_toggle_row`/`_build_bgm_volume_row`/`_build_language_row`/`_build_back_cta`/`_refresh_pair`/`_refresh_toggle`/`_refresh_locale_buttons`/`_refresh_bgm_value`/`_refresh_haptic`）原样迁到独立 view helper `view/settings_screen_parts.gd`（`SettingsScreenParts`，全 static、host 为 SettingsScreen 实例动态读写 `_root`/`_content`/`_sfx_on_btn`/`_sfx_off_btn`/`_bgm_on_btn`/`_bgm_off_btn`/`_bgm_slider`/`_bgm_value_label`/`_haptic_on`/`_haptic_on_btn`/`_haptic_off_btn`/`_locale_buttons` 并调 host 既有方法，不反向引用 SettingsScreen 以免 class_name 循环）；`view/settings_screen.gd` 保留同名薄委托与常量别名（`BGM_SLIDER_WIDTH`/`CARD_RADIUS`/`PILL_RADIUS`/`TOGGLE_BUTTON_SIZE`/`LOCALE_BUTTON_MIN_WIDTH` 真值在 helper，`test_settings_home_style.gd` 读 `SettingsScreen.CARD_RADIUS` 等）；**492 → ≤300 行**；节点名/文案 key/配色/字号/信号接线逐字不变；行为零变化：全量 1520+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（设置页不在 golden，不改 golden）、validate ok、python tools 21 过、`tests/fixtures/balance/*.csv` 逐字节不变；新 `tests/unit/test_settings_screen_parts.gd` ≥5 条（卡片/胶囊/滑条样式与常量别名同源、开关行与文案、音量滑条行与持久化、语言行与切换、返回 CTA 与薄委托同源 + 源码契约 ≤300 行 + helper 不反向引用）；`test_settings_home_style.gd`/`test_i18n.gd`/`test_bgm.gd` 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/settings-screen-parts-extract",
+      "started_at": "2026-12-24T01:42:08+08:00",
+      "commit": "0474aa4",
+      "done_at": "2026-12-24T01:48:48+08:00",
+      "note": "settings_screen.gd 492→273 行，静态样式与行构建块迁 view/settings_screen_parts.gd（SettingsScreenParts）",
+      "tests": 1527
+    },
+    {
+      "id": "tutorial-overlay-ui-extract",
+      "order": 86,
+      "title": "技术债：view/tutorial_overlay.gd（557 行）UI 构建/绘制/显隐块拆出到 view/tutorial_overlay_view.gd",
+      "acceptance": "同 settings-screen-parts-extract：把 _build_ui/_make_ring_box/_set_visible_state 与绘制段原样迁到 view/tutorial_overlay_view.gd（TutorialOverlayView，全 static、host 为 TutorialOverlay 实例、不反向引用宿主），tutorial_overlay.gd 保留同名薄委托与常量别名并降到 ≤500 行；行为/画面零变化（全量 1527+新增、lint ok、golden 6/6 零像素、validate ok、python tools 过）；新 tests/unit/test_tutorial_overlay_view.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T07:24:45+08:00",
-      "id": "i18n-en-us-layout",
-      "status": "done",
-      "commit": "aaacf4d",
-      "tests": 1118
-    },
     {
       "at": "2026-12-22T08:04:18+08:00",
       "id": "i18n-residual-view-copy",
@@ -1574,6 +1581,13 @@
       "status": "done",
       "commit": "ea7be5d",
       "tests": 1520
+    },
+    {
+      "at": "2026-12-24T01:48:48+08:00",
+      "id": "settings-screen-parts-extract",
+      "status": "done",
+      "commit": "0474aa4",
+      "tests": 1527
     }
   ]
 }
