@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T03:52:37+08:00",
+  "updated_at": "2026-12-24T04:33:26+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-icons-shapes-extract",
+    "id": "story-overlay-extract",
     "status": "completed",
-    "commit": "341a5d5",
-    "at": "2026-12-24T03:52:26+08:00"
+    "commit": "7cb5b2b",
+    "at": "2026-12-24T04:33:26+08:00"
   },
   "items": [
     {
@@ -1206,18 +1206,25 @@
       "order": 89,
       "title": "技术债：view/story_overlay.gd（484 行）UI 构建/绘制块拆出到 view/story_overlay_view.gd",
       "acceptance": "与 ui-icons-shapes-extract / skill-info-panel-extract 同模式：把 UI 构建与绘制块（_ensure_built/_build_skip_bar/_build_card/_build_art_window/_apply_art/_render/_render_dots，约 184~484 行）原样迁到独立 view helper view/story_overlay_view.gd（StoryOverlayView，全 static、host 为 StoryOverlay 实例动态读写遮罩/纸卡/立绘窗/文本/dots 等节点与字段并调 host 既有方法/信号，不反向引用 StoryOverlay 以免 class_name 循环；不新增 public 入口、不改节点名/文案 key/配色/字号/布局/信号接线）；story_overlay.gd 保留 open/open_lines/is_open/line_count/current_index/current_line/speaker_name/advance/skip/_finish/_apply_safe_insets/_gui_input/_input 与同名薄委托，降到 ≤240 行；行为/画面零变化：全量 1543+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_story_overlay_view.gd ≥5 条（skip bar/纸卡/立绘窗节点名·样式·矩形基线、apply_art 有图/无图/未知 unit、render 逐句文本·dots 当前/总数·末句按钮文案、薄委托同源 + 源码契约 ≤240 行 + helper 不反向引用 StoryOverlay）；test_story_overlay*.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/story-overlay-extract",
+      "started_at": "2026-12-24T04:24:07+08:00",
+      "commit": "7cb5b2b",
+      "done_at": "2026-12-24T04:33:26+08:00",
+      "note": "view/story_overlay.gd 484→209 行，UI 构建/绘制块迁 StoryOverlayView；结构探针 main vs worktree 逐字节一致",
+      "tests": 1549
+    },
+    {
+      "id": "app-shell-pages-extract",
+      "order": 90,
+      "title": "技术债：view/app_shell.gd（587 行，自限 ≤590）静态页构建/重建块拆出到 view/app_shell_pages.gd",
+      "acceptance": "与 app-shell-prewarm-extract / story-overlay-extract 同模式：`view/app_shell.gd` 现 587 行（自限 ≤590，仅 3 行缓冲）——把静态页构建 / 重建块（`_build_static_pages`/`_rebuild_static_pages`/`_detach_control`/`_on_locale_changed`，约 60~150 行）原样迁到独立 view helper `view/app_shell_pages.gd`（`AppShellPages`，全 static、host 为 AppShell 实例动态读写 `_title_screen`/`_settings_screen`/`_leader_screen`/`_stage_select_screen`/`_title`/`_settings`/`_leader`/`_stage_select` 并调 host 既有方法 `_home_data`/`is_on_title`/`is_on_settings`/`is_on_leader`/`is_on_stage_select`/`_dismiss_story`/`_refresh_continue_entries`/`_on_start_adventure`/`_on_open_settings`/`_on_continue_run`/`_on_open_collection`/`_on_open_profile`/`_on_open_stall`/`_on_daily`/`_on_settings_back`/`_on_haptics_changed`/`_on_leader_back`/`_on_leader_depart`/`_on_stage_back`/`_on_stage_depart` 与 `host.get_node(...)`，不写 `host: AppShell` 也不反向引用 AppShell 避免 class_name 循环；不新增 public 入口、不改节点名/信号接线/重建顺序与「保持当前可见页、局内 run_demo 不重建」语义）；`app_shell.gd` 保留 4 个同名薄委托（`_build_static_pages`/`_rebuild_static_pages`/`_detach_control`/`_on_locale_changed`，`_ready` 建静页、`GameEvents` locale 订阅与测试直调路径不变）并降到 ≤520 行；行为/画面零变化：全量 1549+新增全绿无加载失败脚本（grep `Failed to load script|Ignoring script` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 `tests/unit/test_app_shell_pages.gd` ≥5 条（build 建出 TitleScreen/SettingsScreen/LeaderScreen/StageSelectScreen 且同名节点在树、hooks 回调接线、切 locale 重建后保持当前可见页（标题/设置/带队人/选关）且局内 run 不重建、`_detach_control` 空/有父节点安全、薄委托同源 + 源码契约 ≤520 行 + helper 不反向引用 AppShell）；`test_base_scene.gd`/`test_i18n_locale_switch_ui.gd`/`test_story_intro_overlay.gd` 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T10:00:45+08:00",
-      "id": "run-demo-extract",
-      "status": "done",
-      "commit": "f54f56a",
-      "tests": 1143
-    },
     {
       "at": "2026-12-22T11:24:55+08:00",
       "id": "ui-home-redesign",
@@ -1630,6 +1637,13 @@
       "status": "done",
       "commit": "341a5d5",
       "tests": 1543
+    },
+    {
+      "at": "2026-12-24T04:33:26+08:00",
+      "id": "story-overlay-extract",
+      "status": "done",
+      "commit": "7cb5b2b",
+      "tests": 1549
     }
   ]
 }
