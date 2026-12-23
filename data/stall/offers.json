@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "offers": [
+    {
+      "id": "title_nap_master",
+      "kind": "title",
+      "price": 3,
+      "order": 1,
+      "name": "午睡冠军",
+      "desc": "把午睡当成正事的人，才有资格拿这个称号。"
+    },
+    {
+      "id": "title_floor_regular",
+      "kind": "title",
+      "price": 5,
+      "order": 2,
+      "name": "地板常客",
+      "desc": "趴过最多次地板，也最懂哪块地板最暖。"
+    },
+    {
+      "id": "title_shop_legend",
+      "kind": "title",
+      "price": 8,
+      "order": 3,
+      "name": "货架传说",
+      "desc": "看过一万次货架刷新，总能一眼挑到想要的。"
+    }
+  ]
+}

@@ -2,9 +2,9 @@ extends GutTest
 
 ## 英文数据内容翻译切片 2（队列 `i18n-content-en-us-2`）：
 ## 盘上 data/i18n/en_US/content.json 的 skills 覆盖池内 24 个技能 × name|trigger|body|star2|star3 = 120 字段；
-## 切片 4 收尾后 12 个 kind 全覆盖（余 leaders/events/tutorial/meta/combos/stages/daily 已补）；
+## 切片 4 收尾后 13 个 kind 全覆盖（余 leaders/events/tutorial/meta/combos/stages/daily 已补）；
 ## 缺译回退契约由未知字段守护（不记 missing_keys）、zh_CN 逐字不变；
-## 英文值非空、无中文残留、`{atk}` 等占位符与中文原文一致；I18nCoverage 406 = covered 406 + missing 0；
+## 英文值非空、无中文残留、`{atk}` 等占位符与中文原文一致；I18nCoverage 412 = covered 412 + missing 0；
 ## 图鉴 / 技能说明面板 / 战斗日志三处显示口读到英文，`{atk}` 数值由调用方传。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
@@ -94,7 +94,7 @@ func test_en_us_content_skills_slice2_schema_and_counts() -> void:
 		var entries: Dictionary = content[raw_kind]
 		for raw_id in entries.keys():
 			total += (entries[raw_id] as Dictionary).size()
-	assert_eq(total, 406, "切片 1+2+3+4 总字段数 = 326 + 77")
+	assert_eq(total, 412, "切片 1+2+3+4 总字段数 = 326 + 77")
 	var raw_skills: Array = []
 	for raw_skill_id in skills.keys():
 		var fields: Dictionary = skills[raw_skill_id]
@@ -148,13 +148,13 @@ func test_en_us_skill_values_non_empty_no_cjk_and_placeholders_match() -> void:
 	)
 
 
-func test_coverage_406_split_into_246_covered_and_157_missing_by_kind() -> void:
+func test_coverage_412_split_into_246_covered_and_157_missing_by_kind() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 406)
+	assert_eq(expected.size(), 412)
 	var summary := I18nCoverage.summary_for_current()
-	assert_eq(int(summary.get("expected", 0)), 406)
-	assert_eq(int(summary.get("covered", 0)), 406, "切片 4 收尾：406 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 412)
+	assert_eq(int(summary.get("covered", 0)), 412, "切片 4 收尾：412 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	var covered_by_kind: Dictionary = {}
@@ -175,7 +175,8 @@ func test_coverage_406_split_into_246_covered_and_157_missing_by_kind() -> void:
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8, "combos 覆盖 8/8（切片 4）")
 	assert_eq(int(covered_by_kind.get("stages", 0)), 3, "stages 覆盖 3/3（切片 4）")
 	assert_eq(int(covered_by_kind.get("daily", 0)), 1, "daily 覆盖 1/1（切片 4）")
-	assert_eq(covered_by_kind.size(), 12, "12 个 kind 全部有覆写")
+	assert_eq(int(covered_by_kind.get("stall", 0)), 6, "stall 覆盖 6/6（摊位商品）")
+	assert_eq(covered_by_kind.size(), 13, "13 个 kind 全部有覆写")
 	assert_eq(missing.size(), 0, "无缺译")
 
 

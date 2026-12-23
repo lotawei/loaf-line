@@ -49,8 +49,8 @@ func test_interface_tables_no_longer_duplicate_title_daily() -> void:
 	assert_false(en.has("title.daily"), "en_US 不再重复 title.daily")
 	assert_eq(
 		zh.size(),
-		405,
-		"界面文案表 379 - 1（去重 title.daily）+ 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14"
+		421,
+		"界面文案表 379 - 1（去重 title.daily）+ 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14 + 摊位 16"
 	)
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 

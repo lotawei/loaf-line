@@ -4,7 +4,7 @@ extends GutTest
 ## 羁绊条（SynergyBar 标题/详情/进度/横幅）、货架卡价格与已售、前后排标记、
 ## 倒地/装死气泡、图鉴手记锁定进度（UnlockTable）、StoryOverlay 跳过/继续/出发/提示、
 ## RunBattleAwards 称号棋名（units.name 覆写）、事件 battle_notice 与开战提示模板。
-## zh_CN 逐字不变；en_US 走盘上表，`missing_keys()` 空；I18nCoverage 406 条全覆盖。
+## zh_CN 逐字不变；en_US 走盘上表，`missing_keys()` 空；I18nCoverage 412 条全覆盖。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
 const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
@@ -91,8 +91,8 @@ func test_en_us_tables_aligned_and_no_cjk_on_new_keys() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(
 		en.size(),
-		405,
-		"界面文案表 310 + 32 + 38 - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14"
+		421,
+		"界面文案表 310 + 32 + 38 - title.daily 去重 + 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14 + 摊位 16"
 	)
 	var zh_keys: Array = zh.keys()
 	zh_keys.sort()
@@ -293,7 +293,7 @@ func test_en_us_battle_awards_uses_english_unit_name() -> void:
 	assert_eq(I18n.missing_keys(), [])
 
 
-func test_en_us_event_battle_notice_and_coverage_406() -> void:
+func test_en_us_event_battle_notice_and_coverage_412() -> void:
 	var content: Dictionary = GameAssets.json(EN_CONTENT_PATH).get("content", {})
 	var events: Dictionary = content.get("events", {})
 	for event_id in ["catnip_tea", "nap_bell", "shower"]:
@@ -320,10 +320,10 @@ func test_en_us_event_battle_notice_and_coverage_406() -> void:
 	)
 	assert_eq(I18n.missing_keys(), [])
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 406, "Coverage 403 + battle_notice 3")
+	assert_eq(expected.size(), 412, "Coverage 403 + battle_notice 3")
 	var summary := I18nCoverage.summary_for_current()
-	assert_eq(int(summary.get("covered", 0)), 406, "en_US 全覆盖")
-	assert_eq(int(summary.get("expected", 0)), 406)
+	assert_eq(int(summary.get("covered", 0)), 412, "en_US 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 412)
 	assert_eq(I18nCoverage.missing_for_current(), [])
 	var event_fields := 0
 	for raw in expected:

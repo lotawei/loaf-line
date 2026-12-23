@@ -2,8 +2,8 @@ extends GutTest
 
 ## 英文数据内容翻译切片 4（队列 `i18n-content-en-us-4`）：收尾余 77 字段
 ## （leaders 24 / events 23 / tutorial 11 / meta 10 / combos 8 / stages 3 / daily 1）。
-## 盘上 data/i18n/en_US/content.json 12 个 kind 全量 406 字段；zh_CN 逐字不变；
-## I18nCoverage 406 = covered 406 / missing 0；英文值非空、无中文残留、占位符与中文原文一致；
+## 盘上 data/i18n/en_US/content.json 13 个 kind 全量 412 字段；zh_CN 逐字不变；
+## I18nCoverage 412 = covered 412 / missing 0；英文值非空、无中文残留、占位符与中文原文一致；
 ## en_US 下带队人屏/选关页/图鉴手记/商店事件条/引导/组合名/每日标题英文且 missing_keys() 空、切回 zh_CN 恢复。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
@@ -146,7 +146,7 @@ func test_slice4_schema_ids_and_field_counts_match_coverage() -> void:
 		var entries: Dictionary = content[raw_kind]
 		for raw_id in entries.keys():
 			total += (entries[raw_id] as Dictionary).size()
-	assert_eq(total, 406, "切片 4 收尾：12 个 kind 共 406 字段")
+	assert_eq(total, 412, "切片 4 收尾：13 个 kind 共 412 字段")
 	for kind in SLICE4_KINDS.keys():
 		var entries: Dictionary = content.get(kind, {})
 		var fields := 0
@@ -217,14 +217,14 @@ func test_slice4_values_non_empty_no_cjk_and_placeholders_match_raw() -> void:
 	)
 
 
-func test_coverage_406_fully_covered_with_zero_missing() -> void:
+func test_coverage_412_fully_covered_with_zero_missing() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 406)
+	assert_eq(expected.size(), 412)
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
-	assert_eq(int(summary.get("expected", 0)), 406)
-	assert_eq(int(summary.get("covered", 0)), 406, "12 个 kind 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 412)
+	assert_eq(int(summary.get("covered", 0)), 412, "13 个 kind 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	assert_eq(I18nCoverage.missing_for_current(), [], "缺译清单为空")
@@ -246,7 +246,7 @@ func test_coverage_406_fully_covered_with_zero_missing() -> void:
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8)
 	assert_eq(int(covered_by_kind.get("stages", 0)), 3)
 	assert_eq(int(covered_by_kind.get("daily", 0)), 1)
-	assert_eq(covered_by_kind.size(), 12, "每类期望字段都有覆写")
+	assert_eq(covered_by_kind.size(), 13, "每类期望字段都有覆写")
 	assert_eq(_counts(missing), {}, "无任何缺译 kind")
 	assert_eq(I18n.missing_keys(), [], "盘上英文表零界面缺 key")
 

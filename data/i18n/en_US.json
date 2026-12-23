@@ -407,6 +407,22 @@
     "profile.stat_daily_streak": "Streak",
     "profile.stat_journal": "Journal Unlocked",
     "profile.journal_fraction": "{unlocked}/{total}",
-    "profile.empty_value": "—"
+    "profile.empty_value": "—",
+    "stall.title": "General Store",
+    "stall.subtitle": "A Ju's General Store · Cosmetics only",
+    "stall.bubble": "What would you like to take home today?",
+    "stall.keeper": "Shopkeeper · A Ju",
+    "stall.balance": "Coins",
+    "stall.price": "{price} coins",
+    "stall.cta_buy": "Buy · {price} coins",
+    "stall.cta_missing": "{gap} coins short",
+    "stall.cta_equip": "Wear",
+    "stall.cta_equipped": "Wearing",
+    "stall.badge_equipped": "Wearing",
+    "stall.owned": "Owned",
+    "stall.buy_success": "Bought · {name}",
+    "stall.equip_success": "Now wearing · {name}",
+    "stall.insufficient": "Not enough coins",
+    "stall.empty": "The shelf is empty for now. Come back later."
   }
 }

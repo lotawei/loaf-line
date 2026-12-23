@@ -741,6 +741,20 @@
       "daily_challenge": {
         "title": "Daily Challenge"
       }
+    },
+    "stall": {
+      "title_nap_master": {
+        "name": "Nap Champion",
+        "desc": "Only those who treat napping as serious business earn this title."
+      },
+      "title_floor_regular": {
+        "name": "Floor Regular",
+        "desc": "Napped on the floor more than anyone, and knows which plank is the warmest."
+      },
+      "title_shop_legend": {
+        "name": "Shelf Legend",
+        "desc": "After ten thousand shop refreshes, still spots the right pick at a glance."
+      }
     }
   }
 }

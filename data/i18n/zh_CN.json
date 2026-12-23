@@ -407,6 +407,22 @@
     "profile.stat_daily_streak": "当前连签",
     "profile.stat_journal": "手记解锁",
     "profile.journal_fraction": "{unlocked}/{total}",
-    "profile.empty_value": "—"
+    "profile.empty_value": "—",
+    "stall.title": "杂货摊",
+    "stall.subtitle": "阿橘的杂货摊 · 纯外观收藏",
+    "stall.bubble": "今天想带点什么回去？",
+    "stall.keeper": "老板娘 · 阿橘",
+    "stall.balance": "金币",
+    "stall.price": "{price} 金",
+    "stall.cta_buy": "购买 · {price} 金",
+    "stall.cta_missing": "还差 {gap} 金",
+    "stall.cta_equip": "佩戴",
+    "stall.cta_equipped": "佩戴中",
+    "stall.badge_equipped": "佩戴中",
+    "stall.owned": "已拥有",
+    "stall.buy_success": "购买成功 · {name}",
+    "stall.equip_success": "已佩戴 · {name}",
+    "stall.insufficient": "金币不足",
+    "stall.empty": "货架暂时空了，过几天再来看看。"
   }
 }

@@ -36,6 +36,8 @@ const DEFAULT_META := {
 	"daily_best": {},
 	"unlocks": [],
 	"coins": 0,
+	"stall_owned": [],
+	"stall_equipped": "",
 }
 
 var store: SaveStore
@@ -141,10 +143,16 @@ func load_meta() -> Dictionary:
 	out["daily_best"] = DailyChallenge.normalize_best_map(d.get("daily_best", {}))
 	out["unlocks"] = _as_id_list(d.get("unlocks", []))
 	out["coins"] = maxi(_as_int(d.get("coins", 0), 0), 0)
+	var owned := StallOffers.normalize_owned(d.get(StallOffers.META_OWNED, []))
+	out[StallOffers.META_OWNED] = owned
+	out[StallOffers.META_EQUIPPED] = StallOffers.normalize_equipped(
+		owned, d.get(StallOffers.META_EQUIPPED, "")
+	)
 	return out
 
 
 func save_meta(meta: Dictionary) -> Error:
+	var owned := StallOffers.normalize_owned(meta.get(StallOffers.META_OWNED, []))
 	var clean := {
 		"tutorial_done": _as_bool(meta.get("tutorial_done", false), false),
 		"runs_started": maxi(_as_int(meta.get("runs_started", 0), 0), 0),
@@ -155,6 +163,9 @@ func save_meta(meta: Dictionary) -> Error:
 		"daily_best": DailyChallenge.normalize_best_map(meta.get("daily_best", {})),
 		"unlocks": _as_id_list(meta.get("unlocks", [])),
 		"coins": maxi(_as_int(meta.get("coins", 0), 0), 0),
+		StallOffers.META_OWNED: owned,
+		StallOffers.META_EQUIPPED:
+		StallOffers.normalize_equipped(owned, meta.get(StallOffers.META_EQUIPPED, "")),
 	}
 	return store.save(SLOT_META, clean)
 
@@ -221,6 +232,54 @@ func spend_coins(amount: int) -> bool:
 	meta["coins"] = current - amount
 	save_meta(meta)
 	return true
+
+
+# —— 摊位（阿橘的杂货摊）：拥有与佩戴称号（逻辑在 core/stall_offers.gd）——
+
+
+func stall_owned() -> Array:
+	## 已拥有商品 id（去重排序；老存档缺字段 → []）。
+	return load_meta().get(StallOffers.META_OWNED, [])
+
+
+func stall_equipped() -> String:
+	## 当前佩戴称号 id（未佩戴 / 不在 owned → 空串）。
+	return load_meta().get(StallOffers.META_EQUIPPED, "")
+
+
+func stall_can_afford(offer_id: String) -> bool:
+	## 余额够、未拥有、商品存在 → true。
+	return StallOffers.can_afford(load_meta(), offer_id)
+
+
+func stall_buy(offer_id: String) -> bool:
+	## 购买：扣 coins 写 owned（不自动佩戴）；条件不满足不改 meta 返 false。
+	var meta := load_meta()
+	if not StallOffers.buy(meta, offer_id):
+		return false
+	save_meta(meta)
+	return true
+
+
+func stall_equip(offer_id: String) -> bool:
+	## 佩戴：须已拥有；未拥有返 false 不改 meta。
+	var meta := load_meta()
+	if not StallOffers.equip(meta, offer_id):
+		return false
+	save_meta(meta)
+	return true
+
+
+func stall_unequip() -> bool:
+	var meta := load_meta()
+	StallOffers.unequip(meta)
+	save_meta(meta)
+	return true
+
+
+func stall_equipped_title(args: Dictionary = {}) -> String:
+	## 当前佩戴称号显示名（当前语言内容覆写）；未佩戴 → ""。
+	return StallOffers.equipped_title(load_meta(), args)
 
 
 func sync_unlocks() -> Array:

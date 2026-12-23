@@ -72,6 +72,7 @@ static func _collect_expected() -> Array:
 	_collect_meta_and_daily(out)
 	_collect_combos(out)
 	_collect_stages(out)
+	_collect_stall(out)
 	return out
 
 
@@ -310,6 +311,15 @@ static func _collect_stages(out: Array) -> void:
 		var doc := _json(DATA_DIR + "stages/runs/" + stage_id + ".json")
 		if doc.has("name"):
 			_add(out, "stages", stage_id, "name")
+
+
+static func _collect_stall(out: Array) -> void:
+	## 摊位商品（data/stall/offers.json，经 StallOffers 归一化后的合法条目）：name / desc。
+	for raw in StallOffers.offers():
+		var offer: Dictionary = raw
+		var offer_id := str(offer.get("id", ""))
+		for field in ["name", "desc"]:
+			_add(out, "stall", offer_id, field)
 
 
 static func _json(path: String) -> Dictionary:

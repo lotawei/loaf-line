@@ -2,9 +2,9 @@ extends GutTest
 
 ## 英文数据内容翻译切片 1+2+3+4（队列 `i18n-content-en-us-1` / `-2` / `-3` / `-4`）：
 ## 盘上 data/i18n/en_US/content.json 覆盖 units 24 + items 48 + habits 54 + skills 120 + story 80 +
-## leaders 24 + events 23 + tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 共 406 字段；
+## leaders 24 + events 23 + tutorial 11 + meta 10 + combos 8 + stages 3 + daily 1 共 412 字段；
 ## zh_CN 逐字不变；缺译回退契约仍由未知字段守护（不记 missing_keys）；
-## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 406 = covered 406 + missing 0。
+## 英文值非空、无中文残留、占位符与中文原文一致；I18nCoverage 412 = covered 412 + missing 0。
 
 const EN_CONTENT_PATH := "res://data/i18n/en_US/content.json"
 const CJK_RE := "[\\x{4e00}-\\x{9fff}]"
@@ -22,6 +22,7 @@ const TRANSLATED_KINDS := [
 	"combos",
 	"stages",
 	"daily",
+	"stall",
 ]
 
 
@@ -61,6 +62,11 @@ func _expect_keys_per_kind(entries: Array) -> Dictionary:
 
 
 func _raw_field(kind: String, id: String, field: String) -> String:
+	if kind == "stall":
+		for raw in StallOffers.offers():
+			if str((raw as Dictionary).get("id", "")) == id:
+				return str((raw as Dictionary).get(field, ""))
+		return ""
 	var path := "res://data/%s/%s.json" % [kind, id]
 	if not GameAssets.exists(path):
 		return ""
@@ -80,7 +86,7 @@ func test_en_us_content_schema_has_only_slice1_kinds() -> void:
 	kinds.sort()
 	var expected_kinds := TRANSLATED_KINDS.duplicate()
 	expected_kinds.sort()
-	assert_eq(kinds, expected_kinds, "切片 4 收尾：12 个 kind 全覆盖")
+	assert_eq(kinds, expected_kinds, "切片 4 收尾：13 个 kind 全覆盖")
 	assert_eq((content as Dictionary).get("units", {}).size(), 24)
 	assert_eq((content as Dictionary).get("items", {}).size(), 12)
 	assert_eq((content as Dictionary).get("habits", {}).size(), 9)
@@ -93,6 +99,7 @@ func test_en_us_content_schema_has_only_slice1_kinds() -> void:
 	assert_eq((content as Dictionary).get("combos", {}).size(), 8)
 	assert_eq((content as Dictionary).get("stages", {}).size(), 3)
 	assert_eq((content as Dictionary).get("daily", {}).size(), 1)
+	assert_eq((content as Dictionary).get("stall", {}).size(), 3, "stall 3 件称号")
 
 
 func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
@@ -116,17 +123,17 @@ func test_en_us_content_values_non_empty_plain_and_no_placeholders() -> void:
 				if raw != "":
 					assert_eq(_placeholders(text), _placeholders(raw), "占位符集合与中文原文一致：%s" % key)
 				total += 1
-	assert_eq(total, 406, "切片 1+2+3+4 翻译字段总数 = 326 + 77")
+	assert_eq(total, 412, "切片 1+2+3+4 翻译字段总数 = 326 + 77")
 
 
-func test_coverage_406_split_into_126_covered_and_277_missing_by_kind() -> void:
+func test_coverage_412_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_true(I18n.set_locale("en_US"))
 	var expected := I18nCoverage.expected_fields()
-	assert_eq(expected.size(), 406)
+	assert_eq(expected.size(), 412)
 	var summary := I18nCoverage.summary_for_current()
 	assert_eq(str(summary.get("locale", "")), "en_US")
-	assert_eq(int(summary.get("expected", 0)), 406)
-	assert_eq(int(summary.get("covered", 0)), 406, "切片 4 收尾：406 全覆盖")
+	assert_eq(int(summary.get("expected", 0)), 412)
+	assert_eq(int(summary.get("covered", 0)), 412, "切片 4 收尾：412 全覆盖")
 	var missing: Array = summary.get("missing", [])
 	assert_eq(missing.size(), 0, "missing = 0")
 	var covered_by_kind: Dictionary = {}
@@ -147,7 +154,8 @@ func test_coverage_406_split_into_126_covered_and_277_missing_by_kind() -> void:
 	assert_eq(int(covered_by_kind.get("combos", 0)), 8, "combos 覆盖 8/8")
 	assert_eq(int(covered_by_kind.get("stages", 0)), 3, "stages 覆盖 3/3")
 	assert_eq(int(covered_by_kind.get("daily", 0)), 1, "daily 覆盖 1/1")
-	assert_eq(covered_by_kind.size(), 12, "12 个 kind 全部有覆写")
+	assert_eq(int(covered_by_kind.get("stall", 0)), 6, "stall 覆盖 6/6（摊位商品）")
+	assert_eq(covered_by_kind.size(), 13, "13 个 kind 全部有覆写")
 	assert_eq(missing.size(), 0, "无缺译")
 
 
