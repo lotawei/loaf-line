@@ -850,8 +850,44 @@
       "tests": 1376
     },
     {
-      "id": "habit-effects-extract",
+      "id": "stall-coins",
       "order": 64,
+      "title": "摊位 1/4：局外金币产出与存档（data/stall/coins.json + core/stall_coins.gd + GameSave.coins）",
+      "acceptance": "按 docs/design/stall/README.md §1-§2：新增 `data/stall/coins.json`（schema_version、per_win=1、clear_bonus=3）；新增 `core/stall_coins.gd`（读表经 GameAssets.json、纯函数 `run_reward(cleared, wins) -> int` = per_win*wins + (cleared?clear_bonus:0)）；`platform/game_save.gd`：DEFAULT_META 加 `coins: 0`、load_meta/save_meta 规范化 maxi(int,0)（老存档缺字段回落 0）、`add_coins(amount)->int`、`spend_coins(amount)->bool`（不足不扣返 false）、`finish_run(cleared, round_index, stage_id=\"\", wins=0)` 内按 StallCoins.run_reward 入账；`view/run_save_bridge.gd` 在 RUN_CLEAR/RUN_OVER 调 finish_run 时传真实胜场（从 run 快照/统计取，写清字段来源并测试）；不产每日挑战金币（规格 §1）；不改 sim/ 不动 balance 基线；新 `tests/unit/test_stall_coins.gd` ≥6 条（表值/边界 0 胜失败 0 金/1 胜 1 金/通关额外 3/老存档 coins 缺省 0/add_coins·spend_coins 足与不足/finish_run 主线入账且 RunSaveBridge 传胜场）；首页 TopBar 金币胶囊已读 `_home_data()[\"coins\"]`（真实 meta.coins，验证/加断言）；不改任何画面 → golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
+      "status": "queued",
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+    },
+    {
+      "id": "stall-store",
+      "order": 65,
+      "title": "摊位 2/4：商品表与拥有/佩戴逻辑（data/stall/offers.json + meta.stall_owned/stall_equipped + i18n）",
+      "acceptance": "按 docs/design/stall/README.md §3：新增 `data/stall/offers.json`（schema_version=1，3 件 `kind: \"title\"` 商品：title_nap_master 3 金 / title_floor_regular 5 金 / title_shop_legend 8 金，字段 id/kind/price/order/name/desc，zh 原文在数据表；坏数据/重复 id/负价/缺字段校验并测试）；`platform/game_save.gd` 增 `stall_owned: []`、`stall_equipped: \"\"`（load/save 规范化：id 去重排序、equipped 须在 owned 否则回落空串；老存档缺字段回落默认）；商品/购买/佩戴逻辑（建议 `core/stall_offers.gd` 或 GameSave 扩展，保持 data→core→platform 分层）：`offers()` 按 order、`find(id)`、`can_afford(id)`、`buy(id)->bool`（存在/未拥有/余额足→扣 coins 写 owned，不自动佩戴）、`equip(id)`（须已拥有）、`unequip()`、`equipped_title()`；文案走 `I18n.content_text(\"stall\", id, \"name\"|\"desc\", 原文)`，`data/i18n/en_US/content.json` 补 stall.<id>.name|desc 6 字段，`core/i18n_coverage.gd` 期望字段 406→412 并同步相关计数断言、`scripts/i18n_content_scan.gd -- --locale=en_US --strict` 通过；界面静态文案双表加 `stall.*`（zh_CN/en_US 同增，405→新值，同步 test_i18n_daily_title_source/test_i18n_residual_scan/test_i18n_residual_view_copy 计数断言）；新 `tests/unit/test_stall_store.gd` ≥8 条（表 schema/排序/找 id、坏表不崩、buy 扣款与状态、余额不足不扣、重复买拒绝、equip 未拥有拒绝、equipped 规范化、en_US content_text 覆写与 zh 回退）；不改 sim/、golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
+      "status": "queued",
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+    },
+    {
+      "id": "stall-page",
+      "order": 66,
+      "title": "摊位 3/4：杂货摊页面 + 路由 stall + HomeTabBar store tab 接线 + 真渲染抽帧",
+      "acceptance": "按 docs/design/stall/README.md §4（视觉/交互以该文档为准，首页同风格：森林底+暖纸洗色+LogicalCanvas+56 粗标题+高光纸卡无描边+底部复用 HomeTabBar store active）：新增 `view/stall_screen.gd`（`StallScreen`：Header `StallTitle`「杂货摊」+ 余额胶囊 `StallBalance` 真实 meta.coins 千分位；摊主复用 `BossLady` 小尺寸 + 气泡 `stall.bubble` + 名牌；货架 `StallShelf` 商品卡 `StallOffer_<id>`（2 列，程序化称号纸胶囊预览 + name + desc + 价格/已拥有/佩戴中角标，选中态无描边）；唯一主 CTA `BtnStallAction`（底部渐变圆角，默认选第一件；四态：购买·N 金 / 还差 N 金 禁用 / 佩戴 / 佩戴中 禁用）；点卡选中不直接买；购买/佩戴后即时刷新余额、角标、CTA（调 stall-store 逻辑，view 不写规则））；新增 `view/stall.tscn` + `view/stall.gd`（extends BaseScene：`_on_route_enter` 建 StallScreen、订阅 GameEvents locale_changed 重建、house tab 回 main）；`view/game_router.gd` 加 `ROUTE_STALL = \"stall\"` → view/stall.tscn，`-- --route=stall` 可开（GUT 保护沿用）；`view/home_tab_bar.gd` store tab 改走 `hooks.on_stall`（缺省 `GameRouter.to_scene(\"stall\")`），title/profile/collection/app_shell 的 HomeTabBar hooks 补 `on_stall`；新 `scripts/capture_stall.gd`（非 headless、`CaptureWindow.configure(root, Vector2i(720,1560))`、content_scale_mode DISABLED、MemorySaveStore 示例 meta 含 coins/owned/equipped，出 `stall_zh.png`/`stall_en.png` 到 /Users/work/loaf-line-artifacts/stall/），OCR 复核 + 像素采样（选中橙/纸卡/无描边）+ 文本不溢出（en_US 长描述两行不溢出）；新 `tests/unit/test_stall_screen.gd` ≥8 条（路由/标题与 store active/余额真实值/三商品卡与四态 CTA、点卡选中、购买扣款与刷新、余额不足禁用「还差 N 金」、佩戴写 equipped、en_US 无中文残留、house 回 main）；已有 test_home_redesign 摊位占位断言改为接路由；不改 sim/、golden 6/6 零像素差异（不改 golden）；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步（含新增页面路由契约）。",
+      "status": "queued",
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+    },
+    {
+      "id": "stall-title-wear",
+      "order": 67,
+      "title": "摊位 4/4：我的页 Header 显示当前佩戴称号（ProfileTitleBadge）+ 抽帧溢出复核",
+      "acceptance": "按 docs/design/stall/README.md §5：`view/profile_screen.gd` 在 Header 标题行下/旁显示当前佩戴称号小纸胶囊 `ProfileTitleBadge`（文案取 stall-store 的 equipped_title()，I18n.content_text 明文；无描边；未佩戴（空串）不显示不占位）；文本超宽省略（en_US 长称号）且不越出 720×1560 安全区；`scripts/capture_profile.gd` 示例 meta 加 stall_equipped（+ owned/coins 可选）重拍 `profile_zh.png`/`profile_en.png`（profile 不在 golden 6 屏，不影响 golden），真渲染 720×1560 + OCR 复核称号显示；`tests/unit/test_profile_screen.gd` 增 ≥3 条（已佩戴显示正确明文、未佩戴不显示、720×1560 zh/en 文本宽 ≤ 自身矩形/不越界/不压三卡；卡片无描边既有断言保留）；不改 sim/、golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
+      "status": "queued",
+      "attempts": 0,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+    },
+    {
+      "id": "habit-effects-extract",
+      "order": 68,
       "title": "技术债：sim/habit_runtime.gd（771 行）受击/跳过/连携触发块拆出到 sim/habit_effects.gd",
       "acceptance": "与 battle-damage-extract / habit-runtime-extract 同模式：sim/habit_runtime.gd 现 771 行（gdlint 1200 红线余量 429）——把受击/跳过/连携触发块（on_hit_resolved / before_damage / on_faint / try_cheat_death / on_unit_skipped / _try_pass_buck / try_join_attack / note_target_hit / _side_has_item，约 160~500 行）原样迁到独立 sim helper sim/habit_effects.gd（HabitEffects，全 static、host 为 HabitRuntime 实例动态读 host._lines/_puddles/_emit 并调 host.active_tier/host.effect_param/host.adjacent_slots/host._emit_habit 等既有 helper，不反向引用 HabitRuntime 避免 class_name 循环，同 sim/habit_field_objects.gd；不新增 public 入口、不改规则语义、不搬 RNG 调用顺序）；habit_runtime.gd 保留同名薄委托（battle/_skills/skill_effect_handlers 与全部测试调用路径不变）并降到 ≤520 行；行为零变化：全量 1376+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_habit_effects.gd ≥6 条（受击减伤/老油条脸皮厚/福祸相关触发、on_hit_resolved 毛发·反伤类触发、try_cheat_death 天命人命硬、on_unit_skipped 跳过触发、try_join_attack 连携、薄委托与源码契约 ≤520 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
