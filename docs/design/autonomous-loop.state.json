@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T05:14:16+08:00",
+  "updated_at": "2026-12-24T05:51:00+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "app-shell-pages-extract",
+    "id": "profile-screen-parts-extract",
     "status": "completed",
-    "commit": "3939579",
-    "at": "2026-12-24T05:14:13+08:00"
+    "commit": "59662e3",
+    "at": "2026-12-24T05:50:56+08:00"
   },
   "items": [
     {
@@ -1234,18 +1234,25 @@
       "order": 91,
       "title": "技术债：view/profile_screen.gd（412 行）卡片/数值块构建与静态样式拆出到 view/profile_screen_parts.gd",
       "acceptance": "与 settings-screen-parts-extract / stall-screen-parts-extract 同模式：view/profile_screen.gd 现 412 行——把卡片/数值块构建与静态样式（_flat / _paper_card / _build_header / _build_title_badge / _text_width / _section_title / _stat_tile / _display_value / _attach_roller / _build_battle_card / _build_daily_card / _build_journal_card / _build_tab_bar，约 138~410 行）原样迁到独立 view helper view/profile_screen_parts.gd（ProfileScreenParts，全 static、host 为 ProfileScreen 实例动态读写 host._root/_canvas/_content/_hooks/_meta/_values/_card_index/_rollers 并调 host 既有方法，不反向引用 ProfileScreen 避免 class_name 循环；不新增 public 入口、不改节点名/文案 key/配色/字号/无描边样式/信号接线/motion 挂载）；profile_screen.gd 保留 collect_values/_as_int/build/refresh/apply_safe_insets/_apply_safe_insets/_on_back_hook 与同名薄委托，常量别名保持（STAT_KEYS/ROLL_KEYS/CARD_* /TILE_*/TITLE_BADGE_*/BATTLE_CARD_H/DAILY_CARD_H/JOURNAL_CARD_H 真值可在 helper），412 → ≤260 行；行为/画面零变化：全量 1555+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（profile 不在 golden，不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_profile_screen_parts.gd ≥5 条（Header/ProfileTitle/称号胶囊/三卡 ProfileCard_battle|daily|journal/数值块与文案基线、720×1560 不重叠不越界且 en_US 文本宽 ≤ 自身矩形、卡片与数值块 StyleBoxFlat 无描边、_display_value/空存档 0 与 — 与 collect_values/薄委托同源、源码契约 ≤260 行 + helper 不反向引用 ProfileScreen）；tests/unit/test_profile_screen.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/profile-screen-parts-extract",
+      "started_at": "2026-12-24T05:45:07+08:00",
+      "commit": "59662e3",
+      "done_at": "2026-12-24T05:50:56+08:00",
+      "note": "卡片/数值块构建与静态样式拆出 ProfileScreenParts；412→189 行",
+      "tests": 1560
+    },
+    {
+      "id": "stall-screen-build-extract",
+      "order": 92,
+      "title": "技术债：view/stall_screen.gd（529 行）Header/摊主/气泡/货架/CTA/toast/tab 栏构建块拆出到 view/stall_screen_build.gd",
+      "acceptance": "与 stall-screen-parts-extract / profile-screen-parts-extract 同模式：view/stall_screen.gd 现 529 行——把界面构建块（_initial_meta / _build_header / _build_keeper / _on_keeper_tapped / _build_bubble / _build_shelf / _build_cta / _build_toast / _build_tab_bar，约 156~338 行）原样迁到独立 view helper view/stall_screen_build.gd（StallScreenBuild，全 static、host 为 StallScreen 实例动态读写 host._root/_content/_hooks/_meta/_shelf/_cards/_balance_value/_cta_*_toast/_bubble_anim 并调 host 既有方法与已有 StallScreenParts，不反向引用 StallScreen 避免 class_name 循环；不新增 public 入口、不改节点名/文案 key/配色/字号/无描边样式/信号接线/motion 挂载）；stall_screen.gd 保留 selected_offer_id/cta_state/balance_text/build/refresh/apply_safe_insets/_apply_safe_insets/_on_back_hook、CTA 刷新与购买/佩戴动作、商品卡薄委托与常量别名，529 → ≤400 行；行为/画面零变化：全量 1560+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（stall 不在 golden，不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_stall_screen_build.gd ≥5 条（StallTitle/StallBalance/StallKeeper/StallBubbleLabel/StallShelf/StallCta/BtnStallAction/StallToast/HomeTabBar store active 节点名与文案基线、720×1560 zh/en 布局不溢出、CTA 四态与购买/佩戴流程仍走通（薄委托同源）、点摊主/气泡动效与 tab 路由接线、源码契约 ≤400 行 + helper 不反向引用 StallScreen）；tests/unit/test_stall_screen.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T12:05:43+08:00",
-      "id": "ui-codex-redesign",
-      "status": "done",
-      "commit": "7a8fafb",
-      "tests": 1160
-    },
     {
       "at": "2026-12-22T12:48:15+08:00",
       "id": "ui-motion-pass",
@@ -1658,6 +1665,13 @@
       "status": "done",
       "commit": "3939579",
       "tests": 1555
+    },
+    {
+      "at": "2026-12-24T05:50:56+08:00",
+      "id": "profile-screen-parts-extract",
+      "status": "done",
+      "commit": "59662e3",
+      "tests": 1560
     }
   ]
 }
