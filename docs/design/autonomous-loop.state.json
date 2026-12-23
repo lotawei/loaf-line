@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T14:12:06+08:00",
+  "updated_at": "2026-12-23T15:00:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "habit-effects-extract",
+    "id": "tutorial-overlay-extract",
     "status": "completed",
-    "commit": "7b27619",
-    "at": "2026-12-23T14:11:52+08:00"
+    "commit": "4c8375d",
+    "at": "2026-12-23T15:00:44+08:00"
   },
   "items": [
     {
@@ -928,18 +928,25 @@
       "order": 69,
       "title": "技术债：view/tutorial_overlay.gd（723 行）数据/文案与目标解析块拆出到独立 view helper",
       "acceptance": "与 habit-effects-extract / synergy-bar-extract 同模式：view/tutorial_overlay.gd 现 723 行（gdlint 1200 红线余量 477）——把数据/文案块（_load_data/_default_data/_localized_copy/_format_copy/_merged_step/_index_of/_last_step_id，约 202~336 行）拆到 view/tutorial_copy_data.gd，目标解析块（_resolve_target_rect/_resolve_target_ctrl/_resolve_named_target/_first_offer_button/_deploy_button/_canvas_rect/_has_field_unit/_any_sold_offer，约 570~660 行）拆到 view/tutorial_targets.gd（如 TutorialCopyData / TutorialTargets，全 static、host 为 TutorialOverlay 实例动态读写 host 字段并调 host 既有方法，不反向引用 TutorialOverlay 以免 class_name 循环；不新增 public 入口、不改文案/节点名/布局/输入行为）；tutorial_overlay.gd 保留同名薄委托并降到 ≤560 行；行为/画面零变化：全量 1423+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_tutorial_parts.gd ≥5 条（数据默认表与合并覆盖、en_US 本地化与 {rounds} 格式化、目标解析命名目标/首选货架/上阵按钮/画布矩形、薄委托与源码契约 ≤560 行 + helper 不反向引用 TutorialOverlay）；tests/unit/test_tutorial_overlay.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/tutorial-overlay-extract",
+      "started_at": "2026-12-23T14:43:14+08:00",
+      "commit": "4c8375d",
+      "done_at": "2026-12-23T15:00:44+08:00",
+      "note": "tutorial_overlay.gd 723→560 行：TutorialCopyData（数据/文案）+ TutorialTargets（目标解析），原样搬迁零行为变化；白名单改指 tutorial_copy_data.gd；套件 1429",
+      "tests": 1429
+    },
+    {
+      "id": "stall-screen-extract",
+      "order": 70,
+      "title": "技术债：view/stall_screen.gd（733 行）商品卡构建/刷新块拆出到独立 view helper",
+      "acceptance": "与 tutorial-overlay-extract / synergy-bar-extract 同模式：view/stall_screen.gd 现 733 行（gdlint 1200 红线余量 467）——把商品卡构建/刷新块（_build_offer_card/_refresh_card/_refresh_badge/_build_card_pill/_build_card_name/_build_card_desc/_build_card_badge，约 421~602 行）+ 静态样式/文本宽 helper（_flat/_transparent_style/_text_width）原样迁到独立 view helper view/stall_screen_parts.gd（如 `StallScreenParts`，全 static、host 为 StallScreen 实例动态读写 host 字段并调 host 既有方法，不反向引用 StallScreen 以免 class_name 循环；不新增 public 入口、不改节点名/文案/配色/尺寸/信号接线）；stall_screen.gd 保留同名薄委托并降到 ≤540 行；行为/画面零变化：全量 1429+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden，stall 不在 golden）、validate ok、python tools 21 过；新 tests/unit/test_stall_screen_parts.gd ≥5 条（商品卡节点/胶囊/名字/描述/角标构建、刷新角标价格·已拥有·佩戴中、空表降级、样式 helper、薄委托与源码契约 ≤540 行 + helper 不反向引用 StallScreen）；tests/unit/test_stall_screen.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T18:48:11+08:00",
-      "id": "i18n-foundation",
-      "status": "done",
-      "commit": "3027fd2",
-      "tests": 1033
-    },
     {
       "at": "2026-12-21T19:05:11+08:00",
       "id": "i18n-pages",
@@ -1352,6 +1359,13 @@
       "status": "done",
       "commit": "7b27619",
       "tests": 1423
+    },
+    {
+      "at": "2026-12-23T15:00:44+08:00",
+      "id": "tutorial-overlay-extract",
+      "status": "done",
+      "commit": "4c8375d",
+      "tests": 1429
     }
   ]
 }
