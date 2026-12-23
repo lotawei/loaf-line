@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T04:33:26+08:00",
+  "updated_at": "2026-12-24T05:14:16+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "story-overlay-extract",
+    "id": "app-shell-pages-extract",
     "status": "completed",
-    "commit": "7cb5b2b",
-    "at": "2026-12-24T04:33:26+08:00"
+    "commit": "3939579",
+    "at": "2026-12-24T05:14:13+08:00"
   },
   "items": [
     {
@@ -1220,18 +1220,25 @@
       "order": 90,
       "title": "技术债：view/app_shell.gd（587 行，自限 ≤590）静态页构建/重建块拆出到 view/app_shell_pages.gd",
       "acceptance": "与 app-shell-prewarm-extract / story-overlay-extract 同模式：`view/app_shell.gd` 现 587 行（自限 ≤590，仅 3 行缓冲）——把静态页构建 / 重建块（`_build_static_pages`/`_rebuild_static_pages`/`_detach_control`/`_on_locale_changed`，约 60~150 行）原样迁到独立 view helper `view/app_shell_pages.gd`（`AppShellPages`，全 static、host 为 AppShell 实例动态读写 `_title_screen`/`_settings_screen`/`_leader_screen`/`_stage_select_screen`/`_title`/`_settings`/`_leader`/`_stage_select` 并调 host 既有方法 `_home_data`/`is_on_title`/`is_on_settings`/`is_on_leader`/`is_on_stage_select`/`_dismiss_story`/`_refresh_continue_entries`/`_on_start_adventure`/`_on_open_settings`/`_on_continue_run`/`_on_open_collection`/`_on_open_profile`/`_on_open_stall`/`_on_daily`/`_on_settings_back`/`_on_haptics_changed`/`_on_leader_back`/`_on_leader_depart`/`_on_stage_back`/`_on_stage_depart` 与 `host.get_node(...)`，不写 `host: AppShell` 也不反向引用 AppShell 避免 class_name 循环；不新增 public 入口、不改节点名/信号接线/重建顺序与「保持当前可见页、局内 run_demo 不重建」语义）；`app_shell.gd` 保留 4 个同名薄委托（`_build_static_pages`/`_rebuild_static_pages`/`_detach_control`/`_on_locale_changed`，`_ready` 建静页、`GameEvents` locale 订阅与测试直调路径不变）并降到 ≤520 行；行为/画面零变化：全量 1549+新增全绿无加载失败脚本（grep `Failed to load script|Ignoring script` 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 `tests/unit/test_app_shell_pages.gd` ≥5 条（build 建出 TitleScreen/SettingsScreen/LeaderScreen/StageSelectScreen 且同名节点在树、hooks 回调接线、切 locale 重建后保持当前可见页（标题/设置/带队人/选关）且局内 run 不重建、`_detach_control` 空/有父节点安全、薄委托同源 + 源码契约 ≤520 行 + helper 不反向引用 AppShell）；`test_base_scene.gd`/`test_i18n_locale_switch_ui.gd`/`test_story_intro_overlay.gd` 等原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/app-shell-pages-extract",
+      "started_at": "2026-12-24T05:05:06+08:00",
+      "commit": "3939579",
+      "done_at": "2026-12-24T05:14:13+08:00",
+      "note": "AppShellPages 静态页构建/重建块拆出；587→514 行；+6 测试；golden 6/6 零差异",
+      "tests": 1555
+    },
+    {
+      "id": "profile-screen-parts-extract",
+      "order": 91,
+      "title": "技术债：view/profile_screen.gd（412 行）卡片/数值块构建与静态样式拆出到 view/profile_screen_parts.gd",
+      "acceptance": "与 settings-screen-parts-extract / stall-screen-parts-extract 同模式：view/profile_screen.gd 现 412 行——把卡片/数值块构建与静态样式（_flat / _paper_card / _build_header / _build_title_badge / _text_width / _section_title / _stat_tile / _display_value / _attach_roller / _build_battle_card / _build_daily_card / _build_journal_card / _build_tab_bar，约 138~410 行）原样迁到独立 view helper view/profile_screen_parts.gd（ProfileScreenParts，全 static、host 为 ProfileScreen 实例动态读写 host._root/_canvas/_content/_hooks/_meta/_values/_card_index/_rollers 并调 host 既有方法，不反向引用 ProfileScreen 避免 class_name 循环；不新增 public 入口、不改节点名/文案 key/配色/字号/无描边样式/信号接线/motion 挂载）；profile_screen.gd 保留 collect_values/_as_int/build/refresh/apply_safe_insets/_apply_safe_insets/_on_back_hook 与同名薄委托，常量别名保持（STAT_KEYS/ROLL_KEYS/CARD_* /TILE_*/TITLE_BADGE_*/BATTLE_CARD_H/DAILY_CARD_H/JOURNAL_CARD_H 真值可在 helper），412 → ≤260 行；行为/画面零变化：全量 1555+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（profile 不在 golden，不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_profile_screen_parts.gd ≥5 条（Header/ProfileTitle/称号胶囊/三卡 ProfileCard_battle|daily|journal/数值块与文案基线、720×1560 不重叠不越界且 en_US 文本宽 ≤ 自身矩形、卡片与数值块 StyleBoxFlat 无描边、_display_value/空存档 0 与 — 与 collect_values/薄委托同源、源码契约 ≤260 行 + helper 不反向引用 ProfileScreen）；tests/unit/test_profile_screen.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T11:24:55+08:00",
-      "id": "ui-home-redesign",
-      "status": "done",
-      "commit": "e30b042",
-      "tests": 1153
-    },
     {
       "at": "2026-12-22T12:05:43+08:00",
       "id": "ui-codex-redesign",
@@ -1644,6 +1651,13 @@
       "status": "done",
       "commit": "7cb5b2b",
       "tests": 1549
+    },
+    {
+      "at": "2026-12-24T05:14:13+08:00",
+      "id": "app-shell-pages-extract",
+      "status": "done",
+      "commit": "3939579",
+      "tests": 1555
     }
   ]
 }
