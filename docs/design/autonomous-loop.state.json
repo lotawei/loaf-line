@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T03:06:37+08:00",
+  "updated_at": "2026-12-24T03:52:37+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-info-panel-extract",
+    "id": "ui-icons-shapes-extract",
     "status": "completed",
-    "commit": "b93b761",
-    "at": "2026-12-24T03:06:33+08:00"
+    "commit": "341a5d5",
+    "at": "2026-12-24T03:52:26+08:00"
   },
   "items": [
     {
@@ -1192,18 +1192,25 @@
       "order": 88,
       "title": "技术债：view/ui_icons.gd（507 行）SDF 图元与 31 个图标形状函数拆出到 view/ui_icon_shapes.gd",
       "acceptance": "与 skill-info-panel-extract / vfx-shapes-extract 同模式：view/ui_icons.gd 现 507 行——把 SDF 基础图元（_circle/_ring/_seg/_box/_arc/_poly/_union/_sub）、_shape 分派与 31 个图标 SDF 函数（_coin/_interest/_refresh/_deploy/_sell/_go/_back/_exit/_freeze/_pause/_speed/_log/_fight/_accept/_skip/_menu/_settings/_power/_plus/_home/_book_open/_store/_user_round/_swords/_rotate_ccw/_flame/_search/_filter/_cat/_chevron_left/_chevron_right）原样迁到 view/ui_icon_shapes.gd（UiIconShapes，全 static、纯函数式 Vector2→float，不反向引用 UiIcons 以免 class_name 循环；不新增 public 入口）；ui_icons.gd 保留 names/has_icon/texture（贴图缓存/光栅化留在宿主，改调 UiIconShapes.shape）与同名 static 薄委托及 SIZE/STROKE/THIN 常量别名，降到 ≤140 行；行为/画面零变化（31 个图标 alpha 蒙版逐字节一致、golden 6/6 零像素差异）；新 tests/unit/test_ui_icon_shapes.gd ≥5 条（31 图标 SDF 可调用且负值域非空、代表图标形状边界/对称性基线、UiIcons 薄委托与常量别名同源、UiIcons.texture 缓存与坏名 null 基线、源码契约 ≤140 行 + helper 不反向引用 UiIcons）；test_ui_icons*.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/ui-icons-shapes-extract",
+      "started_at": "2026-12-24T03:38:07+08:00",
+      "commit": "341a5d5",
+      "done_at": "2026-12-24T03:52:26+08:00",
+      "note": "view/ui_icons.gd 507→112 行，SDF 图元/分派/31 图标形状原样迁到 view/ui_icon_shapes.gd（UiIconShapes），31 图标 alpha 蒙版逐字节一致",
+      "tests": 1543
+    },
+    {
+      "id": "story-overlay-extract",
+      "order": 89,
+      "title": "技术债：view/story_overlay.gd（484 行）UI 构建/绘制块拆出到 view/story_overlay_view.gd",
+      "acceptance": "与 ui-icons-shapes-extract / skill-info-panel-extract 同模式：把 UI 构建与绘制块（_ensure_built/_build_skip_bar/_build_card/_build_art_window/_apply_art/_render/_render_dots，约 184~484 行）原样迁到独立 view helper view/story_overlay_view.gd（StoryOverlayView，全 static、host 为 StoryOverlay 实例动态读写遮罩/纸卡/立绘窗/文本/dots 等节点与字段并调 host 既有方法/信号，不反向引用 StoryOverlay 以免 class_name 循环；不新增 public 入口、不改节点名/文案 key/配色/字号/布局/信号接线）；story_overlay.gd 保留 open/open_lines/is_open/line_count/current_index/current_line/speaker_name/advance/skip/_finish/_apply_safe_insets/_gui_input/_input 与同名薄委托，降到 ≤240 行；行为/画面零变化：全量 1543+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_story_overlay_view.gd ≥5 条（skip bar/纸卡/立绘窗节点名·样式·矩形基线、apply_art 有图/无图/未知 unit、render 逐句文本·dots 当前/总数·末句按钮文案、薄委托同源 + 源码契约 ≤240 行 + helper 不反向引用 StoryOverlay）；test_story_overlay*.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T09:23:11+08:00",
-      "id": "i18n-daily-title-source",
-      "status": "done",
-      "commit": "3de4e10",
-      "tests": 1138
-    },
     {
       "at": "2026-12-22T10:00:45+08:00",
       "id": "run-demo-extract",
@@ -1616,6 +1623,13 @@
       "status": "done",
       "commit": "b93b761",
       "tests": 1538
+    },
+    {
+      "at": "2026-12-24T03:52:26+08:00",
+      "id": "ui-icons-shapes-extract",
+      "status": "done",
+      "commit": "341a5d5",
+      "tests": 1543
     }
   ]
 }
