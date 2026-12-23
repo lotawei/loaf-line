@@ -3,6 +3,9 @@ extends RefCounted
 ## 处世哲学技能线的通用效果解释器（拍子制）。Sim 层纯规则，无节点依赖。
 ## 由 SkillRuntime 在 `_apply_effect` 里转交：blend_in / lay_flat / curse_envy / sacrifice_shield
 ## 与被动光环 learned_helplessness；这里的每个数值都从 data/skills/*.json 的 effect 字段读，不为单只棋子分支。
+## 具体实现已拆出：主动效果 → sim/philosophy_effects.gd；端水链接 → sim/philosophy_link.gd；
+## 过犹不及账本 → sim/philosophy_ledger.gd；被动触发/伤害修正 → sim/philosophy_passives.gd。
+## 本文件只留 setup / apply_effect 与同名薄委托（调用路径不变）。
 
 var _battle: Battle
 var _helpless_streak: Array = [0, 0]  ## 习得性无助：按「攻击方阵营」计连续未击杀次数
@@ -40,202 +43,6 @@ func apply_effect(actor: Combatant, effect: Dictionary, context_target: Combatan
 	return result
 
 
-func on_own_action(actor: Combatant) -> void:
-	## 厚积薄发：被动单位每次实际出手（非跳过）记 1 次行动，攒满后下一次攻击加伤。
-	if actor == null:
-		return
-	if _find_skill_effect(actor, "hoard_charge").is_empty():
-		return
-	actor.hoard_actions += 1
-
-
-func on_skip_tick(actor: Combatant) -> void:
-	## 以静制动：每跳过 1 拍攒 1 层（上限 effect.cap），下次攻击按层数加伤。
-	if actor == null:
-		return
-	var eff := _find_skill_effect(actor, "still_counter")
-	if eff.is_empty():
-		return
-	var cap := maxi(1, int(eff.get("cap", 2)))
-	actor.still_skips = mini(actor.still_skips + 1, cap)
-
-
-func attack_bonus(attacker: Combatant) -> int:
-	## 普攻伤害的通用额外加伤：消耗池（塞翁失马 / 掩耳盗铃）+ 厚积薄发层数 + 破罐破摔残血 + 以静制动层数。
-	if attacker == null:
-		return 0
-	var bonus := attacker.consume_attack_bonus()
-	var hoard := _find_skill_effect(attacker, "hoard_charge")
-	if not hoard.is_empty():
-		var need := int(hoard.get("actions", 3)) + 1
-		if attacker.hoard_actions >= need:
-			attacker.hoard_actions = 0
-			var extra := int(hoard.get("bonus", 2))
-			bonus += extra
-			_emit_bonus_habit(attacker, "hoard_charge", extra)
-	var low := _find_skill_effect(attacker, "last_man")
-	if not low.is_empty():
-		var den := maxi(1, int(low.get("hp_den", 3)))
-		var num := maxi(1, int(low.get("hp_num", 1)))
-		if attacker.hp * den <= attacker.max_hp * num:
-			bonus += int(low.get("bonus", 1))
-	var still := _find_skill_effect(attacker, "still_counter")
-	if not still.is_empty() and attacker.still_skips > 0:
-		var extra2 := attacker.still_skips * int(still.get("bonus_per_skip", 1))
-		attacker.still_skips = 0
-		bonus += extra2
-		_emit_bonus_habit(attacker, "still_counter", extra2)
-	return bonus
-
-
-func note_attack_resolved(attacker: Combatant, beat: int, killed: bool) -> void:
-	## 习得性无助光环：按攻击方阵营记连续「攻击未击杀」；满 streak_needed 次让发起该次攻击的单位
-	## 犹豫 hesitate_beats 拍（击杀重置该方计数；同一单位 cooldown_beats 拍内不重复触发）。
-	if attacker == null:
-		return
-	var aura := _find_aura_unit(_battle._other_side(attacker.side), "learned_helplessness")
-	if aura == null:
-		return
-	if killed:
-		_helpless_streak[attacker.side] = 0
-		return
-	_helpless_streak[attacker.side] = int(_helpless_streak[attacker.side]) + 1
-	var need: int = int(_skill_effect_param(aura, "learned_helplessness", "streak_needed", 3))
-	if int(_helpless_streak[attacker.side]) < need:
-		return
-	_helpless_streak[attacker.side] = 0
-	if not attacker.is_alive():
-		return
-	var cooldown: int = int(_skill_effect_param(aura, "learned_helplessness", "cooldown_beats", 2))
-	var key := "%d:%d" % [attacker.side, attacker.slot]
-	if beat - int(_helpless_last_beat.get(key, -999)) < cooldown:
-		return
-	_helpless_last_beat[key] = beat
-	var hesitate: int = int(_skill_effect_param(aura, "learned_helplessness", "hesitate_beats", 1))
-	attacker.apply_status("hesitate", hesitate)
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "hesitate",
-				"side": attacker.side,
-				"slot": attacker.slot,
-				"beats": hesitate,
-				"source": "learned_helplessness",
-			}
-		)
-	)
-	(
-		_battle
-		. _habits
-		. _emit_habit(
-			"learned_helplessness",
-			{
-				"side": attacker.side,
-				"slot": attacker.slot,
-				"unit_id": attacker.unit_id,
-				"source_side": aura.side,
-				"source_slot": aura.slot,
-				"streak": need,
-			}
-		)
-	)
-
-
-func on_wuwei_lay_turn(actor: Combatant) -> void:
-	## 无为而治：躺平期间每次轮到自己，给相邻存活友军各 +ally_shield 护盾，并消耗 1 拍状态。
-	## 3★ 的 self_shield 让自己在躺平每拍也额外 +护盾（默认 0，1★ 行为不变）。
-	## 由 Battle._resolve_actor_turn 在 _skip(actor, "lay_flat") 后调用。
-	if actor == null or not actor.has_status("wuwei_lay"):
-		return
-	var shield: int = int(_skill_effect_param(actor, "lay_flat", "ally_shield", 1))
-	for slot in _battle._habits.adjacent_slots(actor.slot):
-		var ally: Combatant = _battle.get_combatant(actor.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead() or ally == actor:
-			continue
-		ally._add_shield(shield)
-		_emit_shield_gain(ally, shield, "lay_flat")
-	var self_shield: int = int(_skill_effect_param(actor, "lay_flat", "self_shield", 0))
-	if self_shield > 0:
-		actor._add_shield(self_shield)
-		_emit_shield_gain(actor, self_shield, "lay_flat")
-	var left := actor._status_beats("wuwei_lay") - 1
-	if left <= 0:
-		actor.clear_status("wuwei_lay")
-		actor._lay_damage_reduce = 0
-		(
-			_battle
-			. _emit(
-				{
-					"type": "status_cleared",
-					"status": "wuwei_lay",
-					"side": actor.side,
-					"slot": actor.slot,
-				}
-			)
-		)
-	else:
-		actor._statuses["wuwei_lay"] = left
-
-
-func _skill_effect_param(
-	unit: Combatant, etype: String, key: String, default_value: Variant
-) -> Variant:
-	## 从棋子技能 effects 里读某个效果的参数（光环 / 状态类效果没有 _apply_effect 上下文时用）。
-	if unit == null:
-		return default_value
-	for effect in unit.skill.get("effects", []):
-		if not (effect is Dictionary):
-			continue
-		if str(effect.get("type", "")) == etype and effect.has(key):
-			return effect[key]
-	return default_value
-
-
-func _find_skill_effect(unit: Combatant, etype: String) -> Dictionary:
-	## 取棋子技能 effects 里第一个指定 type 的效果（被动标记类技能读参数用）。
-	if unit == null:
-		return {}
-	for effect in unit.skill.get("effects", []):
-		if not (effect is Dictionary):
-			continue
-		if str(effect.get("type", "")) == etype:
-			return effect
-	return {}
-
-
-## ==== 处世哲学第二批（docs/design/philosophy-skills.md §3）：6 个通用效果的最小可行替代 ====
-
-
-func modify_incoming(attacker: Combatant, target: Combatant, raw: int, is_dot: bool = false) -> int:
-	## 伤害入口的通用修正（拍子制、确定性）：
-	## 1) 福祸相依：按减伤前「原始 incoming」判定重击，奇数次福 = 先加 2×伤害护盾，偶数次祸 = +50%；
-	## 2) 过犹不及：唯一最高输出方造成伤害 ×0.7；唯一最高承伤方 incoming ×1.3（reduce_incoming 之前）。
-	if target == null or raw <= 0:
-		return raw
-	var amount := raw
-	amount = _fortune_modify(target, amount, is_dot)
-	if attacker != null and attacker != target and attacker.has_status("over_work"):
-		var work_mult := float(PhilosophyLedger.param(_battle, "work_mult", 0.7))
-		amount = maxi(1, int(floor(float(amount) * work_mult)))
-	if target.has_status("over_hit"):
-		var hit_mult := float(PhilosophyLedger.param(_battle, "hit_mult", 1.3))
-		amount = int(ceil(float(amount) * hit_mult))
-	return amount
-
-
-func account_damage(
-	attacker: Combatant, target: Combatant, raw_incoming: int, no_ledger: bool
-) -> void:
-	## 一次实际结算的伤害入账：天道好轮回记债（含被护盾/减伤挡掉的部分），过犹不及落账并重判。
-	if target == null or raw_incoming <= 0:
-		return
-	note_karma_debt(target, raw_incoming)
-	if not no_ledger:
-		on_damage_settled(attacker, target, raw_incoming)
-
-
 func on_damage_settled(attacker: Combatant, target: Combatant, raw_incoming: int) -> void:
 	## 过犹不及账本（实现见 sim/philosophy_ledger.gd）。
 	PhilosophyLedger.settle_damage(_battle, attacker, target, raw_incoming)
@@ -245,265 +52,7 @@ func on_unit_dead(unit: Combatant) -> void:
 	PhilosophyLedger.unit_dead(_battle, unit)
 
 
-func on_beat_tick(beat: int) -> void:
-	## 天道好轮回：第 settle_beat 拍（默认第 4 拍）按 PLAYER→ENEMY、槽位 0→4 固定顺序结算一次。
-	var pending: Array = []
-	for side in [Battle.Side.PLAYER, Battle.Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _battle.get_combatant(side, slot)
-			if unit == null or unit.karma_fired:
-				continue
-			var eff := _find_skill_effect(unit, "karma_debt")
-			if eff.is_empty():
-				continue
-			if beat >= int(eff.get("settle_beat", 4)):
-				pending.append(unit)
-	for unit in pending:
-		_settle_karma(unit)
-
-
-func note_karma_debt(target: Combatant, raw_incoming: int) -> void:
-	if target == null or raw_incoming <= 0:
-		return
-	var eff := _find_skill_effect(target, "karma_debt")
-	if eff.is_empty() or target.karma_fired:
-		return
-	var beat := _battle.beat_count()
-	var window := int(eff.get("window_beats", 3))
-	if beat < 1 or beat > window:
-		return
-	target.karma_debt += raw_incoming
-
-
-func on_ally_faint_after(fainted: Combatant) -> void:
-	## 塞翁失马：己方任意单位阵亡时，同阵营存活且带 misstep_swing 的单位攒 1 次「下次攻击 +bonus」。
-	if fainted == null:
-		return
-	_buff_misstep_swing(fainted)
-	## 上善若水（悟道版）：己方存活 ≤ floor(上阵/2) 且上阵 ≥2 时，触发一次回满血 + enlighten 2 拍。
-	var side := fainted.side
-	var deployed := int(_battle._deployed_counts[side])
-	if deployed < 2:
-		return
-	var alive := 0
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _battle.get_combatant(side, slot)
-		if ally != null and ally.is_alive() and not ally.is_play_dead() and not ally._is_hidden():
-			alive += 1
-	if alive > int(deployed / 2):
-		return
-	for slot2 in range(Board.SLOT_COUNT):
-		var unit: Combatant = _battle.get_combatant(side, slot2)
-		if unit == null or unit.enlighten_used:
-			continue
-		var eff := _find_skill_effect(unit, "enlighten")
-		if eff.is_empty():
-			continue
-		if not unit.is_alive() or unit.is_play_dead() or unit._is_hidden():
-			continue
-		_trigger_enlighten(unit, eff)
-
-
-func resolve_enlighten_end(unit: Combatant) -> void:
-	## 上善若水：enlighten 2 拍结束，对敌方前排 2 格各 1 点真伤，并自回 1 血。
-	if unit == null or _battle.is_finished():
-		return
-	var eff := _find_skill_effect(unit, "enlighten")
-	var front_damage := int(eff.get("front_damage", 1)) if not eff.is_empty() else 1
-	var self_heal := int(eff.get("self_heal", 1)) if not eff.is_empty() else 1
-	var enemy_side := _battle._other_side(unit.side)
-	var enemy_alive := false
-	for slot in range(Board.SLOT_COUNT):
-		var cand: Combatant = _battle.get_combatant(enemy_side, slot)
-		if cand != null and cand.is_alive():
-			enemy_alive = true
-			break
-	if enemy_alive:
-		for slot2 in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-			var victim: Combatant = _battle.get_combatant(enemy_side, slot2)
-			if victim == null or not victim.is_alive() or victim.is_play_dead():
-				continue
-			_battle._deal_direct(unit, victim, front_damage, true, true)
-	if unit.is_alive() and not unit.is_play_dead():
-		_battle._heal_unit(unit, self_heal, {"source": "enlighten"})
-
-
-func roll_dodge(target: Combatant) -> bool:
-	## 难得糊涂：每 5 次可被选中的单体受击中的第 2、第 4 次必闪避（40% 确定性轮转）。
-	if target == null:
-		return false
-	var eff := _find_skill_effect(target, "blur_counter")
-	if eff.is_empty():
-		return false
-	target.dodge_counter += 1
-	var cycle := maxi(1, int(eff.get("cycle", 5)))
-	var pos := ((target.dodge_counter - 1) % cycle) + 1
-	return _cycle_has(eff.get("dodge_hits", [2, 4]), pos)
-
-
-func roll_whiff(actor: Combatant) -> bool:
-	## 难得糊涂：每 5 次普攻中的第 2、第 4 次必打偏（40% 确定性轮转）。
-	if actor == null:
-		return false
-	var eff := _find_skill_effect(actor, "blur_counter")
-	if eff.is_empty():
-		return false
-	actor.whiff_counter += 1
-	var cycle := maxi(1, int(eff.get("cycle", 5)))
-	var pos := ((actor.whiff_counter - 1) % cycle) + 1
-	return _cycle_has(eff.get("whiff_hits", [2, 4]), pos)
-
-
-func _cycle_has(hits: Variant, pos: int) -> bool:
-	if typeof(hits) != TYPE_ARRAY:
-		return false
-	for hit in hits:
-		if int(hit) == pos:
-			return true
-	return false
-
-
-func _fortune_modify(target: Combatant, raw: int, is_dot: bool) -> int:
-	if is_dot:
-		return raw
-	var eff := _find_skill_effect(target, "fortune")
-	if eff.is_empty():
-		return raw
-	var heavy_pct := float(eff.get("heavy_pct", 0.4))
-	var heavy_min := int(eff.get("heavy_min", 2))
-	var threshold := int(ceil(float(target.max_hp) * heavy_pct))
-	if raw < heavy_min or raw < threshold:
-		return raw
-	if target.fortune_parity % 2 == 0:
-		var bless_mult := float(eff.get("bless_mult", 2))
-		var shield := int(round(float(raw) * bless_mult))
-		target.fortune_parity += 1
-		target._add_shield(shield)
-		_emit_shield_gain(target, shield, "fortune")
-		(
-			_battle
-			. _emit(
-				{
-					"type": "fortune",
-					"kind": "bless",
-					"side": target.side,
-					"slot": target.slot,
-					"unit_id": target.unit_id,
-					"raw": raw,
-					"shield": shield,
-				}
-			)
-		)
-		return raw
-	var curse_mult := float(eff.get("curse_mult", 1.5))
-	var boosted := int(ceil(float(raw) * curse_mult))
-	target.fortune_parity += 1
-	(
-		_battle
-		. _emit(
-			{
-				"type": "fortune",
-				"kind": "curse",
-				"side": target.side,
-				"slot": target.slot,
-				"unit_id": target.unit_id,
-				"raw": raw,
-				"amount": boosted,
-			}
-		)
-	)
-	return boosted
-
-
-func _settle_karma(unit: Combatant) -> void:
-	var eff := _find_skill_effect(unit, "karma_debt")
-	unit.karma_fired = true
-	var debt := unit.karma_debt
-	unit.karma_debt = 0
-	if eff.is_empty() or not unit.is_alive() or debt <= 0:
-		return
-	var enemy_side := _battle._other_side(unit.side)
-	var target: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var cand: Combatant = _battle.get_combatant(enemy_side, slot)
-		if cand == null or not cand.is_alive() or cand.is_play_dead():
-			continue
-		if target == null or cand.atk > target.atk:
-			target = cand
-	if target == null:
-		return
-	var mult := float(eff.get("multiplier", 1.2))
-	var damage := maxi(1, int(floor(float(debt) * mult)))
-	var cap_pct := float(eff.get("cap_pct", 0.5))
-	var cap := maxi(1, int(ceil(float(target.max_hp) * cap_pct)))
-	damage = mini(damage, cap)
-	(
-		_battle
-		. _habits
-		. _emit_habit(
-			"karma_debt",
-			{
-				"side": unit.side,
-				"slot": unit.slot,
-				"unit_id": unit.unit_id,
-				"target_side": target.side,
-				"target_slot": target.slot,
-				"target_unit_id": target.unit_id,
-				"debt": debt,
-				"amount": damage,
-			}
-		)
-	)
-	## 真伤：无视护盾/减伤、不触发受击类羁绊、不记过犹账本、不参与端水大师平摊。
-	_battle._deal_direct(unit, target, damage, true, false, true, false)
-
-
-func _trigger_enlighten(unit: Combatant, eff: Dictionary) -> void:
-	unit.enlighten_used = true
-	var beats := int(eff.get("beats", 2))
-	var healed := 0
-	if unit.hp < unit.max_hp:
-		healed = unit.max_hp - unit.hp
-		unit.hp = unit.max_hp
-	(
-		_battle
-		. _emit(
-			{
-				"type": "heal",
-				"side": unit.side,
-				"slot": unit.slot,
-				"amount": healed,
-				"source": "enlighten",
-				"unit_id": unit.unit_id,
-			}
-		)
-	)
-	unit.apply_status("enlighten", beats)
-	(
-		_battle
-		. _emit(
-			{
-				"type": "status_applied",
-				"status": "enlighten",
-				"side": unit.side,
-				"slot": unit.slot,
-				"beats": beats,
-				"source": "enlighten",
-			}
-		)
-	)
-	(
-		_battle
-		. _emit(
-			{
-				"type": "enlighten",
-				"side": unit.side,
-				"slot": unit.slot,
-				"unit_id": unit.unit_id,
-				"beats": beats,
-			}
-		)
-	)
+## ==== 端水大师链接块（实现见 sim/philosophy_link.gd）====
 
 
 func _effect_link_water(actor: Combatant, effect: Dictionary) -> void:
@@ -524,16 +73,7 @@ func heal_unit(
 	return PhilosophyLink.heal_unit(self, target, amount, meta, no_relink)
 
 
-func _find_aura_unit(side: int, etype: String) -> Combatant:
-	## 找某阵营里仍存活、带指定被动光环效果的棋子（按槽位靠前优先）。
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _battle.get_combatant(side, slot)
-		if unit == null or not unit.is_alive():
-			continue
-		for effect in unit.skill.get("effects", []):
-			if str(effect.get("type", "")) == etype:
-				return unit
-	return null
+## ==== 护盾获取事件（effects / link / passives 共用）====
 
 
 func _emit_shield_gain(unit: Combatant, amount: int, source: String) -> void:
@@ -552,6 +92,104 @@ func _emit_shield_gain(unit: Combatant, amount: int, source: String) -> void:
 			}
 		)
 	)
+
+
+## ==== 处世哲学被动触发 / 伤害修正块（实现见 sim/philosophy_passives.gd）====
+
+
+func on_own_action(actor: Combatant) -> void:
+	PhilosophyPassives.on_own_action(self, actor)
+
+
+func on_skip_tick(actor: Combatant) -> void:
+	PhilosophyPassives.on_skip_tick(self, actor)
+
+
+func attack_bonus(attacker: Combatant) -> int:
+	return PhilosophyPassives.attack_bonus(self, attacker)
+
+
+func note_attack_resolved(attacker: Combatant, beat: int, killed: bool) -> void:
+	PhilosophyPassives.note_attack_resolved(self, attacker, beat, killed)
+
+
+func on_wuwei_lay_turn(actor: Combatant) -> void:
+	PhilosophyPassives.on_wuwei_lay_turn(self, actor)
+
+
+func _skill_effect_param(
+	unit: Combatant, etype: String, key: String, default_value: Variant
+) -> Variant:
+	return PhilosophyPassives.skill_effect_param(unit, etype, key, default_value)
+
+
+func _find_skill_effect(unit: Combatant, etype: String) -> Dictionary:
+	return PhilosophyPassives.find_skill_effect(unit, etype)
+
+
+func modify_incoming(attacker: Combatant, target: Combatant, raw: int, is_dot: bool = false) -> int:
+	return PhilosophyPassives.modify_incoming(self, attacker, target, raw, is_dot)
+
+
+func account_damage(
+	attacker: Combatant, target: Combatant, raw_incoming: int, no_ledger: bool
+) -> void:
+	PhilosophyPassives.account_damage(self, attacker, target, raw_incoming, no_ledger)
+
+
+func on_beat_tick(beat: int) -> void:
+	PhilosophyPassives.on_beat_tick(self, beat)
+
+
+func note_karma_debt(target: Combatant, raw_incoming: int) -> void:
+	PhilosophyPassives.note_karma_debt(self, target, raw_incoming)
+
+
+func on_ally_faint_after(fainted: Combatant) -> void:
+	PhilosophyPassives.on_ally_faint_after(self, fainted)
+
+
+func resolve_enlighten_end(unit: Combatant) -> void:
+	PhilosophyPassives.resolve_enlighten_end(self, unit)
+
+
+func roll_dodge(target: Combatant) -> bool:
+	return PhilosophyPassives.roll_dodge(target)
+
+
+func roll_whiff(actor: Combatant) -> bool:
+	return PhilosophyPassives.roll_whiff(actor)
+
+
+func _cycle_has(hits: Variant, pos: int) -> bool:
+	return PhilosophyPassives.cycle_has(hits, pos)
+
+
+func _fortune_modify(target: Combatant, raw: int, is_dot: bool) -> int:
+	return PhilosophyPassives.fortune_modify(self, target, raw, is_dot)
+
+
+func _settle_karma(unit: Combatant) -> void:
+	PhilosophyPassives.settle_karma(self, unit)
+
+
+func _trigger_enlighten(unit: Combatant, eff: Dictionary) -> void:
+	PhilosophyPassives.trigger_enlighten(self, unit, eff)
+
+
+func _find_aura_unit(side: int, etype: String) -> Combatant:
+	return PhilosophyPassives.find_aura_unit(self, side, etype)
+
+
+func _buff_misstep_swing(fainted: Combatant) -> void:
+	PhilosophyPassives.buff_misstep_swing(self, fainted)
+
+
+func _emit_bonus_habit(unit: Combatant, effect_type: String, amount: int) -> void:
+	PhilosophyPassives.emit_bonus_habit(self, unit, effect_type, amount)
+
+
+## ==== 处世哲学主动效果块（实现见 sim/philosophy_effects.gd）====
 
 
 func _effect_blend(actor: Combatant, effect: Dictionary) -> void:
@@ -592,35 +230,3 @@ func _effect_extra_step(actor: Combatant, effect: Dictionary) -> Combatant:
 
 func _select_front_or_attack(actor: Combatant) -> Combatant:
 	return PhilosophyEffects.select_front_or_attack(self, actor)
-
-
-func _buff_misstep_swing(fainted: Combatant) -> void:
-	## 塞翁失马：己方（阵亡者所属阵营）存活单位里带 misstep_swing 效果的各 +bonus 下次攻击伤害。
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _battle.get_combatant(fainted.side, slot)
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		var eff := _find_skill_effect(ally, "misstep_swing")
-		if eff.is_empty():
-			continue
-		var bonus := int(eff.get("bonus", 1))
-		ally._add_attack_bonus(bonus)
-		_emit_bonus_habit(ally, "misstep_swing", bonus)
-
-
-func _emit_bonus_habit(unit: Combatant, effect_type: String, amount: int) -> void:
-	if unit == null:
-		return
-	(
-		_battle
-		. _habits
-		. _emit_habit(
-			effect_type,
-			{
-				"side": unit.side,
-				"slot": unit.slot,
-				"unit_id": unit.unit_id,
-				"amount": amount,
-			}
-		)
-	)
