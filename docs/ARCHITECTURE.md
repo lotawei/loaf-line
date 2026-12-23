@@ -8,7 +8,7 @@
 
 层次图：`data/ → core/ → sim/ → platform/ → view/`（依赖只能向右；细则与组件清单见 [docs/design/architecture-foundations.md](design/architecture-foundations.md)）。
 
-- **`core/`**：通用底座，不依赖 `view/`、`sim/`。`GameAssets` 统一资源读取/缓存（JSON/贴图/场景/音频）、`GameScheduler` 可暂停倍速调度、`GameEvents` 事件总线、`RngStreams` 确定性命名随机流、`StageService` 关卡/选关/解锁服务、`DailyChallenge` 每日挑战日期 seed/当日最佳纯函数、`I18n` 界面文案 key 表读取/回退/占位符（`data/i18n/`）、`StallCoins` 局外金币产出纯函数（`data/stall/coins.json`，摊位外观收集用，与局内金币无关）。新 JSON 走 `GameAssets`，新随机机制走 `RngStreams` 命名流，新定时走 `GameScheduler`（生产客户：`view/run_demo_battle_playback.gd` 施法前摇）。
+- **`core/`**：通用底座，不依赖 `view/`、`sim/`。`GameAssets` 统一资源读取/缓存（JSON/贴图/场景/音频）、`GameScheduler` 可暂停倍速调度、`GameEvents` 事件总线、`RngStreams` 确定性命名随机流、`StageService` 关卡/选关/解锁服务、`DailyChallenge` 每日挑战日期 seed/当日最佳纯函数、`I18n` 界面文案 key 表读取/回退/占位符（`data/i18n/`）、`StallCoins` 局外金币产出纯函数（`data/stall/coins.json`，摊位外观收集用，与局内金币无关）、`StallOffers` 摊位商品/拥有/佩戴纯函数（`data/stall/offers.json`，meta 字段 stall_owned/stall_equipped，坏表降级空表）。新 JSON 走 `GameAssets`，新随机机制走 `RngStreams` 命名流，新定时走 `GameScheduler`（生产客户：`view/run_demo_battle_playback.gd` 施法前摇）。
 - **`sim/`**：战斗拍子、棋盘、商店与冒险环、技能与系伤结算。必须确定性、可单测。不引用 `Node`、场景树、音效、输入设备或平台 UI。
 - **`view/`**：只消费 `RunLoop` / `Battle` 等模拟状态并播放。动画绑定只用 `tick` / `hit` / `cancel`（见 `view/anim_hooks.gd`），不要调用不存在的钩子，不要在表现层算规则。
 - **`platform/`**：`save_store.gd` 存档接口、`ios_shell.gd` iOS 壳（含触觉接口）。本次不做签名与出包。禁止把玩法写进平台层。
@@ -22,7 +22,7 @@
   - `data/roster` 池子表（`pool_24.json` / `reserve.json`）
   - `data/balance` 系数层：经济常量与全局乘区（`sim/balance.gd` 是唯一公式入口，见该目录 README）
   - `data/i18n` 界面文案表（`index.json` + `<locale>.json`，经 `core/i18n.gd` 读取，见 `docs/design/i18n.md`）
-  - `data/stall` 摊位：局外金币表 `coins.json`（商品/界面在后续切片，见 `docs/design/stall/README.md`）
+  - `data/stall` 摊位：局外金币表 `coins.json` + 商品表 `offers.json`（3 件称号，英文覆写 `data/i18n/en_US/content.json` 的 `stall.*`；摊位页面在后续切片，见 `docs/design/stall/README.md`）
 - **`tests/`**：GUT 单测；规则以模拟层测试为第一证明，不要只靠手玩。
 - **`art/`**：调色板与单位精灵契约；`scripts/` 提供 `run_tests.sh` 与 `lint.sh`。
 

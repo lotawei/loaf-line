@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-23T11:11:18+08:00",
+  "updated_at": "2026-12-23T11:57:04+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-coins",
+    "id": "stall-store",
     "status": "completed",
-    "commit": "ecf4234",
-    "at": "2026-12-23T11:11:18+08:00"
+    "commit": "d19137d",
+    "at": "2026-12-23T11:57:04+08:00"
   },
   "items": [
     {
@@ -869,9 +869,15 @@
       "order": 65,
       "title": "摊位 2/4：商品表与拥有/佩戴逻辑（data/stall/offers.json + meta.stall_owned/stall_equipped + i18n）",
       "acceptance": "按 docs/design/stall/README.md §3：新增 `data/stall/offers.json`（schema_version=1，3 件 `kind: \"title\"` 商品：title_nap_master 3 金 / title_floor_regular 5 金 / title_shop_legend 8 金，字段 id/kind/price/order/name/desc，zh 原文在数据表；坏数据/重复 id/负价/缺字段校验并测试）；`platform/game_save.gd` 增 `stall_owned: []`、`stall_equipped: \"\"`（load/save 规范化：id 去重排序、equipped 须在 owned 否则回落空串；老存档缺字段回落默认）；商品/购买/佩戴逻辑（建议 `core/stall_offers.gd` 或 GameSave 扩展，保持 data→core→platform 分层）：`offers()` 按 order、`find(id)`、`can_afford(id)`、`buy(id)->bool`（存在/未拥有/余额足→扣 coins 写 owned，不自动佩戴）、`equip(id)`（须已拥有）、`unequip()`、`equipped_title()`；文案走 `I18n.content_text(\"stall\", id, \"name\"|\"desc\", 原文)`，`data/i18n/en_US/content.json` 补 stall.<id>.name|desc 6 字段，`core/i18n_coverage.gd` 期望字段 406→412 并同步相关计数断言、`scripts/i18n_content_scan.gd -- --locale=en_US --strict` 通过；界面静态文案双表加 `stall.*`（zh_CN/en_US 同增，405→新值，同步 test_i18n_daily_title_source/test_i18n_residual_scan/test_i18n_residual_view_copy 计数断言）；新 `tests/unit/test_stall_store.gd` ≥8 条（表 schema/排序/找 id、坏表不崩、buy 扣款与状态、余额不足不扣、重复买拒绝、equip 未拥有拒绝、equipped 规范化、en_US content_text 覆写与 zh 回退）；不改 sim/、golden 6/6 零像素差异；全量 1376+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0,
-      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）"
+      "status": "done",
+      "attempts": 1,
+      "approved_by": "龙伟 2026-12-22（明确拍板「按推荐的来，做不好还不如不做」，纯外观收集 + 局外金币，非待拍板；规格 docs/design/stall/README.md）",
+      "branch": "auto/stall-store",
+      "started_at": "2026-12-23T11:46:13+08:00",
+      "commit": "d19137d",
+      "done_at": "2026-12-23T11:57:04+08:00",
+      "note": "摊位 2/4：offers.json + core/stall_offers.gd + GameSave.stall_* + stall.* i18n（content 412 / 静态表 421）；9 条新测试",
+      "tests": 1394
     },
     {
       "id": "stall-page",
@@ -901,13 +907,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-21T14:28:31+08:00",
-      "id": "stage-1-hard",
-      "status": "done",
-      "commit": "cf20f9c",
-      "tests": 1004
-    },
     {
       "at": "2026-12-21T15:19:58+08:00",
       "id": "story-beats",
@@ -1320,6 +1319,13 @@
       "status": "done",
       "commit": "ecf4234",
       "tests": 1385
+    },
+    {
+      "at": "2026-12-23T11:57:04+08:00",
+      "id": "stall-store",
+      "status": "done",
+      "commit": "d19137d",
+      "tests": 1394
     }
   ]
 }
