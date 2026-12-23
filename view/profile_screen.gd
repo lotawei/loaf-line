@@ -18,6 +18,12 @@ const TILE_RADIUS := 24
 const TILE_GAP := 16.0
 ## 数值(32 号粗体≈56px 行高) + 标签(20 号≈35px) 共约 91px，块高必须留够（76/72 会让标签溢出块底）。
 const TILE_H_TWO_LINE := 104.0
+## Header 佩戴称号胶囊（stall-title-wear）：标题文本右侧的小纸胶囊，未佩戴不建节点不占位。
+const TITLE_BADGE_GAP := 16.0
+const TITLE_BADGE_H := 40.0
+const TITLE_BADGE_FONT_SIZE := 20
+const TITLE_BADGE_PAD := 18.0
+const TITLE_BADGE_MIN_W := 96.0
 const BATTLE_CARD_H := 300.0
 const DAILY_CARD_H := 196.0
 const JOURNAL_CARD_H := 184.0
@@ -181,7 +187,7 @@ func _build_header() -> void:
 	title.add_theme_font_override("font", HomeTabBar.bold_font())
 	title.add_theme_color_override("font_color", UiArt.COL_INK)
 	title.position = Vector2(0, 0)
-	title.size = Vector2(440, 74)
+	title.size = Vector2(_text_width(title.text, 56), 74)
 	header.add_child(title)
 
 	var subtitle := Label.new()
@@ -193,6 +199,60 @@ func _build_header() -> void:
 	subtitle.position = Vector2(0, 68)
 	subtitle.size = Vector2(500, 30)
 	header.add_child(subtitle)
+
+	_build_title_badge(header, title)
+
+
+## 当前佩戴称号小纸胶囊（队列 `stall-title-wear`）：明文走 `StallOffers.equipped_title`（内容覆写 +
+## 当前语言），只读传入 meta。未佩戴 / 佩戴 id 无效 → 不建节点不占位；文本超宽省略不越出 Header。
+func _build_title_badge(header: Control, title: Label) -> void:
+	var badge_text := StallOffers.equipped_title(_meta)
+	if badge_text == "":
+		return
+	var x := _text_width(title.text, 56) + TITLE_BADGE_GAP
+	var max_w := HEADER_SIZE.x - x
+	if max_w < TITLE_BADGE_MIN_W:
+		return
+	var text_w := _text_width(badge_text, TITLE_BADGE_FONT_SIZE)
+	var badge_w := clampf(text_w + TITLE_BADGE_PAD * 2.0, TITLE_BADGE_MIN_W, max_w)
+	var badge := Panel.new()
+	badge.name = "ProfileTitleBadge"
+	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	badge.add_theme_stylebox_override(
+		"panel",
+		_flat(
+			UiArt.COL_PAPER_HI,
+			int(TITLE_BADGE_H / 2.0),
+			Color(UiArt.COL_SHADOW, 0.14),
+			10,
+			Vector2(0, 3)
+		)
+	)
+	badge.position = Vector2(x, (74.0 - TITLE_BADGE_H) / 2.0)
+	badge.size = Vector2(badge_w, TITLE_BADGE_H)
+	header.add_child(badge)
+
+	var label := Label.new()
+	label.name = "ProfileTitleBadgeLabel"
+	label.text = badge_text
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", TITLE_BADGE_FONT_SIZE)
+	label.add_theme_font_override("font", HomeTabBar.bold_font())
+	label.add_theme_color_override("font_color", UiArt.COL_INK)
+	label.clip_text = true
+	label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.position = Vector2(TITLE_BADGE_PAD, 0.0)
+	label.size = Vector2(badge_w - TITLE_BADGE_PAD * 2.0, TITLE_BADGE_H)
+	badge.add_child(label)
+
+
+## 粗体正文文本宽度（Header 标题 / 称号胶囊排布用，纯测量不改布局）。
+func _text_width(text: String, font_size: int) -> float:
+	var font := HomeTabBar.bold_font()
+	if font == null:
+		return 0.0
+	return font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 
 
 func _section_title(card: Panel, node_name: String, text_key: String) -> void:

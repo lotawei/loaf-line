@@ -515,3 +515,169 @@ func test_profile_cards_stagger_enter_without_page_rise() -> void:
 		assert_almost_eq(card.modulate.a, 1.0, 0.001, "%s 入场后不透明" % card_name)
 	assert_almost_eq(card1.position.y, base1, 0.01, "第一张卡入场结束归位")
 	assert_almost_eq(card2.position.y, base2, 0.01, "第二张卡入场结束归位")
+
+
+func _title_badge(root: Node) -> Control:
+	return root.find_child("ProfileTitleBadge", true, false) as Control
+
+
+func _badge_label(root: Node) -> Label:
+	return root.find_child("ProfileTitleBadgeLabel", true, false) as Label
+
+
+func _worn_meta(title_id: String) -> Dictionary:
+	return {
+		"coins": 20,
+		"stall_owned": ["title_nap_master", "title_floor_regular", "title_shop_legend"],
+		"stall_equipped": title_id,
+	}
+
+
+func test_equipped_title_badge_shows_content_text_zh_and_en() -> void:
+	## 队列 `stall-title-wear`：我的页 Header 显示当前佩戴称号小纸胶囊（明文走 content_text）。
+	var root := _build(_worn_meta("title_nap_master"))
+	var badge := _title_badge(root)
+	assert_not_null(badge, "佩戴称号时 Header 显示 ProfileTitleBadge")
+	if badge != null:
+		var label := _badge_label(root)
+		assert_not_null(label, "称号文字节点 ProfileTitleBadgeLabel 存在")
+		if label != null:
+			assert_eq(label.text, "午睡冠军", "zh_CN 显示称号明文")
+			assert_eq(label.text, StallOffers.equipped_title(_worn_meta("title_nap_master")))
+	assert_true(I18n.set_locale("en_US"))
+	var root_en := _build(_worn_meta("title_nap_master"))
+	assert_not_null(_title_badge(root_en), "en_US 同样显示称号胶囊")
+	var label_en := _badge_label(root_en)
+	assert_not_null(label_en)
+	if label_en != null:
+		assert_eq(label_en.text, "Nap Champion", "en_US 称号明文走 content_text 覆写")
+		assert_false(_has_cjk(label_en.text), "en_US 称号无中文残留")
+	assert_true(I18n.set_locale("zh_CN"))
+	var root_other := _build(_worn_meta("title_shop_legend"))
+	assert_not_null(_title_badge(root_other))
+	var label_other := _badge_label(root_other)
+	if label_other != null:
+		assert_eq(label_other.text, "货架传说", "换佩戴称号显示对应明文")
+
+
+func test_no_title_badge_when_not_equipped_or_invalid() -> void:
+	## 未佩戴 / 佩戴 id 不在 owned / 商品不存在 → 不建节点、不占位（标题与副标仍在原坐标）。
+	for meta in [
+		{},
+		{"stall_owned": ["title_nap_master"]},
+		{"stall_owned": [], "stall_equipped": "title_nap_master"},
+		{"stall_owned": ["title_nap_master"], "stall_equipped": "title_missing"},
+		{"stall_owned": "bad", "stall_equipped": 7},
+	]:
+		var root := _build(meta)
+		assert_null(_title_badge(root), "未佩戴/无效佩戴不显示称号胶囊：%s" % str(meta))
+		assert_null(_badge_label(root), "不残留称号文字节点")
+		var title := root.find_child("ProfileTitle", true, false) as Label
+		var subtitle := root.find_child("ProfileSubtitle", true, false) as Label
+		assert_not_null(title)
+		assert_not_null(subtitle)
+		if title != null and subtitle != null:
+			assert_eq(title.position, Vector2.ZERO, "无称号时标题仍靠左原点（不占位）")
+			assert_eq(subtitle.position, Vector2(0, 68), "无称号时副标位置不变（不占位）")
+
+
+func test_title_badge_fits_header_720x1560_zh_and_en() -> void:
+	var view := Rect2(Vector2.ZERO, Vector2(720, 1560))
+	for locale in ["zh_CN", "en_US"]:
+		for title_id in ["title_nap_master", "title_floor_regular", "title_shop_legend"]:
+			assert_true(I18n.set_locale(locale))
+			var root := await _build_sized(Vector2(720, 1560), _worn_meta(title_id))
+			_settle_motion(root)
+			var ctx := "%s/%s" % [locale, title_id]
+			var badge := _title_badge(root)
+			assert_not_null(badge, "%s 称号胶囊存在" % ctx)
+			if badge == null:
+				continue
+			var header := root.find_child("ProfileHeader", true, false) as Control
+			var title := root.find_child("ProfileTitle", true, false) as Label
+			var subtitle := root.find_child("ProfileSubtitle", true, false) as Label
+			var card := root.find_child("ProfileCard_battle", true, false) as Control
+			var label := _badge_label(root)
+			assert_not_null(label, "%s 称号文字存在" % ctx)
+			var br: Rect2 = badge.get_global_rect()
+			assert_true(view.grow(1.0).encloses(br), "%s 胶囊不出 720×1560（%s）" % [ctx, str(br)])
+			assert_true(
+				header.get_global_rect().grow(0.5).encloses(br),
+				"%s 胶囊在 Header 内（%s）" % [ctx, str(br)]
+			)
+			var tr: Rect2 = title.get_global_rect()
+			assert_false(br.intersects(tr), "%s 胶囊不压标题（%s / %s）" % [ctx, str(br), str(tr)])
+			assert_gte(br.position.x, tr.end.x, "%s 胶囊在标题右侧" % ctx)
+			var sr: Rect2 = subtitle.get_global_rect()
+			assert_false(br.intersects(sr), "%s 胶囊不压副标（%s / %s）" % [ctx, str(br), str(sr)])
+			assert_gte(card.get_global_rect().position.y, br.end.y + 8.0, "%s 胶囊不压第一张卡" % ctx)
+			if label != null:
+				var lr: Rect2 = label.get_global_rect()
+				assert_true(
+					br.grow(0.5).encloses(lr), "%s 文字在胶囊内（%s / %s）" % [ctx, str(lr), str(br)]
+				)
+				assert_true(label.clip_text, "%s 称号文字超宽省略（clip_text）" % ctx)
+				assert_eq(
+					label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS, "%s 省略号收尾" % ctx
+				)
+
+
+func test_title_badge_has_no_border_paper_pill() -> void:
+	var root := _build(_worn_meta("title_nap_master"))
+	var badge := _title_badge(root) as Panel
+	assert_not_null(badge, "称号胶囊是 Panel")
+	if badge == null:
+		return
+	var sb := badge.get_theme_stylebox("panel")
+	assert_true(sb is StyleBoxFlat, "称号胶囊是 StyleBoxFlat")
+	if sb is StyleBoxFlat:
+		var flat := sb as StyleBoxFlat
+		assert_eq(
+			[
+				flat.border_width_left,
+				flat.border_width_top,
+				flat.border_width_right,
+				flat.border_width_bottom
+			],
+			[0, 0, 0, 0],
+			"称号胶囊无描边（视觉红线）"
+		)
+		assert_gt(flat.corner_radius_top_left, 0, "称号胶囊圆角（胶囊形）")
+
+
+func test_title_badge_long_title_ellipsis_stays_in_header() -> void:
+	## 超长称号名（en_US 极端长）：胶囊被夹在 Header 右侧剩余空间，文字省略不越出 720 安全区。
+	I18n.install_content(
+		"en_US",
+		{
+			"stall":
+			{
+				"title_floor_regular":
+				{"name": "Floor Regular Whose Very Long Title Overflows Everything In The Header"}
+			}
+		}
+	)
+	assert_true(I18n.set_locale("en_US"))
+	var root := await _build_sized(Vector2(720, 1560), _worn_meta("title_floor_regular"))
+	_settle_motion(root)
+	var badge := _title_badge(root)
+	assert_not_null(badge, "超长称号仍显示胶囊")
+	if badge == null:
+		return
+	var label := _badge_label(root)
+	assert_not_null(label)
+	var header := root.find_child("ProfileHeader", true, false) as Control
+	var title := root.find_child("ProfileTitle", true, false) as Label
+	var br: Rect2 = badge.get_global_rect()
+	assert_true(Rect2(Vector2.ZERO, Vector2(720, 1560)).grow(1.0).encloses(br), "超长称号胶囊不出屏")
+	assert_true(header.get_global_rect().grow(0.5).encloses(br), "超长称号胶囊在 Header 内（%s）" % str(br))
+	assert_gte(br.position.x, title.get_global_rect().end.x, "超长称号胶囊仍在标题右侧")
+	if label != null:
+		assert_true(label.clip_text, "超长称号 clip_text 省略")
+		assert_eq(label.text_overrun_behavior, TextServer.OVERRUN_TRIM_ELLIPSIS)
+		assert_lte(label.get_global_rect().end.x, br.end.x + 0.5, "文字矩形不越出胶囊")
+		assert_eq(
+			label.text,
+			"Floor Regular Whose Very Long Title Overflows Everything In The Header",
+			"全文仍在 label.text，只是显示省略"
+		)

@@ -1,8 +1,8 @@
 extends SceneTree
 
 ## 我的页（profile 路由）真渲染抽帧（人工过目 / OCR 复核，与 golden 无关；队列 `profile-capture-enus`）：
-##   profile_zh.png  zh_CN 三张高光纸卡（战绩 / 每日挑战 / 手记）读示例 meta
-##   profile_en.png  en_US 同屏，复核长英文标签不溢出
+##   profile_zh.png  zh_CN 三张高光纸卡（战绩 / 每日挑战 / 手记）读示例 meta + Header 佩戴称号胶囊（`stall-title-wear`）
+##   profile_en.png  en_US 同屏，复核长英文标签 / 称号不溢出
 ## 用法：
 ##   godot --path . -s scripts/capture_profile.gd -- --out=/Users/work/loaf-line-artifacts/profile-screen
 ## 必须真渲染（不能 --headless）；冻结手段同 scripts/visual_capture.gd：
@@ -23,6 +23,9 @@ const SAMPLE_META := {
 		"2026-12-22": {"cleared": true, "rounds": 6},
 	},
 	"unlocks": [],
+	"coins": 9,
+	"stall_owned": ["title_nap_master", "title_shop_legend"],
+	"stall_equipped": "title_nap_master",
 }
 
 var _out_dir := ""
