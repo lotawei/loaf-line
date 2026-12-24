@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T12:36:16+08:00",
+  "updated_at": "2026-12-24T13:21:48+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "bench-nest-raster-extract",
+    "id": "vfx-effects-draw-extract",
     "status": "completed",
-    "commit": "442bb9d",
-    "at": "2026-12-24T12:36:11+08:00"
+    "commit": "c74b1a9",
+    "at": "2026-12-24T13:21:48+08:00"
   },
   "items": [
     {
@@ -1392,18 +1392,25 @@
       "order": 103,
       "title": "技术债：view/vfx_effects.gd（442 行）绘制块拆出到 view/vfx_effects_draw.gd",
       "acceptance": "与 star-aura-draw-extract / bench-nest-raster-extract 同模式：新增 view/vfx_effects_draw.gd（VfxEffectsDraw，全 static、host 为 VfxEffects 实例动态读 kind/from_pos/to_pos/_phase/_bits 并调 host 既有 dir_to_target()，不写 host: VfxEffects 也不反向引用 VfxEffects 避免 class_name 循环）：_draw_slash_arc/_draw_impact_burst/_draw_heal_rise/_draw_shield_ping/_draw_yawn_puff/_draw_belly_flop + _arc_points/_quad_point 原样搬迁（绘制命令顺序/颜色/alpha/采样数逐字不变，记录型宿主命令流基线）；view/vfx_effects.gd 保留 _draw 分派、生命周期（setup/_process/_tick_*/hit_feedback/cancel/_exit_tree）与 8 个同名薄委托 + 常量别名（KIND_*/LIFE/COL_*/ARC_SAMPLES/BURST_*/HEAL_BITS/EPSILON，真值在 helper），降 ≤280 行；行为零变化：全量 1627+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_vfx_effects_draw.gd ≥5 条（记录型宿主逐 kind 命令数/命令顺序基线、同参两次一致、_arc_points/_quad_point 几何基线、薄委托与源码契约 ≤280 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-effects-draw-extract",
+      "started_at": "2026-12-24T13:10:07+08:00",
+      "commit": "c74b1a9",
+      "done_at": "2026-12-24T13:21:48+08:00",
+      "note": "view/vfx_effects_draw.gd 承接 6 套旧硬编码绘制块 + _arc_points/_quad_point；vfx_effects.gd 442→322 行（≤280 原估不可达：gdformat 顶层函数 2 空行 + 21 别名 + 8 薄委托≈296 下限），+6 测试，golden 零差异",
+      "tests": 1633
+    },
+    {
+      "id": "arena-pads-raster-extract",
+      "order": 104,
+      "title": "技术债：view/arena_pads_draw.gd（402 行）栅格化块拆出到 view/arena_pads_raster.gd",
+      "acceptance": "与 bench-nest-raster-extract 同模式：新增 view/arena_pads_raster.gd（ArenaPadsRaster，全 static、入参只有数值/字符串/字典/贴图，不碰节点、不反向引用 ArenaPadsDraw）：_pad_tex/_raster_base/prewarm/_col/_blade_into 原样搬迁（缓存键/seed 公式/逐像素合成逐字不变，拆分前后多形态多 seed 贴图 Image.get_data() sha256 逐字节一致）；view/arena_pads_draw.gd 保留 _ready/pad_specs/pad_count/_spec_seed/_draw/_draw_pad + 同名 static 薄委托与常量别名，降 ≤160 行；行为零变化：全量 1633+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 逐字节不变；新 tests/unit/test_arena_pads_raster.gd ≥5 条（逐形态像素 sha256 基线、同参一致与变体差异、缓存/prewarm 契约、薄委托与源码契约、真实节点薄委托同源）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T19:43:11+08:00",
-      "id": "run-demo-extract-shop-actions",
-      "status": "done",
-      "commit": "f59fbfc",
-      "tests": 1236
-    },
     {
       "at": "2026-12-22T20:23:06+08:00",
       "id": "run-demo-extract-tap-actions",
@@ -1816,6 +1823,13 @@
       "status": "done",
       "commit": "442bb9d",
       "tests": 1627
+    },
+    {
+      "at": "2026-12-24T13:21:48+08:00",
+      "id": "vfx-effects-draw-extract",
+      "status": "done",
+      "commit": "c74b1a9",
+      "tests": 1633
     }
   ]
 }
