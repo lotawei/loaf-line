@@ -52,6 +52,45 @@ func test_prewarm_alive_and_steps_stop_when_detached() -> void:
 	shell.free()
 
 
+class FakePrewarmHost:
+	extends Node
+	var prewarm_done: bool = false
+	var in_run: bool = false
+
+	func is_in_run() -> bool:
+		return in_run
+
+
+func test_prewarm_alive_false_for_freed_host_without_engine_error() -> void:
+	var shell: Node = APP_SHELL.instantiate()
+	add_child(shell)
+	await get_tree().process_frame
+	remove_child(shell)
+	shell.free()
+	## 快速点 tab 切路由释放 AppShell 后，预热协程可能拿着 previously freed 的 host 恢复。
+	## 这里必须只做 is_instance_valid 并返回 false，不能调 host.is_inside_tree() 报引擎错。
+	assert_false(AppShellPrewarm.prewarm_alive(shell), "已释放 host 返回 false")
+
+
+func test_prewarm_run_steps_aborts_cleanly_when_host_freed_during_await() -> void:
+	var host: Node = FakePrewarmHost.new()
+	add_child(host)
+	var ran := [0]
+	var steps: Array[Callable] = [
+		func() -> void: ran[0] += 1,
+		func() -> void: ran[0] += 1,
+	]
+	## 启动协程（跑完第 1 步后在 process_frame await）；随后模拟快速点 tab 把宿主释放。
+	## 通过 Callable.call 动态启动 coroutine（GDScript 静态直接调 coroutine 必须 await）。
+	var starter := func() -> void: await AppShellPrewarm.prewarm_run_steps(host, steps)
+	starter.call()
+	remove_child(host)
+	host.free()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	assert_eq(int(ran[0]), 1, "宿主释放后协程安静结束，不再执行剩余步骤且不报 previously freed")
+
+
 func test_prewarm_run_steps_stop_when_in_run() -> void:
 	var shell := await _attached_shell()
 	shell.prewarm_done = false

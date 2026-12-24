@@ -34,7 +34,7 @@ static func shake_offset(progress: float, amplitude_px: float) -> Vector2:
 ## 顿帧：压住全局时间 ms 毫秒再恢复。stage 只用来拿 SceneTree。
 static func hitstop(stage: Node, ms: int) -> void:
 	var hold := clamp_hitstop(ms)
-	if hold <= 0 or stage == null or not stage.is_inside_tree():
+	if hold <= 0 or not is_instance_valid(stage) or not stage.is_inside_tree():
 		return
 	var tree := stage.get_tree()
 	if tree == null:

@@ -76,6 +76,10 @@ static func prewarm_run_steps(host, steps: Array[Callable]) -> bool:
 
 static func prewarm_alive(host) -> bool:
 	## 预热协程每一帧都要确认：外壳还在场景树里且有 tree 可 await。拆成纯函数便于单测。
+	## 必须先 is_instance_valid：快速点 tab/切路由会释放外壳节点，协程恢复时 host 可能已是
+	## previously freed，直接调 host.is_inside_tree() 会报引擎错。对已释放对象只允许做静态有效性判断。
+	if not is_instance_valid(host):
+		return false
 	return host.is_inside_tree() and host.get_tree() != null
 
 

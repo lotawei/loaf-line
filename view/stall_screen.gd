@@ -366,7 +366,7 @@ func _after_action(save: GameSave, toast_text: String) -> void:
 func _show_toast(text: String) -> void:
 	_toast.text = text
 	_toast.modulate.a = 1.0
-	if _toast_timer != null and _toast_timer.is_inside_tree():
+	if _toast_timer != null and is_instance_valid(_toast_timer) and _toast_timer.is_inside_tree():
 		_toast_timer.start()
 
 
