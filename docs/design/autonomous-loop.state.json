@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T08:32:59+08:00",
+  "updated_at": "2026-12-24T09:13:17+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-art-flat-table-extract",
+    "id": "app-shell-run-wiring-extract",
     "status": "completed",
-    "commit": "1e25714",
-    "at": "2026-12-24T08:32:41+08:00"
+    "commit": "1a8b88c",
+    "at": "2026-12-24T09:12:52+08:00"
   },
   "items": [
     {
@@ -1304,18 +1304,25 @@
       "order": 96,
       "title": "技术债：view/app_shell.gd（514 行，自限 ≤520）运行/会话接线块拆出到 view/app_shell_run_wiring.gd",
       "acceptance": "与 app-shell-pages-extract / app-shell-prewarm-extract 同模式：view/app_shell.gd 现 514 行（自限 ≤520，仅 6 行缓冲）——把运行/会话接线块（_home_data/_refresh_home_data/_refresh_continue_entries/_refresh_daily_entry/daily_button_text/_current_daily_date/_on_continue_run/_on_open_daily_challenge/_start_daily_run/_enter_run/_on_exit_to_title/_on_replay_requested/_play_story_intro/_on_story_intro_finished/_dismiss_story/_leader_accent，约 222~473 行）原样迁到独立 view helper view/app_shell_run_wiring.gd（AppShellRunWiring，全 static、host 为 AppShell 实例动态读写 _run_host/_title/_leader/_stage_select/_run_demo/_story_overlay 等字段并调 host 既有方法与 hooks 回调，不写 host: AppShell 也不反向引用 AppShell 以免 class_name 循环；不新增 public 入口、不改节点名/信号接线/文案 key/流程顺序）；app_shell.gd 保留同名薄委托、_handle_cli_route/_apply_cli_route/is_on_*/_show_* 与常量别名，降到 ≤430 行；行为/画面零变化：全量 1584+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_app_shell_run_wiring.gd ≥5 条（_home_data 真实 meta 数值与空存档缺省、daily_button_text 四态文案与 _current_daily_date、_enter_run 建 run 并切 run_host、_on_exit_to_title/_on_replay_requested 回标题与重开、_play_story_intro/_dismiss_story 叙事浮层流程、薄委托同源 + 源码契约 ≤430 行 + helper 不反向引用 AppShell）；test_home_redesign.gd/test_daily_challenge.gd/test_app_shell_pages.gd/test_story_intro_overlay.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/app-shell-run-wiring-extract",
+      "started_at": "2026-12-24T09:04:09+08:00",
+      "commit": "1a8b88c",
+      "done_at": "2026-12-24T09:12:52+08:00",
+      "note": "app_shell 运行/会话接线块拆出 view/app_shell_run_wiring.gd（AppShellRunWiring）；app_shell.gd 514→350 行",
+      "tests": 1593
+    },
+    {
+      "id": "battle-actions-extract",
+      "order": 97,
+      "title": "技术债：sim/battle.gd（598 行，目标 ≤600）出手/连携/治疗动作块拆出到 sim/battle_actions.gd",
+      "acceptance": "与 battle-damage-extract / battle-turn-extract 同模式：sim/battle.gd 现 598 行（目标 ≤600，仅 2 行缓冲）——把出手与连携/治疗动作块（_perform_action/_perform_basic_attack/_perform_as_action_skill/_trigger_lively_join/_trigger_after_basic_attack/_trigger_battle_start_heals/_do_heal_lowest_ally/_deal_skill_damage/_join_one，约 271~433 与 539~565 行）原样迁到独立 sim helper sim/battle_actions.gd（BattleActions，全 static、host 为 Battle 实例动态读 host._skills/_habits/_stats/_beat 等并调 host 既有 helper，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 battle_damage.gd/battle_turn.gd；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；battle.gd 保留同名薄委托（既有调用路径不变）并降到 ≤430 行；行为零变化：全量 1593+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_actions.gd ≥5 条（普攻/技能出手与连携触发、开局治疗触发、_do_heal_lowest_ally、_deal_skill_damage/_join_one、薄委托与源码契约 ≤430 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T15:00:00+08:00",
-      "id": "leader-layout",
-      "status": "done",
-      "commit": "ba2c177",
-      "tests": 1195
-    },
     {
       "at": "2026-12-22T15:45:44+08:00",
       "id": "home-bubble-rotate",
@@ -1728,6 +1735,13 @@
       "status": "done",
       "commit": "1e25714",
       "tests": 1584
+    },
+    {
+      "at": "2026-12-24T09:12:52+08:00",
+      "id": "app-shell-run-wiring-extract",
+      "status": "done",
+      "commit": "1a8b88c",
+      "tests": 1593
     }
   ]
 }
