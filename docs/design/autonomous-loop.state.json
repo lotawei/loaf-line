@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T10:50:05+08:00",
+  "updated_at": "2026-12-24T11:15:23",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -1359,6 +1359,17 @@
       "acceptance": "与 vfx-legacy-draw-extract / vfx-shapes-extract 同模式：新增 view/star_aura_draw.gd（StarAuraDraw，全 static、host 为 StarAura 实例动态读 host 既有字段（table/spec/glow/ground 等）并调 host.draw_* / host._draw_* 画布调用，不写 host: StarAura 也不反向引用 StarAura 避免 class_name 循环）；_draw 分派与 _draw_glow/_draw_single_glow/_draw_ground/_draw_base_glow/_draw_halo/_draw_sparkles/_four_point_star/_draw_motes/_pulse 原样搬迁（取点顺序/颜色/alpha/绘制命令顺序逐字不变）；star_aura.gd 保留 _draw 分派、_process/_ready/_on_resized 生命周期、sync/clear/of/apply 与同名薄委托，降 ≤400 行；行为零变化：全量 1613+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_star_aura_draw.gd ≥5 条（逐绘制函数基线/命令数、同参数两次绘制一致、_process 脉冲 t 确定性、薄委托与源码契约 ≤400 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
       "status": "queued",
       "attempts": 0
+    },
+    {
+      "id": "prewarm-freed-host-fix",
+      "order": 101,
+      "title": "修 prewarm_alive 访问已释放 AppShell 报 previously freed",
+      "status": "done",
+      "attempts": 1,
+      "commit": "22b19dc",
+      "tests": 1615,
+      "note": "is_instance_valid 守卫 + 同款加固 hitstop/toast timer；+2 回归测试",
+      "done_at": "2026-12-24T11:15:23"
     }
   ],
   "history": [
@@ -1781,6 +1792,13 @@
       "status": "done",
       "commit": "953bba6",
       "tests": 1613
+    },
+    {
+      "at": "2026-12-24T11:15:23",
+      "id": "prewarm-freed-host-fix",
+      "status": "done",
+      "commit": "22b19dc",
+      "tests": 1615
     }
   ]
 }
