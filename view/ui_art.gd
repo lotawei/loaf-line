@@ -8,13 +8,13 @@ extends RefCounted
 
 # —— 24 色暖垫主色板（暖纸/焦糖/深棕/叶绿/水青/玫瑰；文字与棋子共用同一套色）——
 const COL_OUTLINE := Color("3B2A28")  ## 最深墨：正文 / 重点文字
-const COL_SHADOW := Color("241811")  ## 投影色（柔和投影的底色，靠 alpha 衰减）
+const COL_SHADOW := UiArtTextures.COL_SHADOW  ## 投影色（柔和投影的底色，靠 alpha 衰减）
 const COL_WOOD_DK := Color("6A4338")  ## 深木 / 弱文字
 const COL_WOOD := Color("B5784E")  ## 木主色 / 栅栏
 const COL_WOOD_LT := Color("E8B889")  ## 浅木 / 亮面
 const COL_KRAFT := Color("C4A06A")  ## 牛皮纸中调
-const COL_PAPER_HI := Color("FFF6E6")  ## 卡面最高光（卡面主色）
-const COL_PAPER := Color("F7E8CE")  ## 主纸底
+const COL_PAPER_HI := UiArtTextures.COL_PAPER_HI  ## 卡面最高光（卡面主色）
+const COL_PAPER := UiArtTextures.COL_PAPER  ## 主纸底
 const COL_PAPER_MID := Color("EAD3AE")  ## 纸暗一档（分区底 / 空槽）
 const COL_PAPER_DEEP := Color("D1B184")  ## 纸深两档
 const COL_PAPER_LINE := Color("E0C79E")  ## 格线 / 纸纹
@@ -22,7 +22,7 @@ const COL_BELLY := Color("F6C7B0")  ## 肚皮 / 选中暖底
 const COL_PINK_LT := Color("F29AA8")  ## 腮红 / 受击底
 const COL_PINK := Color("C85A6A")  ## 深粉：敌方 / 伤害 / 代价
 const COL_ROSE_DK := Color("9C3446")  ## 玫瑰暗
-const COL_YELLOW := Color("F5D15A")  ## 金币 / 星
+const COL_YELLOW := UiArtTextures.COL_YELLOW  ## 金币 / 星
 const COL_ACCENT := Color("EE8640")  ## 焦糖橙：主 CTA / 选中
 const COL_ACCENT_DK := Color("B4561F")  ## 橙暗：CTA 按下底
 const COL_ACCENT_LT := Color("F7B065")  ## 橙亮：CTA 悬停
@@ -43,7 +43,7 @@ const COL_SURFACE := Color("EAD3AE")
 const COL_TEAL := Color("3A7A8C")
 const COL_BASE_RIM := Color("B5784E")
 
-const SCENE_BG_PATH := "res://art/ui/forest_bg.jpg"
+const SCENE_BG_PATH := UiArtTextures.SCENE_BG_PATH
 
 ## —— 扁平样式表（数据与纯解析在 UiArtFlatTable，这里保留同名 const 别名） ——
 const FLAT_FILLS := UiArtFlatTable.FLAT_FILLS
@@ -52,33 +52,17 @@ const FLAT_RADIUS := UiArtFlatTable.FLAT_RADIUS
 const FLAT_SHADOW := UiArtFlatTable.FLAT_SHADOW
 const FLAT_PADS := UiArtFlatTable.FLAT_PADS
 
-static var _paper_tex: Texture2D
-static var _scene_bg_tex: Texture2D
-static var _shadow_tex: Texture2D
-static var _spark_tex: Texture2D
 static var _style_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
 
 
 ## —— 背景：素纸（缺场景底图时的兜底） ——
 static func paper_tile() -> Texture2D:
-	if _paper_tex != null:
-		return _paper_tex
-	var n := 64
-	var img := Image.create(n, n, false, Image.FORMAT_RGB8)
-	img.fill(COL_PAPER)
-	_paper_tex = ImageTexture.create_from_image(img)
-	return _paper_tex
+	return UiArtTextures.paper_tile()
 
 
 static func scene_background_texture() -> Texture2D:
-	if _scene_bg_tex != null:
-		return _scene_bg_tex
-	if ResourceLoader.exists(SCENE_BG_PATH):
-		_scene_bg_tex = load(SCENE_BG_PATH) as Texture2D
-	if _scene_bg_tex == null:
-		return paper_tile()
-	return _scene_bg_tex
+	return UiArtTextures.scene_background_texture()
 
 
 static func make_background() -> TextureRect:
@@ -87,7 +71,7 @@ static func make_background() -> TextureRect:
 	var tex := scene_background_texture()
 	bg.texture = tex
 	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	if tex == _paper_tex:
+	if tex == paper_tile():
 		bg.stretch_mode = TextureRect.STRETCH_TILE
 		bg.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	else:
@@ -429,10 +413,8 @@ static func style_button(btn: Button, kind := "primary") -> void:
 	var font: Color = st["_font"]
 	for key in ["normal", "hover", "pressed", "disabled", "focus"]:
 		btn.add_theme_stylebox_override(key, st[key])
-	btn.add_theme_color_override("font_color", font)
-	btn.add_theme_color_override("font_hover_color", font)
-	btn.add_theme_color_override("font_pressed_color", font)
-	btn.add_theme_color_override("font_focus_color", font)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(key, font)
 	btn.add_theme_color_override("font_disabled_color", st["_disabled_font"])
 	btn.add_theme_font_size_override("font_size", font_size("body"))
 	btn.add_theme_constant_override("h_separation", space("xs"))
@@ -444,27 +426,13 @@ static func style_button(btn: Button, kind := "primary") -> void:
 		btn.add_theme_color_override("icon_disabled_color", st["_disabled_font"])
 
 
-## —— 脚下 / 草墩柔和投影：径向平滑衰减的椭圆（无点阵、无硬边）。贴图配色 #241811，alpha 峰值 0.42 ——
+## —— 脚下 / 草墩柔和投影：贴图生成在 UiArtTextures ——
 static func soft_shadow() -> Texture2D:
-	if _shadow_tex != null:
-		return _shadow_tex
-	var w := 64
-	var h := 20
-	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
-	for y in h:
-		for x in w:
-			var dx := (float(x) + 0.5) / float(w) * 2.0 - 1.0
-			var dy := (float(y) + 0.5) / float(h) * 2.0 - 1.0
-			var d := sqrt(dx * dx + dy * dy)
-			var t := clampf((1.0 - d) / 0.38, 0.0, 1.0)
-			var falloff := t * t * (3.0 - 2.0 * t)
-			img.set_pixel(x, y, Color(COL_SHADOW, falloff * 0.42))
-	_shadow_tex = ImageTexture.create_from_image(img)
-	return _shadow_tex
+	return UiArtTextures.soft_shadow()
 
 
 static func pedestal() -> Texture2D:
-	return soft_shadow()
+	return UiArtTextures.pedestal()
 
 
 ## —— 浮层窗口：亮卡模态 ——
@@ -472,39 +440,13 @@ static func floating_panel(alpha: float = 0.94) -> StyleBox:
 	return paper_style(18, alpha)
 
 
-## —— 命中星花：平滑四角星（外圈暖黄、芯亮纸色），解析抗锯齿 ——
+## —— 命中星花：平滑四角星（外圈暖黄、芯亮纸色），贴图生成在 UiArtTextures ——
 static func hit_spark() -> Texture2D:
-	if _spark_tex != null:
-		return _spark_tex
-	var n := 96
-	var img := Image.create(n, n, false, Image.FORMAT_RGBA8)
-	var step := 2.0 / float(n)
-	for y in n:
-		for x in n:
-			var px := (float(x) + 0.5) * step - 1.0
-			var py := (float(y) + 0.5) * step - 1.0
-			var d := _spark_sdf(Vector2(px, py))
-			var cov := clampf(0.5 - d / (step * 2.2), 0.0, 1.0)
-			if cov <= 0.0:
-				img.set_pixel(x, y, Color(0, 0, 0, 0))
-				continue
-			var core := clampf(0.5 + (d + 0.17) / (step * 2.2), 0.0, 1.0)
-			var col := COL_YELLOW.lerp(COL_PAPER_HI, core)
-			img.set_pixel(x, y, Color(col, cov))
-	img.generate_mipmaps()
-	_spark_tex = ImageTexture.create_from_image(img)
-	return _spark_tex
+	return UiArtTextures.hit_spark()
 
 
 static func _spark_sdf(p: Vector2) -> float:
-	## 四角星 = 一横一竖两枚细菱形取并集。
-	var ax := absf(p.x)
-	var ay := absf(p.y)
-	var arm := 0.86
-	var thin := 0.20
-	var d1 := (ax / arm + ay / thin - 1.0) * thin
-	var d2 := (ax / thin + ay / arm - 1.0) * thin
-	return minf(d1, d2)
+	return UiArtTextures._spark_sdf(p)
 
 
 static func stars(star: int) -> String:
