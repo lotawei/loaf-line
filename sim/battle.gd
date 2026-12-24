@@ -269,166 +269,31 @@ func _rebuild_queue() -> void:
 
 
 func _perform_action(actor: Combatant) -> void:
-	BattleStats.bump(_stats, actor.side, actor.slot, "actions")
-	_skills.on_own_action(actor)
-	if actor.has_status("miss_prone"):
-		actor.clear_status("miss_prone")
-		## 打空也算一次「攻击未击杀」的行动（习得性无助按攻击行动计数）。
-		_turn_attack = true
-		_emit(
-			{
-				"type": "miss",
-				"side": actor.side,
-				"slot": actor.slot,
-				"unit_id": actor.unit_id,
-			}
-		)
-		## 装死吓一跳：对面打空时由技能效果钩子处理
-		_skills.on_attacker_missed(actor)
-		return
-	var trigger := str(actor.skill.get("trigger", ""))
-	## 创可贴：无失败判定时首动优先放技能（跳过本次普攻，直接结算技能效果）。
-	## 只对主动型技能 trigger 成立：被动触发类技能（on_lethal / on_front_ally_hit 等）
-	## 当行动结算不出任何效果，硬走会消费掉创可贴还白丢这一拍，所以照常普攻。
-	if actor.has_bandage_first_skill() and _skills.can_cast_priority_skill(actor):
-		actor.consume_bandage_first_skill()
-		_skills.perform_priority_skill(actor)
-		return
-	if trigger == "as_action":
-		if actor.has_bandage_first_skill():
-			actor.consume_bandage_first_skill()
-		_perform_as_action_skill(actor)
-		return
-	_perform_basic_attack(actor)
+	BattleActions.perform_action(self, actor)
 
 
 func _perform_basic_attack(actor: Combatant) -> void:
-	var target := _select_attack_target(actor.side, actor)
-	if target == null:
-		_emit(
-			{
-				"type": "cancel",
-				"side": actor.side,
-				"slot": actor.slot,
-				"reason": &"no_target",
-				"unit_id": actor.unit_id,
-			}
-		)
-		return
-	_turn_attack = true
-	## 难得糊涂：每 5 次普攻中的第 2、第 4 次必打偏（本拍无伤害，消耗行动）。
-	if _skills.blur_whiff(actor):
-		_emit(
-			{
-				"type": "miss",
-				"side": actor.side,
-				"slot": actor.slot,
-				"unit_id": actor.unit_id,
-				"reason": "blur",
-			}
-		)
-		_skills.on_attacker_missed(actor)
-		return
-	var damage := actor.atk + actor.consume_stretch_bonus() + _skills.attack_bonus(actor)
-	_emit(
-		{
-			"type": "basic_attack",
-			"side": actor.side,
-			"slot": actor.slot,
-			"target_side": target.side,
-			"target_slot": target.slot,
-			"damage": damage,
-			"unit_id": actor.unit_id,
-		}
-	)
-	if not _apply_damage(actor, target, damage):
-		return
-	_habits.note_target_hit(actor, target, _beat)
-	_trigger_lively_join(actor, target)
-	_trigger_after_basic_attack(actor, target)
-	_combos.after_attack_statuses(target)
+	BattleActions.perform_basic_attack(self, actor)
 
 
 func _perform_as_action_skill(actor: Combatant) -> void:
-	_skills.perform_as_action(actor)
+	BattleActions.perform_as_action_skill(self, actor)
 
 
 func _trigger_lively_join(actor: Combatant, target: Combatant) -> void:
-	if target == null or not target.is_alive():
-		return
-	var joiners: Array = _habits.try_join_attack(actor, target)
-	for joiner in joiners:
-		var mate: Combatant = joiner
-		if mate == null or not mate.is_alive():
-			continue
-		_emit(
-			{
-				"type": "habit_join",
-				"side": mate.side,
-				"slot": mate.slot,
-				"target_side": target.side,
-				"target_slot": target.slot,
-				"unit_id": mate.unit_id,
-				"source_slot": actor.slot,
-			}
-		)
-		_emit(
-			{
-				"type": "habit",
-				"effect": "join_single_target_action",
-				"side": mate.side,
-				"slot": mate.slot,
-			}
-		)
-		if _apply_damage(mate, target, mate.atk):
-			_habits.note_target_hit(mate, target, _beat)
+	BattleActions.trigger_lively_join(self, actor, target)
 
 
 func _trigger_after_basic_attack(actor: Combatant, target: Combatant) -> void:
-	_skills.after_basic_attack(actor, target)
+	BattleActions.trigger_after_basic_attack(self, actor, target)
 
 
 func _trigger_battle_start_heals() -> void:
-	for side in [Side.PLAYER, Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _lines[side][slot]
-			if unit == null or not unit.is_alive():
-				continue
-			if str(unit.skill.get("trigger", "")) != "on_battle_start_or_ally_hurt":
-				continue
-			_do_heal_lowest_ally(unit)
+	BattleActions.trigger_battle_start_heals(self)
 
 
 func _do_heal_lowest_ally(healer: Combatant) -> void:
-	## 优先走通用效果列表（含 3 星 heal_allies_count），否则回退单奶最低。
-	for effect in healer.skill.get("effects", []):
-		var et := str(effect.get("type", ""))
-		if et == "heal_allies_count":
-			_skills._effect_heal_count(healer, effect)
-			return
-	var amount := 1
-	for effect2 in healer.skill.get("effects", []):
-		if str(effect2.get("type", "")) == "heal_lowest_ally":
-			amount = int(effect2.get("amount", 1))
-			break
-	var lowest: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _lines[healer.side][slot]
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		if lowest == null or ally.hp < lowest.hp:
-			lowest = ally
-	if lowest == null:
-		return
-	_heal_unit(
-		lowest,
-		amount,
-		{
-			"source_side": healer.side,
-			"source_slot": healer.slot,
-			"skill_id": healer.skill_id,
-		}
-	)
+	BattleActions.do_heal_lowest_ally(self, healer)
 
 
 func _apply_damage(
@@ -459,13 +324,7 @@ func _deal_direct(
 
 
 func _on_ally_hurt(side: int, hurt: Combatant) -> void:
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit == null or not unit.is_alive() or unit == hurt:
-			continue
-		if str(unit.skill.get("trigger", "")) != "on_battle_start_or_ally_hurt":
-			continue
-		_do_heal_lowest_ally(unit)
+	BattleActions.on_ally_hurt(self, side, hurt)
 
 
 func _tail_guard_absorb_times(guard: Combatant) -> int:
@@ -537,31 +396,11 @@ func combatant_stats(side: int, slot: int) -> Dictionary:
 
 
 func _deal_skill_damage(actor: Combatant, target: Combatant, amount: int) -> bool:
-	if actor != null and actor == _current_actor:
-		# 伤害型 as_action 技能也算一次攻击行动（习得性无助按攻击计数）。
-		_turn_attack = true
-	var settled := _apply_damage(actor, target, amount)
-	if target != null and settled:
-		_habits.note_target_hit(actor, target, _beat)
-	return settled
+	return BattleActions.deal_skill_damage(self, actor, target, amount)
 
 
 func _join_one(mate: Combatant, target: Combatant, source_slot: int) -> void:
-	if mate == null or target == null or not target.is_alive():
-		return
-	_emit(
-		{
-			"type": "habit_join",
-			"side": mate.side,
-			"slot": mate.slot,
-			"target_side": target.side,
-			"target_slot": target.slot,
-			"unit_id": mate.unit_id,
-			"source_slot": source_slot,
-		}
-	)
-	if _apply_damage(mate, target, mate.atk):
-		_habits.note_target_hit(mate, target, _beat)
+	BattleActions.join_one(self, mate, target, source_slot)
 
 
 func _select_enemy_back(attacker_side: int) -> Combatant:
@@ -577,18 +416,11 @@ func _set_focus(side: int, target_side: int, target_slot: int, _beats: int) -> v
 
 
 func _spill_bath(bather: Combatant) -> void:
-	var enemy_side := _other_side(bather.side)
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		_habits.register_puddle(enemy_side, slot, bather.side, bather.slot)
-	bather._end_bath()
+	BattleActions.spill_bath(self, bather)
 
 
 func _notify_wets() -> void:
-	for side in [Side.PLAYER, Side.ENEMY]:
-		for slot in range(Board.SLOT_COUNT):
-			var unit: Combatant = _lines[side][slot]
-			if unit != null and unit.has_status("wet"):
-				_combos.on_unit_wet(unit)
+	BattleActions.notify_wets(self)
 
 
 func _heal_unit(
