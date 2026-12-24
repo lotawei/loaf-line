@@ -4,7 +4,7 @@ extends BaseScene
 ## 设置接 Sfx（音效）与常驻单例 Bgm（背景音乐）；不另做选关地图。
 ## 继承 BaseScene：满铺锚点 / 扁平过滤 / UI 主题 / 路由参数由基类 _ready 统一处理。
 
-const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
+const RUN_DEMO_SCENE := AppShellRunWiring.RUN_DEMO_SCENE
 
 ## 空闲预热是否已跑完（探针 / 调试用；headless 直接为 true）。
 var prewarm_done: bool = false
@@ -184,20 +184,12 @@ func _on_leader_depart(leader_id: String) -> void:
 
 
 func _on_open_daily_challenge() -> void:
-	## 标题「今日挑战」：先选带队人，再直接用当日 seed 开局（固定关卡来自 data/daily/daily.json）。
-	_daily_mode = true
-	_show_leader()
+	## 实现已迁 view/app_shell_run_wiring.gd：标题「今日挑战」先选带队人再按日期 seed 开局。
+	AppShellRunWiring.on_open_daily_challenge(self)
 
 
 func _start_daily_run() -> void:
-	_daily_mode = false
-	var stage_id := DailyChallenge.stage_id()
-	if not StageService.has_stage(stage_id):
-		stage_id = StageService.default_stage_id()
-	_pending_daily_date = DailyChallenge.today_date_key()
-	_pending_stage_id = stage_id
-	StageService.select(stage_id)
-	_after_leader_pick()
+	AppShellRunWiring.start_daily_run(self)
 
 
 func _on_stage_back() -> void:
@@ -220,197 +212,67 @@ func _on_stage_depart(stage_id: String) -> void:
 
 
 func _play_story_intro(leader_id: String) -> void:
-	## 开场 2 句来自 data/story/intro.json（StoryCopy 只读）；缺数据整块不弹。
-	var lines := StoryCopy.intro_lines(leader_id)
-	if lines.is_empty():
-		return
-	var leaders := LeaderCatalog.new()
-	leaders.load_all()
-	var def: Dictionary = leaders.get_leader(leader_id)
-	var story := {
-		"speaker": I18n.content_text("leaders", leader_id, "name", str(def.get("name", leader_id))),
-		"lines": lines,
-		"art_unit_id": str(def.get("starter_unit_id", "")),
-		"accent": _leader_accent(leader_id),
-		"cta": I18n.t("leader.go"),
-	}
-	_dismiss_story()
-	var overlay := StoryOverlay.new()
-	overlay.name = "StoryOverlay"
-	_story_overlay = overlay
-	add_child(overlay)
-	overlay.finished.connect(_on_story_intro_finished)
-	overlay.open(story)
+	## 实现已迁 view/app_shell_run_wiring.gd：开场 2 句叙事浮层（缺数据不弹）。
+	AppShellRunWiring.play_story_intro(self, leader_id)
 
 
 func _on_story_intro_finished() -> void:
-	## 浮层完成/跳过后自行 queue_free；这里只清引用。
-	_story_overlay = null
+	## 实现已迁 view/app_shell_run_wiring.gd：清浮层引用。
+	AppShellRunWiring.on_story_intro_finished(self)
 
 
 func _dismiss_story() -> void:
-	## 离开当前流程（回标题 / 再来一局 / 清 run）时收起未读完的开场浮层。
-	if _story_overlay != null and is_instance_valid(_story_overlay):
-		_story_overlay.queue_free()
-	_story_overlay = null
+	## 实现已迁 view/app_shell_run_wiring.gd：收起未读完的开场浮层。
+	AppShellRunWiring.dismiss_story(self)
 
 
 static func _leader_accent(leader_id: String) -> Color:
-	## 三位带队人的天光色（全部取自 UiArt 24 色板）。
-	match leader_id:
-		"warm_pad_keeper":
-			return UiArt.COL_YELLOW
-		"park_ranger":
-			return UiArt.COL_LEAF
-		"bath_lifeguard":
-			return UiArt.COL_TEAL_LT
-	return UiArt.COL_ACCENT_LT
+	return AppShellRunWiring.leader_accent(leader_id)
 
 
 func _on_continue_run() -> void:
-	## 继续上一局：读断点快照，恢复不动规则；存档坏了就清掉并收起入口。
-	var snap: Dictionary = GameSave.new().load_run()
-	if not RunSnapshot.can_resume(snap):
-		GameSave.new().clear_run()
-		_refresh_continue_entries()
-		return
-	_pending_leader_id = ""
-	_pending_stage_id = ""
-	_pending_daily_date = ""
-	_pending_resume_snapshot = snap
-	var snap_stage := str(snap.get("stage_id", ""))
-	if snap_stage != "" and StageService.has_stage(snap_stage):
-		StageService.select(snap_stage)
-	_enter_run()
-	_pending_resume_snapshot = {}
+	## 实现已迁 view/app_shell_run_wiring.gd：继续上一局（读断点快照）。
+	AppShellRunWiring.on_continue_run(self)
 
 
 func _home_data() -> Dictionary:
-	## 首页数据条 / 顶部胶囊 / CTA 关卡小签的真实值（全部从存档 meta 与池子读，不写死示例数字）。
-	var meta: Dictionary = GameSave.new().load_meta()
-	var pool_size: int = RunLoop.lean_unit_ids().size()
-	var unlocked: Array = meta.get("unlocked_stages", [])
-	var stage_total: int = StageService.stage_ids().size()
-	return {
-		"level": 1 + int(meta.get("runs_cleared", 0)),
-		"coins": int(meta.get("coins", 0)),
-		"stage_no": clampi(1 + unlocked.size(), 1, maxi(stage_total, 1)),
-		"wins": int(meta.get("runs_cleared", 0)),
-		"codex_done": pool_size,
-		"codex_total": pool_size,
-		"deepest": int(meta.get("best_round", 0)),
-		"daily_streak":
-		DailyChallenge.streak_days(meta.get("daily_best", {}), DailyChallenge.today_date_key()),
-	}
+	## 实现已迁 view/app_shell_run_wiring.gd：首页真实数据（meta / 池子）。
+	return AppShellRunWiring.home_data(self)
 
 
 func _refresh_home_data() -> void:
-	if _title_screen != null:
-		_title_screen.refresh_home(_home_data())
+	AppShellRunWiring.refresh_home_data(self)
 
 
 func _refresh_continue_entries() -> void:
-	## 标题页 / 带队人页的「继续上一局」：有可续玩存档才显示，带回合与血量摘要。
-	var snap: Dictionary = GameSave.new().load_run()
-	var available := RunSnapshot.can_resume(snap)
-	var text := I18n.t("title.continue")
-	if available:
-		text = I18n.t(
-			"title.continue_summary",
-			{"round": int(snap.get("round_index", 1)), "hearts": int(snap.get("hearts", 0))}
-		)
-	var title_btn := _title.find_child("BtnContinueRun", true, false) as Button
-	if title_btn != null:
-		title_btn.visible = available
-		title_btn.text = text
-	if _leader != null:
-		var leader_btn := _leader.find_child("BtnLeaderContinue", true, false) as Button
-		if leader_btn != null:
-			leader_btn.visible = available
-			leader_btn.text = text
-	_refresh_daily_entry()
-	_refresh_home_data()
+	AppShellRunWiring.refresh_continue_entries(self)
 
 
 func _refresh_daily_entry() -> void:
-	## 标题「今日挑战」：显示今天日期与今日最佳（没有成绩只显示日期）。
-	var btn := _title.find_child("BtnDailyChallenge", true, false) as Button
-	if btn == null:
-		return
-	var today := DailyChallenge.today_date_key()
-	btn.text = daily_button_text(today, GameSave.new().daily_best(today))
+	AppShellRunWiring.refresh_daily_entry(self)
 
 
 static func daily_button_text(date_key: String, best: Dictionary) -> String:
-	## 例：今日挑战 · 12-21 / 今日挑战 · 12-21 · 今日最佳 通关 / … 今日最佳 第3回合
-	## 标题单一来源：DailyChallenge.title()（已含当前语言 content 覆写）。
-	var title := DailyChallenge.title()
-	var short_date := date_key
-	var parts := date_key.split("-")
-	if parts.size() == 3:
-		short_date = "%s-%s" % [parts[1], parts[2]]
-	if best.is_empty():
-		return I18n.t("title.daily_with_date", {"title": title, "date": short_date})
-	if bool(best.get("cleared", false)):
-		return I18n.t("title.daily_best_cleared", {"title": title, "date": short_date})
-	return I18n.t(
-		"title.daily_best_round",
-		{"title": title, "date": short_date, "round": int(best.get("rounds", 0))}
-	)
+	return AppShellRunWiring.daily_button_text(date_key, best)
 
 
 func _current_daily_date() -> String:
-	## 当前这趟是否是每日挑战（run_demo._daily_date 非空）；主线为空串。
-	if _run_demo != null and is_instance_valid(_run_demo):
-		return str(_run_demo.get("_daily_date"))
-	return ""
+	return AppShellRunWiring.current_daily_date(self)
 
 
 func _enter_run() -> void:
-	var resuming := not _pending_resume_snapshot.is_empty()
-	if _run_demo != null and is_instance_valid(_run_demo):
-		## 已预建好（标题页空闲时搭完 UI 树）：新开补带队人 / 续玩恢复快照 → 重画相位 → 显形。
-		if resuming:
-			if not _run_demo.restore_run(_pending_resume_snapshot):
-				GameSave.new().clear_run()
-				_pending_resume_snapshot = {}
-				_refresh_continue_entries()
-				return
-		elif _pending_daily_date != "":
-			_run_demo.start_daily(_pending_daily_date, _pending_leader_id, _pending_stage_id)
-		else:
-			if _pending_stage_id != "" and _run_demo._run._stage_id != _pending_stage_id:
-				## 预建的 run_demo 默认跑 stage_1：选了别的关就换表并重开一趟（同关不重开，省一次首屏）。
-				_run_demo._run.load_stage_tables(_pending_stage_id)
-				_run_demo._run.start_run(1)
-				_run_demo._run_end_recorded = false
-			if _pending_leader_id != "":
-				_run_demo._run.apply_leader(_pending_leader_id)
-			if _run_demo.has_method("_refresh_phase"):
-				_run_demo._refresh_phase()
-	else:
-		_clear_run()
-		_run_demo = RUN_DEMO_SCENE.instantiate()
-		_run_demo.name = "RunDemo"
-		if resuming:
-			_run_demo.pending_resume_snapshot = _pending_resume_snapshot.duplicate(true)
-		else:
-			_run_demo.pending_daily_date = _pending_daily_date
-			if _pending_leader_id != "":
-				_run_demo.pending_leader_id = _pending_leader_id
-		if _run_demo.has_signal("exit_to_title"):
-			_run_demo.exit_to_title.connect(_on_exit_to_title)
-		if _run_demo.has_signal("replay_requested"):
-			_run_demo.replay_requested.connect(_on_replay_requested)
-		_run_host.add_child(_run_demo)
-	_pending_resume_snapshot = {}
-	_pending_daily_date = ""
-	_apply_saved_settings_to_run()
-	_title.visible = false
-	_settings.visible = false
-	_leader.visible = false
-	_stage_select.visible = false
-	_run_host.visible = true
+	## 实现已迁 view/app_shell_run_wiring.gd：进 run（新开 / 续玩 / 每日）。
+	AppShellRunWiring.enter_run(self)
+
+
+func _on_exit_to_title() -> void:
+	## 实现已迁 view/app_shell_run_wiring.gd：回标题并清断点。
+	AppShellRunWiring.on_exit_to_title(self)
+
+
+func _on_replay_requested() -> void:
+	## 实现已迁 view/app_shell_run_wiring.gd：再来一局回带队人页。
+	AppShellRunWiring.on_replay_requested(self)
 
 
 func _on_open_settings() -> void:
@@ -443,32 +305,6 @@ func _on_open_profile() -> void:
 func _on_open_stall() -> void:
 	## 标题页/底栏「摊位」入口：走路由进 stall 杂货摊页（返回回 main 外壳）。
 	GameRouter.to_scene(GameRouter.ROUTE_STALL)
-
-
-func _on_exit_to_title() -> void:
-	## 回主页（含局内顶部菜单确认）结束本趟：清掉进行中的断点存档
-	## （每日挑战不写主线 run 槽，也不能清掉进行中的主线断点）。
-	if _current_daily_date() == "":
-		GameSave.new().clear_run()
-	_pending_resume_snapshot = {}
-	_clear_run()
-	_pending_leader_id = ""
-	_pending_stage_id = ""
-	_show_title()
-
-
-func _on_replay_requested() -> void:
-	## 整趟结束「再来一局」：回到带队人选择页；每日挑战保持每日模式（同一日期 seed）。
-	var was_daily := _current_daily_date() != ""
-	if not was_daily:
-		GameSave.new().clear_run()
-	_pending_resume_snapshot = {}
-	_clear_run()
-	_pending_leader_id = ""
-	_pending_stage_id = ""
-	_pending_daily_date = ""
-	_daily_mode = was_daily
-	_show_leader()
 
 
 func _show_title() -> void:
