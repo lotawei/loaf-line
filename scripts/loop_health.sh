@@ -59,6 +59,15 @@ else
   fi
 fi
 
+doc_file="docs/design/autonomous-loop.md"
+if [ -f "$doc_file" ]; then
+  doc_lines="$(wc -l < "$doc_file" | tr -d ' ')"
+  doc_bytes="$(wc -c < "$doc_file" | tr -d ' ')"
+  if [ "$doc_lines" -gt 220 ] || [ "$doc_bytes" -gt 20000 ]; then
+    fail "autonomous-loop.md 膨胀（${doc_lines} 行 / ${doc_bytes} 字节 > 220 行 / 20000 字节）：把旧行归档到 loop-log-YYYY-MM.md / loop-queue-archive.md，§3 只留未完成项，§5 只留最近 2 行"
+  fi
+fi
+
 if [ "$issues" -eq 0 ]; then
   echo "[health] OK (state/validate/smoke tests clean; ahead=${ahead:-0} behind=${behind:-0})"
 fi

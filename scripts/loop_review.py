@@ -101,6 +101,13 @@ def audit(commits: list[tuple[str, str, str, str]]) -> tuple[list[str], list[str
                 warnings.append(f"[{short}] direct FileAccess in {path} (prefer GameAssets): {stripped[:120]}")
             if path.startswith("view/") and "create_timer(" in stripped:
                 warnings.append(f"[{short}] create_timer in {path} (consider GameScheduler): {stripped[:120]}")
+    doc = ROOT / "docs" / "design" / "autonomous-loop.md"
+    if doc.is_file():
+        raw = doc.read_bytes()
+        if len(raw) > 20000 or raw.count(b"\n") > 220:
+            errors.append(
+                f"autonomous-loop.md bloated: {len(raw)} bytes / {raw.count(chr(10).encode())} lines (> 20000 / 220)"
+            )
     if not seen_files:
         warnings.append("no changed files found in review window")
     return errors, warnings
