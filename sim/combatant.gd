@@ -216,107 +216,47 @@ func can_act() -> bool:
 
 
 func has_status(status: String) -> bool:
-	return _statuses.has(status) and int(_statuses[status]) > 0
+	return CombatantStates.has_status(self, status)
 
 
 func _status_beats(status: String) -> int:
-	return int(_statuses.get(status, 0))
+	return CombatantStates._status_beats(self, status)
 
 
 func apply_status(status: String, beats: int) -> void:
-	if beats <= 0:
-		return
-	if _immune_statuses.has(status):
-		## 大智若愚：不写入状态表、不发 status_applied，改发 status_immune。
-		if _emit_cb.is_valid():
-			(
-				_emit_cb
-				. call(
-					{
-						"type": "status_immune",
-						"status": status,
-						"side": side,
-						"slot": slot,
-						"unit_id": unit_id,
-					}
-				)
-			)
-		return
-	_statuses[status] = max(int(_statuses.get(status, 0)), beats)
+	CombatantStates.apply_status(self, status, beats)
 
 
 func clear_status(status: String) -> void:
-	_statuses.erase(status)
+	CombatantStates.clear_status(self, status)
 
 
 func consume_status_for_action() -> String:
-	## 行动开始时消费会跳过行动的状态。返回跳过原因；空串表示可行动。
-	if _play_dead:
-		return "play_dead"
-	if _hidden:
-		return "hide"
-	if _slipper:
-		return "slipper"
-	if _bathing and not _bath_skipped:
-		return "bath"
-	for status_name in ["hesitate", "drowsy"]:
-		if has_status(status_name):
-			_statuses[status_name] = int(_statuses[status_name]) - 1
-			if int(_statuses[status_name]) <= 0:
-				_statuses.erase(status_name)
-			return status_name
-	return ""
+	return CombatantStates.consume_status_for_action(self)
 
 
 func tick_play_dead() -> bool:
-	## 装死拍结束：剩余拍数耗尽则爬起。返回是否刚复活。
-	if not _play_dead:
-		return false
-	_play_dead_beats -= 1
-	if _play_dead_beats > 0:
-		return false
-	_play_dead = false
-	hp = _revive_hp
-	return true
+	return CombatantStates.tick_play_dead(self)
 
 
 func _extend_play_dead(extra_beats: int) -> void:
-	if _play_dead and extra_beats > 0:
-		_play_dead_beats += extra_beats
+	CombatantStates._extend_play_dead(self, extra_beats)
 
 
 func can_trigger_play_dead() -> bool:
-	if _play_dead_used:
-		return false
-	if _habit_play_dead:
-		return true
-	if skill.is_empty():
-		return false
-	return str(skill.get("trigger", "")) == "on_lethal"
+	return CombatantStates.can_trigger_play_dead(self)
 
 
 func _enable_habit_play_dead() -> void:
-	_habit_play_dead = true
+	CombatantStates._enable_habit_play_dead(self)
 
 
 func enter_play_dead(beats: int = 1, p_revive_hp: int = 1) -> void:
-	_play_dead_used = true
-	_play_dead = true
-	hp = 0
-	_play_dead_beats = maxi(1, beats)
-	_revive_hp = maxi(1, p_revive_hp)
-	## 装死优先于躺平：进装死清掉无为而治的躺平状态（避免复活后再白躺）。
-	clear_status("wuwei_lay")
-	_lay_damage_reduce = 0
+	CombatantStates.enter_play_dead(self, beats, p_revive_hp)
 
 
 func _force_wake(p_hp: int = -1) -> void:
-	_play_dead = false
-	_play_dead_beats = 0
-	if p_hp > 0:
-		hp = p_hp
-	elif hp <= 0:
-		hp = _revive_hp
+	CombatantStates._force_wake(self, p_hp)
 
 
 func heal(amount: int) -> int:
@@ -410,15 +350,11 @@ func last_attacker_cell() -> Vector2i:
 
 
 func _enter_hide(beats: int, pounce: bool = true) -> void:
-	_hidden = true
-	_hidden_beats = maxi(1, beats)
-	_hide_pounce = pounce
-	_squeezed = false
+	CombatantStates._enter_hide(self, beats, pounce)
 
 
 func hide_pounces() -> bool:
-	## 钻出纸箱后是否立即扑击：技能躲藏默认扑出；场景道具旧纸箱只躲不扑（对齐道具文案）。
-	return _hide_pounce
+	return CombatantStates.hide_pounces(self)
 
 
 func _mark_squeezed(burst_beats: int) -> void:
@@ -431,35 +367,23 @@ func _is_squeezed() -> bool:
 
 
 func _tick_hide() -> bool:
-	## 隐藏拍结束；耗尽则现身并应立即扑出。
-	if not _hidden:
-		return false
-	_hidden_beats -= 1
-	if _hidden_beats > 0:
-		return false
-	_hidden = false
-	return true
+	return CombatantStates._tick_hide(self)
 
 
 func _enter_bath(p_reduce: int, spill: bool) -> void:
-	_bathing = true
-	_bath_skipped = false
-	_bath_damage_reduce = maxi(0, p_reduce)
-	_bath_spill = spill
+	CombatantStates._enter_bath(self, p_reduce, spill)
 
 
 func _mark_bath_skipped() -> void:
-	_bath_skipped = true
+	CombatantStates._mark_bath_skipped(self)
 
 
 func _end_bath() -> void:
-	_bathing = false
-	_bath_damage_reduce = 0
-	_bath_spill = false
+	CombatantStates._end_bath(self)
 
 
 func _does_bath_spill() -> bool:
-	return _bath_spill
+	return CombatantStates._does_bath_spill(self)
 
 
 func _damage_reduce() -> int:
@@ -474,18 +398,15 @@ func _damage_reduce() -> int:
 
 
 func _enter_slipper(beats: int) -> void:
-	_slipper_used = true
-	_slipper = true
-	apply_status("slipper", maxi(1, beats))
+	CombatantStates._enter_slipper(self, beats)
 
 
 func _can_enter_slipper() -> bool:
-	return not _slipper_used and not _play_dead and not _fainted
+	return CombatantStates._can_enter_slipper(self)
 
 
 func _tick_slipper() -> void:
-	_slipper = false
-	clear_status("slipper")
+	CombatantStates._tick_slipper(self)
 
 
 func _set_hanging(on: bool) -> void:
@@ -540,19 +461,4 @@ func consume_bandage_first_skill() -> bool:
 
 
 func mark_fainted() -> void:
-	_fainted = true
-	_play_dead = false
-	_hidden = false
-	_slipper = false
-	_bathing = false
-	hp = 0
-	_statuses.clear()
-	_shield = 0
-	_envy_beats = 0
-	_envy_beats_total = 0
-	_envy_pct = 0.0
-	_envy_hesitate_on_tick = 2
-	_envy_hesitate_ticks = []
-	_envy_hesitate_beats = 1
-	_lay_damage_reduce = 0
-	_blend_skip_tick = false
+	CombatantStates.mark_fainted(self)
