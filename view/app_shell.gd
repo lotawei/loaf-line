@@ -293,18 +293,18 @@ func _on_settings_back() -> void:
 
 
 func _on_open_collection() -> void:
-	## 标题页「图鉴」入口：走路由进 collection 页（返回回 main 外壳）。
-	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+	## 标题页/底栏「图鉴」入口：同级 tab 路由（不压历史栈）。
+	GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION)
 
 
 func _on_open_profile() -> void:
-	## 标题页「我的」入口：走路由进 profile 数据总览页（返回回 main 外壳）。
-	GameRouter.to_scene(GameRouter.ROUTE_PROFILE)
+	## 标题页/底栏「我的」入口：同级 tab 路由（不压历史栈）。
+	GameRouter.switch_tab(GameRouter.ROUTE_PROFILE)
 
 
 func _on_open_stall() -> void:
-	## 标题页/底栏「摊位」入口：走路由进 stall 杂货摊页（返回回 main 外壳）。
-	GameRouter.to_scene(GameRouter.ROUTE_STALL)
+	## 标题页/底栏「摊位」入口：同级 tab 路由（不压历史栈）。
+	GameRouter.switch_tab(GameRouter.ROUTE_STALL)
 
 
 func _show_title() -> void:

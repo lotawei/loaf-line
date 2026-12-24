@@ -83,8 +83,11 @@ func test_header_tabs_and_bottom_tab_bar_use_real_counts() -> void:
 		assert_eq(bar.active_tab_id(), "collection", "图鉴 tab active")
 		var house := bar.find_child("Tab_house", true, false) as Button
 		assert_not_null(house)
+		GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+		GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
 		house.pressed.emit()
-		assert_eq(int(_rec.get("back", 0)), 1, "点首页 tab 走 on_back")
+		assert_eq(GameRouter.current_route, GameRouter.ROUTE_MAIN, "点首页 tab 直达 main")
+		assert_eq(int(_rec.get("back", 0)), 0, "点首页 tab 不走旧 on_back")
 	var legacy_back := page.find_child("BtnCollectionBack", true, false) as Button
 	assert_not_null(legacy_back, "旧返回契约节点保留")
 	assert_eq(legacy_back.text, "返回")

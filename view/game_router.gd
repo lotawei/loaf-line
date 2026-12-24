@@ -70,6 +70,8 @@ static var history: Array[String] = []
 static var scene_switch_enabled: bool = true
 ## pending_args 属于哪个路由（避免把旧参数错发给另一页）。
 static var _pending_route: String = ""
+## 本帧是否已经排了一次场景切换（同一帧多次导航只切最终路由，防快速点 tab 串页）。
+static var _scene_change_scheduled: bool = false
 
 
 ## 路由表里的全部路由 id（保持注册顺序）。
@@ -133,7 +135,17 @@ static func to_scene(route: String, args: Dictionary = {}) -> Error:
 	var check := validate_route(route)
 	if check != OK:
 		return check
-	return _navigate(route, args, true)
+	return _navigate(route, args, true, "to_scene")
+
+
+## 底部/顶部同级 tab 切换（首页↔图鉴↔摊位↔我的）：与 to_scene 同样切页，但**不压历史栈**。
+## 历史栈只记录「进入子页」的路径（如 main→collection→stage_select），tab 之间来回不算层级，
+## 这样返回键 / 旧 on_back 不会在 tab 页之间弹来弹去；tab 的「首页」等入口也必须直达目标页。
+static func switch_tab(route: String, args: Dictionary = {}) -> Error:
+	var check := validate_route(route)
+	if check != OK:
+		return check
+	return _navigate(route, args, false, "switch_tab")
 
 
 ## 回上一路由；历史为空（或只剩当前路由）时回 main，不会 main↔debug 来回弹。
@@ -146,7 +158,7 @@ static func back(args: Dictionary = {}) -> Error:
 			break
 	if not has_route(target):
 		target = ROUTE_MAIN
-	return _navigate(target, args, false)
+	return _navigate(target, args, false, "back")
 
 
 ## 读目标页面的参数但不消费（route 或 scene_path 都可传，同一页面内多次查询用）。
@@ -204,10 +216,13 @@ static func reset_for_tests() -> void:
 	pending_args = {}
 	_pending_route = ""
 	history.clear()
+	_scene_change_scheduled = false
 	scene_switch_enabled = true
 
 
-static func _navigate(route: String, args: Dictionary, record_history: bool) -> Error:
+static func _navigate(
+	route: String, args: Dictionary, record_history: bool, via: String = "to_scene"
+) -> Error:
 	var previous := current_route
 	if record_history and current_route != "" and current_route != route:
 		history.append(current_route)
@@ -224,7 +239,7 @@ static func _navigate(route: String, args: Dictionary, record_history: bool) -> 
 				"route": route,
 				"previous": previous,
 				"args": args.duplicate(true),
-				"via": "to_scene" if record_history else "back",
+				"via": via,
 			}
 		)
 	)
@@ -232,8 +247,8 @@ static func _navigate(route: String, args: Dictionary, record_history: bool) -> 
 	return OK
 
 
-static func _schedule_scene_change(route: String) -> void:
-	if not scene_switch_enabled:
+static func _schedule_scene_change(_route: String) -> void:
+	if not scene_switch_enabled or _scene_change_scheduled:
 		return
 	var loop := Engine.get_main_loop()
 	if not (loop is SceneTree):
@@ -243,11 +258,24 @@ static func _schedule_scene_change(route: String) -> void:
 		## GUT runner 也是 SceneTree：无 current_scene 且 root 下挂着 addons/gut 节点。
 		## 这种环境只更新路由状态、不换场景，免得把正在跑的测试 runner 拆掉。
 		return
-	var packed := load(scene_path(route)) as PackedScene
-	if packed == null:
-		return
-	## 统一延后到本帧末尾：在 _ready / 信号回调里直接换场景会拆掉正在跑的节点。
-	tree.call_deferred("change_scene_to_packed", packed)
+	## 同一帧里连续点多个 tab：只排一次，真正切页时读「当时最新的 current_route」。
+	## 否则多次 change_scene_to_packed 排队会让 route 状态与屏幕实际场景对不上。
+	_scene_change_scheduled = true
+	tree.process_frame.connect(
+		func() -> void:
+			_scene_change_scheduled = false
+			if not is_instance_valid(tree):
+				return
+			var target := current_route
+			if not has_route(target):
+				return
+			var packed := load(scene_path(target)) as PackedScene
+			if packed == null:
+				return
+			## 统一延后到本帧末尾：在 _ready / 信号回调里直接换场景会拆掉正在跑的节点。
+			tree.call_deferred("change_scene_to_packed", packed),
+		CONNECT_ONE_SHOT
+	)
 
 
 static func _is_test_runner(tree: SceneTree) -> bool:

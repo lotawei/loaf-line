@@ -247,10 +247,10 @@ func _build_tab_bar() -> void:
 	tab_bar.build(
 		_content,
 		{
-			"on_home": func() -> void: _on_back_hook(),
-			"on_collection": func() -> void: pass,
-			"on_profile": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_PROFILE),
-			"on_stall": func() -> void: GameRouter.to_scene(GameRouter.ROUTE_STALL),
+			"on_home": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_MAIN),
+			"on_collection": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION),
+			"on_profile": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_PROFILE),
+			"on_stall": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_STALL),
 		},
 		"collection"
 	)

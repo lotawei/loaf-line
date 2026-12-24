@@ -155,8 +155,14 @@ func test_house_tab_goes_back_and_collection_tab_routes() -> void:
 		return
 	var house := bar.find_child("Tab_house", true, false) as Button
 	assert_not_null(house)
+	## 先制造「tab 互跳」的历史：图鉴 → 我的；此时点首页必须直达 main，不能退回上一个 tab。
+	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+	GameRouter.to_scene(GameRouter.ROUTE_PROFILE)
+	var history_before := GameRouter.history.duplicate()
 	house.pressed.emit()
-	assert_eq(int(_rec.get("back", 0)), 1, "点首页 tab 回首页 hook")
+	assert_eq(GameRouter.current_route, GameRouter.ROUTE_MAIN, "历史非空时点首页 tab 也直达首页")
+	assert_eq(int(_rec.get("back", 0)), 0, "首页 tab 不再走旧 on_back/history.back")
+	assert_eq(GameRouter.history, history_before, "同级 tab 切换不压也不弹历史栈")
 	var collection := bar.find_child("Tab_collection", true, false) as Button
 	assert_not_null(collection)
 	collection.pressed.emit()

@@ -228,8 +228,11 @@ func test_tab_bar_routes_wiring() -> void:
 	assert_not_null(bar)
 	if bar == null:
 		return
+	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+	GameRouter.to_scene(GameRouter.ROUTE_STALL)
 	(bar.find_child("Tab_house", true, false) as Button).pressed.emit()
-	assert_eq(int(_rec.get("back", 0)), 1, "house tab 走 on_back hook")
+	assert_eq(GameRouter.current_route, GameRouter.ROUTE_MAIN, "house tab 直达 main")
+	assert_eq(int(_rec.get("back", 0)), 0, "house tab 不再走旧 on_back hook")
 	(bar.find_child("Tab_collection", true, false) as Button).pressed.emit()
 	assert_eq(GameRouter.current_route, "collection", "collection tab 走路由")
 	bar = root.find_child("HomeTabBar", true, false) as HomeTabBar

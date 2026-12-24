@@ -403,8 +403,11 @@ func test_house_tab_goes_back_and_collection_profile_route() -> void:
 	if bar == null:
 		return
 	var house := bar.find_child("Tab_house", true, false) as Button
+	GameRouter.to_scene(GameRouter.ROUTE_COLLECTION)
+	GameRouter.to_scene(GameRouter.ROUTE_STALL)
 	house.pressed.emit()
-	assert_eq(int(_rec.get("back", 0)), 1, "点首页 tab 回首页 hook")
+	assert_eq(GameRouter.current_route, GameRouter.ROUTE_MAIN, "历史非空时首页 tab 也直达 main")
+	assert_eq(int(_rec.get("back", 0)), 0, "首页 tab 走 switch_tab 而非旧 on_back")
 	var collection := bar.find_child("Tab_collection", true, false) as Button
 	collection.pressed.emit()
 	assert_eq(GameRouter.current_route, "collection", "点图鉴 tab 走 collection 路由")

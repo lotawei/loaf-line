@@ -4,7 +4,8 @@ extends Control
 ## 首页 / 图鉴共用底部悬浮 tab 栏（设计稿 docs/design/ui-redesign/home-codex-redesign.md §1）。
 ## 4 个 tab：house 首页 / book-open 图鉴 / store 摊位 / user-round 我的；
 ## 图标走 UiIcons 矢量 SDF（无位图、无描边）；选中橙 + 图标上方 34×6 胶囊 + 文字加粗。
-## 图鉴 → 路由 collection；我的 → 路由 profile；摊位 → 路由 stall（hook on_collection/on_profile/on_stall，缺省直走路由）。
+## 四个 tab 都是同级顶层页：首页 → main，图鉴 → collection，摊位 → stall，我的 → profile；
+## 统一走 GameRouter.switch_tab（不压历史栈，避免「首页」变成退回上一个 tab）。hook 缺省直走 switch_tab。
 ## 参数常量与 design_tokens.json → tabs 对齐，避免在多个页面各写一份布局数字。
 
 const TAB_BAR_POS := Vector2(32, 1396)
@@ -262,6 +263,8 @@ func _on_tab_pressed(id: String) -> void:
 		var cb: Variant = _hooks.get("on_home", null)
 		if cb is Callable and (cb as Callable).is_valid():
 			(cb as Callable).call()
+		elif GameRouter.current_route != GameRouter.ROUTE_MAIN:
+			GameRouter.switch_tab(GameRouter.ROUTE_MAIN)
 		return
 	for def in TAB_DEFS:
 		if str(def["id"]) != id:
@@ -282,4 +285,4 @@ func _call_route_hook(hook_key: String, route: String) -> void:
 	if cb is Callable and (cb as Callable).is_valid():
 		(cb as Callable).call()
 		return
-	GameRouter.to_scene(route)
+	GameRouter.switch_tab(route)
