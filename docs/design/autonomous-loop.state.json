@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T11:55:14+08:00",
+  "updated_at": "2026-12-24T12:36:16+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "star-aura-draw-extract",
+    "id": "bench-nest-raster-extract",
     "status": "completed",
-    "commit": "6d4bda2",
-    "at": "2026-12-24T11:55:14+08:00"
+    "commit": "442bb9d",
+    "at": "2026-12-24T12:36:11+08:00"
   },
   "items": [
     {
@@ -1380,18 +1380,23 @@
       "order": 102,
       "title": "技术债：view/bench_nest_art.gd（444 行）栅格化块拆出到 view/bench_nest_raster.gd",
       "acceptance": "与 star-aura-draw-extract / vfx-shapes-extract 同模式：新增 view/bench_nest_raster.gd（BenchNestRaster，全 static、入参数值与字典、不碰节点、不反向引用 BenchNestArt）：prewarm/_max_factor/_nest_tex_cached/_raster_nest/_hover_rim/_tuft_into 原样搬迁（Image/ImageTexture 像素生成、缓存键与 prewarm 行为、像素逐字节一致，不写 host: BenchNestArt）；bench_nest_art.gd 保留 _ready/set_state/set_hover/set_pressed/_draw/_nest_tex 与同名薄委托（含 static prewarm 薄委托）及像素常量别名，降 ≤280 行；行为零变化：全量 1621+新增全绿无加载失败脚本（grep Failed to load script|Ignoring script 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_bench_nest_raster.gd ≥5 条（逐状态像素 sha256 基线、同参两次一致、缓存键/prewarm、薄委托与源码契约 ≤280 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
+      "status": "done",
+      "attempts": 0,
+      "commit": "442bb9d",
+      "done_at": "2026-12-24T12:36:11+08:00",
+      "note": "技术债：bench_nest_art.gd 栅格化块拆出 BenchNestRaster，444→144 行；像素 sha256 一致",
+      "tests": 1627
+    },
+    {
+      "id": "vfx-effects-draw-extract",
+      "order": 103,
+      "title": "技术债：view/vfx_effects.gd（442 行）绘制块拆出到 view/vfx_effects_draw.gd",
+      "acceptance": "与 star-aura-draw-extract / bench-nest-raster-extract 同模式：新增 view/vfx_effects_draw.gd（VfxEffectsDraw，全 static、host 为 VfxEffects 实例动态读 kind/from_pos/to_pos/_phase/_bits 并调 host 既有 dir_to_target()，不写 host: VfxEffects 也不反向引用 VfxEffects 避免 class_name 循环）：_draw_slash_arc/_draw_impact_burst/_draw_heal_rise/_draw_shield_ping/_draw_yawn_puff/_draw_belly_flop + _arc_points/_quad_point 原样搬迁（绘制命令顺序/颜色/alpha/采样数逐字不变，记录型宿主命令流基线）；view/vfx_effects.gd 保留 _draw 分派、生命周期（setup/_process/_tick_*/hit_feedback/cancel/_exit_tree）与 8 个同名薄委托 + 常量别名（KIND_*/LIFE/COL_*/ARC_SAMPLES/BURST_*/HEAL_BITS/EPSILON，真值在 helper），降 ≤280 行；行为零变化：全量 1627+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_vfx_effects_draw.gd ≥5 条（记录型宿主逐 kind 命令数/命令顺序基线、同参两次一致、_arc_points/_quad_point 几何基线、薄委托与源码契约 ≤280 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T19:02:56+08:00",
-      "id": "run-demo-extract-log",
-      "status": "done",
-      "commit": "875e6da",
-      "tests": 1228
-    },
     {
       "at": "2026-12-22T19:43:11+08:00",
       "id": "run-demo-extract-shop-actions",
@@ -1804,6 +1809,13 @@
       "status": "done",
       "commit": "6d4bda2",
       "tests": 1621
+    },
+    {
+      "at": "2026-12-24T12:36:11+08:00",
+      "id": "bench-nest-raster-extract",
+      "status": "done",
+      "commit": "442bb9d",
+      "tests": 1627
     }
   ]
 }
