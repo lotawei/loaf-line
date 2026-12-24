@@ -23,9 +23,9 @@ const MIN_PULSE_SEC := StarAuraTable.MIN_PULSE_SEC
 const MAX_PULSE_SEC := StarAuraTable.MAX_PULSE_SEC
 const MAX_PARTICLES := StarAuraTable.MAX_PARTICLES
 const MAX_RADIUS := StarAuraTable.MAX_RADIUS
-## 弧段数：够圆就够了，再多是白烧
-const ARC_SEGMENTS := 40
-const MOTE_TWO_PI := 6.283185307
+## 弧段数：够圆就够了，再多是白烧（真值在 view/star_aura_draw.gd）
+const ARC_SEGMENTS := StarAuraDraw.ARC_SEGMENTS
+const MOTE_TWO_PI := StarAuraDraw.MOTE_TWO_PI
 const MAX_SOFT_LAYERS := StarAuraTable.MAX_SOFT_LAYERS
 const MAX_HALO_LOBES := StarAuraTable.MAX_HALO_LOBES
 const MAX_SPARKLES := StarAuraTable.MAX_SPARKLES
@@ -268,253 +268,39 @@ func _draw() -> void:
 	_draw_sparkles(center)
 
 
-## 外光：一层柔光是「一团光」，多层柔光是「更大的一团光」。
-## 3★ 用 soft_layers 由内到外叠：半径非线性错开 + alpha 逐层递减，叠出来只有一团化开的光；
-## 绝不画沿半径的细弧——那道弧就是用户说的「一圈硬边 / 描边」。
+## 以下绘制块的真实现已迁到 view/star_aura_draw.gd（StarAuraDraw），这里只留同名薄委托，
+## 既有调用路径与画面逐字不变。
 func _draw_glow(center: Vector2) -> void:
-	var glow: Dictionary = _spec.get("glow", {})
-	var alpha := float(glow.get("alpha", 0.0))
-	var layers := soft_layers_of(glow)
-	if alpha <= 0.001 and layers.is_empty():
-		return
-	var pulse := _pulse(float(glow.get("pulse_sec", 2.0)), float(glow.get("pulse_depth", 0.3)))
-	var color: Color = glow.get("color", Color.WHITE)
-	if layers.is_empty():
-		_draw_single_glow(center, color, float(glow.get("radius", 0.0)), alpha * pulse)
-	else:
-		for layer in layers:
-			_draw_single_glow(center, color, float(layer["radius"]), float(layer["alpha"]) * pulse)
-	var rim := float(glow.get("rim_alpha", 0.0))
-	if rim <= 0.001:
-		return
-	var width := maxf(float(glow.get("rim_width", 2.0)), 0.5)
-	var radius := minf(float(glow.get("radius", 0.0)), MAX_RADIUS)
-	## 轮廓光前面垫一圈更淡更宽的，边缘就不是一刀切的硬线（3★ 不用，数据里是 0）
-	draw_arc(
-		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.3), width * 2.6, true
-	)
-	draw_arc(
-		center, radius, 0.0, TAU, ARC_SEGMENTS, Color(color, rim * pulse * 0.62), width * 1.2, true
-	)
+	StarAuraDraw._draw_glow(self, center)
 
 
-## 一层柔光：把剖面贴图按半径铺满，alpha 交给调用方（叠层时逐层递减）。
 func _draw_single_glow(center: Vector2, color: Color, radius: float, alpha: float) -> void:
-	if radius <= 0.5 or alpha <= 0.001:
-		return
-	var diameter := minf(radius, MAX_RADIUS) * 2.0
-	## 单层也用 soft_texture：两头都是平滑归零，单层自己就不会留一圈硬边
-	draw_texture_rect(
-		soft_texture(),
-		Rect2(center - Vector2(diameter, diameter) * 0.5, Vector2(diameter, diameter)),
-		false,
-		Color(color, alpha)
-	)
+	StarAuraDraw._draw_single_glow(self, center, color, radius, alpha)
 
 
-## 脚下椭圆光池：一片压扁的柔光，不是一圈线。
-## 做法与 3★ 外光同源——**多层椭圆填充**：每层是一张「中心亮、边缘切向归零」的径向贴图，
-## 半径等比放大、alpha 逐层递减（最外层 ≤0.04）。因为每层自己的边缘都是 0，最外层外面什么都没有，
-## 所以整片光从中心到最外缘只有一次单调衰减，压根没有「描边」这个几何：这里一个 draw_polyline 都没有。
 func _draw_ground(center: Vector2) -> void:
-	var ground: Dictionary = _spec.get("ground", {})
-	var layers := ground_layers_of(ground)
-	if layers.is_empty():
-		return
-	var rx := float(ground.get("radius_x", 0.0))
-	var ry := float(ground.get("radius_y", 0.0))
-	if rx <= 0.5 or ry <= 0.5:
-		return
-	var pulse := _pulse(float(_spec.get("glow", {}).get("pulse_sec", 2.0)), 0.35)
-	var color: Color = ground.get("color", Color.WHITE)
-	var origin := center + Vector2(0.0, float(ground.get("offset_y", 0.0)))
-	for layer in layers:
-		var scale := float(layer["scale"])
-		var box := Vector2(rx * 2.0 * scale, ry * 2.0 * scale)
-		## 同一张正方形径向贴图铺成 (宽×扁) 的矩形 = 椭圆光池；矩形之外 alpha 已经归零，没有硬边
-		draw_texture_rect(
-			pool_texture(),
-			Rect2(origin - box * 0.5, box),
-			false,
-			Color(color, float(layer["alpha"]) * pulse)
-		)
+	StarAuraDraw._draw_ground(self, center)
 
 
-## 2★ 专属的浅金底座光晕：单层柔光池（径向剖面两头归零、无硬边），随呼吸轻轻起伏。
-## 比 3★ 的多层光池 + 旋转光环弱一档，但让 2★ 与 1★ 的素身有明确的地面存在感。
 func _draw_base_glow(center: Vector2) -> void:
-	var glow: Dictionary = _spec.get("base_glow", {})
-	var alpha := float(glow.get("alpha", 0.0))
-	if alpha <= 0.001:
-		return
-	var rx := float(glow.get("radius_x", 0.0))
-	var ry := float(glow.get("radius_y", 0.0))
-	if rx <= 0.5 or ry <= 0.5:
-		return
-	var origin := center + Vector2(0.0, float(glow.get("offset_y", 0.0)))
-	var pulse := _pulse(float(glow.get("pulse_sec", 2.4)), float(glow.get("pulse_depth", 0.4)))
-	var color: Color = glow.get("color", Color.WHITE)
-	var box := Vector2(rx * 2.0, ry * 2.0)
-	draw_texture_rect(
-		pool_texture(), Rect2(origin - box * 0.5, box), false, Color(color, alpha * pulse)
-	)
+	StarAuraDraw._draw_base_glow(self, center)
 
 
-## 3★ 缓慢旋转光环：先铺一圈径向渐变柔环（不是线，是一条化开的光带），
-## 再让 3 颗柔光彗尾沿椭圆缓慢游走——看得出在转，又没有一像素硬边。
-## 全部加法混合、画在立绘后面，只在轮廓外与脚下可见。
 func _draw_halo(center: Vector2) -> void:
-	var halo: Dictionary = _spec.get("halo", {})
-	var alpha := float(halo.get("alpha", 0.0))
-	if alpha <= 0.001:
-		return
-	var rx := float(halo.get("radius_x", 0.0))
-	var ry := float(halo.get("radius_y", 0.0))
-	if rx <= 0.5 or ry <= 0.5:
-		return
-	var origin := center + Vector2(0.0, float(halo.get("offset_y", 0.0)))
-	var pulse := _pulse(float(halo.get("pulse_sec", 2.0)), float(halo.get("pulse_depth", 0.2)))
-	var color: Color = halo.get("color", Color.WHITE)
-	var ring_alpha := float(halo.get("ring_alpha", 0.0))
-	if ring_alpha > 0.001:
-		var box := Vector2(rx * 2.0, ry * 2.0)
-		draw_texture_rect(
-			ring_texture(),
-			Rect2(origin - box * 0.5, box),
-			false,
-			Color(color, ring_alpha * alpha * pulse)
-		)
-	var lobes := clampi(int(halo.get("lobes", 0)), 0, MAX_HALO_LOBES)
-	var lobe_alpha := float(halo.get("lobe_alpha", 0.0))
-	if lobes <= 0 or lobe_alpha <= 0.001:
-		return
-	var rotate_sec := clampf(float(halo.get("rotate_sec", 8.0)), HALO_ROTATE_MIN, HALO_ROTATE_MAX)
-	var direction := -1.0 if float(halo.get("direction", 1.0)) < 0.0 else 1.0
-	var lobe_size := clampf(float(halo.get("lobe_size", 16.0)), 4.0, 40.0)
-	var core: Color = halo.get("core_color", Color.WHITE)
-	var sway := _age / rotate_sec * TAU * direction
-	for i in lobes:
-		var angle := sway + TAU * float(i) / float(lobes)
-		var pos := origin + Vector2(cos(angle) * rx, sin(angle) * ry)
-		var blob := lobe_size * 2.4
-		draw_texture_rect(
-			soft_texture(),
-			Rect2(pos - Vector2(blob, blob) * 0.5, Vector2(blob, blob)),
-			false,
-			Color(color, lobe_alpha * alpha * pulse)
-		)
-		var core_size := lobe_size * 0.55
-		draw_texture_rect(
-			dot_texture(),
-			Rect2(pos - Vector2(core_size, core_size) * 0.5, Vector2(core_size, core_size)),
-			false,
-			Color(core, lobe_alpha * alpha * pulse * 0.85)
-		)
+	StarAuraDraw._draw_halo(self, center)
 
 
-## 偶尔冒出的四角星花：每颗有独立周期 + duty，只在周期里的一小段时间亮起再消失。
 func _draw_sparkles(center: Vector2) -> void:
-	var sparkles: Dictionary = _spec.get("sparkles", {})
-	var count := clampi(int(sparkles.get("count", 0)), 0, MAX_SPARKLES)
-	var alpha := float(sparkles.get("alpha", 0.0))
-	if count <= 0 or alpha <= 0.001:
-		return
-	var period := clampf(float(sparkles.get("period_sec", 3.0)), MIN_PULSE_SEC, MAX_PULSE_SEC)
-	var duty := clampf(float(sparkles.get("duty", 0.3)), 0.05, 1.0)
-	var color: Color = sparkles.get("color", Color.WHITE)
-	var core: Color = sparkles.get("core_color", Color.WHITE)
-	var size_px := clampf(float(sparkles.get("size_px", 6.0)), 1.0, MAX_SPARKLE_PX)
-	var side_px := float(sparkles.get("side_px", 36.0))
-	var rise := float(sparkles.get("rise_px", 22.0))
-	var drift := float(sparkles.get("drift_px", 4.0))
-	var stagger := float(sparkles.get("stagger", 0.5))
-	var base_y := float(sparkles.get("offset_y", 0.0))
-	for i in count:
-		var phase := fmod(_age / period + stagger * float(i) / float(count), 1.0)
-		if phase >= duty:
-			continue
-		var local := phase / duty
-		var fade := sin(local * PI)
-		if fade <= 0.01:
-			continue
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var wobble := sin(float(i) * 2.399963 + _age * 0.8) * drift
-		var pos := center + Vector2(side * (side_px + wobble), base_y - rise * local)
-		var s := size_px * (0.62 + 0.38 * fade)
-		var glow_size := s * 3.6
-		draw_texture_rect(
-			dot_texture(),
-			Rect2(pos - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)),
-			false,
-			Color(color, alpha * fade * 0.5)
-		)
-		draw_colored_polygon(_four_point_star(pos, s, 0.22), Color(color, alpha * fade))
-		draw_colored_polygon(_four_point_star(pos, s * 0.5, 0.22), Color(core, alpha * fade))
+	StarAuraDraw._draw_sparkles(self, center)
 
 
-## 四角星多边形：radius 是尖角长度，waist 是内凹比例（越小越尖）。
 func _four_point_star(center: Vector2, radius: float, waist: float) -> PackedVector2Array:
-	var w := radius * waist
-	return PackedVector2Array(
-		[
-			center + Vector2(0.0, -radius),
-			center + Vector2(w, -w),
-			center + Vector2(radius, 0.0),
-			center + Vector2(w, w),
-			center + Vector2(0.0, radius),
-			center + Vector2(-w, w),
-			center + Vector2(-radius, 0.0),
-			center + Vector2(-w, -w),
-		]
-	)
+	return StarAuraDraw._four_point_star(center, radius, waist)
 
 
-## 上浮粒子：每颗各带一个相位（错拍），**贴着角色两侧**往上飘，越飘越淡。
-## 左右交替、横向落在 side_px 之外：那是立绘轮廓之外的空处，所以既不会盖脸，也不会被身体挡住。
 func _draw_motes(center: Vector2) -> void:
-	var motes: Dictionary = _spec.get("motes", {})
-	var count := clampi(int(motes.get("count", 0)), 0, MAX_PARTICLES)
-	if count <= 0:
-		return
-	var period := clampf(float(motes.get("period_sec", 2.0)), MIN_PULSE_SEC, MAX_PULSE_SEC)
-	var color: Color = motes.get("color", Color.WHITE)
-	var core: Color = motes.get("core_color", Color.WHITE)
-	var radius := float(motes.get("radius", 2.4))
-	var rise := float(motes.get("rise_px", 30.0))
-	var side_px := float(motes.get("side_px", 50.0))
-	var drift := float(motes.get("spread_px", 6.0))
-	var alpha := float(motes.get("alpha", 0.6))
-	var stagger := clampf(float(motes.get("stagger", 0.5)), 0.0, 0.95)
-	var base_y := float((_spec.get("ground", {}) as Dictionary).get("offset_y", size.y * 0.34))
-	for i in count:
-		var lag := stagger * float(i) / float(count)
-		var phase := fmod(_age / period + lag, 1.0)
-		var lift := ease(phase, 0.6)
-		var side := -1.0 if i % 2 == 0 else 1.0
-		var wobble := sin(float(i) * 2.399963 + _age * 0.9 + lag * MOTE_TWO_PI) * drift
-		var pos := center + Vector2(side * (side_px + wobble), base_y - rise * lift)
-		var fade := sin(phase * PI)
-		if fade <= 0.01:
-			continue
-		## 光点用径向渐变，不画实心小圆：实心圆在近景里就是一颗白像素疙瘩
-		var glow_size := radius * 3.4
-		draw_texture_rect(
-			dot_texture(),
-			Rect2(pos - Vector2(glow_size, glow_size) * 0.5, Vector2(glow_size, glow_size)),
-			false,
-			Color(color, alpha * fade * 0.75)
-		)
-		var core_size := radius * 1.5
-		draw_texture_rect(
-			dot_texture(),
-			Rect2(pos - Vector2(core_size, core_size) * 0.5, Vector2(core_size, core_size)),
-			false,
-			Color(core, alpha * fade)
-		)
+	StarAuraDraw._draw_motes(self, center)
 
 
-## 0~1 的呼吸包络：周期来自表，深度也只来自表；1 表示最亮。
 func _pulse(period_sec: float, depth: float) -> float:
-	var period := clampf(period_sec, MIN_PULSE_SEC, MAX_PULSE_SEC)
-	var wave := 0.5 + 0.5 * sin(_age / period * TAU)
-	return clampf(1.0 - clampf(depth, 0.0, 0.9) * (1.0 - wave), 0.0, 1.0)
+	return StarAuraDraw._pulse(self, period_sec, depth)
