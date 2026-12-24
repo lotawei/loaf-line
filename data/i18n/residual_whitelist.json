@@ -50,9 +50,9 @@
       "kind": "data_fallback",
       "reason": "data/ui/tutorial.json 缺失/损坏时的内置兜底步骤 + push_warning（从 tutorial_overlay.gd 迁入）；正常读表且正文走 content_text"
     },
-    "view/ui_art.gd": {
+    "view/ui_art_flat_table.gd": {
       "kind": "diagnostic",
-      "reason": "仅 push_warning 未知扁平样式日志，不上屏"
+      "reason": "仅 push_warning 未知扁平样式日志（从 ui_art.gd 迁入），不上屏"
     },
     "view/ui_formal_copy.gd": {
       "kind": "test_font_list",
