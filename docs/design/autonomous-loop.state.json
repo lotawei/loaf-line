@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T07:50:00+08:00",
+  "updated_at": "2026-12-24T08:32:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "vfx-shape-geom-extract",
+    "id": "ui-art-flat-table-extract",
     "status": "completed",
-    "commit": "e0141ee",
-    "at": "2026-12-24T07:49:48+08:00"
+    "commit": "1e25714",
+    "at": "2026-12-24T08:32:41+08:00"
   },
   "items": [
     {
@@ -1290,18 +1290,25 @@
       "order": 95,
       "title": "技术债：view/ui_art.gd（668 行）扁平皮肤数据表与样式解析拆出到 view/ui_art_flat_table.gd",
       "acceptance": "与 vfx-shape-geom-extract / star-aura-extract 同模式：view/ui_art.gd 现 668 行——把扁平皮肤数据表（FLAT_FILLS/FLAT_ALPHA/FLAT_RADIUS/FLAT_SHADOW/FLAT_PADS 五张 const 表）+ 纯解析函数 _flat_spec 原样迁到独立 view helper view/ui_art_flat_table.gd（UiArtFlatTable，全 static 纯函数：只读常量表返回字典、不碰 StyleBox/节点/缓存/静态状态，不反向引用 UiArt 以免 class_name 循环；push_warning 未知样式文案随迁，data/i18n/residual_whitelist.json 的 view/ui_art.gd 条目改指/补新文件）；view/ui_art.gd 保留五张表的同名 const 别名（FLAT_FILLS := UiArtFlatTable.FLAT_FILLS 等，保持 UiArt.FLAT_FILLS 供 test_flat_ui_skin.gd 等直读）+ `_flat_spec` 同名 static 薄委托，其余 flat_style/_build_flat/_with_alpha/全部 *_style 函数原样、降到 ≤530 行；行为/画面零变化（_flat_spec 同输入返回同字典、未知样式回退 panel_paper 与 push_warning 不变）；全量 1578+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_ui_art_flat_table.gd ≥5 条（五张表与 UiArt 常量别名同源逐键相等、_flat_spec 已知样式/悬停提亮/未知回退与返回字典逐键基线、pressed 判定、薄委托同源、源码契约 ≤530 行 + helper 不引用 UiArt 且无 StyleBox/节点/缓存调用）；test_flat_ui_skin.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/ui-art-flat-table-extract",
+      "started_at": "2026-12-24T08:22:38+08:00",
+      "commit": "1e25714",
+      "done_at": "2026-12-24T08:32:41+08:00",
+      "note": "UiArt 五张 const 表 + _flat_spec 拆 UiArtFlatTable，ui_art.gd 668→525 行",
+      "tests": 1584
+    },
+    {
+      "id": "app-shell-run-wiring-extract",
+      "order": 96,
+      "title": "技术债：view/app_shell.gd（514 行，自限 ≤520）运行/会话接线块拆出到 view/app_shell_run_wiring.gd",
+      "acceptance": "与 app-shell-pages-extract / app-shell-prewarm-extract 同模式：view/app_shell.gd 现 514 行（自限 ≤520，仅 6 行缓冲）——把运行/会话接线块（_home_data/_refresh_home_data/_refresh_continue_entries/_refresh_daily_entry/daily_button_text/_current_daily_date/_on_continue_run/_on_open_daily_challenge/_start_daily_run/_enter_run/_on_exit_to_title/_on_replay_requested/_play_story_intro/_on_story_intro_finished/_dismiss_story/_leader_accent，约 222~473 行）原样迁到独立 view helper view/app_shell_run_wiring.gd（AppShellRunWiring，全 static、host 为 AppShell 实例动态读写 _run_host/_title/_leader/_stage_select/_run_demo/_story_overlay 等字段并调 host 既有方法与 hooks 回调，不写 host: AppShell 也不反向引用 AppShell 以免 class_name 循环；不新增 public 入口、不改节点名/信号接线/文案 key/流程顺序）；app_shell.gd 保留同名薄委托、_handle_cli_route/_apply_cli_route/is_on_*/_show_* 与常量别名，降到 ≤430 行；行为/画面零变化：全量 1584+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过；新 tests/unit/test_app_shell_run_wiring.gd ≥5 条（_home_data 真实 meta 数值与空存档缺省、daily_button_text 四态文案与 _current_daily_date、_enter_run 建 run 并切 run_host、_on_exit_to_title/_on_replay_requested 回标题与重开、_play_story_intro/_dismiss_story 叙事浮层流程、薄委托同源 + 源码契约 ≤430 行 + helper 不反向引用 AppShell）；test_home_redesign.gd/test_daily_challenge.gd/test_app_shell_pages.gd/test_story_intro_overlay.gd 原断言不改；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 sim/data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T14:54:17+08:00",
-      "id": "ui-motion-coin",
-      "status": "done",
-      "commit": "86a31c9",
-      "tests": 1192
-    },
     {
       "at": "2026-12-22T15:00:00+08:00",
       "id": "leader-layout",
@@ -1714,6 +1721,13 @@
       "status": "done",
       "commit": "e0141ee",
       "tests": 1578
+    },
+    {
+      "at": "2026-12-24T08:32:41+08:00",
+      "id": "ui-art-flat-table-extract",
+      "status": "done",
+      "commit": "1e25714",
+      "tests": 1584
     }
   ]
 }
