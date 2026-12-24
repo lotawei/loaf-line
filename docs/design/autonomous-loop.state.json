@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T10:09:16+08:00",
+  "updated_at": "2026-12-24T10:50:05+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-actions-extract",
+    "id": "combatant-states-extract",
     "status": "completed",
-    "commit": "90b94dc",
-    "at": "2026-12-24T10:08:29+08:00"
+    "commit": "953bba6",
+    "at": "2026-12-24T10:50:05+08:00"
   },
   "items": [
     {
@@ -1343,18 +1343,25 @@
       "order": 99,
       "title": "技术债：sim/combatant.gd（558 行）状态/装死/藏/洗澡/拖鞋块拆出到 sim/combatant_states.gd",
       "acceptance": "与 battle-actions-extract / battle-turn-extract 同模式：sim/combatant.gd 现 558 行——把状态与状态机块（has_status/_status_beats/apply_status/clear_status/consume_status_for_action、装死 tick_play_dead/_extend_play_dead/can_trigger_play_dead/_enable_habit_play_dead/enter_play_dead/_force_wake、藏 _enter_hide/hide_pounces/_tick_hide、洗澡 _enter_bath/_mark_bath_skipped/_end_bath/_does_bath_spill、拖鞋 _enter_slipper/_can_enter_slipper/_tick_slipper）原样迁到独立 sim helper sim/combatant_states.gd（CombatantStates，全 static、host 为 Combatant 实例动态读写 host 既有字段并调 host 既有 helper，不写 host: Combatant 也不反向引用 Combatant 避免 class_name 循环，同 battle_actions.gd/battle_turn.gd）；不新增 public 入口、不改规则语义、不搬事件顺序；combatant.gd 保留同名薄委托（既有调用路径不变）并降到 ≤470 行；行为零变化：全量 1605+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_combatant_states.gd ≥6 条（status 施加/拍数/清除/consume_status_for_action、装死 tick/复活/触发守门/强制唤醒、hide/bath/slipper 进出与拍数、薄委托与源码契约 ≤470 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/combatant-states-extract",
+      "started_at": "2026-12-24T10:41:07+08:00",
+      "commit": "953bba6",
+      "done_at": "2026-12-24T10:50:05+08:00",
+      "note": "状态/装死/躲藏/洗澡/拖鞋块拆出 CombatantStates，combatant.gd 558→464",
+      "tests": 1613
+    },
+    {
+      "id": "star-aura-draw-extract",
+      "order": 100,
+      "title": "技术债：view/star_aura.gd（520 行）绘制块（_draw/_draw_glow/_draw_single_glow/_draw_ground/_draw_base_glow/_draw_halo/_draw_sparkles/_draw_motes/_four_point_star/_pulse）拆出到 view/star_aura_draw.gd",
+      "acceptance": "与 vfx-legacy-draw-extract / vfx-shapes-extract 同模式：新增 view/star_aura_draw.gd（StarAuraDraw，全 static、host 为 StarAura 实例动态读 host 既有字段（table/spec/glow/ground 等）并调 host.draw_* / host._draw_* 画布调用，不写 host: StarAura 也不反向引用 StarAura 避免 class_name 循环）；_draw 分派与 _draw_glow/_draw_single_glow/_draw_ground/_draw_base_glow/_draw_halo/_draw_sparkles/_four_point_star/_draw_motes/_pulse 原样搬迁（取点顺序/颜色/alpha/绘制命令顺序逐字不变）；star_aura.gd 保留 _draw 分派、_process/_ready/_on_resized 生命周期、sync/clear/of/apply 与同名薄委托，降 ≤400 行；行为零变化：全量 1613+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_star_aura_draw.gd ≥5 条（逐绘制函数基线/命令数、同参数两次绘制一致、_process 脉冲 t 确定性、薄委托与源码契约 ≤400 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T17:13:06+08:00",
-      "id": "profile-capture-enus",
-      "status": "done",
-      "commit": "75ecdae",
-      "tests": 1213
-    },
     {
       "at": "2026-12-22T17:54:20+08:00",
       "id": "profile-motion",
@@ -1767,6 +1774,13 @@
       "status": "done",
       "commit": "90b94dc",
       "tests": 1605
+    },
+    {
+      "at": "2026-12-24T10:50:05+08:00",
+      "id": "combatant-states-extract",
+      "status": "done",
+      "commit": "953bba6",
+      "tests": 1613
     }
   ]
 }
