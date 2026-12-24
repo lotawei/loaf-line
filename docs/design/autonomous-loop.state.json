@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T09:26:25",
+  "updated_at": "2026-12-24T10:09:16+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "tab-navigation-fix",
+    "id": "battle-actions-extract",
     "status": "completed",
-    "commit": "c402a9b",
-    "at": "2026-12-24T09:26:25"
+    "commit": "90b94dc",
+    "at": "2026-12-24T10:08:29+08:00"
   },
   "items": [
     {
@@ -1318,8 +1318,14 @@
       "order": 97,
       "title": "技术债：sim/battle.gd（598 行，目标 ≤600）出手/连携/治疗动作块拆出到 sim/battle_actions.gd",
       "acceptance": "与 battle-damage-extract / battle-turn-extract 同模式：sim/battle.gd 现 598 行（目标 ≤600，仅 2 行缓冲）——把出手与连携/治疗动作块（_perform_action/_perform_basic_attack/_perform_as_action_skill/_trigger_lively_join/_trigger_after_basic_attack/_trigger_battle_start_heals/_do_heal_lowest_ally/_deal_skill_damage/_join_one，约 271~433 与 539~565 行）原样迁到独立 sim helper sim/battle_actions.gd（BattleActions，全 static、host 为 Battle 实例动态读 host._skills/_habits/_stats/_beat 等并调 host 既有 helper，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 battle_damage.gd/battle_turn.gd；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；battle.gd 保留同名薄委托（既有调用路径不变）并降到 ≤430 行；行为零变化：全量 1593+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_actions.gd ≥5 条（普攻/技能出手与连携触发、开局治疗触发、_do_heal_lowest_ally、_deal_skill_damage/_join_one、薄委托与源码契约 ≤430 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/battle-actions-extract",
+      "started_at": "2026-12-24T09:57:17+08:00",
+      "commit": "90b94dc",
+      "done_at": "2026-12-24T10:08:29+08:00",
+      "note": "sim/battle.gd 出手/连携/治疗动作块拆出 sim/battle_actions.gd（BattleActions），battle.gd 598→430 行（≤430），行为零变化；test_battle_actions 8 条，套件 1605",
+      "tests": 1605
     },
     {
       "id": "tab-navigation-fix",
@@ -1331,23 +1337,17 @@
       "tests": 1597,
       "note": "switch_tab 不压历史栈/首页直达 main/同帧导航合并；+test_tab_navigation 4 条",
       "done_at": "2026-12-24T09:26:25"
+    },
+    {
+      "id": "combatant-states-extract",
+      "order": 99,
+      "title": "技术债：sim/combatant.gd（558 行）状态/装死/藏/洗澡/拖鞋块拆出到 sim/combatant_states.gd",
+      "acceptance": "与 battle-actions-extract / battle-turn-extract 同模式：sim/combatant.gd 现 558 行——把状态与状态机块（has_status/_status_beats/apply_status/clear_status/consume_status_for_action、装死 tick_play_dead/_extend_play_dead/can_trigger_play_dead/_enable_habit_play_dead/enter_play_dead/_force_wake、藏 _enter_hide/hide_pounces/_tick_hide、洗澡 _enter_bath/_mark_bath_skipped/_end_bath/_does_bath_spill、拖鞋 _enter_slipper/_can_enter_slipper/_tick_slipper）原样迁到独立 sim helper sim/combatant_states.gd（CombatantStates，全 static、host 为 Combatant 实例动态读写 host 既有字段并调 host 既有 helper，不写 host: Combatant 也不反向引用 Combatant 避免 class_name 循环，同 battle_actions.gd/battle_turn.gd）；不新增 public 入口、不改规则语义、不搬事件顺序；combatant.gd 保留同名薄委托（既有调用路径不变）并降到 ≤470 行；行为零变化：全量 1605+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_combatant_states.gd ≥6 条（status 施加/拍数/清除/consume_status_for_action、装死 tick/复活/触发守门/强制唤醒、hide/bath/slipper 进出与拍数、薄委托与源码契约 ≤470 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T15:45:44+08:00",
-      "id": "home-bubble-rotate",
-      "status": "done",
-      "commit": "a3284b2",
-      "tests": 1202
-    },
-    {
-      "at": "2026-12-22T16:28:26+08:00",
-      "id": "profile-screen",
-      "status": "done",
-      "commit": "b5cda73",
-      "tests": 1210
-    },
     {
       "at": "2026-12-22T17:13:06+08:00",
       "id": "profile-capture-enus",
@@ -1760,6 +1760,13 @@
       "status": "done",
       "commit": "c402a9b",
       "tests": 1597
+    },
+    {
+      "at": "2026-12-24T10:08:29+08:00",
+      "id": "battle-actions-extract",
+      "status": "done",
+      "commit": "90b94dc",
+      "tests": 1605
     }
   ]
 }
