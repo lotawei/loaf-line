@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T14:06:05+08:00",
+  "updated_at": "2026-12-24T14:49:38+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "arena-pads-raster-extract",
+    "id": "vfx-recipe-norm-extract",
     "status": "completed",
-    "commit": "2af6452",
-    "at": "2026-12-24T14:06:05+08:00"
+    "commit": "a7a507c",
+    "at": "2026-12-24T14:48:40+08:00"
   },
   "items": [
     {
@@ -1420,18 +1420,25 @@
       "order": 105,
       "title": "技术债：view/vfx_recipe.gd（410 行）层/命中归一化块拆出到 view/vfx_recipe_norm.gd",
       "acceptance": "新增 view/vfx_recipe_norm.gd（VfxRecipeNorm，全 static、入参只有数值/字符串/字典/数组，不碰节点、不反向引用 VfxRecipe）：_normalize_layer/_normalize_impact/_normalize_tier_scale/_tier_scale_key/_optional_ms/_color_of/_offset_of/_is_color/_safe_id 原样搬迁（函数体与原文件逐字节一致；normalize 输出对 tests/fixtures 或现有 vfx 配方 + 边界样本逐键 JSON 与拆分前一致、sha 基线锁定）；view/vfx_recipe.gd 保留 DIR/常量表(真值迁 helper 或留别名)+load_recipe/clear_cache/is_valid_recipe/normalize/total_ms/impact_offset_y/owns_hit_feedback/end_ms/is_residue_layer/residue_layers/residue_end_ms/main_end_ms/residue_tail_ms/path_for/has_recipe 与同名 static 薄委托，降 ≤300 行；行为零变化：全量 1639+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 逐字节不变；新 tests/unit/test_vfx_recipe_norm.gd ≥5 条（normalize 输出逐字节基线、同参一致与变体/未知字段回落、薄委托与源码契约、真实调用 VfxRecipe.load_recipe/normalize 同源）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-recipe-norm-extract",
+      "started_at": "2026-12-24T14:37:14+08:00",
+      "commit": "a7a507c",
+      "done_at": "2026-12-24T14:48:40+08:00",
+      "note": "view/vfx_recipe.gd 410→298 行，归一化块拆到 view/vfx_recipe_norm.gd（VfxRecipeNorm），新增 test_vfx_recipe_norm 7 条；golden 6/6 零差异",
+      "tests": 1646
+    },
+    {
+      "id": "stage-schema-validators-extract",
+      "order": 106,
+      "title": "技术债：sim/stage_schema.gd（676 行）子校验块拆出到 sim/stage_schema_parts.gd",
+      "acceptance": "新增 sim/stage_schema_parts.gd（StageSchemaParts，全 static、入参只有数值/字符串/字典/数组/错误数组，不碰节点、不反向引用 StageSchema；errors: Array[String] 就地 append）：_validate_economy/_validate_events/_validate_rounds/_validate_round_enemy/_validate_weights/_validate_rewards/_validate_leader_stages/_validate_roster_mix/_check_combo_refs 原样搬迁（函数体与原文件逐字节一致；ECONOMY_OVERRIDE_KEYS/FORBIDDEN_OVERRIDE_KEYS 真值迁 helper、StageSchema 留 const 别名）；sim/stage_schema.gd 保留 validate_all/context/validate_stage/validate_leader/validate_roster + _run_stage_file_exists/_is_int/_json_files/_parse_json_file/_read_json_maybe 与 9 个同名 static 薄委托，676 → ≤400 行；行为零变化：validate_all() 对现有 data 返回空、对坏数据样本（缺字段/坏类型/越界/坏引用）errors 列表逐条与拆分前一致（sha 基线锁定）、[stage_schema] ok；全量 1646+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素、python tools 21 过、balance fixtures 未动；新 tests/unit/test_stage_schema_parts.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T21:06:53+08:00",
-      "id": "run-demo-extract-frame-glue",
-      "status": "done",
-      "commit": "343185d",
-      "tests": 1249
-    },
     {
       "at": "2026-12-22T21:46:46+08:00",
       "id": "run-demo-extract-boot",
@@ -1844,6 +1851,13 @@
       "status": "done",
       "commit": "2af6452",
       "tests": 1639
+    },
+    {
+      "at": "2026-12-24T14:48:40+08:00",
+      "id": "vfx-recipe-norm-extract",
+      "status": "done",
+      "commit": "a7a507c",
+      "tests": 1646
     }
   ]
 }
