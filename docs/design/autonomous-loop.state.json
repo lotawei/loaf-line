@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T11:15:23",
+  "updated_at": "2026-12-24T11:55:14+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "combatant-states-extract",
+    "id": "star-aura-draw-extract",
     "status": "completed",
-    "commit": "953bba6",
-    "at": "2026-12-24T10:50:05+08:00"
+    "commit": "6d4bda2",
+    "at": "2026-12-24T11:55:14+08:00"
   },
   "items": [
     {
@@ -1357,8 +1357,12 @@
       "order": 100,
       "title": "技术债：view/star_aura.gd（520 行）绘制块（_draw/_draw_glow/_draw_single_glow/_draw_ground/_draw_base_glow/_draw_halo/_draw_sparkles/_draw_motes/_four_point_star/_pulse）拆出到 view/star_aura_draw.gd",
       "acceptance": "与 vfx-legacy-draw-extract / vfx-shapes-extract 同模式：新增 view/star_aura_draw.gd（StarAuraDraw，全 static、host 为 StarAura 实例动态读 host 既有字段（table/spec/glow/ground 等）并调 host.draw_* / host._draw_* 画布调用，不写 host: StarAura 也不反向引用 StarAura 避免 class_name 循环）；_draw 分派与 _draw_glow/_draw_single_glow/_draw_ground/_draw_base_glow/_draw_halo/_draw_sparkles/_four_point_star/_draw_motes/_pulse 原样搬迁（取点顺序/颜色/alpha/绘制命令顺序逐字不变）；star_aura.gd 保留 _draw 分派、_process/_ready/_on_resized 生命周期、sync/clear/of/apply 与同名薄委托，降 ≤400 行；行为零变化：全量 1613+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_star_aura_draw.gd ≥5 条（逐绘制函数基线/命令数、同参数两次绘制一致、_process 脉冲 t 确定性、薄委托与源码契约 ≤400 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "6d4bda2",
+      "done_at": "2026-12-24T11:55:14+08:00",
+      "note": "绘制块拆出 StarAuraDraw，star_aura.gd 520→306 行，命令流逐字节一致",
+      "tests": 1621
     },
     {
       "id": "prewarm-freed-host-fix",
@@ -1370,23 +1374,17 @@
       "tests": 1615,
       "note": "is_instance_valid 守卫 + 同款加固 hitstop/toast timer；+2 回归测试",
       "done_at": "2026-12-24T11:15:23"
+    },
+    {
+      "id": "bench-nest-raster-extract",
+      "order": 102,
+      "title": "技术债：view/bench_nest_art.gd（444 行）栅格化块拆出到 view/bench_nest_raster.gd",
+      "acceptance": "与 star-aura-draw-extract / vfx-shapes-extract 同模式：新增 view/bench_nest_raster.gd（BenchNestRaster，全 static、入参数值与字典、不碰节点、不反向引用 BenchNestArt）：prewarm/_max_factor/_nest_tex_cached/_raster_nest/_hover_rim/_tuft_into 原样搬迁（Image/ImageTexture 像素生成、缓存键与 prewarm 行为、像素逐字节一致，不写 host: BenchNestArt）；bench_nest_art.gd 保留 _ready/set_state/set_hover/set_pressed/_draw/_nest_tex 与同名薄委托（含 static prewarm 薄委托）及像素常量别名，降 ≤280 行；行为零变化：全量 1621+新增全绿无加载失败脚本（grep Failed to load script|Ignoring script 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变；新 tests/unit/test_bench_nest_raster.gd ≥5 条（逐状态像素 sha256 基线、同参两次一致、缓存键/prewarm、薄委托与源码契约 ≤280 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/sim 规则逻辑与 data",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T17:54:20+08:00",
-      "id": "profile-motion",
-      "status": "done",
-      "commit": "da6a315",
-      "tests": 1219
-    },
-    {
-      "at": "2026-12-22T18:25:34+08:00",
-      "id": "capture-1080p-borderless",
-      "status": "done",
-      "commit": "c589a59",
-      "tests": 1223
-    },
     {
       "at": "2026-12-22T19:02:56+08:00",
       "id": "run-demo-extract-log",
@@ -1799,6 +1797,13 @@
       "status": "done",
       "commit": "22b19dc",
       "tests": 1615
+    },
+    {
+      "at": "2026-12-24T11:55:14+08:00",
+      "id": "star-aura-draw-extract",
+      "status": "done",
+      "commit": "6d4bda2",
+      "tests": 1621
     }
   ]
 }
