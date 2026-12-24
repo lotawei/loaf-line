@@ -184,3 +184,11 @@ godot --path /Users/work/game/loaf-line-wt-motionlab -s scripts/capture_debug_mo
 - 24 格共用一页坐标 overlay（不是每格独立 SubViewport/裁剪节点）：目前 2★/3★ 各配方峰值都落在各自卡内不串格（详见截图复核）；若未来新配方横向/纵向扩散更大，可考虑给 overlay 增加按格裁剪或缩放。
 - 调试页是 `debug: true` 路由，不属于 golden 6 屏主流程；改主流程外观仍以 golden 为准。
 - `GameRouter` 的 `ROUTES` 是编译期常量表，新增/删除路由需改 `view/game_router.gd` 一处（故意不做运行时注册，避免页面各自散落注册逻辑）。
+
+## 同级 tab 导航与快速点击合并（2026-12-24）
+
+- **语义区分**：`GameRouter.to_scene(route, args)` = 进入子页/层级页（压历史栈）；`GameRouter.back(args)` = 回上一层级（弹历史栈）；`GameRouter.switch_tab(route, args)` = 同级顶层 tab 切换（首页 `main` / 图鉴 `collection` / 摊位 `stall` / 我的 `profile`），切页但不压/不弹历史栈（`route_changed.via = "switch_tab"`）。
+- **根因（已修）**：底部 `HomeTabBar` 的「首页」tab 曾走页面 `_on_back_hook → history.back()`；而 tab 互跳都走 `to_scene` 会持续压栈，于是从 图鉴→我的→摊位 来回点后，再点「首页」会退回上一个 tab 而不是 `main`，表现为「点了 tab 却回到别的 tab 页 / 对应关系紊乱」。修复：四个 tab 的 hooks 与 `HomeTabBar` 缺省全部改走 `switch_tab`（首页直达 `main`）；页面隐藏旧返回键的 `on_back` 只保留给层级返回。
+- **同帧多次导航**：`_schedule_scene_change` 改为每帧最多排一次 `process_frame` 一次性回调，执行时重新读取当时最新的 `current_route` 再 `change_scene_to_packed`；快速连点多个 tab 只切最终目标，不会出现 `current_route` 与真实场景错位（旧实现的多次 deferred `change_scene_to_packed` 排队竞争）。
+- 回归测试：`tests/unit/test_tab_navigation.gd`（switch_tab 不动历史 / tab 多跳后首页直达 main / collection·stall 首页 tab / 图鉴内部分段 tab 反复切换内容与高亮对应）。
+

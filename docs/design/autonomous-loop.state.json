@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T09:13:17+08:00",
+  "updated_at": "2026-12-24T09:26:25",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "app-shell-run-wiring-extract",
+    "id": "tab-navigation-fix",
     "status": "completed",
-    "commit": "1a8b88c",
-    "at": "2026-12-24T09:12:52+08:00"
+    "commit": "c402a9b",
+    "at": "2026-12-24T09:26:25"
   },
   "items": [
     {
@@ -1320,6 +1320,17 @@
       "acceptance": "与 battle-damage-extract / battle-turn-extract 同模式：sim/battle.gd 现 598 行（目标 ≤600，仅 2 行缓冲）——把出手与连携/治疗动作块（_perform_action/_perform_basic_attack/_perform_as_action_skill/_trigger_lively_join/_trigger_after_basic_attack/_trigger_battle_start_heals/_do_heal_lowest_ally/_deal_skill_damage/_join_one，约 271~433 与 539~565 行）原样迁到独立 sim helper sim/battle_actions.gd（BattleActions，全 static、host 为 Battle 实例动态读 host._skills/_habits/_stats/_beat 等并调 host 既有 helper，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 battle_damage.gd/battle_turn.gd；不新增 public 入口、不改规则语义、不搬 RNG/事件顺序）；battle.gd 保留同名薄委托（既有调用路径不变）并降到 ≤430 行；行为零变化：全量 1593+新增全绿无加载失败脚本（grep \"Failed to load script|Ignoring script\" 空）、lint ok、golden 6/6 零像素差异（不改 golden）、validate ok、python tools 21 过、tests/fixtures/balance/*.csv 逐字节不变且 test_balance_baseline/test_balance_probe_policy 全绿；新 tests/unit/test_battle_actions.gd ≥5 条（普攻/技能出手与连携触发、开局治疗触发、_do_heal_lowest_ally、_deal_skill_damage/_join_one、薄委托与源码契约 ≤430 行 + helper 不反向引用）；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 view/data",
       "status": "queued",
       "attempts": 0
+    },
+    {
+      "id": "tab-navigation-fix",
+      "order": 98,
+      "title": "修复底部 tab 切换对应关系紊乱 + 图鉴分段 tab 回归",
+      "status": "done",
+      "attempts": 1,
+      "commit": "c402a9b",
+      "tests": 1597,
+      "note": "switch_tab 不压历史栈/首页直达 main/同帧导航合并；+test_tab_navigation 4 条",
+      "done_at": "2026-12-24T09:26:25"
     }
   ],
   "history": [
@@ -1742,6 +1753,13 @@
       "status": "done",
       "commit": "1a8b88c",
       "tests": 1593
+    },
+    {
+      "at": "2026-12-24T09:26:25",
+      "id": "tab-navigation-fix",
+      "status": "done",
+      "commit": "c402a9b",
+      "tests": 1597
     }
   ]
 }
