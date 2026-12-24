@@ -125,18 +125,7 @@ func effect_param(
 
 
 func on_battle_start() -> void:
-	recompute()
-	for side in [0, 1]:
-		if has_effect(side, "grant_play_dead"):
-			_grant_play_dead(side)
-		if has_effect(side, "team_nap_blanket"):
-			_team_nap_blanket(side)
-		if has_effect(side, "steal_snack_at_start"):
-			_steal_snack(side)
-		if has_effect(side, "stretch_smash"):
-			_mark_stretch(side)
-		if has_effect(side, "shake_dry_spray"):
-			_shake_dry_spray(side)
+	HabitStartEffects.on_battle_start(self)
 
 
 func after_action(actor: Combatant) -> void:
@@ -219,117 +208,31 @@ func adjacent_slots(slot: int) -> Array[int]:
 
 
 func _grant_play_dead(side: int) -> void:
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.has_habit("playdead"):
-			unit._enable_habit_play_dead()
-			_emit_habit("grant_play_dead", {"side": side, "slot": slot, "unit_id": unit.unit_id})
+	HabitStartEffects.grant_play_dead(self, side)
 
 
 func _team_nap_blanket(side: int) -> void:
-	var shield := int(effect_param(side, "team_nap_blanket", "shield", 1))
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.is_alive():
-			unit._add_shield(shield)
-			unit.apply_status("nap_blanket", 1)
-	_emit_habit("team_nap_blanket", {"side": side, "shield": shield})
+	HabitStartEffects.team_nap_blanket(self, side)
 
 
 func _mark_stretch(side: int) -> void:
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.is_alive():
-			unit._mark_stretch_ready()
+	HabitStartEffects.mark_stretch(self, side)
 
 
 func _steal_snack(side: int) -> void:
-	var best: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if unit == null or not unit.is_alive() or not unit.has_habit("glutton"):
-			continue
-		if best == null or unit.slot > best.slot:
-			best = unit
-	if best == null:
-		return
-	var amount := int(effect_param(side, "steal_snack_at_start", "amount", 1))
-	var healed := 0
-	if _heal_cb.is_valid():
-		healed = int(_heal_cb.call(best, amount, {"source": "habit", "silent": true}))
-	else:
-		healed = best.heal(amount)
-	_emit_habit(
-		"steal_snack_at_start",
-		{
-			"side": best.side,
-			"slot": best.slot,
-			"amount": healed,
-			"unit_id": best.unit_id,
-		}
-	)
+	HabitStartEffects.steal_snack(self, side)
 
 
 func _shake_dry_spray(side: int) -> void:
-	_shake_dry_done[side] = true
-	var enemy_side := 1 if side == 0 else 0
-	var wet_beats := int(effect_param(side, "shake_dry_spray", "wet_beats", 2))
-	for slot in [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT]:
-		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
-			unit.apply_status("wet", wet_beats)
-			unit.apply_status("drowsy", 1)
-			_emit_habit(
-				"shake_dry_spray", {"side": unit.side, "slot": unit.slot, "source_side": side}
-			)
+	HabitStartEffects.shake_dry_spray(self, side)
 
 
 func _nap_yawn(actor: Combatant) -> void:
-	var beats := 1
-	if has_effect(actor.side, "yawn_deep_sleep"):
-		beats += int(effect_param(actor.side, "yawn_deep_sleep", "extra_beats", 1))
-	var target := _select_enemy_adjacent(actor)
-	if target == null:
-		return
-	target.apply_status("drowsy", beats)
-	target._mark_just_yawned()
-	actor._mark_just_yawned()
-	_emit_habit(
-		"yawn_after_action",
-		{
-			"side": target.side,
-			"slot": target.slot,
-			"source_side": actor.side,
-			"source_slot": actor.slot,
-			"beats": beats,
-			"status": "drowsy",
-		}
-	)
+	HabitStartEffects.nap_yawn(self, actor)
 
 
 func _select_enemy_adjacent(actor: Combatant) -> Combatant:
-	var enemy_side := 1 if actor.side == 0 else 0
-	var preferred: Array[int] = []
-	match actor.slot:
-		Board.Slot.FRONT_LEFT, Board.Slot.BACK_LEFT:
-			preferred = [Board.Slot.FRONT_LEFT, Board.Slot.FRONT_RIGHT, Board.Slot.BACK_LEFT]
-		Board.Slot.FRONT_RIGHT, Board.Slot.BACK_RIGHT:
-			preferred = [Board.Slot.FRONT_RIGHT, Board.Slot.FRONT_LEFT, Board.Slot.BACK_RIGHT]
-		_:
-			preferred = [
-				Board.Slot.FRONT_LEFT,
-				Board.Slot.FRONT_RIGHT,
-				Board.Slot.BACK_MIDDLE,
-			]
-	for slot in preferred:
-		var unit: Combatant = _lines[enemy_side][slot]
-		if unit != null and unit.is_alive() and not unit.is_untargetable():
-			return unit
-	for slot in range(Board.SLOT_COUNT):
-		var unit2: Combatant = _lines[enemy_side][slot]
-		if unit2 != null and unit2.is_alive() and not unit2.is_untargetable():
-			return unit2
-	return null
+	return HabitStartEffects.select_enemy_adjacent(self, actor)
 
 
 func register_puddle(side: int, slot: int, source_side: int = -1, source_slot: int = -1) -> void:
@@ -369,72 +272,7 @@ func _wool_wall_share(target: Combatant, amount: int, attacker: Combatant) -> in
 
 
 func _share_treat_on_faint(side: int) -> void:
-	var glutton: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var unit: Combatant = _lines[side][slot]
-		if (
-			unit != null
-			and unit.is_alive()
-			and not unit.is_play_dead()
-			and unit.has_habit("glutton")
-		):
-			glutton = unit
-			break
-	if glutton == null:
-		return
-	var amount := int(effect_param(side, "share_treat_on_faint", "amount", 1))
-	var lowest: Combatant = null
-	for slot in range(Board.SLOT_COUNT):
-		var ally: Combatant = _lines[side][slot]
-		if ally == null or not ally.is_alive() or ally.is_play_dead():
-			continue
-		if lowest == null or ally.hp < lowest.hp:
-			lowest = ally
-	if lowest == null:
-		return
-	var healed := 0
-	if _heal_cb.is_valid():
-		healed = int(
-			(
-				_heal_cb
-				. call(
-					lowest,
-					amount,
-					{
-						"source_side": glutton.side,
-						"source_slot": glutton.slot,
-						"source": "habit",
-						"skill_id": "",
-					}
-				)
-			)
-		)
-	else:
-		healed = lowest.heal(amount)
-		(
-			_emit
-			. call(
-				{
-					"type": "heal",
-					"side": lowest.side,
-					"slot": lowest.slot,
-					"amount": healed,
-					"source_side": glutton.side,
-					"source_slot": glutton.slot,
-					"source": "habit",
-					"skill_id": "",
-				}
-			)
-		)
-	_emit_habit(
-		"share_treat_on_faint",
-		{
-			"side": lowest.side,
-			"slot": lowest.slot,
-			"amount": healed,
-			"source_slot": glutton.slot,
-		}
-	)
+	HabitStartEffects.share_treat_on_faint(self, side)
 
 
 func _emit_habit(effect_type: String, extra: Dictionary = {}) -> void:
