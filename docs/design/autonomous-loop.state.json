@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-24T14:49:38+08:00",
+  "updated_at": "2026-12-24T15:31:39+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "vfx-recipe-norm-extract",
+    "id": "stage-schema-validators-extract",
     "status": "completed",
-    "commit": "a7a507c",
-    "at": "2026-12-24T14:48:40+08:00"
+    "commit": "28500da",
+    "at": "2026-12-24T15:31:39+08:00"
   },
   "items": [
     {
@@ -1434,18 +1434,25 @@
       "order": 106,
       "title": "技术债：sim/stage_schema.gd（676 行）子校验块拆出到 sim/stage_schema_parts.gd",
       "acceptance": "新增 sim/stage_schema_parts.gd（StageSchemaParts，全 static、入参只有数值/字符串/字典/数组/错误数组，不碰节点、不反向引用 StageSchema；errors: Array[String] 就地 append）：_validate_economy/_validate_events/_validate_rounds/_validate_round_enemy/_validate_weights/_validate_rewards/_validate_leader_stages/_validate_roster_mix/_check_combo_refs 原样搬迁（函数体与原文件逐字节一致；ECONOMY_OVERRIDE_KEYS/FORBIDDEN_OVERRIDE_KEYS 真值迁 helper、StageSchema 留 const 别名）；sim/stage_schema.gd 保留 validate_all/context/validate_stage/validate_leader/validate_roster + _run_stage_file_exists/_is_int/_json_files/_parse_json_file/_read_json_maybe 与 9 个同名 static 薄委托，676 → ≤400 行；行为零变化：validate_all() 对现有 data 返回空、对坏数据样本（缺字段/坏类型/越界/坏引用）errors 列表逐条与拆分前一致（sha 基线锁定）、[stage_schema] ok；全量 1646+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素、python tools 21 过、balance fixtures 未动；新 tests/unit/test_stage_schema_parts.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stage-schema-validators-extract",
+      "started_at": "2026-12-24T15:21:08+08:00",
+      "commit": "28500da",
+      "done_at": "2026-12-24T15:31:39+08:00",
+      "note": "StageSchema 子校验块拆出 StageSchemaParts，676 → 397 行，坏数据 sha 逐字节一致",
+      "tests": 1652
+    },
+    {
+      "id": "ui-art-textures-extract",
+      "order": 107,
+      "title": "技术债：view/ui_art.gd（525 行）贴图生成块拆出到 view/ui_art_textures.gd",
+      "acceptance": "新增 view/ui_art_textures.gd（UiArtTextures，全 static、入参只有数值/字符串、不碰节点树、不反向引用 UiArt）：paper_tile/scene_background_texture/soft_shadow/pedestal/hit_spark/_spark_sdf 原样搬迁（函数体与原文件逐字节一致；_paper_tex/_scene_bg_tex/_shadow_tex/_spark_tex 缓存与 SCENE_BG_PATH 及所需颜色常量真值迁 helper，UiArt 留 const 别名 + 6 个同名 static 薄委托）；view/ui_art.gd 保留 flat_style/_build_flat/_with_alpha/paper_style/sheet_style/soft_panel_style/wood_frame_style/style_button/button_styles/font_size/space/apply_theme_config/style_scroll/ink_text 等样式与过滤层（make_background 留宿主，纸底比较改比 paper_tile()），525 → ≤420 行；行为零变化：贴图（纸底/柔影/星花/场景底）像素 sha256 与拆分前逐字节一致（基线锁在测试）、golden 6/6 零像素；全量 1652+新增全绿无加载失败脚本、lint ok、python tools 21 过、balance fixtures 未动；新 tests/unit/test_ui_art_textures.gd ≥5 条；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-22T21:46:46+08:00",
-      "id": "run-demo-extract-boot",
-      "status": "done",
-      "commit": "bd3819a",
-      "tests": 1255
-    },
     {
       "at": "2026-12-22T22:26:38+08:00",
       "id": "loop-state-add",
@@ -1858,6 +1865,13 @@
       "status": "done",
       "commit": "a7a507c",
       "tests": 1646
+    },
+    {
+      "at": "2026-12-24T15:31:39+08:00",
+      "id": "stage-schema-validators-extract",
+      "status": "done",
+      "commit": "28500da",
+      "tests": 1652
     }
   ]
 }
