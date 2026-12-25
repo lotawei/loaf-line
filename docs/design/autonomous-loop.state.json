@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T14:16:01+08:00",
+  "updated_at": "2026-12-25T14:55:58+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-rig-anim-eval-extract",
+    "id": "top-menu-ring-extract",
     "status": "completed",
-    "commit": "3fb625c",
-    "at": "2026-12-25T14:15:53+08:00"
+    "commit": "15fd6f4",
+    "at": "2026-12-25T14:55:08+08:00"
   },
   "items": [
     {
@@ -1570,18 +1570,25 @@
       "order": 116,
       "title": "技术债：view/top_menu.gd（460 行）环菜单构建/样式/展开动效拆到 view/top_menu_ring.gd",
       "acceptance": "新增 view/top_menu_ring.gd（TopMenuRing，全 static、host 为 TopMenu 实例动态读写 _layer/_mask/_ring/_main_btn/_main_icon/_options/_tween 并调 host._on_mask_input/_on_option_pressed，不反向引用 TopMenu 避免 class_name 循环，同 top_menu_settings.gd）：_build_mask/_build_ring/_draw_ring/_build_options/_make_option/_build_main_button/_style_circle/_option_palette/_set_main_icon/_place_option/_play_open_anim/_kill_tween 原样搬迁（函数体逐字节一致；节点名 TopMenuMask/TopMenuRing/TopMenuItem_<id>/Content/Icon/Label、文案 key、配色、尺寸、信号接线逐字不变）；view/top_menu.gd 留 setup/build/get_mask/_register_mask_bleed/is_open/is_settings_open/main_button/option_button/option_center/toggle/open/close/_on_mask_input/_on_option_pressed/_open_settings + 12 个同名薄委托（转调 TopMenuRing，既有测试直调路径不变）+ 常量别名（真值在 helper），460 → ≤340 行；新 top_menu_ring.gd ≤260 行；新 tests/unit/test_top_menu_ring.gd ≥5 条（环节点/坐标/文案基线、薄委托同源与逐条源码、helper 全 static 不反向引用 TopMenu、open/close/选项回调行为、源码契约行数上限 + 设置块仍在 top_menu_settings.gd）；test_top_menu_settings.gd 原断言不改；全量 1710+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/top-menu-ring-extract",
+      "started_at": "2026-12-25T14:47:10+08:00",
+      "commit": "15fd6f4",
+      "done_at": "2026-12-25T14:55:08+08:00",
+      "note": "top_menu.gd 环菜单构建/样式/展开动效拆到 TopMenuRing（288 行）+ 12 薄委托，新增 test_top_menu_ring 5 条",
+      "tests": 1715
+    },
+    {
+      "id": "collection-chrome-extract",
+      "order": 117,
+      "title": "技术债：view/collection_screen.gd（430 行）头部/分段/滚动/底 tab 构建拆到 view/collection_chrome.gd",
+      "acceptance": "新增 view/collection_chrome.gd（CollectionChrome，全 static、host 为 CollectionScreen 实例动态读写 host._content/_scroll/_list/_tab_buttons/_hooks 并调 host.select_tab/_on_back_hook，不反向引用 CollectionScreen 避免 class_name 循环，同 collection_cards.gd）：flat/transparent_style/build_header/build_header_round_button/build_tabs/build_scroll/build_tab_bar/build_legacy_back + 常量 HEADER_POS/HEADER_SIZE/HEADER_BUTTON_SIZE/TABS_POS/TABS_SIZE/SCROLL_TOP/SCROLL_HEIGHT/TABS/TAB_BUTTON_NAMES 原样搬迁（节点名 CollectionHeader/CollectionTitle/CollectionSubtitle/BtnCodexSearch/BtnCodexFilter/CollectionTabs/BtnTab_*/CollectionScroll/CollectionList/BtnCollectionBack、文案 key、配色、尺寸、信号接线逐字不变）；view/collection_screen.gd 留 build/current_tab/select_tab/apply_safe_insets/_apply_safe_insets/_on_back_hook/_refresh_tabs/_rebuild_list/_show_all_units/_open_skill_detail + 8 个同名薄委托（含 static _flat/_transparent_style）与常量别名（真值在 helper），430 → ≤340 行；新 collection_chrome.gd ≤140 行；新 tests/unit/test_collection_chrome.gd ≥5 条（头部/分段/滚动/底 tab 节点与文案基线、分段按钮切换 select_tab 与 tab_active meta、薄委托同源与逐条源码、helper 不反向引用 CollectionScreen + 全 static、源码契约行数上限 + 卡片构建仍在 collection_cards.gd）；test_collection.gd/test_codex_redesign.gd 原断言不改；全量 1715+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T04:52:36+08:00",
-      "id": "synergy-bar-extract",
-      "status": "done",
-      "commit": "d44ab91",
-      "tests": 1325
-    },
     {
       "at": "2026-12-23T05:30:22+08:00",
       "id": "star-aura-extract",
@@ -1994,6 +2001,13 @@
       "status": "done",
       "commit": "3fb625c",
       "tests": 1710
+    },
+    {
+      "at": "2026-12-25T14:55:08+08:00",
+      "id": "top-menu-ring-extract",
+      "status": "done",
+      "commit": "15fd6f4",
+      "tests": 1715
     }
   ]
 }
