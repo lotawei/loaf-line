@@ -6,8 +6,8 @@ extends RefCounted
 ## 选择规则（确定性）：见 data/story/README.md —— 本场代表按输出最高，感悟卡按最高档习性，
 ## 羁绊彩蛋按数据顺序取第一条达标。
 
-const STORY_DIR := "res://data/story"
-const EVENTS_DIR := "res://data/events"
+const STORY_DIR := StoryCopyData.STORY_DIR
+const EVENTS_DIR := StoryCopyData.EVENTS_DIR
 
 static var _loaded: bool = false
 static var _roster: Dictionary = {}
@@ -21,12 +21,8 @@ static var _beats: Dictionary = {}
 static func reset() -> void:
 	## 测试隔离 / 热重载数据时清缓存；下次查询重新读盘。
 	_loaded = false
-	_roster = {}
-	_endings = {}
-	_cards = {}
-	_intro = {}
-	_events = {}
-	_beats = {}
+	for table in [_roster, _endings, _cards, _intro, _events, _beats]:
+		table.clear()
 
 
 static func beats() -> Dictionary:
@@ -48,37 +44,13 @@ static func roster_line(unit_id: String) -> String:
 static func ending(leader_id: String, won: bool) -> Dictionary:
 	## 胜败 × 带队人 → {main, sub}；缺带队人或表项返回 {}。
 	_load_all()
-	var table: Variant = _endings.get("endings", {})
-	if typeof(table) != TYPE_DICTIONARY:
-		return {}
-	var by_outcome: Variant = (table as Dictionary).get("run_clear" if won else "run_over", {})
-	if typeof(by_outcome) != TYPE_DICTIONARY:
-		return {}
-	var raw: Variant = (by_outcome as Dictionary).get(leader_id, {})
-	if typeof(raw) != TYPE_DICTIONARY:
-		return {}
-	var doc: Dictionary = raw
-	var main_text := str(doc.get("main", ""))
-	if main_text == "":
-		return {}
-	var outcome := "run_clear" if won else "run_over"
-	var story_id := "ending_%s_%s" % [outcome, leader_id]
-	var sub_text := str(doc.get("sub", ""))
-	return {
-		"main": I18n.content_text("story", story_id, "main", main_text),
-		"sub": I18n.content_text("story", story_id, "sub", sub_text),
-	}
+	return StoryCopyData.ending_of(_endings, leader_id, won)
 
 
 static func lesson(won: bool) -> String:
 	## 「这一站学会了什么」总结句；没有返回空串。
 	_load_all()
-	var lessons: Variant = _endings.get("lesson", {})
-	if typeof(lessons) != TYPE_DICTIONARY:
-		return ""
-	var outcome := "run_clear" if won else "run_over"
-	var raw := str((lessons as Dictionary).get(outcome, ""))
-	return I18n.content_text("story", "lesson_" + outcome, "text", raw)
+	return StoryCopyData.lesson_of(_endings, won)
 
 
 static func habit_card(habit_id: String) -> Dictionary:
@@ -284,116 +256,42 @@ static func _load_all() -> void:
 	if _loaded:
 		return
 	_loaded = true
-	_roster = _load_roster()
-	_endings = _read_dict(STORY_DIR.path_join("endings.json"))
-	_cards = _load_cards()
-	_intro = _read_dict(STORY_DIR.path_join("intro.json"))
-	_events = _load_events()
-	var beats_doc := _read_dict(STORY_DIR.path_join("beats.json"))
-	var beats_raw: Variant = beats_doc.get("beats", {})
-	_beats = (
-		(beats_raw as Dictionary).duplicate(true) if typeof(beats_raw) == TYPE_DICTIONARY else {}
-	)
-
-
-static func _load_roster() -> Dictionary:
-	var out: Dictionary = {}
-	var doc := _read_dict(STORY_DIR.path_join("roster_lines.json"))
-	var lines: Variant = doc.get("lines", [])
-	if typeof(lines) != TYPE_ARRAY:
-		return out
-	for entry in lines:
-		if typeof(entry) != TYPE_DICTIONARY:
-			continue
-		var item: Dictionary = entry
-		var unit_id := str(item.get("unit_id", ""))
-		if unit_id != "":
-			out[unit_id] = str(item.get("text", ""))
-	return out
-
-
-static func _load_cards() -> Dictionary:
-	var doc := _read_dict(STORY_DIR.path_join("habit_cards.json"))
-	var cards: Variant = doc.get("cards", {})
-	if typeof(cards) != TYPE_DICTIONARY:
-		return {}
-	return (cards as Dictionary).duplicate(true)
-
-
-static func _load_events() -> Dictionary:
-	var out: Dictionary = {}
-	var dir := DirAccess.open(EVENTS_DIR)
-	if dir == null:
-		return out
-	dir.list_dir_begin()
-	var file_name := dir.get_next()
-	while file_name != "":
-		if not dir.current_is_dir() and file_name.ends_with(".json"):
-			var doc := _read_dict(EVENTS_DIR.path_join(file_name))
-			var event_id := str(doc.get("id", ""))
-			if event_id != "":
-				out[event_id] = doc
-		file_name = dir.get_next()
-	dir.list_dir_end()
-	return out
-
-
-static func _read_dict(path: String) -> Dictionary:
-	if not GameAssets.exists(path):
-		return {}
-	return GameAssets.json(path)
+	var tables: Dictionary = StoryCopyData.load_tables()
+	_roster = tables["roster"]
+	_endings = tables["endings"]
+	_cards = tables["cards"]
+	_intro = tables["intro"]
+	_events = tables["events"]
+	_beats = tables["beats"]
 
 
 static func _active_tier(catalog: UnitCatalog, habit_id: String, count: int) -> int:
-	## 与 HabitRuntime 同口径：count 达到的最高档 count（不重复 unit_id 由调用方保证）。
-	var best := 0
-	var def: Dictionary = catalog.get_habit(habit_id)
-	for tier in def.get("tiers", []):
-		if typeof(tier) != TYPE_DICTIONARY:
-			continue
-		var need := int((tier as Dictionary).get("count", 0))
-		if need > 0 and count >= need and need > best:
-			best = need
-	return best
+	return StoryCopyData.active_tier(catalog, habit_id, count)
 
 
 static func _habit_name(catalog: UnitCatalog, habit_id: String) -> String:
-	var raw := habit_id
-	if catalog != null:
-		var def: Dictionary = catalog.get_habit(habit_id)
-		if not def.is_empty():
-			raw = str(def.get("name", habit_id))
-	return I18n.content_text("habits", habit_id, "name", raw)
+	return StoryCopyData.habit_name(catalog, habit_id)
+
+
+static func _load_roster() -> Dictionary:
+	return StoryCopyData.load_roster()
+
+
+static func _load_cards() -> Dictionary:
+	return StoryCopyData.load_cards()
+
+
+static func _load_events() -> Dictionary:
+	return StoryCopyData.load_events()
+
+
+static func _read_dict(path: String) -> Dictionary:
+	return StoryCopyData.read_dict(path)
 
 
 static func _localize_beats(table: Dictionary) -> void:
-	## 节拍表逐条套内容文本覆写（schema 见 §4.8）：
-	##   beat_round_open_<key> / beat_match_point / beat_losing_streak_<losses> / beat_star3。
-	var round_open: Variant = table.get("round_open", null)
-	if typeof(round_open) == TYPE_DICTIONARY:
-		for round_key in (round_open as Dictionary).keys():
-			var entry: Variant = (round_open as Dictionary)[round_key]
-			if typeof(entry) == TYPE_DICTIONARY:
-				_localize_beat_entry(entry as Dictionary, "beat_round_open_%s" % str(round_key))
-	_localize_beat_entry(table.get("match_point", null), "beat_match_point")
-	var streak: Variant = table.get("losing_streak", null)
-	if typeof(streak) == TYPE_ARRAY:
-		for raw in streak:
-			if typeof(raw) != TYPE_DICTIONARY:
-				continue
-			var entry2: Dictionary = raw
-			_localize_beat_entry(entry2, "beat_losing_streak_%d" % int(entry2.get("losses", 0)))
-	_localize_beat_entry(table.get("star3", null), "beat_star3")
+	StoryCopyData.localize_beats(table)
 
 
 static func _localize_beat_entry(raw: Variant, story_id: String) -> void:
-	if typeof(raw) != TYPE_DICTIONARY:
-		return
-	var entry: Dictionary = raw
-	for field in ["speaker", "line"]:
-		if not entry.has(field):
-			continue
-		var text := str(entry.get(field, ""))
-		if text == "":
-			continue
-		entry[field] = I18n.content_text("story", story_id, field, text)
+	StoryCopyData.localize_beat_entry(raw, story_id)
