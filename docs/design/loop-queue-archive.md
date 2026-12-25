@@ -122,3 +122,4 @@
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 | 114 | `skill-handlers-split` | 技术债：sim/skill_effect_handlers.gd（549 行）按 效果 handler / 命中交互 handler 拆两文件 | 命中·交互 6 handler 拆到 sim/skill_interaction_handlers.gd（SkillInteractionHandlers 231 行、全 static、不反向引用）；skill_effect_handlers.gd 549 → 356 行留 19 效果 handler + 6 薄委托；新 test_skill_interaction_handlers.gd 7 条 | done 2026-12-25（`7afc200`，见 §5） |
+| 115 | `unit-rig-anim-eval-extract` | 技术债：view/unit_rig_anim.gd（481 行）求值块拆到 view/unit_rig_eval.gd | 求值块 9 函数拆到 UnitRigEval（210 行、全 static、不反向引用）；UnitRigAnim 481 → 321 行留校验/编译 + 9 薄委托 + 常量别名；新 test_unit_rig_eval.gd 5 条（24×5×8 evaluate sha256 基线一致） | done 2026-12-25（`3fb625c`，见 §5） |

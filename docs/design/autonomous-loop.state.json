@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T13:35:19+08:00",
+  "updated_at": "2026-12-25T14:16:01+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-handlers-split",
+    "id": "unit-rig-anim-eval-extract",
     "status": "completed",
-    "commit": "7afc200",
-    "at": "2026-12-25T13:35:10+08:00"
+    "commit": "3fb625c",
+    "at": "2026-12-25T14:15:53+08:00"
   },
   "items": [
     {
@@ -1556,18 +1556,25 @@
       "order": 115,
       "title": "技术债：view/unit_rig_anim.gd（481 行）求值块拆到 view/unit_rig_eval.gd",
       "acceptance": "新增 view/unit_rig_eval.gd（UnitRigEval，全 static、入参只有数值/字符串/编译表/数组、不碰节点树、不反向引用 UnitRigAnim，同 vfx_shape_geom.gd）：ease_value / time_in_state / eval_compiled / is_rest_local / sample_track / eval_float / eval_vec2 原样搬迁（函数体逐字节一致，求值数学不变；涉及 EASE_NAMES/EPS 等常量在 helper 独立声明或前向依赖别名）；view/unit_rig_anim.gd 保留 has_anim/anim_data/is_valid_anim/state_valid/vec2_valid/compiled_for/compile_data/compile_track/evaluate/resolve_part/local_xform + 7 个同名 static 薄委托（转调 UnitRigEval，既有 UnitRig 与测试直调路径不变），481 → ≤400 行；新 unit_rig_eval.gd ≤260 行；拆前录 24 只×5 态×8 时刻 evaluate sha256 基线，拆后逐字节一致；test_unit_rig_anim.gd 与 test_unit_rig*.gd 原断言不改；新 tests/unit/test_unit_rig_eval.gd ≥5 条（24×5×8 sha256 基线、7 薄委托同源与逐条源码、helper 全 static 不反向引用 UnitRigAnim、ease 端点/夹取与退化边界、源码契约行数上限 + 编译/校验仍留宿主）；全量 1705+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unit-rig-anim-eval-extract",
+      "started_at": "2026-12-25T14:07:10+08:00",
+      "commit": "3fb625c",
+      "done_at": "2026-12-25T14:15:53+08:00",
+      "note": "单位rig求值块拆到 UnitRigEval（210 行），UnitRigAnim 481→321 留 9 薄委托；sha256 基线一致；套件 1710",
+      "tests": 1710
+    },
+    {
+      "id": "top-menu-ring-extract",
+      "order": 116,
+      "title": "技术债：view/top_menu.gd（460 行）环菜单构建/样式/展开动效拆到 view/top_menu_ring.gd",
+      "acceptance": "新增 view/top_menu_ring.gd（TopMenuRing，全 static、host 为 TopMenu 实例动态读写 _layer/_mask/_ring/_main_btn/_main_icon/_options/_tween 并调 host._on_mask_input/_on_option_pressed，不反向引用 TopMenu 避免 class_name 循环，同 top_menu_settings.gd）：_build_mask/_build_ring/_draw_ring/_build_options/_make_option/_build_main_button/_style_circle/_option_palette/_set_main_icon/_place_option/_play_open_anim/_kill_tween 原样搬迁（函数体逐字节一致；节点名 TopMenuMask/TopMenuRing/TopMenuItem_<id>/Content/Icon/Label、文案 key、配色、尺寸、信号接线逐字不变）；view/top_menu.gd 留 setup/build/get_mask/_register_mask_bleed/is_open/is_settings_open/main_button/option_button/option_center/toggle/open/close/_on_mask_input/_on_option_pressed/_open_settings + 12 个同名薄委托（转调 TopMenuRing，既有测试直调路径不变）+ 常量别名（真值在 helper），460 → ≤340 行；新 top_menu_ring.gd ≤260 行；新 tests/unit/test_top_menu_ring.gd ≥5 条（环节点/坐标/文案基线、薄委托同源与逐条源码、helper 全 static 不反向引用 TopMenu、open/close/选项回调行为、源码契约行数上限 + 设置块仍在 top_menu_settings.gd）；test_top_menu_settings.gd 原断言不改；全量 1710+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T04:10:28+08:00",
-      "id": "run-loop-merge-extract",
-      "status": "done",
-      "commit": "e9f256c",
-      "tests": 1320
-    },
     {
       "at": "2026-12-23T04:52:36+08:00",
       "id": "synergy-bar-extract",
@@ -1980,6 +1987,13 @@
       "status": "done",
       "commit": "7afc200",
       "tests": 1705
+    },
+    {
+      "at": "2026-12-25T14:15:53+08:00",
+      "id": "unit-rig-anim-eval-extract",
+      "status": "done",
+      "commit": "3fb625c",
+      "tests": 1710
     }
   ]
 }
