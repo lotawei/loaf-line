@@ -9,20 +9,16 @@ extends RefCounted
 ## 只读数据 + 传入 hooks（on_back / meta），不读写存档；滚动条隐藏（无灰色条）。
 ## 「技能详情 ›」接已有 SkillInfoPanel（readonly）；文案全部走 i18n key。
 
-const TABS := ["units", "items", "habits", "journal"]
-const TAB_BUTTON_NAMES := {
-	"units": "BtnTab_units",
-	"items": "BtnTab_items",
-	"habits": "BtnTab_habits",
-	"journal": "BtnTab_journal",
-}
-const HEADER_POS := Vector2(28, 44)
-const HEADER_SIZE := Vector2(664, 96)
-const HEADER_BUTTON_SIZE := 64.0
-const TABS_POS := Vector2(28, 158)
-const TABS_SIZE := Vector2(664, 76)
-const SCROLL_TOP := 246.0
-const SCROLL_HEIGHT := 1132.0
+## 外壳构建块已迁到 view/collection_chrome.gd（常量真值在 helper，宿主留别名）。
+const TABS := CollectionChrome.TABS
+const TAB_BUTTON_NAMES := CollectionChrome.TAB_BUTTON_NAMES
+const HEADER_POS := CollectionChrome.HEADER_POS
+const HEADER_SIZE := CollectionChrome.HEADER_SIZE
+const HEADER_BUTTON_SIZE := CollectionChrome.HEADER_BUTTON_SIZE
+const TABS_POS := CollectionChrome.TABS_POS
+const TABS_SIZE := CollectionChrome.TABS_SIZE
+const SCROLL_TOP := CollectionChrome.SCROLL_TOP
+const SCROLL_HEIGHT := CollectionChrome.SCROLL_HEIGHT
 
 var _root: Control
 var _canvas: LogicalCanvas
@@ -121,153 +117,37 @@ static func _flat(
 	shadow_size: int = 0,
 	shadow_offset: Vector2 = Vector2.ZERO
 ) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.set_corner_radius_all(radius)
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	if shadow_size > 0 and shadow_color.a > 0.001:
-		sb.shadow_color = shadow_color
-		sb.shadow_size = shadow_size
-		sb.shadow_offset = shadow_offset
-	return sb
+	return CollectionChrome.flat(fill, radius, shadow_color, shadow_size, shadow_offset)
 
 
 static func _transparent_style(radius: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0, 0, 0, 0)
-	sb.set_corner_radius_all(radius)
-	sb.set_border_width_all(0)
-	return sb
+	return CollectionChrome.transparent_style(radius)
 
 
 func _build_header() -> void:
-	var header := Control.new()
-	header.name = "CollectionHeader"
-	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	header.position = HEADER_POS
-	header.size = HEADER_SIZE
-	_content.add_child(header)
-
-	var title := Label.new()
-	title.name = "CollectionTitle"
-	title.text = I18n.t("collection.title")
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.add_theme_font_size_override("font_size", 56)
-	title.add_theme_font_override("font", HomeTabBar.bold_font())
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	title.position = Vector2(0, 0)
-	title.size = Vector2(440, 74)
-	header.add_child(title)
-
-	var subtitle := Label.new()
-	subtitle.name = "CollectionSubtitle"
-	var total := RosterCatalog.pool_ids("pool_24").size()
-	subtitle.text = I18n.t("collection.subtitle", {"total": total, "collected": total})
-	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	subtitle.add_theme_font_size_override("font_size", 22)
-	subtitle.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	subtitle.position = Vector2(0, 68)
-	subtitle.size = Vector2(500, 30)
-	header.add_child(subtitle)
-
-	_build_header_round_button(
-		header, "BtnCodexSearch", "search", "collection.search_tooltip", 536.0
-	)
-	_build_header_round_button(
-		header, "BtnCodexFilter", "filter", "collection.filter_tooltip", 600.0
-	)
+	CollectionChrome.build_header(self)
 
 
 func _build_header_round_button(
 	header: Control, node_name: String, icon_name: String, tooltip_key: String, x: float
 ) -> void:
-	var btn := Button.new()
-	btn.name = node_name
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.tooltip_text = I18n.t(tooltip_key)
-	var radius := int(HEADER_BUTTON_SIZE / 2.0)
-	btn.add_theme_stylebox_override(
-		"normal",
-		_flat(UiArt.COL_PAPER_HI, radius, Color(UiArt.COL_SHADOW, 0.12), 12, Vector2(0, 4))
-	)
-	btn.add_theme_stylebox_override("hover", _flat(UiArt.COL_PAPER_HI, radius))
-	btn.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER, 0.95, Color(0, 0, 0, 0), 0))
-	btn.add_theme_stylebox_override("focus", _transparent_style(radius))
-	btn.icon = UiIcons.texture(icon_name, UiArt.COL_WOOD_DK)
-	btn.expand_icon = true
-	btn.add_theme_constant_override("icon_max_width", 30)
-	btn.position = Vector2(x, 16)
-	btn.size = Vector2(HEADER_BUTTON_SIZE, HEADER_BUTTON_SIZE)
-	header.add_child(btn)
+	CollectionChrome.build_header_round_button(header, node_name, icon_name, tooltip_key, x)
 
 
 func _build_tabs() -> void:
-	var tabs_bg := Panel.new()
-	tabs_bg.name = "CollectionTabs"
-	tabs_bg.add_theme_stylebox_override(
-		"panel", UiArt.soft_panel_style(Color(UiArt.COL_PAPER_MID, 0.6), 38, 0)
-	)
-	tabs_bg.position = TABS_POS
-	tabs_bg.size = TABS_SIZE
-	_content.add_child(tabs_bg)
-
-	var slot_w := (TABS_SIZE.x - 8.0) / float(TABS.size())
-	for i in TABS.size():
-		var tab_id := str(TABS[i])
-		var btn := Button.new()
-		btn.name = str(TAB_BUTTON_NAMES[tab_id])
-		btn.focus_mode = Control.FOCUS_NONE
-		btn.position = Vector2(4.0 + slot_w * float(i), 4.0)
-		btn.size = Vector2(slot_w, TABS_SIZE.y - 8.0)
-		btn.add_theme_font_size_override("font_size", 24)
-		btn.pressed.connect(func() -> void: select_tab(tab_id))
-		tabs_bg.add_child(btn)
-		_tab_buttons[tab_id] = btn
+	CollectionChrome.build_tabs(self)
 
 
 func _build_scroll() -> void:
-	_scroll = ScrollContainer.new()
-	_scroll.name = "CollectionScroll"
-	_scroll.position = Vector2(0, SCROLL_TOP)
-	_scroll.size = Vector2(720, SCROLL_HEIGHT)
-	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	UiArt.style_scroll(_scroll)
-	_content.add_child(_scroll)
-
-	_list = VBoxContainer.new()
-	_list.name = "CollectionList"
-	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_list.add_theme_constant_override("separation", 0)
-	_scroll.add_child(_list)
+	CollectionChrome.build_scroll(self)
 
 
 func _build_tab_bar() -> void:
-	var tab_bar := HomeTabBar.new()
-	tab_bar.build(
-		_content,
-		{
-			"on_home": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_MAIN),
-			"on_collection": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION),
-			"on_profile": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_PROFILE),
-			"on_stall": func() -> void: GameRouter.switch_tab(GameRouter.ROUTE_STALL),
-		},
-		"collection"
-	)
+	CollectionChrome.build_tab_bar(self)
 
 
 func _build_legacy_back() -> void:
-	## 旧契约「返回」按钮：视觉入口由底部 HomeTabBar 首页 tab 承担（设计稿无独立返回键），
-	## 这里保留隐藏节点与文案供既有测试 / 无障碍定位；点击行为仍走 on_back。
-	var back := Button.new()
-	back.name = "BtnCollectionBack"
-	back.text = I18n.t("collection.back")
-	back.visible = false
-	back.focus_mode = Control.FOCUS_NONE
-	back.pressed.connect(func() -> void: _on_back_hook())
-	back.position = Vector2(0, 0)
-	back.size = Vector2(1, 1)
-	_content.add_child(back)
+	CollectionChrome.build_legacy_back(self)
 
 
 func _on_back_hook() -> void:
