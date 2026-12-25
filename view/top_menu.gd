@@ -5,18 +5,16 @@ extends RefCounted
 ## 选项数据驱动（设置 / 回主页 / 退出 / 预留）：以后加功能只在 OPTIONS 末尾添一行 + 补一个角度。
 ## 整层压在 HUD、结算/暂停弹层、技能说明之上，战斗/布阵/商店/结算任一状态都可见；
 ## 点遮罩或再点主按钮收起。回主页 / 退出都先弹确认（view/battle_exit.gd），不直接丢进度。
+## 环菜单构建 / 样式 / 展开动效在 view/top_menu_ring.gd（TopMenuRing），设置面板在
+## view/top_menu_settings.gd（TopMenuSettings）；这里只留字段、开关状态与同名薄委托。
 
-## 主按钮逻辑边长（圆形直径）：与 HudBar 的 HudMenuSlot 槽位同源（见 RunDemoLayout）。
-const MAIN_SIZE := RunDemoLayout.MENU_BUTTON_SIZE
-const OPTION_SIZE := 76.0
-## 选项圆钮中心到主按钮中心的距离：四枚沿 155°→90° 弧等距排开（弦长约 86 > 直径 76，留 10px 缝隙）；
-## 整条弧落在右上角回合/金币信息框下方，展开时圆钮不压信息框。
-const RING_RADIUS := 228.0
-## 屏幕坐标（y 向下）：155° = 主按钮左下方，90° = 正下。顺序对应 OPTIONS。
-const OPTION_ANGLES := [155.0, 133.3, 111.7, 90.0]
-## 环形导轨两端比最外侧圆钮多画一小截弧（度）。
-const ARC_PAD_DEG := 6.0
-const OPEN_SEC := 0.2
+## 环几何常量真值在 TopMenuRing（既有直调路径与测试用 TopMenu.XXX 别名）。
+const MAIN_SIZE := TopMenuRing.MAIN_SIZE
+const OPTION_SIZE := TopMenuRing.OPTION_SIZE
+const RING_RADIUS := TopMenuRing.RING_RADIUS
+const OPTION_ANGLES := TopMenuRing.OPTION_ANGLES
+const ARC_PAD_DEG := TopMenuRing.ARC_PAD_DEG
+const OPEN_SEC := TopMenuRing.OPEN_SEC
 const OPTIONS := [
 	{"id": "settings", "label_key": "settings.title", "icon": "settings", "style": "paper"},
 	{"id": "home", "label_key": "top_menu.home", "icon": "home", "style": "paper"},
@@ -145,99 +143,58 @@ func close() -> void:
 	_set_main_icon("menu")
 
 
-# —— 构建 ——
+# —— 构建 / 样式 / 动效（TopMenuRing 薄委托）——
 
 
 func _build_mask() -> void:
-	_mask = ColorRect.new()
-	_mask.name = "TopMenuMask"
-	_mask.color = Color(UiArt.COL_SHADOW, 0.52)
-	_mask.mouse_filter = Control.MOUSE_FILTER_STOP
-	_layer.add_child(_mask)
-	_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_mask.visible = false
-	_mask.gui_input.connect(_on_mask_input)
+	TopMenuRing.build_mask(self)
 
 
 func _build_ring() -> void:
-	_ring = Control.new()
-	_ring.name = "TopMenuRing"
-	_ring.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_ring.clip_contents = true
-	_layer.add_child(_ring)
-	_ring.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_ring.visible = false
-	_ring.draw.connect(_draw_ring)
+	TopMenuRing.build_ring(self)
 
 
 func _draw_ring() -> void:
-	## 环形导轨：以主按钮为圆心、沿圆钮排列的那段弧（不扫过右上信息框），
-	## 软纸底 + 亮纸芯两道弧，圆钮就落在这圈环上。
-	var center := RunDemoLayout.menu_button_rect().get_center()
-	var start_deg := float(OPTION_ANGLES[OPTION_ANGLES.size() - 1]) - ARC_PAD_DEG
-	var end_deg := float(OPTION_ANGLES[0]) + ARC_PAD_DEG
-	var start_rad := deg_to_rad(start_deg)
-	var end_rad := deg_to_rad(end_deg)
-	_ring.draw_arc(
-		center, RING_RADIUS, start_rad, end_rad, 96, Color(UiArt.COL_PAPER_HI, 0.22), 20.0, true
-	)
-	_ring.draw_arc(
-		center, RING_RADIUS, start_rad, end_rad, 96, Color(UiArt.COL_PAPER_HI, 0.78), 6.0, true
-	)
+	TopMenuRing.draw_ring(self)
 
 
 func _build_options() -> void:
-	for i in OPTIONS.size():
-		var spec: Dictionary = OPTIONS[i]
-		var btn := _make_option(spec)
-		_options.append(btn)
-		_layer.add_child(btn)
-		_place_option(btn, i)
-		btn.visible = false
-		if not bool(spec.get("disabled", false)):
-			btn.pressed.connect(_on_option_pressed.bind(str(spec.get("id", ""))))
+	TopMenuRing.build_options(self)
 
 
 func _make_option(spec: Dictionary) -> Button:
-	var btn := Button.new()
-	btn.name = "TopMenuItem_%s" % str(spec.get("id", ""))
-	btn.text = ""
-	btn.focus_mode = Control.FOCUS_NONE
-	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	btn.mouse_filter = Control.MOUSE_FILTER_STOP
-	var disabled := bool(spec.get("disabled", false))
-	if disabled:
-		btn.disabled = true
-		btn.tooltip_text = I18n.t("top_menu.reserved_tip")
-	_style_circle(btn, OPTION_SIZE, _option_palette(str(spec.get("style", "paper"))))
-	var col := VBoxContainer.new()
-	col.name = "Content"
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.alignment = BoxContainer.ALIGNMENT_CENTER
-	col.add_theme_constant_override("separation", 0)
-	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	btn.add_child(col)
-	var text_color: Color = _option_palette(str(spec.get("style", "paper")))["text"]
-	var icon := TextureRect.new()
-	icon.name = "Icon"
-	icon.texture = UiIcons.texture(str(spec.get("icon", "menu")), text_color)
-	icon.custom_minimum_size = Vector2(30.0, 30.0)
-	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(icon)
-	var label := Label.new()
-	label.name = "Label"
-	label.text = I18n.t(str(spec.get("label_key", "")))
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", text_color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(label)
-	return btn
+	return TopMenuRing.make_option(spec)
+
+
+func _build_main_button() -> void:
+	TopMenuRing.build_main_button(self)
+
+
+func _style_circle(btn: Button, diameter: float, palette: Dictionary) -> void:
+	TopMenuRing.style_circle(btn, diameter, palette)
+
+
+func _option_palette(kind: String) -> Dictionary:
+	return TopMenuRing.option_palette(kind)
+
+
+func _set_main_icon(icon_name: String) -> void:
+	TopMenuRing.set_main_icon(self, icon_name)
+
+
+func _place_option(btn: Button, index: int) -> void:
+	TopMenuRing.place_option(self, btn, index)
+
+
+func _play_open_anim() -> void:
+	TopMenuRing.play_open_anim(self)
+
+
+func _kill_tween() -> void:
+	TopMenuRing.kill_tween(self)
+
+
+# —— 设置面板 / 开关文案（TopMenuSettings 薄委托）——
 
 
 func _build_settings() -> void:
@@ -246,91 +203,6 @@ func _build_settings() -> void:
 
 func _build_bgm_volume_row() -> Control:
 	return TopMenuSettings.build_bgm_volume_row(self)
-
-
-func _build_main_button() -> void:
-	_main_btn = Button.new()
-	_main_btn.name = "BtnTopMenu"
-	_main_btn.text = ""
-	_main_btn.tooltip_text = I18n.t("top_menu.menu_tip")
-	_main_btn.focus_mode = Control.FOCUS_NONE
-	_main_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	var rect := RunDemoLayout.menu_button_rect()
-	_main_btn.custom_minimum_size = rect.size
-	_main_btn.position = rect.position
-	_main_btn.size = rect.size
-	_main_btn.pivot_offset = rect.size * 0.5
-	_style_circle(
-		_main_btn,
-		MAIN_SIZE,
-		{
-			"normal": UiArt.COL_ACCENT,
-			"hover": UiArt.COL_ACCENT_LT,
-			"pressed": UiArt.COL_ACCENT_DK,
-		}
-	)
-	_main_btn.pressed.connect(toggle)
-	var center := CenterContainer.new()
-	center.name = "IconWrap"
-	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_main_btn.add_child(center)
-	_main_icon = TextureRect.new()
-	_main_icon.name = "Icon"
-	_main_icon.custom_minimum_size = Vector2(38.0, 38.0)
-	_main_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_main_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_main_icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	_main_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_set_main_icon("menu")
-	center.add_child(_main_icon)
-	_layer.add_child(_main_btn)
-
-
-# —— 样式 ——
-
-
-func _style_circle(btn: Button, diameter: float, palette: Dictionary) -> void:
-	## 圆形扁平按钮：无描边，圆角 = 半径；主/悬停/按下只换底色 + 柔影。
-	var radius := diameter * 0.5
-	for state in ["normal", "hover", "pressed", "disabled"]:
-		var key: String = state if palette.has(state) else "normal"
-		var fill: Color = palette[key]
-		btn.add_theme_stylebox_override(state, UiArt.soft_panel_style(fill, radius, 0))
-	btn.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-
-
-func _option_palette(kind: String) -> Dictionary:
-	match kind:
-		"danger":
-			return {
-				"normal": UiArt.COL_PINK,
-				"hover": UiArt.COL_PINK.lightened(0.10),
-				"pressed": UiArt.COL_ROSE_DK,
-				"text": UiArt.COL_PAPER_HI,
-			}
-		"muted":
-			## 预留钮：深木底 + 亮白字，禁用态也清楚可辨（不描边）。
-			var base := UiArt.COL_WOOD_DK
-			return {
-				"normal": base,
-				"hover": base,
-				"pressed": base,
-				"disabled": base,
-				"text": UiArt.COL_PAPER_HI,
-			}
-		_:
-			return {
-				"normal": UiArt.COL_PAPER_HI,
-				"hover": UiArt.COL_PAPER_HI.lightened(0.06),
-				"pressed": UiArt.COL_PAPER_MID,
-				"text": UiArt.COL_INK,
-			}
-
-
-func _set_main_icon(icon_name: String) -> void:
-	if _main_icon != null:
-		_main_icon.texture = UiIcons.texture(icon_name, UiArt.COL_PAPER_HI)
 
 
 func _toggle_text(label_key: String, on: bool) -> String:
@@ -414,47 +286,3 @@ func _on_bgm_volume_changed(value: float) -> void:
 
 func _on_toggle_haptics() -> void:
 	TopMenuSettings.on_toggle_haptics(self)
-
-
-func _place_option(btn: Button, index: int) -> void:
-	btn.size = Vector2(OPTION_SIZE, OPTION_SIZE)
-	btn.pivot_offset = btn.size * 0.5
-	btn.position = option_center(index) - btn.size * 0.5
-
-
-func _play_open_anim() -> void:
-	## 从主按钮中心散开到环上：位置 + 缩放 + 淡入一起走，错拍 30ms。
-	_kill_tween()
-	var origin := (
-		RunDemoLayout.menu_button_rect().get_center() - Vector2(OPTION_SIZE, OPTION_SIZE) * 0.5
-	)
-	_tween = _layer.create_tween()
-	_tween.set_parallel(true)
-	for i in _options.size():
-		var btn := _options[i]
-		var target := option_center(i) - Vector2(OPTION_SIZE, OPTION_SIZE) * 0.5
-		var delay := 0.03 * float(i)
-		btn.position = origin
-		btn.scale = Vector2(0.55, 0.55)
-		btn.modulate = Color(1, 1, 1, 0.0)
-		(
-			_tween
-			. tween_property(btn, "position", target, OPEN_SEC)
-			. set_delay(delay)
-			. set_trans(Tween.TRANS_BACK)
-			. set_ease(Tween.EASE_OUT)
-		)
-		(
-			_tween
-			. tween_property(btn, "scale", Vector2.ONE, OPEN_SEC)
-			. set_delay(delay)
-			. set_trans(Tween.TRANS_BACK)
-			. set_ease(Tween.EASE_OUT)
-		)
-		_tween.tween_property(btn, "modulate", Color(1, 1, 1, 1), OPEN_SEC * 0.6).set_delay(delay)
-
-
-func _kill_tween() -> void:
-	if _tween != null and _tween.is_valid():
-		_tween.kill()
-	_tween = null
