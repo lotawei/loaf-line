@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T10:21:07+08:00",
+  "updated_at": "2026-12-25T11:00:58+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "vfx-shape-draw-families-extract",
+    "id": "vfx-legacy-draw-halves-extract",
     "status": "completed",
-    "commit": "1ce9387",
-    "at": "2026-12-25T10:21:07+08:00"
+    "commit": "7416bf6",
+    "at": "2026-12-25T11:00:37+08:00"
   },
   "items": [
     {
@@ -1502,18 +1502,25 @@
       "order": 111,
       "title": "技术债：view/vfx_legacy_draw.gd（550 行）16 种旧 kind 绘制按 命中块 / 符号块 拆两半",
       "acceptance": "新增 view/vfx_legacy_fx.gd（VfxLegacyFx：draw_sweep/draw_flash/draw_burst/draw_mote/draw_ring/draw_pool + _slice）与 view/vfx_legacy_symbols.gd（VfxLegacySymbols：draw_link/draw_mark/draw_note/draw_cloud/draw_droplet/draw_plus/draw_bolt/draw_dome/draw_wedge），函数体逐字节原样搬迁（host 参数动态、不反向引用 VfxLegacyDraw/VfxLayer，不碰 canvas 以外 API）；view/vfx_legacy_draw.gd 保留 16 个同名 static 薄委托（含 draw_sweep 的 is_residue 分支透传）+ _slice 薄委托，550 → ≤300 行；拆前录 16 kind × progress 0.15/0.5/0.9 绘制命令流 sha256 基线（host 假对象照 test_vfx_legacy_draw 的 fake host），拆后逐字节一致；现有 test_vfx_legacy_draw.gd / test_vfx_elements.gd 原断言不改；新 tests/unit/test_vfx_legacy_halves.gd ≥5 条（命令流 sha256 基线、家族分派/薄委托同源、不反向引用与源码契约、host 只读字段基线）；全量 1682+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-legacy-draw-halves-extract",
+      "started_at": "2026-12-25T10:53:08+08:00",
+      "commit": "7416bf6",
+      "done_at": "2026-12-25T11:00:37+08:00",
+      "note": "16 种旧 kind 绘制按 命中块/符号块 拆出 VfxLegacyFx / VfxLegacySymbols，vfx_legacy_draw.gd 550→91 行",
+      "tests": 1687
+    },
+    {
+      "id": "ui-icon-shapes-halves-extract",
+      "order": 112,
+      "title": "技术债：view/ui_icon_shapes.gd（442 行）SDF 图元 + 31 图标形状按 图元/导航·商店·战斗 / 其他 分组拆文件",
+      "acceptance": "新增 view/ui_icon_prims.gd（UiIconPrims，全 static 纯函数 Vector2→float：_circle/_ring/_seg/_box/_arc/_poly/_union/_sub + STROKE/THIN 真值）、view/ui_icon_glyphs_nav.gd（UiIconGlyphsNav：coin/interest/refresh/deploy/sell/go/back/exit/freeze/pause/speed/log/fight/accept/skip/home/menu/settings/plus/power/book_open/store/user_round/swords/rotate_ccw 共 25 个）与 view/ui_icon_glyphs_misc.gd（UiIconGlyphsMisc：flame/search/filter/cat/chevron_left/chevron_right 共 6 个），函数体逐字节原样搬迁（图元←形状 前向依赖，形状不反向引用 UiIconShapes/UiIcons，图元不引用任何 glyphs）；view/ui_icon_shapes.gd 保留 shape(name,p) 分派（31 项映射不变、未知返 1.0e9）+ 31 个同名 static 薄委托 + 8 个图元薄委托 + STROKE/THIN 别名，442 → ≤240 行；拆前录 31 图标 × 若干采样点（含 64×64 alpha 蒙版）形状值基线，拆后逐字节一致；现有 test_ui_icon_shapes.gd / test_ui_icons 相关断言不改；新 tests/unit/test_ui_icon_halves.gd ≥5 条；全量 1687+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T01:26:06+08:00",
-      "id": "unit-card-extract",
-      "status": "done",
-      "commit": "042384b",
-      "tests": 1291
-    },
     {
       "at": "2026-12-23T02:08:43+08:00",
       "id": "habit-runtime-extract",
@@ -1926,6 +1933,13 @@
       "status": "done",
       "commit": "1ce9387",
       "tests": 1682
+    },
+    {
+      "at": "2026-12-25T11:00:37+08:00",
+      "id": "vfx-legacy-draw-halves-extract",
+      "status": "done",
+      "commit": "7416bf6",
+      "tests": 1687
     }
   ]
 }
