@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T12:20:12+08:00",
+  "updated_at": "2026-12-25T13:35:19+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-palette-extract",
+    "id": "skill-handlers-split",
     "status": "completed",
-    "commit": "0928f8b",
-    "at": "2026-12-25T12:20:12+08:00"
+    "commit": "7afc200",
+    "at": "2026-12-25T13:35:10+08:00"
   },
   "items": [
     {
@@ -1542,18 +1542,25 @@
       "order": 114,
       "title": "技术债：sim/skill_effect_handlers.gd（549 行）按 效果 handler / 命中交互 handler 拆两文件",
       "acceptance": "新增 sim/skill_interaction_handlers.gd（SkillInteractionHandlers，全 static、host 为 SkillRuntime 实例动态读 host._battle 并调既有 helper，不反向引用 SkillRuntime/SkillEffectHandlers 避免 class_name 循环，同 skill_status_effects.gd）：on_attacker_missed / reduce_incoming / maybe_hang_play_dead / apply_lemon_on_lick / apply_drowsy_with_items / friendly_interact 原样搬迁（函数体逐字节一致，事件字段 / RNG 顺序不变；helper 内部互调走同文件静态调用，host 仍是 SkillRuntime）；sim/skill_effect_handlers.gd 只留效果 handler（effect_damage/puddle/yawn/heal_lowest/heal_habits/throw_yarn/sunbathe/lend/slide/roll/wet/pounce_with_squeezers/select_by_key/amount/heal_unit/lowest_ally/invite_lively/needy_adjacent/effect_heal_count）+ 6 个同名 static 薄委托（转调 SkillInteractionHandlers，测试直调路径不变），549 → ≤400 行；新 skill_interaction_handlers.gd ≤260 行；skill_runtime.gd 25 个同名薄委托与 test_skill_effect_handlers.gd 13 条原断言不改；新 tests/unit/test_skill_interaction_handlers.gd ≥5 条（6 方法与薄委托同源、SkillEffectHandlers 6 薄委托转调、helper 全 static 且不反向引用 SkillRuntime/SkillEffectHandlers、source 契约行数上限 + 效果 handler 仍留宿主）；全量 1698+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-handlers-split",
+      "started_at": "2026-12-25T12:56:08+08:00",
+      "commit": "7afc200",
+      "done_at": "2026-12-25T13:35:10+08:00",
+      "note": "命中·交互 handler 拆到 sim/skill_interaction_handlers.gd（SkillInteractionHandlers，231 行），skill_effect_handlers.gd 549→356 行留 6 薄委托",
+      "tests": 1705
+    },
+    {
+      "id": "unit-rig-anim-eval-extract",
+      "order": 115,
+      "title": "技术债：view/unit_rig_anim.gd（481 行）求值块拆到 view/unit_rig_eval.gd",
+      "acceptance": "新增 view/unit_rig_eval.gd（UnitRigEval，全 static、入参只有数值/字符串/编译表/数组、不碰节点树、不反向引用 UnitRigAnim，同 vfx_shape_geom.gd）：ease_value / time_in_state / eval_compiled / is_rest_local / sample_track / eval_float / eval_vec2 原样搬迁（函数体逐字节一致，求值数学不变；涉及 EASE_NAMES/EPS 等常量在 helper 独立声明或前向依赖别名）；view/unit_rig_anim.gd 保留 has_anim/anim_data/is_valid_anim/state_valid/vec2_valid/compiled_for/compile_data/compile_track/evaluate/resolve_part/local_xform + 7 个同名 static 薄委托（转调 UnitRigEval，既有 UnitRig 与测试直调路径不变），481 → ≤400 行；新 unit_rig_eval.gd ≤260 行；拆前录 24 只×5 态×8 时刻 evaluate sha256 基线，拆后逐字节一致；test_unit_rig_anim.gd 与 test_unit_rig*.gd 原断言不改；新 tests/unit/test_unit_rig_eval.gd ≥5 条（24×5×8 sha256 基线、7 薄委托同源与逐条源码、helper 全 static 不反向引用 UnitRigAnim、ease 端点/夹取与退化边界、源码契约行数上限 + 编译/校验仍留宿主）；全量 1705+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T03:25:44+08:00",
-      "id": "run-loop-actions-extract",
-      "status": "done",
-      "commit": "2cbcdb0",
-      "tests": 1315
-    },
     {
       "at": "2026-12-23T04:10:28+08:00",
       "id": "run-loop-merge-extract",
@@ -1966,6 +1973,13 @@
       "status": "done",
       "commit": "0928f8b",
       "tests": 1698
+    },
+    {
+      "at": "2026-12-25T13:35:10+08:00",
+      "id": "skill-handlers-split",
+      "status": "done",
+      "commit": "7afc200",
+      "tests": 1705
     }
   ]
 }
