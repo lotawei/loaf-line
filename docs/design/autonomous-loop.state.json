@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T09:39:18+08:00",
+  "updated_at": "2026-12-25T10:21:07+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "star-aura-textures-extract",
+    "id": "vfx-shape-draw-families-extract",
     "status": "completed",
-    "commit": "a0e66f5",
-    "at": "2026-12-25T09:39:18+08:00"
+    "commit": "1ce9387",
+    "at": "2026-12-25T10:21:07+08:00"
   },
   "items": [
     {
@@ -1488,18 +1488,25 @@
       "order": 110,
       "title": "技术债：view/vfx_shape_draw.gd（619 行）11 种元素形状绘制按 火/水 两家族拆出",
       "acceptance": "新增 view/vfx_shape_water.gd（VfxShapeWater：draw_shard/draw_frost_ring/draw_ripple/draw_splash/draw_bubble）与 view/vfx_shape_fire.gd（VfxShapeFire：draw_flame/draw_ember/draw_smoke/draw_miasma/draw_dizzy/draw_mist），函数体逐字节原样搬迁（canvas 参数动态、不反向引用 VfxShapeDraw/VfxShapes/VfxShapeGeom，除常量别名外无其它依赖）；view/vfx_shape_draw.gd 保留 11 个同名 static 薄委托（StarAuraTable 式：return VfxShapeFire.draw_flame(canvas, p)）与 GOLDEN/SEGS 常量别名，619 → ≤200 行；逐 kind 绘制命令数与拆分前逐字节一致（拆前先录 11 kind 命令流 sha256 放进新测试）；现有 test_vfx_shape_draw.gd / test_vfx_shape_geom.gd / test_vfx_elements.gd 原断言不改；新 tests/unit/test_vfx_shape_families.gd ≥5 条（命令流 sha256 基线、家族分派/薄委托同源、不反向引用与源码契约、canvas 调用只走 draw_circle/draw_colored_polygon/draw_polyline/draw_line）；全量 1677+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/vfx-shape-draw-families-extract",
+      "started_at": "2026-12-25T10:14:08+08:00",
+      "commit": "1ce9387",
+      "done_at": "2026-12-25T10:21:07+08:00",
+      "note": "11 种元素形状绘制按 火/水 家族拆出 VfxShapeFire / VfxShapeWater，宿主留薄委托 619→94 行，命令流 sha256 一致",
+      "tests": 1682
+    },
+    {
+      "id": "vfx-legacy-draw-halves-extract",
+      "order": 111,
+      "title": "技术债：view/vfx_legacy_draw.gd（550 行）16 种旧 kind 绘制按 命中块 / 符号块 拆两半",
+      "acceptance": "新增 view/vfx_legacy_fx.gd（VfxLegacyFx：draw_sweep/draw_flash/draw_burst/draw_mote/draw_ring/draw_pool + _slice）与 view/vfx_legacy_symbols.gd（VfxLegacySymbols：draw_link/draw_mark/draw_note/draw_cloud/draw_droplet/draw_plus/draw_bolt/draw_dome/draw_wedge），函数体逐字节原样搬迁（host 参数动态、不反向引用 VfxLegacyDraw/VfxLayer，不碰 canvas 以外 API）；view/vfx_legacy_draw.gd 保留 16 个同名 static 薄委托（含 draw_sweep 的 is_residue 分支透传）+ _slice 薄委托，550 → ≤300 行；拆前录 16 kind × progress 0.15/0.5/0.9 绘制命令流 sha256 基线（host 假对象照 test_vfx_legacy_draw 的 fake host），拆后逐字节一致；现有 test_vfx_legacy_draw.gd / test_vfx_elements.gd 原断言不改；新 tests/unit/test_vfx_legacy_halves.gd ≥5 条（命令流 sha256 基线、家族分派/薄委托同源、不反向引用与源码契约、host 只读字段基线）；全量 1682+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T00:44:26+08:00",
-      "id": "skill-runtime-extract",
-      "status": "done",
-      "commit": "6fce1f0",
-      "tests": 1283
-    },
     {
       "at": "2026-12-23T01:26:06+08:00",
       "id": "unit-card-extract",
@@ -1912,6 +1919,13 @@
       "status": "done",
       "commit": "a0e66f5",
       "tests": 1677
+    },
+    {
+      "at": "2026-12-25T10:21:07+08:00",
+      "id": "vfx-shape-draw-families-extract",
+      "status": "done",
+      "commit": "1ce9387",
+      "tests": 1682
     }
   ]
 }
