@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T18:33:49+08:00",
+  "updated_at": "2026-12-25T19:09:47+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "story-copy-data-extract",
+    "id": "leader-runtime-effects-extract",
     "status": "completed",
-    "commit": "d467cc8",
-    "at": "2026-12-25T18:32:52+08:00"
+    "commit": "2543fec",
+    "at": "2026-12-25T19:09:47+08:00"
   },
   "items": [
     {
@@ -1654,18 +1654,23 @@
       "order": 122,
       "title": "技术债：sim/leader_runtime.gd（390 行）效果应用块（apply_shop_effects/apply_battle_effects/ensure_item_offers + 私有 helper）拆到 sim/leader_effects.gd",
       "acceptance": "新增 sim/leader_effects.gd（LeaderEffects，全 static、入参只有 def/round/run/battle/字典/数组/整数，不碰节点树、不反向引用 LeaderRuntime，同 skill_interaction_handlers.gd 套路）：`apply_shop_effects(run, def, round)`/`apply_battle_effects(battle, def, round)`/`ensure_item_offers(run, count, kinds)` 与私有依赖 `_params`/`_apply_opening_puddles`/`_apply_back_support_ready`/`_apply_battle_start_shield`/`_scope_slots`/`_slot_key`/`_matching_units`/`_has_offer_of_kind`/`_pick_shop_item`/`_shop_pool`/`_place_item_offer` 原样搬迁（函数体逐字节一致；params 解析 / battle_start_shield 的 scope·skills·extra_slots 匹配 / 商店保底饰品 等行为与事件字段逐字不变）；sim/leader_runtime.gd 留 stages/active_stages/effects_for_round/stage_index_for_round/max_stage_index/stage_for_index/stage_notice/take_stage_notice/validate/_first_effect_type + 同名薄委托（apply_shop_effects/apply_battle_effects/ensure_item_offers 与 _params/_scope_slots/_slot_key/_matching_units，AGENTS 里 `LeaderRuntime._matching_units` 契约与既有直调路径不变）与常量别名，390 → ≤220 行；helper ≤220 行；新 tests/unit/test_leader_effects.gd ≥5 条（三薄委托同源、三 leader×三阶段 apply_shop_effects/apply_battle_effects 逐值基线（含护盾分配与 extra_slots）、ensure_item_offers 保底/kinds/计数、_scope_slots·_matching_units 白名单、源码契约 ≤220/≤220 行 + helper 全 static 不反向引用）；test_leader_stages.gd/test_leaders_v1.gd/test_leader_layout.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "2543fec",
+      "done_at": "2026-12-25T19:09:47+08:00",
+      "note": "拆出 sim/leader_effects.gd（LeaderEffects 235 行，宿主 390→203 行），7 条新测试；行为零变化",
+      "tests": 1750
+    },
+    {
+      "id": "philosophy-passives-halves-extract",
+      "order": 123,
+      "title": "技术债：sim/philosophy_passives.gd（526 行）按 行动钩子 / 被动伤害修正 拆成两个 helper",
+      "acceptance": "新增 sim/philosophy_action_hooks.gd（PhilosophyActionHooks：on_own_action/on_skip_tick/attack_bonus/note_attack_resolved/on_wuwei_lay_turn/buff_misstep_swing/find_aura_unit/emit_bonus_habit/skill_effect_param/find_skill_effect）与 sim/philosophy_karma.gd（PhilosophyKarma：modify_incoming/account_damage/on_beat_tick/note_karma_debt/settle_karma/fortune_modify/on_ally_faint_after/trigger_enlighten/resolve_enlighten_end/roll_dodge/roll_whiff/cycle_has），全 static、host 为 PhilosophyRuntime 实例动态读 host._battle/_helpless_streak/_helpless_last_beat 并调 host._emit_shield_gain/host.on_damage_settled，函数体逐字节原样搬迁、互不引用、不反向引用 PhilosophyRuntime；sim/philosophy_passives.gd 只留同名 static 薄委托（PhilosophyRuntime 22 个薄委托与 skill_runtime/battle/测试直调路径不变）；新 tests/unit/test_philosophy_passives_halves.gd ≥5 条（薄委托同源行为、modify_incoming/roll_dodge/attack_bonus/on_wuwei_lay_turn 等逐值基线、源码契约行数与静态/不反向引用）；test_philosophy_passives.gd / test_philosophy_skills.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T09:42:42+08:00",
-      "id": "skill-runtime-effects-extract",
-      "status": "done",
-      "commit": "bb827de",
-      "tests": 1369
-    },
     {
       "at": "2026-12-23T10:25:56+08:00",
       "id": "battle-damage-extract",
@@ -2078,6 +2083,13 @@
       "status": "done",
       "commit": "d467cc8",
       "tests": 1743
+    },
+    {
+      "at": "2026-12-25T19:09:47+08:00",
+      "id": "leader-runtime-effects-extract",
+      "status": "done",
+      "commit": "2543fec",
+      "tests": 1750
     }
   ]
 }
