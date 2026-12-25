@@ -15,9 +15,9 @@ const CHIP_HEIGHT := SynergyBarParts.CHIP_HEIGHT
 const CHIP_DOT := SynergyBarParts.CHIP_DOT
 ## 超过 MAX_CHIPS 时右侧「+N」按钮展开的全部羁绊卡：与顶条同宽，落在顶条下方。
 const ALL_CARD_WIDTH := SynergyBarParts.ALL_CARD_WIDTH
-const BANNER_HOLD_SEC := 3.0
-const BANNER_FADE_SEC := 0.45
-const BANNER_HEIGHT := 64.0
+const BANNER_HOLD_SEC := SynergyBanner.BANNER_HOLD_SEC
+const BANNER_FADE_SEC := SynergyBanner.BANNER_FADE_SEC
+const BANNER_HEIGHT := SynergyBanner.BANNER_HEIGHT
 const BANNER_LABEL_WIDTH := SynergyBarParts.BANNER_LABEL_WIDTH
 const DETAIL_WIDTH := SynergyBarParts.DETAIL_WIDTH
 const DETAIL_TOP_GAP := 6.0
@@ -66,7 +66,7 @@ func _build() -> void:
 	_detail_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_detail_mask.gui_input.connect(_on_detail_mask_input)
 	add_child(_detail_mask)
-	var canvas := _find_logical_canvas()
+	var canvas := SynergyBarParts.find_logical_canvas(self)
 	if canvas != null:
 		canvas.register_host_bleed(_detail_mask)
 
@@ -126,7 +126,7 @@ func open_detail(habit_id: String) -> void:
 	close_all()
 	_detail_id = habit_id
 	var entry: Dictionary = by_habit[habit_id]
-	_rebuild_detail(entry)
+	SynergyDetailCard.rebuild_detail(self, entry)
 	_detail_mask.visible = true
 	_detail_card.visible = true
 	_detail_card.custom_minimum_size.x = DETAIL_WIDTH
@@ -201,27 +201,23 @@ func chip_ids() -> Array:
 
 
 func is_banner_active() -> bool:
-	return _banner_left > 0.0 and _banner_wrap != null and _banner_wrap.visible
+	return SynergyBanner.is_active(self)
 
 
 func banner_text() -> String:
-	return _banner_label.text if is_banner_active() else ""
+	return SynergyBanner.banner_text(self)
 
 
 func pending_banner_count() -> int:
-	return _banner_queue.size()
+	return SynergyBanner.pending_count(self)
 
 
 func reset_announcements() -> void:
-	## 测试 / 新一局用：清掉「已提示过」记录（正常一局只提示每条羁绊一次）。
-	_announced.clear()
-	_prev_active.clear()
+	SynergyBanner.reset_announcements(self)
 
 
 func _bar_rect() -> Rect2:
-	if _phase == RunLoop.Phase.LINEUP:
-		return LINEUP_RECT
-	return SHOP_RECT
+	return LINEUP_RECT if _phase == RunLoop.Phase.LINEUP else SHOP_RECT
 
 
 func _rebuild_bar() -> void:
@@ -282,19 +278,6 @@ func _on_detail_mask_input(event: InputEvent) -> void:
 	close_popovers()
 
 
-func _find_logical_canvas() -> LogicalCanvas:
-	var node: Node = self
-	while node != null:
-		if node is LogicalCanvas:
-			return node as LogicalCanvas
-		node = node.get_parent()
-	return null
-
-
-func _rebuild_detail(entry: Dictionary) -> void:
-	SynergyDetailCard.rebuild_detail(self, entry)
-
-
 func _make_status_box(entry: Dictionary) -> PanelContainer:
 	return SynergyDetailCard.make_status_box(self, entry)
 
@@ -308,66 +291,19 @@ func _progress_line(entry: Dictionary) -> String:
 
 
 func _announce_new() -> void:
-	for entry in _analysis.get("all", []):
-		var e: Dictionary = entry
-		var hid := str(e.get("id", ""))
-		var first_need := int(e.get("first_need", 2))
-		var active_tier := int(e.get("active_tier", 0))
-		var prev := int(_prev_active.get(hid, 0))
-		if active_tier >= first_need and prev < first_need and not _announced.has(hid):
-			_announced[hid] = true
-			_enqueue_banner(e)
-		_prev_active[hid] = active_tier
+	SynergyBanner.announce(self)
 
 
 func _enqueue_banner(entry: Dictionary) -> void:
-	var tier_count := int(entry.get("active_tier", 0))
-	var desc := ""
-	for row in entry.get("tiers", []):
-		if (
-			typeof(row) == TYPE_DICTIONARY
-			and int((row as Dictionary).get("count", 0)) == tier_count
-		):
-			desc = str((row as Dictionary).get("desc", ""))
-			break
-	var text := I18n.t(
-		"synergy.banner", {"name": str(entry.get("name", "")), "count": tier_count, "desc": desc}
-	)
-	_banner_queue.append({"id": str(entry.get("id", "")), "text": text})
-	if _banner_left <= 0.0:
-		_show_next_banner()
+	SynergyBanner.enqueue(self, entry)
 
 
 func _show_next_banner() -> void:
-	if _banner_queue.is_empty():
-		_banner_left = 0.0
-		_banner_id = ""
-		_banner_wrap.visible = false
-		_banner_wrap.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		return
-	var item: Dictionary = _banner_queue.pop_front()
-	_banner_id = str(item.get("id", ""))
-	_banner_left = BANNER_HOLD_SEC
-	_banner_label.text = str(item.get("text", ""))
-	# 左侧小圆标随羁绊换色：清掉旧标重建
-	for child in _banner_row.get_children():
-		_banner_row.remove_child(child)
-		if child != _banner_label:
-			child.queue_free()
-	_banner_row.add_child(HabitBadge.make_dot(_banner_id, 24.0, false))
-	_banner_row.add_child(_banner_label)
-	_banner_wrap.modulate = Color(1.0, 1.0, 1.0, 1.0)
-	_banner_wrap.visible = true
-	_place_banner()
+	SynergyBanner.show_next(self)
 
 
 func _place_banner() -> void:
-	var show_bar := _phase == RunLoop.Phase.SHOP or _phase == RunLoop.Phase.LINEUP
-	var top := 104.0
-	if show_bar:
-		top = _bar_rect().position.y + _bar_rect().size.y + 6.0
-	_banner_wrap.position = Vector2(12.0, top)
-	_banner_wrap.size = Vector2(696.0, BANNER_HEIGHT)
+	SynergyBanner.place(self)
 
 
 func _sync_detail_size() -> void:
@@ -400,14 +336,7 @@ func _sync_all_size() -> void:
 func _process(delta: float) -> void:
 	_sync_detail_size()
 	_sync_all_size()
-	if _banner_left <= 0.0:
-		return
-	_banner_left -= delta
-	if _banner_left <= 0.0:
-		_show_next_banner()
-		return
-	var alpha := clampf(_banner_left / BANNER_FADE_SEC, 0.0, 1.0)
-	_banner_wrap.modulate = Color(1.0, 1.0, 1.0, alpha)
+	SynergyBanner.tick(self, delta)
 
 
 func _apply_phase_layout(phase: int) -> void:
@@ -417,15 +346,7 @@ func _apply_phase_layout(phase: int) -> void:
 		var rect := _bar_rect()
 		_bar_panel.position = rect.position
 		_bar_panel.size = rect.size
-	var banner_ok := show_bar or phase == RunLoop.Phase.BATTLE
-	if not banner_ok:
-		_banner_wrap.visible = false
-		_banner_queue.clear()
-		_banner_left = 0.0
-		_banner_id = ""
-	elif _banner_left > 0.0:
-		_banner_wrap.visible = true
-		_place_banner()
+	SynergyBanner.apply_phase_layout(self, phase, show_bar)
 
 
 func _small_label(text: String, ink_alpha: float) -> Label:

@@ -261,6 +261,15 @@ static func wrap_label(text: String, token: String, color: Color) -> Label:
 	return label
 
 
+static func find_logical_canvas(host) -> LogicalCanvas:
+	var node: Node = host
+	while node != null:
+		if node is LogicalCanvas:
+			return node as LogicalCanvas
+		node = node.get_parent()
+	return null
+
+
 static func bar_style() -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(UiArt.COL_PAPER, 0.90)
