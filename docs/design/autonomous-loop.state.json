@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T15:35:50+08:00",
+  "updated_at": "2026-12-25T16:20:55+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "collection-chrome-extract",
+    "id": "synergy-banner-extract",
     "status": "completed",
-    "commit": "effcb73",
-    "at": "2026-12-25T15:34:05+08:00"
+    "commit": "be68c5e",
+    "at": "2026-12-25T16:19:30+08:00"
   },
   "items": [
     {
@@ -1598,18 +1598,25 @@
       "order": 118,
       "title": "技术债：view/synergy_bar.gd（456 行）首次横幅队列 / 公告 / 相位横幅布局块拆到 view/synergy_banner.gd",
       "acceptance": "新增 view/synergy_banner.gd（SynergyBanner，全 static、host 为 SynergyBar 实例动态读写 host._analysis/_prev_active/_announced/_banner_queue/_banner_left/_banner_id/_banner_wrap/_banner_row/_banner_label/_phase 并调 host._bar_rect，不反向引用 SynergyBar）：announce/enqueue/show_next/place/tick/apply_phase_layout/is_active/banner_text/pending_count/reset_announcements 原样搬迁；synergy_bar.gd 留宿主 + 4 薄委托与常量别名，456 → ≤380 行；helper ≤170 行；新 test_synergy_banner.gd ≥5 条；全量 1720+新增全绿、lint ok、golden 6/6、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/synergy-banner-extract",
+      "started_at": "2026-12-25T16:08:19+08:00",
+      "commit": "be68c5e",
+      "done_at": "2026-12-25T16:19:30+08:00",
+      "note": "SynergyBanner 拆出（118 行），synergy_bar.gd 456→377 行，+5 测试",
+      "tests": 1725
+    },
+    {
+      "id": "stage-select-parts-extract",
+      "order": 119,
+      "title": "技术债：view/stage_select_screen.gd（343 行）页面构建 / 关卡卡 / 静态文案与样式块拆到 view/stage_select_parts.gd",
+      "acceptance": "新增 view/stage_select_parts.gd（StageSelectParts，全 static、host 为 StageSelectScreen 实例动态读写 host._root/_canvas/_content/_list/_cards/_locked/_btn_go/_hooks 并调 host._select/_on_go/_apply_safe_insets，不反向引用 StageSelectScreen 避免 class_name 循环）：build_chrome（原 build 的 root/背景/画布/内容/margin/col/标题木框/上下弹簧/卡片列表/底部返回+出发按钮与信号接线，节点名 StageSelectScreen/StageSelectCanvas/StageSelectContent/StageSelectTitle/StageTopSpacer/StageCardList/StageBottomSpacer/BtnStageBack/BtnStageGo、文案 key stage.title/back/go、尺寸样式逐字不变）/make_card（原 _make_card）/card_style（原 _card_style）/stage_summary/stage_name/lock_hint/emblem_unit_id 原样搬迁 + 相关常量真值前移；view/stage_select_screen.gd 留 build（调 helper）/refresh/apply_safe_insets/clear_selection/selected_stage_id/is_stage_locked/_apply_safe_insets/_clear_selection/_select/_on_go + 同名薄委托与常量别名，343 → ≤210 行；helper ≤230 行；新 tests/unit/test_stage_select_parts.gd ≥5 条（卡片节点·文案·选中/锁定样式基线、refresh 按 meta 解锁状态与 StageCard_<id> 顺序、静态文案 stage_summary/stage_name/lock_hint/emblem_unit_id 基线、薄委托同源 + 源码契约 ≤210/≤230 行 + helper 全 static 不反向引用）；test_stage_select.gd 原断言不改；全量 1725+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T06:10:37+08:00",
-      "id": "codex-view-extract",
-      "status": "done",
-      "commit": "ad1f4f6",
-      "tests": 1336
-    },
     {
       "at": "2026-12-23T06:48:15+08:00",
       "id": "philosophy-link-extract",
@@ -2022,6 +2029,13 @@
       "status": "done",
       "commit": "effcb73",
       "tests": 1720
+    },
+    {
+      "at": "2026-12-25T16:19:30+08:00",
+      "id": "synergy-banner-extract",
+      "status": "done",
+      "commit": "be68c5e",
+      "tests": 1725
     }
   ]
 }
