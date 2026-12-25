@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T19:09:47+08:00",
+  "updated_at": "2026-12-25T19:51:52+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "leader-runtime-effects-extract",
+    "id": "philosophy-passives-halves-extract",
     "status": "completed",
-    "commit": "2543fec",
-    "at": "2026-12-25T19:09:47+08:00"
+    "commit": "b918d9a",
+    "at": "2026-12-25T19:51:52+08:00"
   },
   "items": [
     {
@@ -1666,18 +1666,25 @@
       "order": 123,
       "title": "技术债：sim/philosophy_passives.gd（526 行）按 行动钩子 / 被动伤害修正 拆成两个 helper",
       "acceptance": "新增 sim/philosophy_action_hooks.gd（PhilosophyActionHooks：on_own_action/on_skip_tick/attack_bonus/note_attack_resolved/on_wuwei_lay_turn/buff_misstep_swing/find_aura_unit/emit_bonus_habit/skill_effect_param/find_skill_effect）与 sim/philosophy_karma.gd（PhilosophyKarma：modify_incoming/account_damage/on_beat_tick/note_karma_debt/settle_karma/fortune_modify/on_ally_faint_after/trigger_enlighten/resolve_enlighten_end/roll_dodge/roll_whiff/cycle_has），全 static、host 为 PhilosophyRuntime 实例动态读 host._battle/_helpless_streak/_helpless_last_beat 并调 host._emit_shield_gain/host.on_damage_settled，函数体逐字节原样搬迁、互不引用、不反向引用 PhilosophyRuntime；sim/philosophy_passives.gd 只留同名 static 薄委托（PhilosophyRuntime 22 个薄委托与 skill_runtime/battle/测试直调路径不变）；新 tests/unit/test_philosophy_passives_halves.gd ≥5 条（薄委托同源行为、modify_incoming/roll_dodge/attack_bonus/on_wuwei_lay_turn 等逐值基线、源码契约行数与静态/不反向引用）；test_philosophy_passives.gd / test_philosophy_skills.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/philosophy-passives-halves-extract",
+      "started_at": "2026-12-25T19:44:05+08:00",
+      "commit": "b918d9a",
+      "done_at": "2026-12-25T19:51:52+08:00",
+      "note": "philosophy_passives.gd 526→103 行，行动钩子→philosophy_action_hooks.gd(225)、伤害修正→philosophy_karma.gd(314)，7 条新测试",
+      "tests": 1757
+    },
+    {
+      "id": "run-memory-battle-extract",
+      "order": 124,
+      "title": "技术债：sim/run_memory.gd（446 行）战斗侧记忆块（事件状态/创可贴与并肩/开场饰品）拆分",
+      "acceptance": "新增 sim/run_battle_memory.gd（RunBattleMemory，全 static、host 为 RunMemory 实例动态读写 host.r 并调 host 既有方法，不反向引用 RunMemory）：apply_accepted_event_to_battle / apply_bandage_and_memory_from_battle / apply_opening_fluff_and_items / apply_pending_event_flags_to_battle / _emit_event_status / _set_event_battle_notice 原样搬迁（事件字段/文案逐字不变）；sim/run_memory.gd 保留 6 个同名薄委托 + compose_settle_note / ensure_shop_frozen_flags / 饰品与商店侧方法，446→≤230 行；新 tests/unit/test_run_battle_memory.gd ≥5 条（薄委托同源、创可贴/小情绪/并肩对基线、事件状态与 battle_notice 基线、源码契约行数与静态/不反向引用）；test_run_memory*.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T10:25:56+08:00",
-      "id": "battle-damage-extract",
-      "status": "done",
-      "commit": "bd4ccaa",
-      "tests": 1376
-    },
     {
       "at": "2026-12-23T11:11:18+08:00",
       "id": "stall-coins",
@@ -2090,6 +2097,13 @@
       "status": "done",
       "commit": "2543fec",
       "tests": 1750
+    },
+    {
+      "at": "2026-12-25T19:51:52+08:00",
+      "id": "philosophy-passives-halves-extract",
+      "status": "done",
+      "commit": "b918d9a",
+      "tests": 1757
     }
   ]
 }
