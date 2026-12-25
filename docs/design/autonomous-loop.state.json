@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T11:00:58+08:00",
+  "updated_at": "2026-12-25T11:41:37+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "vfx-legacy-draw-halves-extract",
+    "id": "ui-icon-shapes-halves-extract",
     "status": "completed",
-    "commit": "7416bf6",
-    "at": "2026-12-25T11:00:37+08:00"
+    "commit": "c920a9c",
+    "at": "2026-12-25T11:40:45+08:00"
   },
   "items": [
     {
@@ -1516,18 +1516,25 @@
       "order": 112,
       "title": "技术债：view/ui_icon_shapes.gd（442 行）SDF 图元 + 31 图标形状按 图元/导航·商店·战斗 / 其他 分组拆文件",
       "acceptance": "新增 view/ui_icon_prims.gd（UiIconPrims，全 static 纯函数 Vector2→float：_circle/_ring/_seg/_box/_arc/_poly/_union/_sub + STROKE/THIN 真值）、view/ui_icon_glyphs_nav.gd（UiIconGlyphsNav：coin/interest/refresh/deploy/sell/go/back/exit/freeze/pause/speed/log/fight/accept/skip/home/menu/settings/plus/power/book_open/store/user_round/swords/rotate_ccw 共 25 个）与 view/ui_icon_glyphs_misc.gd（UiIconGlyphsMisc：flame/search/filter/cat/chevron_left/chevron_right 共 6 个），函数体逐字节原样搬迁（图元←形状 前向依赖，形状不反向引用 UiIconShapes/UiIcons，图元不引用任何 glyphs）；view/ui_icon_shapes.gd 保留 shape(name,p) 分派（31 项映射不变、未知返 1.0e9）+ 31 个同名 static 薄委托 + 8 个图元薄委托 + STROKE/THIN 别名，442 → ≤240 行；拆前录 31 图标 × 若干采样点（含 64×64 alpha 蒙版）形状值基线，拆后逐字节一致；现有 test_ui_icon_shapes.gd / test_ui_icons 相关断言不改；新 tests/unit/test_ui_icon_halves.gd ≥5 条；全量 1687+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/ui-icon-shapes-halves-extract",
+      "started_at": "2026-12-25T11:33:06+08:00",
+      "commit": "c920a9c",
+      "done_at": "2026-12-25T11:40:45+08:00",
+      "note": "ui_icon_shapes 拆 UiIconPrims + UiIconGlyphsNav/Misc，host 234 行；5 条新测试，31 图标蒙版/形状值逐字节一致",
+      "tests": 1692
+    },
+    {
+      "id": "ui-palette-extract",
+      "order": 113,
+      "title": "技术债：view/ui_art.gd（467 行）33 个色板常量（24 色主色板 + 9 兼容旧名）拆到 view/ui_palette.gd",
+      "acceptance": "新增 view/ui_palette.gd（UiPalette，仅 const 纯数据、不引用任何脚本）：24 色主色板 + 9 兼容旧名真值前移（含现 UiArtTextures 持有的 COL_SHADOW/COL_PAPER/COL_PAPER_HI/COL_YELLOW）；view/ui_art.gd 保留 33 个同名 const COL_* := UiPalette.COL_* 别名，467 → ≤440 行；view/ui_art_textures.gd 的 COL_PAPER/COL_SHADOW/COL_YELLOW/COL_PAPER_HI 改 const 别名指向 UiPalette（UiArt.COL_* 读取路径不变）；拆前录 33 色 to_html(true) 基线，拆后逐值一致；现有 test_flat_ui_skin.gd/test_ui_art_textures.gd 等原断言不改；新 tests/unit/test_ui_palette.gd ≥5 条（33 别名同源、逐色基线、Textures 别名同源、UiPalette 不引用其它 Ui* 脚本、源码契约 UiArt ≤440 行）；全量 1692+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T02:08:43+08:00",
-      "id": "habit-runtime-extract",
-      "status": "done",
-      "commit": "9221ec4",
-      "tests": 1299
-    },
     {
       "at": "2026-12-23T02:44:05+08:00",
       "id": "run-memory-item-extract",
@@ -1940,6 +1947,13 @@
       "status": "done",
       "commit": "7416bf6",
       "tests": 1687
+    },
+    {
+      "at": "2026-12-25T11:40:45+08:00",
+      "id": "ui-icon-shapes-halves-extract",
+      "status": "done",
+      "commit": "c920a9c",
+      "tests": 1692
     }
   ]
 }
