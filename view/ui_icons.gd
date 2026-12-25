@@ -75,6 +75,17 @@ static func texture(name: String, color: Color = Color.WHITE) -> Texture2D:
 	return tex
 
 
+static func set_button_icon(btn: Button, icon_name: String) -> void:
+	## 平滑矢量图标贴到按钮上（从 UiArt 原样迁入）：图标名缺失时不加图，退化为短文案按钮，不画方框。
+	var tex := texture(icon_name)
+	if tex == null or btn == null:
+		return
+	btn.icon = tex
+	btn.expand_icon = false
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	btn.add_theme_constant_override("icon_max_width", 20)
+
+
 ## —— 薄委托：实现在 UiIconShapes；31 个图标形状是私有函数，外部经 _shape 取 ——
 static func _shape(name: String, p: Vector2) -> float:
 	return UiIconShapes.shape(name, p)

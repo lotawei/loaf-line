@@ -2,7 +2,7 @@ extends GutTest
 
 ## ui-art-textures-extract 契约：UiArt 里的贴图生成块（纸底 / 场景底 / 柔影 / 星光）原样迁到
 ## UiArtTextures（全 static 纯函数、入参只有数值/字符串、不碰节点树、不反向引用 UiArt）；
-## 缓存与所需颜色/路径常量真值在 helper，UiArt 留 const 别名 + 6 个同名 static 薄委托，像素/行为零变化。
+## 缓存与场景底路径真值在 helper、4 个颜色是 UiPalette 别名，UiArt 留 const 别名 + 6 个同名 static 薄委托，像素/行为零变化。
 
 const ART_SCRIPT := "res://view/ui_art.gd"
 const TEX_SCRIPT := "res://view/ui_art_textures.gd"
@@ -33,12 +33,20 @@ func test_const_aliases_match_helper_truth() -> void:
 	assert_eq(UiArtTextures.COL_YELLOW, Color("F5D15A"), "星/金币真值")
 	assert_eq(UiArtTextures.COL_PAPER_HI, Color("FFF6E6"), "卡面最高光真值")
 	assert_eq(UiArtTextures.SCENE_BG_PATH, "res://art/ui/forest_bg.jpg", "场景底路径真值")
-	for cname in ["COL_PAPER", "COL_SHADOW", "COL_YELLOW", "COL_PAPER_HI", "SCENE_BG_PATH"]:
-		assert_true(helper_src.contains("const %s := " % cname), "helper 持有 %s 真值" % cname)
+	for cname in ["COL_PAPER", "COL_SHADOW", "COL_YELLOW", "COL_PAPER_HI"]:
 		assert_true(
-			art_src.contains("const %s := UiArtTextures.%s" % [cname, cname]),
+			helper_src.contains("const %s := UiPalette.%s" % [cname, cname]),
+			"helper 的 %s 别名指向 UiPalette 真值" % cname
+		)
+		assert_true(
+			art_src.contains("const %s := UiPalette.%s" % [cname, cname]),
 			"UiArt 保留 %s 的 const 别名" % cname
 		)
+	assert_true(helper_src.contains("const SCENE_BG_PATH := "), "helper 持有 SCENE_BG_PATH 真值")
+	assert_true(
+		art_src.contains("const SCENE_BG_PATH := UiArtTextures.SCENE_BG_PATH"),
+		"UiArt 保留 SCENE_BG_PATH 的 const 别名"
+	)
 
 
 func test_texture_pixel_sha_baseline_and_delegates_same_source() -> void:

@@ -170,6 +170,26 @@ static func shadow_small_alpha() -> float:
 	return float(_shadow_value("small_alpha_pct")) / 100.0
 
 
+static func theme_sig() -> String:
+	## 圆角 / 投影参数签名（UiArt 样式缓存键用，从 UiArt 原样迁入）：theme.json 的值一变，签名就变。
+	return (
+		"%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"
+		% [
+			radius("xs"),
+			radius("sm"),
+			radius("md"),
+			radius("lg"),
+			radius("xl"),
+			radius("pill"),
+			shadow_blur(),
+			shadow_offset_y(),
+			shadow_alpha() * 100.0,
+			shadow_small_blur(),
+			shadow_small_alpha() * 100.0,
+		]
+	)
+
+
 static func _shadow_value(key: String) -> int:
 	var shadow: Dictionary = data().get("shadow", {})
 	var fallback: Dictionary = DEFAULTS["shadow"]

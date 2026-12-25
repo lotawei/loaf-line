@@ -6,42 +6,40 @@ extends RefCounted
 ## 全部样式由代码生成 StyleBoxFlat，不再贴像素 9-slice 贴图；图标的平滑矢量实现见 UiIcons。
 ## 只做「画」的活，不碰规则。所有尺寸按 720×1560 设计坐标给。
 
-# —— 24 色暖垫主色板（暖纸/焦糖/深棕/叶绿/水青/玫瑰；文字与棋子共用同一套色）——
-const COL_OUTLINE := Color("3B2A28")  ## 最深墨：正文 / 重点文字
-const COL_SHADOW := UiArtTextures.COL_SHADOW  ## 投影色（柔和投影的底色，靠 alpha 衰减）
-const COL_WOOD_DK := Color("6A4338")  ## 深木 / 弱文字
-const COL_WOOD := Color("B5784E")  ## 木主色 / 栅栏
-const COL_WOOD_LT := Color("E8B889")  ## 浅木 / 亮面
-const COL_KRAFT := Color("C4A06A")  ## 牛皮纸中调
-const COL_PAPER_HI := UiArtTextures.COL_PAPER_HI  ## 卡面最高光（卡面主色）
-const COL_PAPER := UiArtTextures.COL_PAPER  ## 主纸底
-const COL_PAPER_MID := Color("EAD3AE")  ## 纸暗一档（分区底 / 空槽）
-const COL_PAPER_DEEP := Color("D1B184")  ## 纸深两档
-const COL_PAPER_LINE := Color("E0C79E")  ## 格线 / 纸纹
-const COL_BELLY := Color("F6C7B0")  ## 肚皮 / 选中暖底
-const COL_PINK_LT := Color("F29AA8")  ## 腮红 / 受击底
-const COL_PINK := Color("C85A6A")  ## 深粉：敌方 / 伤害 / 代价
-const COL_ROSE_DK := Color("9C3446")  ## 玫瑰暗
-const COL_YELLOW := UiArtTextures.COL_YELLOW  ## 金币 / 星
-const COL_ACCENT := Color("EE8640")  ## 焦糖橙：主 CTA / 选中
-const COL_ACCENT_DK := Color("B4561F")  ## 橙暗：CTA 按下底
-const COL_ACCENT_LT := Color("F7B065")  ## 橙亮：CTA 悬停
-const COL_LEAF := Color("7DAF5A")  ## 竹叶：我方 / 血条
-const COL_LEAF_DK := Color("3F6F3A")  ## 深绿：治疗
-const COL_TEAL_LT := Color("7EC8C4")  ## 水洼青
-const COL_TEAL_DK := Color("3A7A8C")  ## 水深：状态 / 我方标识
-const COL_GREY := Color("9A8378")  ## 暖灰：禁用 / 次要
-
-## —— 兼容旧名（调用点与测试沿用的公开常量；值全部落回上面的 24 色）——
-const COL_INK := Color("3B2A28")
-const COL_WOOD_DARK := Color("6A4338")
-const COL_CREAM := Color("E8B889")
-const COL_CARD := Color("FFF6E6")
-const COL_PAPER_DEEP_OLD := Color("EAD3AE")
-const COL_LINE := Color("E0C79E")
-const COL_SURFACE := Color("EAD3AE")
-const COL_TEAL := Color("3A7A8C")
-const COL_BASE_RIM := Color("B5784E")
+# —— 24 色暖垫主色板 + 9 兼容旧名：真值在 UiPalette（纯 const 数据），这里保留同名 const 别名 ——
+const COL_OUTLINE := UiPalette.COL_OUTLINE
+const COL_SHADOW := UiPalette.COL_SHADOW
+const COL_WOOD_DK := UiPalette.COL_WOOD_DK
+const COL_WOOD := UiPalette.COL_WOOD
+const COL_WOOD_LT := UiPalette.COL_WOOD_LT
+const COL_KRAFT := UiPalette.COL_KRAFT
+const COL_PAPER_HI := UiPalette.COL_PAPER_HI
+const COL_PAPER := UiPalette.COL_PAPER
+const COL_PAPER_MID := UiPalette.COL_PAPER_MID
+const COL_PAPER_DEEP := UiPalette.COL_PAPER_DEEP
+const COL_PAPER_LINE := UiPalette.COL_PAPER_LINE
+const COL_BELLY := UiPalette.COL_BELLY
+const COL_PINK_LT := UiPalette.COL_PINK_LT
+const COL_PINK := UiPalette.COL_PINK
+const COL_ROSE_DK := UiPalette.COL_ROSE_DK
+const COL_YELLOW := UiPalette.COL_YELLOW
+const COL_ACCENT := UiPalette.COL_ACCENT
+const COL_ACCENT_DK := UiPalette.COL_ACCENT_DK
+const COL_ACCENT_LT := UiPalette.COL_ACCENT_LT
+const COL_LEAF := UiPalette.COL_LEAF
+const COL_LEAF_DK := UiPalette.COL_LEAF_DK
+const COL_TEAL_LT := UiPalette.COL_TEAL_LT
+const COL_TEAL_DK := UiPalette.COL_TEAL_DK
+const COL_GREY := UiPalette.COL_GREY
+const COL_INK := UiPalette.COL_INK
+const COL_WOOD_DARK := UiPalette.COL_WOOD_DARK
+const COL_CREAM := UiPalette.COL_CREAM
+const COL_CARD := UiPalette.COL_CARD
+const COL_PAPER_DEEP_OLD := UiPalette.COL_PAPER_DEEP_OLD
+const COL_LINE := UiPalette.COL_LINE
+const COL_SURFACE := UiPalette.COL_SURFACE
+const COL_TEAL := UiPalette.COL_TEAL
+const COL_BASE_RIM := UiPalette.COL_BASE_RIM
 
 const SCENE_BG_PATH := UiArtTextures.SCENE_BG_PATH
 
@@ -53,7 +51,6 @@ const FLAT_SHADOW := UiArtFlatTable.FLAT_SHADOW
 const FLAT_PADS := UiArtFlatTable.FLAT_PADS
 
 static var _style_cache: Dictionary = {}
-static var _tex_cache: Dictionary = {}
 
 
 ## —— 背景：素纸（缺场景底图时的兜底） ——
@@ -109,23 +106,8 @@ static func flat_style(
 
 
 static func _theme_sig() -> String:
-	## 圆角 / 投影跟随 theme.json：主题值一变，样式缓存键就变。
-	return (
-		"%d,%d,%d,%d,%d,%d,%d,%d,%d,%d,%d"
-		% [
-			UiThemeConfig.radius("xs"),
-			UiThemeConfig.radius("sm"),
-			UiThemeConfig.radius("md"),
-			UiThemeConfig.radius("lg"),
-			UiThemeConfig.radius("xl"),
-			UiThemeConfig.radius("pill"),
-			UiThemeConfig.shadow_blur(),
-			UiThemeConfig.shadow_offset_y(),
-			UiThemeConfig.shadow_alpha() * 100.0,
-			UiThemeConfig.shadow_small_blur(),
-			UiThemeConfig.shadow_small_alpha() * 100.0,
-		]
-	)
+	## 圆角 / 投影跟随 theme.json：主题值一变，样式缓存键就变（签名拼装在 UiThemeConfig.theme_sig）。
+	return UiThemeConfig.theme_sig()
 
 
 static func _flat_spec(name: String) -> Dictionary:
@@ -336,14 +318,8 @@ static func apply_theme_config(root: Control) -> void:
 
 
 static func set_button_icon(btn: Button, icon_name: String) -> void:
-	## 平滑矢量图标；图标名缺失时不加图（退化为短文案按钮，不画方框）。
-	var tex := UiIcons.texture(icon_name)
-	if tex == null:
-		return
-	btn.icon = tex
-	btn.expand_icon = false
-	btn.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	btn.add_theme_constant_override("icon_max_width", 20)
+	## 平滑矢量图标（实现在 UiIcons.set_button_icon）：图标名缺失时不加图，退化为短文案按钮。
+	UiIcons.set_button_icon(btn, icon_name)
 
 
 static func button_styles(kind := "primary") -> Dictionary:
@@ -450,18 +426,13 @@ static func _spark_sdf(p: Vector2) -> float:
 
 
 static func stars(star: int) -> String:
-	return "★".repeat(clampi(star, 1, 3))
+	return UiArtText.stars(star)
 
 
-## 所有滚动视图的统一入口：隐藏水平/垂直滚动条（不画灰条），但保留滑动本身。
-## 新建 ScrollContainer 后调用一次，别再逐处手写 scroll_mode。
+## 所有滚动视图的统一入口：隐藏水平/垂直滚动条（不画灰条），保留滑动（实现在 UiArtText.style_scroll）。
 static func style_scroll(scroll: ScrollContainer) -> void:
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
-	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	UiArtText.style_scroll(scroll)
 
 
 static func ink_text(label: Label, size := -1) -> void:
-	if size < 0:
-		size = font_size("caption")
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", COL_OUTLINE)
+	UiArtText.ink_text(label, size)

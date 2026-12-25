@@ -3,12 +3,12 @@ extends RefCounted
 
 ## 扁平矢量 UI 贴图生成（纸底 / 场景底 / 柔影 / 星花）——从 UiArt 原样拆出：
 ## 全 static 纯函数、入参只有数值/字符串、不碰节点树、不反向引用 UiArt。
-## 贴图缓存与所需颜色常量真值在这里；UiArt 保留 const 别名与同名 static 薄委托。
+## 贴图缓存与场景底路径在这里；颜色真值在 UiPalette（这里保留 const 别名），UiArt 留同名 static 薄委托。
 
-const COL_PAPER := Color("F7E8CE")  ## 主纸底
-const COL_SHADOW := Color("241811")  ## 投影色（柔和投影的底色，靠 alpha 衰减）
-const COL_YELLOW := Color("F5D15A")  ## 金币 / 星
-const COL_PAPER_HI := Color("FFF6E6")  ## 卡面最高光（卡面主色）
+const COL_PAPER := UiPalette.COL_PAPER  ## 主纸底
+const COL_SHADOW := UiPalette.COL_SHADOW  ## 投影色（柔和投影的底色，靠 alpha 衰减）
+const COL_YELLOW := UiPalette.COL_YELLOW  ## 金币 / 星
+const COL_PAPER_HI := UiPalette.COL_PAPER_HI  ## 卡面最高光（卡面主色）
 
 const SCENE_BG_PATH := "res://art/ui/forest_bg.jpg"
 
