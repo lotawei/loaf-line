@@ -3,7 +3,7 @@
 > 棋子换成 pen.dev 扁平矢量风之后，UI 也从「像素 9-slice」整套换成**扁平矢量**：
 > 纯平色块、圆角、**无描边**、柔和投影；不再贴任何像素 UI 贴图。
 > 机器可读参数：`data/ui/theme.json`（字号 / 间距 / 圆角 / 投影）。
-> 代码入口：`view/ui_art.gd`（样式表）、`view/ui_icons.gd`（矢量图标）、`view/flat_blob.gd`（草墩/草窝光栅化公共件）。
+> 代码入口：`view/ui_art.gd`（样式表）、`view/ui_palette.gd`（24 色板 + 兼容旧名真值）、`view/ui_icons.gd`（矢量图标）、`view/ui_art_textures.gd`（纸底/柔影/星花贴图）、`view/flat_blob.gd`（草墩/草窝光栅化公共件）。
 > 皮肤契约测试：`tests/unit/test_flat_ui_skin.gd`；主题与图标测试：`tests/unit/test_ui_theme_config.gd`。
 
 ---

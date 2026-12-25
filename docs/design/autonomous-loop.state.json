@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T11:41:37+08:00",
+  "updated_at": "2026-12-25T12:20:12+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-icon-shapes-halves-extract",
+    "id": "ui-palette-extract",
     "status": "completed",
-    "commit": "c920a9c",
-    "at": "2026-12-25T11:40:45+08:00"
+    "commit": "0928f8b",
+    "at": "2026-12-25T12:20:12+08:00"
   },
   "items": [
     {
@@ -1530,18 +1530,23 @@
       "order": 113,
       "title": "技术债：view/ui_art.gd（467 行）33 个色板常量（24 色主色板 + 9 兼容旧名）拆到 view/ui_palette.gd",
       "acceptance": "新增 view/ui_palette.gd（UiPalette，仅 const 纯数据、不引用任何脚本）：24 色主色板 + 9 兼容旧名真值前移（含现 UiArtTextures 持有的 COL_SHADOW/COL_PAPER/COL_PAPER_HI/COL_YELLOW）；view/ui_art.gd 保留 33 个同名 const COL_* := UiPalette.COL_* 别名，467 → ≤440 行；view/ui_art_textures.gd 的 COL_PAPER/COL_SHADOW/COL_YELLOW/COL_PAPER_HI 改 const 别名指向 UiPalette（UiArt.COL_* 读取路径不变）；拆前录 33 色 to_html(true) 基线，拆后逐值一致；现有 test_flat_ui_skin.gd/test_ui_art_textures.gd 等原断言不改；新 tests/unit/test_ui_palette.gd ≥5 条（33 别名同源、逐色基线、Textures 别名同源、UiPalette 不引用其它 Ui* 脚本、源码契约 UiArt ≤440 行）；全量 1692+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "0928f8b",
+      "done_at": "2026-12-25T12:20:12+08:00",
+      "note": "色板 33 常量拆 UiPalette（UiArt 438 行 ≤440），theme_sig/set_button_icon/文本小件归位，golden 6/6 零像素",
+      "tests": 1698
+    },
+    {
+      "id": "skill-handlers-split",
+      "order": 114,
+      "title": "技术债：sim/skill_effect_handlers.gd（549 行）按 效果 handler / 命中交互 handler 拆两文件",
+      "acceptance": "新增 sim/skill_interaction_handlers.gd（SkillInteractionHandlers，全 static、host 为 SkillRuntime 实例动态读 host._battle 并调既有 helper，不反向引用 SkillRuntime/SkillEffectHandlers 避免 class_name 循环，同 skill_status_effects.gd）：on_attacker_missed / reduce_incoming / maybe_hang_play_dead / apply_lemon_on_lick / apply_drowsy_with_items / friendly_interact 原样搬迁（函数体逐字节一致，事件字段 / RNG 顺序不变；helper 内部互调走同文件静态调用，host 仍是 SkillRuntime）；sim/skill_effect_handlers.gd 只留效果 handler（effect_damage/puddle/yawn/heal_lowest/heal_habits/throw_yarn/sunbathe/lend/slide/roll/wet/pounce_with_squeezers/select_by_key/amount/heal_unit/lowest_ally/invite_lively/needy_adjacent/effect_heal_count）+ 6 个同名 static 薄委托（转调 SkillInteractionHandlers，测试直调路径不变），549 → ≤400 行；新 skill_interaction_handlers.gd ≤260 行；skill_runtime.gd 25 个同名薄委托与 test_skill_effect_handlers.gd 13 条原断言不改；新 tests/unit/test_skill_interaction_handlers.gd ≥5 条（6 方法与薄委托同源、SkillEffectHandlers 6 薄委托转调、helper 全 static 且不反向引用 SkillRuntime/SkillEffectHandlers、source 契约行数上限 + 效果 handler 仍留宿主）；全量 1698+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过、balance fixtures 未动；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T02:44:05+08:00",
-      "id": "run-memory-item-extract",
-      "status": "done",
-      "commit": "6f6a795",
-      "tests": 1306
-    },
     {
       "at": "2026-12-23T03:25:44+08:00",
       "id": "run-loop-actions-extract",
@@ -1954,6 +1959,13 @@
       "status": "done",
       "commit": "c920a9c",
       "tests": 1692
+    },
+    {
+      "at": "2026-12-25T12:20:12+08:00",
+      "id": "ui-palette-extract",
+      "status": "done",
+      "commit": "0928f8b",
+      "tests": 1698
     }
   ]
 }
