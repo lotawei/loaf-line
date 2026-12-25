@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-25T17:12:11+08:00",
+  "updated_at": "2026-12-25T17:54:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-select-parts-extract",
+    "id": "leader-screen-parts-extract",
     "status": "completed",
-    "commit": "2902f4f",
-    "at": "2026-12-25T17:11:43+08:00"
+    "commit": "97f660d",
+    "at": "2026-12-25T17:54:09+08:00"
   },
   "items": [
     {
@@ -1626,18 +1626,25 @@
       "order": 120,
       "title": "技术债：view/leader_screen.gd（302 行）页面构建 / 带队人卡 / 样式块拆到 view/leader_parts.gd",
       "acceptance": "新增 view/leader_parts.gd（LeaderParts，全 static、host 为 LeaderScreen 实例动态读写 host._root/_canvas/_content/_cards/_btn_go/_btn_continue/_hooks 并调 host._select/_on_go/_apply_safe_insets/_emit_hook/_card_style，不反向引用 LeaderScreen 避免 class_name 循环）：build_chrome（原 build 的 root/背景/画布/内容/margin/col/标题木框/BtnLeaderContinue/LeaderCardList 三卡按 warm_pad_keeper→park_ranger→bath_lifeguard/底部 BtnLeaderBack+BtnLeaderGo 与信号接线，节点名 LeaderScreen/LogicalCanvas/LeaderContent/LeaderTitle/BtnLeaderContinue/LeaderCardList/BtnLeaderBack/BtnLeaderGo、文案 key、尺寸样式逐字不变）/make_card（LeaderCard_<id> 木框卡 + 精灵列 LeaderSprite_<id> + 文案列 LeaderName/LeaderStarter/LeaderPassive/LeaderStagesRow/LeaderStages/LeaderStagesDetail/LeaderStagesToggle 折叠展开与原接线逐字不变）原样搬迁 + LEADER_ORDER 三 id 顺序常量真值前移；view/leader_screen.gd 留 build（调 helper）/apply_safe_insets/selected_leader_id/clear_selection/_apply_safe_insets/_select/_on_go + card_style/make_card 同名薄委托，302 → ≤120 行；helper ≤270 行；新 tests/unit/test_leader_parts.gd ≥5 条（三卡节点·文案·精灵·折叠展开基线、选中样式 card_selected/panel_wood 与出发回调、薄委托同源 + 源码契约 ≤120/≤270 行 + helper 全 static 不反向引用）；test_leader_layout.gd 等原断言不改；全量 1730+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/leader-screen-parts-extract",
+      "started_at": "2026-12-25T17:44:07+08:00",
+      "commit": "97f660d",
+      "done_at": "2026-12-25T17:54:09+08:00",
+      "note": "拆出 view/leader_parts.gd（LeaderParts build_chrome/make_card/card_style + LEADER_ORDER 真值），leader_screen.gd 302→65 行，行为零变化",
+      "tests": 1735
+    },
+    {
+      "id": "story-copy-data-extract",
+      "order": 121,
+      "title": "技术债：view/story_copy.gd（399 行）数据加载 / 本地化块拆到 view/story_copy_data.gd",
+      "acceptance": "新增 view/story_copy_data.gd（StoryCopyData，全 static、入参只有路径/字符串/字典、不碰节点树、不反向引用 StoryCopy）：STORY_DIR/EVENTS_DIR 常量真值前移 + read_dict(path)/load_roster()/load_cards()/load_events()（原 _load_roster/_load_cards/_load_events/_read_dict 原样搬迁，含 DirAccess 扫 data/events 的 .json 逐个读 id）/localize_beats(table)/localize_beat_entry(raw, story_id)（原 _localize_beats/_localize_beat_entry 原样，story id 模板 beat_round_open_<key>/beat_match_point/beat_losing_streak_<losses>/beat_star3 与 speaker·line 覆写逐字不变）；view/story_copy.gd 留 static 缓存变量 + reset/beats/roster_line/ending/lesson/habit_card/habit_snapshot/pick_habit_card/pick_bond_bonus/representative_unit/settle_line/event_flavor/intro_lines/_load_all/_active_tier/_habit_name + 6 个同名薄委托与 STORY_DIR/EVENTS_DIR 别名，399 → ≤300 行；helper ≤140 行；新 tests/unit/test_story_copy_data.gd ≥5 条（read_dict 缺文件空字典/实文件读回、load_roster/load_cards/load_events 基线、localize_beats story id 模板与 speaker·line 覆写、薄委托同源 + 常量别名、源码契约 ≤300/≤140 行 + helper 全 static 不反向引用）；test_story_data.gd/test_story_beats.gd/test_story_settle.gd/test_story_intro_overlay.gd 原断言不改；全量 1735+新增全绿无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T08:09:24+08:00",
-      "id": "philosophy-effects-extract",
-      "status": "done",
-      "commit": "2c900e9",
-      "tests": 1348
-    },
     {
       "at": "2026-12-23T08:53:28+08:00",
       "id": "philosophy-passives-extract",
@@ -2050,6 +2057,13 @@
       "status": "done",
       "commit": "2902f4f",
       "tests": 1730
+    },
+    {
+      "at": "2026-12-25T17:54:09+08:00",
+      "id": "leader-screen-parts-extract",
+      "status": "done",
+      "commit": "97f660d",
+      "tests": 1735
     }
   ]
 }
