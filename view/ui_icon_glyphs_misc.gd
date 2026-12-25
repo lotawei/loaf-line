@@ -1,0 +1,110 @@
+class_name UiIconGlyphsMisc
+extends RefCounted
+
+## UiIcons 的其他图标形状（6 个：flame/search/filter/cat/chevron_left/chevron_right）。
+## 全 static 纯函数 Vector2→float，函数体逐字节原样迁自 UiIconShapes；图元走 UiIconPrims 前向依赖
+## （本文件保留 8 个同名私有薄包装），不反向引用 UiIconShapes/UiIcons。
+
+const STROKE := UiIconPrims.STROKE
+const THIN := UiIconPrims.THIN
+
+
+static func _circle(p: Vector2, c: Vector2, r: float) -> float:
+	return UiIconPrims._circle(p, c, r)
+
+
+static func _ring(p: Vector2, c: Vector2, r: float, w: float) -> float:
+	return UiIconPrims._ring(p, c, r, w)
+
+
+static func _seg(p: Vector2, a: Vector2, b: Vector2, w: float) -> float:
+	return UiIconPrims._seg(p, a, b, w)
+
+
+static func _box(p: Vector2, c: Vector2, half: Vector2, r: float) -> float:
+	return UiIconPrims._box(p, c, half, r)
+
+
+static func _arc(p: Vector2, c: Vector2, r: float, a0: float, a1: float, w: float) -> float:
+	return UiIconPrims._arc(p, c, r, a0, a1, w)
+
+
+static func _poly(p: Vector2, pts: Array) -> float:
+	return UiIconPrims._poly(p, pts)
+
+
+static func _union(a: float, b: float) -> float:
+	return UiIconPrims._union(a, b)
+
+
+static func _sub(a: float, b: float) -> float:
+	return UiIconPrims._sub(a, b)
+
+
+static func flame(p: Vector2) -> float:
+	## 火苗：外焰水滴形，挖一枚内焰。
+	var outer := [
+		Vector2(0.0, -0.78),
+		Vector2(0.30, -0.26),
+		Vector2(0.50, 0.12),
+		Vector2(0.40, 0.50),
+		Vector2(0.0, 0.74),
+		Vector2(-0.40, 0.50),
+		Vector2(-0.50, 0.12),
+		Vector2(-0.30, -0.26),
+	]
+	var inner := [
+		Vector2(0.0, 0.02),
+		Vector2(0.18, 0.30),
+		Vector2(0.10, 0.52),
+		Vector2(0.0, 0.58),
+		Vector2(-0.10, 0.52),
+		Vector2(-0.18, 0.30),
+	]
+	return _sub(_poly(p, outer) - 0.05, _poly(p, inner) - 0.04)
+
+
+static func search(p: Vector2) -> float:
+	## 放大镜：镜圈 + 斜柄。
+	var lens := _ring(p, Vector2(-0.10, -0.10), 0.40, STROKE)
+	var handle := _seg(p, Vector2(0.20, 0.20), Vector2(0.58, 0.58), STROKE * 1.05)
+	return _union(lens, handle)
+
+
+static func filter(p: Vector2) -> float:
+	## 漏斗：上宽下窄的实心漏斗 + 短尾管。
+	var pts := [
+		Vector2(-0.58, -0.50),
+		Vector2(0.58, -0.50),
+		Vector2(0.16, 0.02),
+		Vector2(0.16, 0.50),
+		Vector2(-0.16, 0.30),
+		Vector2(-0.16, 0.02),
+	]
+	return _poly(p, pts) - 0.04
+
+
+static func cat(p: Vector2) -> float:
+	## 猫头：圆脸 + 两枚三角耳，挖两只圆眼。
+	var face := _circle(p, Vector2(0.0, 0.10), 0.52)
+	var ear_l := (
+		_poly(p, [Vector2(-0.50, -0.10), Vector2(-0.42, -0.76), Vector2(-0.04, -0.38)]) - 0.03
+	)
+	var ear_r := _poly(p, [Vector2(0.50, -0.10), Vector2(0.42, -0.76), Vector2(0.04, -0.38)]) - 0.03
+	var head := _union(_union(face, ear_l), ear_r)
+	var eye_l := _circle(p, Vector2(-0.20, 0.10), 0.075)
+	var eye_r := _circle(p, Vector2(0.20, 0.10), 0.075)
+	return _sub(head, _union(eye_l, eye_r))
+
+
+static func chevron_left(p: Vector2) -> float:
+	## 左尖括号：两段圆头斜线。
+	var top := _seg(p, Vector2(0.16, -0.46), Vector2(-0.30, 0.0), STROKE)
+	var bottom := _seg(p, Vector2(-0.30, 0.0), Vector2(0.16, 0.46), STROKE)
+	return _union(top, bottom)
+
+
+static func chevron_right(p: Vector2) -> float:
+	var top := _seg(p, Vector2(-0.16, -0.46), Vector2(0.30, 0.0), STROKE)
+	var bottom := _seg(p, Vector2(0.30, 0.0), Vector2(-0.16, 0.46), STROKE)
+	return _union(top, bottom)
