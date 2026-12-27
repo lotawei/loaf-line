@@ -10,22 +10,16 @@ extends RefCounted
 ##   daily_best → {YYYY-MM-DD: {cleared, rounds, stars, leader, score}}（每日挑战当日最佳，独立于主线 run 槽）
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
-const SLOT_SETTINGS := "settings"
+const SLOT_SETTINGS := GameSaveSettings.SLOT_SETTINGS
 const SLOT_META := "meta"
 const SLOT_RUN := "run"
 const RUN_SCHEMA := 1
 
 ## bgm_volume 默认 60：比音效（0 dB / 100%）轻，旧存档缺字段时也落这个值。
-const DEFAULT_BGM_VOLUME := 60
+const DEFAULT_BGM_VOLUME := GameSaveSettings.DEFAULT_BGM_VOLUME
 ## locale 只存用户偏好；是否可用（有表）由 LocalePrefs 在应用时判定，坏值回退默认。
-const DEFAULT_LOCALE := "zh_CN"
-const DEFAULT_SETTINGS := {
-	"sfx_muted": false,
-	"haptics": true,
-	"bgm_enabled": true,
-	"bgm_volume": DEFAULT_BGM_VOLUME,
-	"locale": DEFAULT_LOCALE,
-}
+const DEFAULT_LOCALE := GameSaveSettings.DEFAULT_LOCALE
+const DEFAULT_SETTINGS := GameSaveSettings.DEFAULT_SETTINGS
 const DEFAULT_META := {
 	"tutorial_done": false,
 	"runs_started": 0,
@@ -47,84 +41,55 @@ func _init(save_store: SaveStore = null) -> void:
 	store = save_store if save_store != null else SaveStore.shared()
 
 
-# —— 设置 ——
+# —— 设置（实现在 platform/game_save_settings.gd；规范化在 platform/game_save_normalize.gd）——
 
 
 func load_settings() -> Dictionary:
-	var out: Dictionary = DEFAULT_SETTINGS.duplicate()
-	var raw: Variant = store.load(SLOT_SETTINGS)
-	if typeof(raw) != TYPE_DICTIONARY:
-		return out
-	var d: Dictionary = raw
-	out["sfx_muted"] = _as_bool(d.get("sfx_muted", false), false)
-	out["haptics"] = _as_bool(d.get("haptics", true), true)
-	out["bgm_enabled"] = _as_bool(d.get("bgm_enabled", true), true)
-	out["bgm_volume"] = _as_volume(d.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME)
-	out["locale"] = _as_locale(d.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE)
-	return out
+	return GameSaveSettings.load_settings(self)
 
 
 func save_settings(settings: Dictionary) -> Error:
-	var clean := {
-		"sfx_muted": _as_bool(settings.get("sfx_muted", false), false),
-		"haptics": _as_bool(settings.get("haptics", true), true),
-		"bgm_enabled": _as_bool(settings.get("bgm_enabled", true), true),
-		"bgm_volume":
-		_as_volume(settings.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME),
-		"locale": _as_locale(settings.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE),
-	}
-	return store.save(SLOT_SETTINGS, clean)
+	return GameSaveSettings.save_settings(self, settings)
 
 
 func sfx_muted() -> bool:
-	return bool(load_settings().get("sfx_muted", false))
+	return GameSaveSettings.sfx_muted(self)
 
 
 func set_sfx_muted(muted: bool) -> void:
-	var settings := load_settings()
-	settings["sfx_muted"] = muted
-	save_settings(settings)
+	GameSaveSettings.set_sfx_muted(self, muted)
 
 
 func haptics_enabled() -> bool:
-	return bool(load_settings().get("haptics", true))
+	return GameSaveSettings.haptics_enabled(self)
 
 
 func set_haptics(enabled: bool) -> void:
-	var settings := load_settings()
-	settings["haptics"] = enabled
-	save_settings(settings)
+	GameSaveSettings.set_haptics(self, enabled)
 
 
 func bgm_enabled() -> bool:
-	return bool(load_settings().get("bgm_enabled", true))
+	return GameSaveSettings.bgm_enabled(self)
 
 
 func set_bgm_enabled(enabled: bool) -> void:
-	var settings := load_settings()
-	settings["bgm_enabled"] = enabled
-	save_settings(settings)
+	GameSaveSettings.set_bgm_enabled(self, enabled)
 
 
 func bgm_volume() -> int:
-	return int(load_settings().get("bgm_volume", DEFAULT_BGM_VOLUME))
+	return GameSaveSettings.bgm_volume(self)
 
 
 func set_bgm_volume(percent: int) -> void:
-	var settings := load_settings()
-	settings["bgm_volume"] = clampi(percent, 0, 100)
-	save_settings(settings)
+	GameSaveSettings.set_bgm_volume(self, percent)
 
 
 func locale() -> String:
-	return str(load_settings().get("locale", DEFAULT_LOCALE))
+	return GameSaveSettings.locale(self)
 
 
 func set_locale(locale_id: String) -> void:
-	## 只写偏好（规范化空串/垃圾值为默认）；真正切换语言并通知走 LocalePrefs.set_locale。
-	var settings := load_settings()
-	settings["locale"] = locale_id
-	save_settings(settings)
+	GameSaveSettings.set_locale(self, locale_id)
 
 
 # —— 元进度（新手引导 / 战绩统计，下一单引导直接用）——
@@ -356,46 +321,20 @@ func clear_run() -> Error:
 
 
 static func _as_id_list(value: Variant) -> Array:
-	## 解锁列表归一化（关卡 / 局外内容通用）：只留非空字符串、去重、保持顺序；缺字段/垃圾值 → []。
-	var out: Array = []
-	if typeof(value) != TYPE_ARRAY:
-		return out
-	for entry in value as Array:
-		var stage_id := str(entry).strip_edges()
-		if stage_id != "" and not out.has(stage_id):
-			out.append(stage_id)
-	return out
+	return GameSaveNormalize.as_id_list(value)
 
 
 static func _as_bool(value: Variant, fallback: bool) -> bool:
-	if typeof(value) == TYPE_BOOL:
-		return bool(value)
-	return fallback
+	return GameSaveNormalize.as_bool(value, fallback)
 
 
 static func _as_locale(value: Variant, fallback: String) -> String:
-	## 语言偏好只做形状归一化（非空字符串、去首尾空白）；是否有表由 LocalePrefs 判定。
-	if typeof(value) != TYPE_STRING:
-		return fallback
-	var locale_id := str(value).strip_edges()
-	return locale_id if locale_id != "" else fallback
+	return GameSaveNormalize.as_locale(value, fallback)
 
 
 static func _as_volume(value: Variant, fallback: int) -> int:
-	## 音量百分比统一夹到 0~100；缺失/垃圾值回落到 fallback。
-	return clampi(_as_int(value, fallback), 0, 100)
+	return GameSaveNormalize.as_volume(value, fallback)
 
 
 static func _as_int(value: Variant, fallback: int) -> int:
-	match typeof(value):
-		TYPE_INT:
-			return int(value)
-		TYPE_FLOAT:
-			return int(value)
-		TYPE_STRING:
-			var s := str(value)
-			if s.is_valid_int():
-				return int(s)
-		_:
-			pass
-	return fallback
+	return GameSaveNormalize.as_int(value, fallback)
