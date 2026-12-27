@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T13:30:09+08:00",
+  "updated_at": "2026-12-27T14:13:10+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ui-art-styles-extract",
+    "id": "combatant-resources-extract",
     "status": "completed",
-    "commit": "6a06088",
-    "at": "2026-12-27T13:29:39+08:00"
+    "commit": "71ccc00",
+    "at": "2026-12-27T14:13:10+08:00"
   },
   "items": [
     {
@@ -1762,18 +1762,23 @@
       "order": 130,
       "title": "技术债：sim/combatant.gd（464 行，红线 ≤470）护盾/攻击加成/减伤计量块拆到 sim/combatant_resources.gd",
       "acceptance": "新增 sim/combatant_resources.gd（CombatantResources，全 static、host 为 Combatant 实例动态读写 _shield/_shield_gained/_stretch_ready/_attack_bonus/_temp_damage_reduce 等并调 host 既有薄委托，不反向引用 Combatant）：heal/_add_shield/_shield_value/shield_gained/_absorb_with_shield/_mark_stretch_ready/consume_stretch_bonus/_add_attack_bonus/_attack_bonus_value/consume_attack_bonus/_damage_reduce/set_temp_damage_reduce/_mark_acted/_tick_towel_cover/_mark_just_yawned/_has_just_yawned/_set_last_attacker/last_attacker_cell 原样搬迁（函数体逐字节一致）；sim/combatant.gd 留同名薄委托，464→≤360 行；新 tests/unit/test_combatant_resources.gd ≥5 条（薄委托同源 + 源码契约 ≤360/≤260 + 不反向引用、heal/护盾吸收与记账、攻击加成叠加消费、伸缩与上一攻击者记账、_damage_reduce 合计）；test_combatant_states/test_combatant 原断言不改（行数断言同步 ≤360）；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "71ccc00",
+      "done_at": "2026-12-27T14:13:10+08:00",
+      "note": "护盾/攻击加成/减伤/伸缩/记账计量块拆 CombatantResources（149 行），combatant.gd 464→357；setup 状态初值/谓词委托 CombatantStates（291 行）；Godot 4.7 内建 GDScript.reset_state 撞名改 reset_battle_state",
+      "tests": 1801
+    },
+    {
+      "id": "stage-schema-checks-extract",
+      "order": 131,
+      "title": "技术债：sim/stage_schema.gd（397 行，锁 ≤400）validate_stage/validate_leader/validate_roster 校验主体拆到 sim/stage_schema_checks.gd",
+      "acceptance": "新增 sim/stage_schema_checks.gd（StageSchemaChecks，全 static、入参只有 Variant/字符串/字典/错误数组、不碰节点树、不反向引用 StageSchema）：validate_stage/validate_leader/validate_roster 三个校验主体 + _run_stage_file_exists 原样搬迁（函数体逐字节一致；空 ctx 的 context() 兜底由宿主 StageSchema.validate_* 薄委托先补好再传入；_is_int/_validate_* 走 StageSchemaParts）；sim/stage_schema.gd 留 3 个同名薄委托 + validate_all/context/_json_files/_parse_json_file/_read_json_maybe，397→≤220 行（test_stage_schema_parts 行数锁同步 ≤220）；102 组坏数据样本 errors JSON sha256 与拆分前逐字节一致（基线锁 test_stage_schema_checks.gd）；新 tests/unit/test_stage_schema_checks.gd ≥5 条；test_stage_schema_parts/test_stage_schema 原断言不改；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T15:41:35+08:00",
-      "id": "stall-screen-extract",
-      "status": "done",
-      "commit": "6294e96",
-      "tests": 1435
-    },
     {
       "at": "2026-12-23T16:24:46+08:00",
       "id": "vfx-shapes-extract",
@@ -2186,6 +2191,13 @@
       "status": "done",
       "commit": "6a06088",
       "tests": 1792
+    },
+    {
+      "at": "2026-12-27T14:13:10+08:00",
+      "id": "combatant-resources-extract",
+      "status": "done",
+      "commit": "71ccc00",
+      "tests": 1801
     }
   ]
 }
