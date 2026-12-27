@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T17:44:24+08:00",
+  "updated_at": "2026-12-27T18:26:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "debug-vfx-lab-extract",
+    "id": "skill-runtime-cast-extract",
     "status": "completed",
-    "commit": "0237f4a",
-    "at": "2026-12-27T17:44:24+08:00"
+    "commit": "98dcfd5",
+    "at": "2026-12-27T18:26:59+08:00"
   },
   "items": [
     {
@@ -1844,18 +1844,25 @@
       "order": 136,
       "title": "技术债：sim/skill_runtime.gd（453 行）主动施法 / 效果分派块拆到 sim/skill_cast.gd",
       "acceptance": "拆 sim/skill_runtime.gd（453 行）：新增 sim/skill_cast.gd（SkillCast，全 static、host 为 SkillRuntime 实例动态读 host._battle/host._philosophy 并调 host 既有薄委托 _effect_*/_emit_skill/_select_by_key/_pounce_with_squeezers/_heal_unit/_invite_lively，不反向引用 SkillRuntime 避免 class_name 循环，同 skill_effect_handlers.gd）：on_battle_start/perform_as_action/can_cast_priority_skill/perform_priority_skill/after_basic_attack/on_revive/try_pounce/_run_effect_list/_apply_effect 原样搬迁（函数体逐字节一致，事件字段 / RNG 顺序不变；_apply_effect 的 match 分支与 SkillStatusEffects/PhilosophyRuntime 调用逐字不变）+ FIRST_ACTION_TRIGGERS 常量真值迁 helper、宿主留 const 别名；宿主保留 setup/on_attacker_missed/note_attack_resolved 等哲学与 handler 薄委托、_effect_* 薄委托、_emit_skill，加 9 个同名薄委托，453→≤300 行（测锁 ≤320）；新 tests/unit/test_skill_cast.gd ≥5 条（9 薄委托同源 + 源码契约含行数锁 ≤320/≤300 + 全 static + 不反向引用 + 常量别名同源、perform_as_action 蓄力/释放两拍与 emit 事件逐字段、perform_priority_skill 三分支（after_basic_attack / on_battle_start / 其它）与 can_cast_priority_skill 白名单、on_battle_start 双方 start_effects+trigger 生效、try_pounce 含挤压态 squeeze_pounce_target 与 pounce 事件 + on_revive、_run_effect_list only_when / damaged_enemy / _trigger_lively_join 与 _apply_effect 分支逐值同源）；test_skill_effect_handlers.gd / test_skill_interaction_handlers.gd / test_skill_status_effects.gd / test_philosophy_skills.gd 原断言不改；全量 ≥1829+5 无加载失败脚本、lint ok、validate ok、python tools 过、golden 6/6 零差异；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-runtime-cast-extract",
+      "started_at": "2026-12-27T18:16:18+08:00",
+      "commit": "98dcfd5",
+      "done_at": "2026-12-27T18:26:59+08:00",
+      "note": "拆 SkillCast（active cast/dispatch 9 函数）到 sim/skill_cast.gd，runtime 453→252 行，+6 测试",
+      "tests": 1835
+    },
+    {
+      "id": "run-loop-battle-flow-extract",
+      "order": 137,
+      "title": "技术债：sim/run_loop.gd（866 行）开战/推进/放弃/回商店流程块拆到 sim/run_battle_flow.gd",
+      "acceptance": "拆 sim/run_loop.gd（866 行）：新增 sim/run_battle_flow.gd（RunBattleFlow，全 static、host 为 RunLoop 实例动态读写 _battle/_field/_phase/_wins/_hearts/_round_index/_round_cap 等字段并调 host 既有 helper（_place_starred/_place_enemy_lineup/_settle_from_battle/_apply_settle_outcome/_any_player_fainted_or_missing/_has_any_field_unit/_round_cap/_apply_round_payout/_advance_leader_stage/_roll_shop）与 host.can_begin_battle()，不反向引用 RunLoop 避免 class_name 循环，同 sim/run_shop_actions.gd；Phase 用独立常量 PHASE_* 对齐 RunLoop.Phase）：begin_battle/step_battle/forfeit_battle/return_to_shop 原样搬迁（函数体逐字节一致，行为 / RNG 顺序 / last_battle_report / _settle_note 逐字不变）+ MAX_BEATS 常量真值迁 helper、宿主留 const 别名；RunLoop 保留 4 个同名薄委托（public methods 仍 40 不新增），866→≤700 行（测锁 ≤720）；新 tests/unit/test_run_battle_flow.gd ≥5 条（4 薄委托 + 源码契约含行数锁 ≤720/≤700 + 全 static + 不反向引用 + 常量别名同源、begin_battle 建 Battle/落阵/phase=BATTLE/清 notice、step_battle 推进与结束走 _settle_from_battle、forfeit_battle 掉心与 BattleReport、return_to_shop 推进 round/leader stage/冻结货品带入下一回合/roll_shop）；test_run_loop*.gd 原断言不改；balance fixtures 不变；全量 ≥1835+5 无加载失败脚本、lint ok、validate ok、python tools 过、golden 6/6 零差异；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T19:49:40+08:00",
-      "id": "codex-carousel-extract",
-      "status": "done",
-      "commit": "586bd4c",
-      "tests": 1470
-    },
     {
       "at": "2026-12-23T20:27:58+08:00",
       "id": "collection-cards-extract",
@@ -2268,6 +2275,13 @@
       "status": "done",
       "commit": "0237f4a",
       "tests": 1829
+    },
+    {
+      "at": "2026-12-27T18:26:59+08:00",
+      "id": "skill-runtime-cast-extract",
+      "status": "done",
+      "commit": "98dcfd5",
+      "tests": 1835
     }
   ]
 }
