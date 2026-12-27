@@ -11,7 +11,7 @@
 - **`core/`**：通用底座，不依赖 `view/`、`sim/`。`GameAssets` 统一资源读取/缓存（JSON/贴图/场景/音频）、`GameScheduler` 可暂停倍速调度、`GameEvents` 事件总线、`RngStreams` 确定性命名随机流、`StageService` 关卡/选关/解锁服务、`DailyChallenge` 每日挑战日期 seed/当日最佳纯函数、`I18n` 界面文案 key 表读取/回退/占位符（`data/i18n/`）、`StallCoins` 局外金币产出纯函数（`data/stall/coins.json`，摊位外观收集用，与局内金币无关）、`StallOffers` 摊位商品/拥有/佩戴纯函数（`data/stall/offers.json`，meta 字段 stall_owned/stall_equipped，坏表降级空表）。`I18nCoverage`（缺译扫描：`expected_fields`/`missing_for_current`/`summary_for_current`/`format_entry` + 4 个薄委托，宿主 71 行）+ `I18nCoverageCollect`（`core/i18n_coverage_collect.gd`，300 行，全 static 的 `data/` 采集器：16 个 `_collect_*`/`_add`/`_json`/`_json_ids`）。新 JSON 走 `GameAssets`，新随机机制走 `RngStreams` 命名流，新定时走 `GameScheduler`（生产客户：`view/run_demo_battle_playback.gd` 施法前摇）。
 - **`sim/`**：战斗拍子、棋盘、商店与冒险环、技能与系伤结算。必须确定性、可单测。不引用 `Node`、场景树、音效、输入设备或平台 UI。
 - **`view/`**：只消费 `RunLoop` / `Battle` 等模拟状态并播放。动画绑定只用 `tick` / `hit` / `cancel`（见 `view/anim_hooks.gd`），不要调用不存在的钩子，不要在表现层算规则。
-- **`platform/`**：`save_store.gd` 存档接口、`game_save.gd`（设置块薄委托 + 常量别名；实现拆 `game_save_settings.gd` / `game_save_normalize.gd`）、`ios_shell.gd` iOS 壳（含触觉接口）。本次不做签名与出包。禁止把玩法写进平台层。
+- **`platform/`**：`save_store.gd` 存档接口、`game_save.gd`（设置/meta 薄委托 + 常量别名；实现拆 `game_save_settings.gd` / `game_save_meta.gd` / `game_save_normalize.gd`）、`ios_shell.gd` iOS 壳（含触觉接口）。本次不做签名与出包。禁止把玩法写进平台层。
 - **`data/`**：内容数据，不写死在系统里。
   - `data/units` 棋子
   - `data/skills` 技能
