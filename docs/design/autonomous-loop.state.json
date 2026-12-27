@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T05:19:26+08:00",
+  "updated_at": "2026-12-28T06:01:18+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "game-save-meta-extract",
+    "id": "synergy-bar-popovers-extract",
     "status": "completed",
-    "commit": "6042e43",
-    "at": "2026-12-28T05:19:26+08:00"
+    "commit": "f3449de",
+    "at": "2026-12-28T06:01:05+08:00"
   },
   "items": [
     {
@@ -2008,18 +2008,23 @@
       "order": 148,
       "title": "技术债：view/synergy_bar.gd（377 行，测锁 ≤380 零余量）详情/全览 popover 生命周期与尺寸同步拆到 view/synergy_popovers.gd",
       "acceptance": "拆 view/synergy_bar.gd（377 行，test_synergy_banner 锁 ≤380 仅余 3 行）：新增 view/synergy_popovers.gd（SynergyPopovers，全 static、host 为 SynergyBar 实例动态读写 host._analysis/_detail_id/_detail_mask/_detail_card/_all_open/_all_card/_all_flow/_phase 并调 host._bar_rect()/host._rebuild_all(entries)，不写 host: SynergyBar 也不反向引用避免 class_name 循环）：open_detail/close_detail/open_all/close_all/close_popovers/is_all_open/all_chip_ids/is_detail_open/detail_entry/_on_detail_mask_input/_sync_detail_size/_sync_all_size 原样搬迁（函数体逐字节等价；DETAIL_TOP_GAP 真值迁 helper、宿主留 const 别名；DETAIL_WIDTH/ALL_CARD_WIDTH 读 SynergyBarParts 同源）；宿主保留 setup/_build/refresh/_bar_rect/chip_ids/_on_chip_pressed/_on_chip_gui_input/_process/_apply_phase_layout、banner 薄委托与既有 SynergyBarParts/SynergyDetailCard 薄委托 + 迁出函数同名薄委托，377 → ≤320 行（helper ≤150；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（open_detail/close_detail/open_all/close_all 可见性·位置·尺寸快照、is_detail_open/is_all_open/detail_entry/chip_ids/all_chip_ids、遮罩点击 close_popovers、_sync_detail_size/_sync_all_size 尺寸位置）；新增 tests/unit/test_synergy_popovers.gd ≥5 条；test_synergy_bar.gd/test_synergy_bar_parts.gd/test_synergy_detail_card.gd/test_synergy_banner.gd 原断言不改；全量 ≥1899+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "f3449de",
+      "done_at": "2026-12-28T06:01:05+08:00",
+      "note": "popover 生命周期/尺寸同步拆到 SynergyPopovers，377→316 行，探针逐字节一致",
+      "tests": 1905
+    },
+    {
+      "id": "star-aura-norm-extract",
+      "order": 149,
+      "title": "技术债：view/star_aura_spec.gd（356 行，测锁 ≤360）归一化块拆到 view/star_aura_norm.gd",
+      "acceptance": "拆 view/star_aura_spec.gd（356 行，test_star_aura_spec 锁 ≤360 仅余 4 行）：新增 view/star_aura_norm.gd（StarAuraNorm，全 static 纯函数、入参只有字典/数值/数组、不碰节点、不反向引用 StarAuraSpec/StarAuraTable/StarAura）：_normalize_glow/_normalize_motes/_normalize_ground/_normalize_base_glow/_normalize_halo/_normalize_sparkles/_color_of 原样搬迁（函数体逐字节一致；消费的上限/上限夹取常量真值迁 helper、宿主留 const 别名）；view/star_aura_spec.gd 保留 is_valid_table/is_valid_tier/_layers_ok/_pulse_ok/spec_in/_dict_of/soft_layers_of/ground_layers_of/ground_alpha_at/ground_peak_alpha/soft_alpha_at/soft_peak_alpha + 7 个同名 static 薄委托与常量别名，356 → ≤260 行（helper ≤160；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（三档/越界/坏表 spec_in 归一化输出 + soft/ground 叠层与峰值采样 sha256）；新增 tests/unit/test_star_aura_norm.gd ≥5 条；test_star_aura_spec.gd/test_star_aura_table.gd/test_star_aura_textures.gd/test_star_aura_draw.gd 原断言不改（仅行数锁/常量真值归属断言可改指 helper）；全量 ≥1905+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T03:52:26+08:00",
-      "id": "ui-icons-shapes-extract",
-      "status": "done",
-      "commit": "341a5d5",
-      "tests": 1543
-    },
     {
       "at": "2026-12-24T04:33:26+08:00",
       "id": "story-overlay-extract",
@@ -2432,6 +2437,13 @@
       "status": "done",
       "commit": "6042e43",
       "tests": 1899
+    },
+    {
+      "at": "2026-12-28T06:01:05+08:00",
+      "id": "synergy-bar-popovers-extract",
+      "status": "done",
+      "commit": "f3449de",
+      "tests": 1905
     }
   ]
 }
