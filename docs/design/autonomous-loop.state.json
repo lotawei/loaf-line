@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T15:35:59+08:00",
+  "updated_at": "2026-12-27T16:16:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "game-save-parts-extract",
+    "id": "title-screen-parts-halves-extract",
     "status": "completed",
-    "commit": "8567969",
-    "at": "2026-12-27T15:35:38+08:00"
+    "commit": "7c622ed",
+    "at": "2026-12-27T16:15:48+08:00"
   },
   "items": [
     {
@@ -1802,18 +1802,25 @@
       "order": 133,
       "title": "技术债：view/title_screen_parts.gd（386 行）按 顶栏/主体块 二分",
       "acceptance": "拆 view/title_screen_parts.gd（386 行）：新增 view/title_screen_bar.gd（TitleScreenBar，全 static、host 为 title_screen.gd 实例动态读写 _level_label/_coins_label/_stage_tag_label/_wins_label/_codex_label/_deepest_label/_streak_badge/_streak_label/_bubble_label/_bubble_anim/_coins_roller/_wins_roller/_codex_roller/_deepest_roller/_codex_total/_boss 并调 host.hooks_callback/host._on_boss_tapped，不反向引用 TitleScreen/TitleScreenParts）：flat/transparent_button_style/place/build_top_bar/fit_settings_row/build_title_plaque/build_boss/build_bubble 原样搬迁（节点名 BtnSettings/TopCoinPill/LevelBadge/TitlePlaque/BossLady/Bubble 等、坐标、文案 key、配色、字号、信号接线逐字不变）；新增 view/title_screen_main.gd（TitleScreenMain，全 static、host 同上，单向复用 TitleScreenBar.flat/place，不反向引用 TitleScreen/TitleScreenParts）：build_cta/secondary_visual/build_secondary/build_stats 原样搬迁；DESIGN_SIZE/CTA_POS/CTA_SIZE 常量真值迁 helper、view/title_screen_parts.gd 保留 const 别名（TitleScreenBar.join 方式任选其一，保持 TitleScreenParts.DESIGN_SIZE/CTA_POS/CTA_SIZE 可读且值不变）；view/title_screen_parts.gd 只留 12 个同名 static 薄委托 + 常量别名，386→≤90 行；新 tests/unit/test_title_screen_parts_halves.gd ≥5 条（顶栏/木牌/老板娘/气泡/CTA/次按钮/三格数据条节点名·坐标·文案基线、refresh_home 数值滚动与 en_US 设置钮越界拟合、薄委托同源、helper 全 static 不反向引用宿主、源码契约含行数锁 ≤90/不反向引用/单向依赖）；test_title_screen_parts.gd/test_home_redesign/test_ui_motion_pass/test_ui_motion_coin/test_home_bubble_rotate/test_i18n_en_us_layout 原断言不改；golden 6/6 零像素差异（title 零差异）；全量无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/title-screen-parts-halves-extract",
+      "started_at": "2026-12-27T16:08:50+08:00",
+      "commit": "7c622ed",
+      "done_at": "2026-12-27T16:15:48+08:00",
+      "note": "TitleScreenParts 拆 bar/main 两半（386→70 行）+ 5 测试",
+      "tests": 1817
+    },
+    {
+      "id": "debug-motion-lab-extract",
+      "order": 134,
+      "title": "技术债：view/debug/debug_motion_lab.gd（734 行）UI 构造/格栅块拆分",
+      "acceptance": "拆 view/debug/debug_motion_lab.gd（734 行）：新增 view/debug/debug_motion_lab_ui.gd（DebugMotionLabUi，全 static、host 为 lab 实例动态读写 _btn_*/_status_label/_mode/_family/_speed/_paused 并调 host 既有方法，不反向引用 DebugMotionLab）：_make_label/_make_button/_make_row_button/_build_ui/_add_footer/_sync_controls 原样搬迁（节点名 BtnBack/LabTitle/LabStatus/ControlRow/BtnReplayAll/BtnPause/BtnSpeed/BtnMode_*/BtnFamily_* 等、文案、配色、字号、信号接线逐字不变）+ UI 布局/文案常量真值（FAMILY_ORDER/FAMILY_SHORT/FAMILY_TAG/FAMILY_COLOR/MODE_SHORT/COLS/ROWS/CELL_W/CELL_H/CELL_GAP/CELL_SIZE/MARGIN_X/GRID_TOP/STAR_NOTE/SPEED_X2），宿主留 const 别名；新增 view/debug/debug_motion_lab_grid.gd（DebugMotionLabGrid，全 static、host 同上）：_build_cells/_make_cell/_anim_durations/_roster_ids/_read_json 原样搬迁（LabCell/PadArt 内嵌类随迁或保留宿主均可，但节点名/tween 行为/测试可见接口不变）；debug_motion_lab.gd 保留 public 测试接口（cell_count/cell_unit_ids/visible_cells/cell_info/rig_for/state_of/elapsed_of/mode/family/speed/is_paused/set_mode/set_family/replay_all/set_paused/set_speed/step_ms）与同名薄委托+常量别名，734→≤320 行；新 tests/unit/test_debug_motion_lab_parts.gd ≥5 条（UI 节点名/坐标/文案基线与按钮接线、_sync_controls 状态文案、格栅 24 格与 UnitRig 挂载、常量别名同源、薄委托同源+源码契约含行数锁/全 static/不反向引用/单向依赖）；test_debug_motion_lab.gd 12 条原断言不改；全量 ≥1817+5 无加载失败脚本、lint ok、validate ok、python tools 过、debug 页不在 golden（golden 6/6 应仍零差异）；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T17:48:57+08:00",
-      "id": "skill-info-copy-extract",
-      "status": "done",
-      "commit": "650d3a2",
-      "tests": 1452
-    },
     {
       "at": "2026-12-23T18:29:33+08:00",
       "id": "battle-fx-extract",
@@ -2226,6 +2233,13 @@
       "status": "done",
       "commit": "8567969",
       "tests": 1812
+    },
+    {
+      "at": "2026-12-27T16:15:48+08:00",
+      "id": "title-screen-parts-halves-extract",
+      "status": "done",
+      "commit": "7c622ed",
+      "tests": 1817
     }
   ]
 }
