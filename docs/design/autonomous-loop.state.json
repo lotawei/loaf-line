@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T21:46:47+08:00",
+  "updated_at": "2026-12-27T22:34:28+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "star-aura-spec-extract",
+    "id": "battle-fx-transients-extract",
     "status": "completed",
-    "commit": "ee08143",
-    "at": "2026-12-27T21:46:29+08:00"
+    "commit": "92c9ef3",
+    "at": "2026-12-27T22:34:28+08:00"
   },
   "items": [
     {
@@ -1928,18 +1928,25 @@
       "order": 142,
       "title": "技术债：view/battle_fx.gd（400 行）一次性特效/血条反馈时钟块拆到 view/battle_fx_transients.gd",
       "acceptance": "拆 view/battle_fx.gd（400 行）：新增 view/battle_fx_transients.gd（BattleFxTransients，全 static、host 为 BattleFx 实例动态读写 slot_anims/rigs/motions/squash_left/flash_left/flash_kind/spark_left/hit_flash_left/hp_states/decal_ids/pose_tag 并调 host.play，不反向引用 BattleFx 避免 class_name 循环）：一次性特效与血条反馈时钟 11 函数原样搬迁——flush_transients/advance/_tick_squash/_tick_flash/_tick_spark/_tick_hit_flash/_tick_hp/push_flash/push_spark/push_hit_flash/push_squash/push_decal/decal_id_of/push_pose（函数体逐字节一致；FRAME_SEC 真值迁 helper、宿主留 const 别名；hit_feedback_owner 命中通道单负责人门控与事件字段逐字不变）；view/battle_fx.gd 保留 clear/clear_all_cards/reset_card/bind_battle/play/play_skill/cancel/texture_for/apply_sprite_fx/decal_label/pose_label/reset_sprite + BattleFxCard 6 薄委托 + 同名 static 薄委托（含私有 _tick_* 直调路径），400 → ≤260 行（helper ≤240）；推进/收尾/推入行为与拆分前逐字节一致（用探针在拆前录多组 delta/speed 的 advance 返回值 + 各字典快照 sha256 基线锁 test）；新 tests/unit/test_battle_fx_transients.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤260/≤240 + 全 static + helper 不反向引用 + 常量别名同源；advance 推进 slot_anims/rigs 与四时钟 changed 返回值基线；push_flash/push_spark/push_hit_flash 最大值合并与 hit_feedback_owner 门控；push_squash 取 FRAME_SEC 帧数 + push_decal 空串忽略 + push_pose faint 触发 host.play 与 pose_tag 基线；flush_transients 只清一次性字典保留动画状态机 + clear 清空全部）；test_battle_fx_card.gd/test_decal_art.gd/test_unit_rig.gd/test_unit_motion.gd 原断言不改；全量 ≥1863+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/battle-fx-transients-extract",
+      "started_at": "2026-12-27T22:22:21+08:00",
+      "commit": "92c9ef3",
+      "done_at": "2026-12-27T22:34:28+08:00",
+      "note": "拆 BattleFx 一次性特效/血条反馈时钟块到 view/battle_fx_transients.gd（BattleFxTransients 216 行）；battle_fx.gd 400→253 行；+test_battle_fx_transients 7 条；golden 6/6",
+      "tests": 1870
+    },
+    {
+      "id": "battle-loop-extract",
+      "order": 143,
+      "title": "技术债：sim/battle.gd（430 行，测锁 ≤430 零余量）开战/推进循环块拆到 sim/battle_loop.gd",
+      "acceptance": "拆 sim/battle.gd（430 行，测锁 ≤430 零余量）：新增 sim/battle_loop.gd（BattleLoop，全 static、host 为 Battle 实例动态读 _catalog/_board/_lines/_habits/_skills/_combos/_events/_action_queue/_queue_index/_beat/_finished/_winner/_started/_focus/_stats/_current_actor/_turn_attack/_faint_serial 并调 host 既有方法，不写 host: Battle 也不反向引用 Battle 避免 class_name 循环，同 battle_turn.gd/battle_actions.gd；独立 SIDE_PLAYER/SIDE_ENEMY 常量对齐 Battle.Side）：开战/推进循环块 7 函数原样搬迁——start/step/run_until_end/force_finish/hp_total/beat_count/_rebuild_queue（函数体逐字节一致；Callable(host, \"_emit\") 等回调接线不变）；sim/battle.gd 保留 place/place_with_skill/habit_count/active_habit_tier/events/events_since/is_finished/winner/get_combatant 与 BattleTurn/BattleActions/BattleStats/BattleTargets/BattleDamage 薄委托 + 7 个同名薄委托，430 → ≤360 行（helper ≤240）；行为/RNG/balance 基线零变化（tests/fixtures/balance/*.csv 未改，拆前用探针录 Battle start/step/run_until_end 的事件序列 JSON sha256 基线锁 test）；新 tests/unit/test_battle_loop.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤360/≤240 + 全 static + helper 不反向引用 Battle + 常量对齐；start 清字段/重排队列/重置 stats·focus 与 battle_start 事件基线；step 推进 tick 事件与队列回绕/_queue_index 基线；run_until_end 上限与 draw；force_finish 血量判胜与 timeout 事件；hp_total 排除阵亡与装死）；test_battle_actions.gd 等原断言不改；全量 ≥1870+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T23:44:02+08:00",
-      "id": "battle-turn-extract",
-      "status": "done",
-      "commit": "0efaebe",
-      "tests": 1507
-    },
     {
       "at": "2026-12-24T00:26:34+08:00",
       "id": "app-shell-prewarm-extract",
@@ -2352,6 +2359,13 @@
       "status": "done",
       "commit": "ee08143",
       "tests": 1863
+    },
+    {
+      "at": "2026-12-27T22:34:28+08:00",
+      "id": "battle-fx-transients-extract",
+      "status": "done",
+      "commit": "92c9ef3",
+      "tests": 1870
     }
   ]
 }
