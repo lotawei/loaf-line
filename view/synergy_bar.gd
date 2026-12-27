@@ -20,7 +20,7 @@ const BANNER_FADE_SEC := SynergyBanner.BANNER_FADE_SEC
 const BANNER_HEIGHT := SynergyBanner.BANNER_HEIGHT
 const BANNER_LABEL_WIDTH := SynergyBarParts.BANNER_LABEL_WIDTH
 const DETAIL_WIDTH := SynergyBarParts.DETAIL_WIDTH
-const DETAIL_TOP_GAP := 6.0
+const DETAIL_TOP_GAP := SynergyPopovers.DETAIL_TOP_GAP
 
 var _catalog: UnitCatalog
 var _analysis: Dictionary = {}
@@ -120,76 +120,39 @@ func refresh(run: RunLoop, phase: int) -> void:
 
 
 func open_detail(habit_id: String) -> void:
-	var by_habit: Dictionary = _analysis.get("by_habit", {})
-	if not by_habit.has(habit_id):
-		return
-	close_all()
-	_detail_id = habit_id
-	var entry: Dictionary = by_habit[habit_id]
-	SynergyDetailCard.rebuild_detail(self, entry)
-	_detail_mask.visible = true
-	_detail_card.visible = true
-	_detail_card.custom_minimum_size.x = DETAIL_WIDTH
-	_detail_card.size = Vector2(DETAIL_WIDTH, 0.0)
-	_sync_detail_size()
+	SynergyPopovers.open_detail(self, habit_id)
 
 
 func close_detail() -> void:
-	_detail_id = ""
-	if _detail_card != null:
-		_detail_card.visible = false
-	if _detail_mask != null and not _all_open:
-		_detail_mask.visible = false
+	SynergyPopovers.close_detail(self)
 
 
 func open_all() -> void:
-	## 「+N」展开全部：同一套 chip（已激活实心 / 差 1 淡底）平铺在顶条下方的卡里。
-	var entries: Array = _analysis.get("entries", [])
-	if entries.is_empty():
-		return
-	close_detail()
-	_all_open = true
-	_rebuild_all(entries)
-	_detail_mask.visible = true
-	_all_card.visible = true
-	_sync_all_size()
+	SynergyPopovers.open_all(self)
 
 
 func close_all() -> void:
-	_all_open = false
-	if _all_card != null:
-		_all_card.visible = false
-	if _detail_mask != null and _detail_id == "":
-		_detail_mask.visible = false
+	SynergyPopovers.close_all(self)
 
 
 func is_all_open() -> bool:
-	return _all_open and _all_card != null and _all_card.visible
+	return SynergyPopovers.is_all_open(self)
 
 
 func all_chip_ids() -> Array:
-	var ids: Array = []
-	if _all_flow == null:
-		return ids
-	for child in _all_flow.get_children():
-		if child.has_meta("habit_id") and not child.is_queued_for_deletion():
-			ids.append(str(child.get_meta("habit_id")))
-	return ids
+	return SynergyPopovers.all_chip_ids(self)
 
 
 func close_popovers() -> void:
-	close_detail()
-	close_all()
+	SynergyPopovers.close_popovers(self)
 
 
 func is_detail_open() -> bool:
-	return _detail_id != "" and _detail_card != null and _detail_card.visible
+	return SynergyPopovers.is_detail_open(self)
 
 
 func detail_entry() -> Dictionary:
-	if _detail_id == "":
-		return {}
-	return (_analysis.get("by_habit", {}) as Dictionary).get(_detail_id, {})
+	return SynergyPopovers.detail_entry(self)
 
 
 func chip_ids() -> Array:
@@ -266,16 +229,11 @@ func _on_chip_gui_input(event: InputEvent, habit_id: String) -> void:
 
 
 func _on_detail_mask_input(event: InputEvent) -> void:
-	var pressed := false
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		pressed = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
-	elif event is InputEventScreenTouch:
-		pressed = (event as InputEventScreenTouch).pressed
-	if not pressed:
-		return
-	_detail_mask.accept_event()
-	close_popovers()
+	SynergyPopovers._on_detail_mask_input(self, event)
+
+
+func _rebuild_detail(entry: Dictionary) -> void:
+	SynergyDetailCard.rebuild_detail(self, entry)
 
 
 func _make_status_box(entry: Dictionary) -> PanelContainer:
@@ -307,30 +265,11 @@ func _place_banner() -> void:
 
 
 func _sync_detail_size() -> void:
-	## 详情卡按内容自适应高度：autowrap 文案要等布局一帧才有正确最小高度，所以每帧校准。
-	if _detail_card == null or not _detail_card.visible:
-		return
-	var min_size := _detail_card.get_combined_minimum_size()
-	var want := Vector2(maxf(DETAIL_WIDTH, min_size.x), min_size.y)
-	if _detail_card.size != want:
-		_detail_card.size = want
-		var rect := _bar_rect()
-		_detail_card.position = Vector2(
-			(720.0 - want.x) * 0.5, rect.position.y + rect.size.y + DETAIL_TOP_GAP
-		)
+	SynergyPopovers._sync_detail_size(self)
 
 
 func _sync_all_size() -> void:
-	## 展开卡定宽 672，高度随 HFlow 换行自适应；每帧对齐到顶条下方。
-	if _all_card == null or not _all_card.visible:
-		return
-	var want := Vector2(ALL_CARD_WIDTH, _all_card.get_combined_minimum_size().y)
-	if _all_card.size != want:
-		_all_card.size = want
-	var rect := _bar_rect()
-	_all_card.position = Vector2(
-		(720.0 - ALL_CARD_WIDTH) * 0.5, rect.position.y + rect.size.y + DETAIL_TOP_GAP
-	)
+	SynergyPopovers._sync_all_size(self)
 
 
 func _process(delta: float) -> void:
