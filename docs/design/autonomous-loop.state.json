@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T23:17:33+08:00",
+  "updated_at": "2026-12-27T23:58:45+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-loop-extract",
+    "id": "run-snapshot-sanitize-extract",
     "status": "completed",
-    "commit": "03f6afc",
-    "at": "2026-12-27T23:17:33+08:00"
+    "commit": "e8d8fa3",
+    "at": "2026-12-27T23:58:45+08:00"
   },
   "items": [
     {
@@ -1956,18 +1956,25 @@
       "order": 144,
       "title": "技术债：sim/run_snapshot.gd（324 行）_sanitize_* 纯函数块拆到 sim/run_snapshot_sanitize.gd",
       "acceptance": "拆 sim/run_snapshot.gd（324 行）：新增 sim/run_snapshot_sanitize.gd（RunSnapshotSanitize，全 static 纯函数、入参只有 Variant/字典/数组/字符串/整数、不碰节点树、不反向引用 RunSnapshot）：_sanitize_piece/_sanitize_pieces/_sanitize_field/_sanitize_offers/_sanitize_pairs/_sanitize_string_array/_sanitize_bool_array/_sanitize_dict/_sanitize_bool_dict/_safe_bool/_safe_int 原样搬迁（函数体逐字节一致；RunLoop.MAX_STAR 可保留或独立常量 3 对齐，_sanitize_pieces 内互调改同文件静态调用等价）；sim/run_snapshot.gd 保留 capture/can_resume/resume_phase/restore/_restore_stage/_max_piece_uid + 11 个同名 static 薄委托，324 → ≤200 行（helper ≤190）；拆前用探针录 capture 输出 JSON sha256 与 restore 后状态、sanitize 边界样本（缺字段/错类型/脏数组）输出 JSON sha256 基线锁 test；新 tests/unit/test_run_snapshot_sanitize.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤200/≤190 + 全 static + helper 不反向引用 RunSnapshot；sanitize 纯函数直调基线 + 幂等；restore 脏快照回落；capture→restore 往返一致 sha）；test_save_store.gd 等原断言不改；全量 ≥1877+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-snapshot-sanitize-extract",
+      "started_at": "2026-12-27T23:48:22+08:00",
+      "commit": "e8d8fa3",
+      "done_at": "2026-12-27T23:58:45+08:00",
+      "note": "RunSnapshot 清洗纯函数块拆到 RunSnapshotSanitize（324→199 行），6 条新测试，行为逐字节一致",
+      "tests": 1883
+    },
+    {
+      "id": "item-art-draw-extract",
+      "order": 145,
+      "title": "技术债：view/item_art.gd（341 行）12 件饰品绘制与像素原语拆到 view/item_art_draw.gd",
+      "acceptance": "拆 view/item_art.gd（341 行）：新增 view/item_art_draw.gd（ItemArtDraw，全 static 纯函数、入参只有数值/数组/Color/Image、不碰节点树、不反向引用 ItemArt）：_blank/_put/_fill_ellipse/_fill_poly/_rect/_outline 6 个像素原语 + 12 个 _draw_*（dried_fish/old_box/yarn_ball/warm_pad/mini_boots/bandage/bell_collar/small_quilt/lemon_slice/bow/park_bench/morning_fan）原样搬迁（函数体逐字节一致）；view/item_art.gd 保留 INK/SIZE/IDS/icon_id_for_item/has_art/texture_for/image_for/_load_prototype + 18 个同名 static 薄委托，341 → ≤110 行（helper ≤260）；拆前录 12 件 image_for(item) 的 Image.get_data() sha256 基线锁 test；新增 tests/unit/test_item_art_draw.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤110/≤260 + 全 static + helper 不反向引用 ItemArt；12 件像素 sha256 基线；未知 item 回落；has_art/icon_id_for_item 不改；64×64 尺寸与颜色抽样基线）；test_item_art*.gd 原断言不改；全量 ≥1883+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T01:07:59+08:00",
-      "id": "run-items-extract",
-      "status": "done",
-      "commit": "ea7be5d",
-      "tests": 1520
-    },
     {
       "at": "2026-12-24T01:48:48+08:00",
       "id": "settings-screen-parts-extract",
@@ -2380,6 +2387,13 @@
       "status": "done",
       "commit": "03f6afc",
       "tests": 1877
+    },
+    {
+      "at": "2026-12-27T23:58:45+08:00",
+      "id": "run-snapshot-sanitize-extract",
+      "status": "done",
+      "commit": "e8d8fa3",
+      "tests": 1883
     }
   ]
 }
