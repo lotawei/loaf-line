@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T10:06:21+08:00",
+  "updated_at": "2026-12-27T10:45:18+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-memory-battle-extract",
+    "id": "unit-card-arena-layout-extract",
     "status": "completed",
-    "commit": "b85554d",
-    "at": "2026-12-27T10:05:51+08:00"
+    "commit": "8995e39",
+    "at": "2026-12-27T10:45:18+08:00"
   },
   "items": [
     {
@@ -1694,18 +1694,25 @@
       "order": 125,
       "title": "技术债：view/unit_card_arena.gd（471 行）棋盘卡缩放/几何块拆到 view/unit_card_arena_layout.gd",
       "acceptance": "新增 view/unit_card_arena_layout.gd（UnitCardArenaLayout，全 static、入参只有 panel/Control 与 k/label、不反向引用 UnitCardArena，同 unit_rig_eval.gd 套路）：arena_scale / arena_foot_local / arena_sprite_rect / arena_star_rect / apply_arena_scale / _scale_arena_font_token / _scale_arena_font 原样搬迁（函数体逐字一致；节点路径 VBoxContainer/... 与 meta 键 arena_unit_id/stage_size/piece_scale/foot_local 逐字不变）；常量 ARENA_META/ARENA_SPRITE/STAR_SIZE/STAR_INSET 真值迁 helper、UnitCardArena 留 const 别名；view/unit_card_arena.gd 留 build_arena / is_arena / empty_panel_style / _anchor_rect / set_arena_ring / ArenaRing + 7 个同名 static 薄委托，471→≤340 行；新 tests/unit/test_unit_card_arena_layout.gd ≥5 条（薄委托与 helper 几何·缩放逐值同源、arena_scale 与 sprite/star rect 基线、apply_arena_scale 字号≥9 与布局不越界、常量别名同源、源码契约 ≤340/≤260 行 + helper 全 static 不反向引用 UnitCardArena）；test_unit_card_arena.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unit-card-arena-layout-extract",
+      "started_at": "2026-12-27T10:38:23+08:00",
+      "commit": "8995e39",
+      "done_at": "2026-12-27T10:45:18+08:00",
+      "note": "拆出 view/unit_card_arena_layout.gd（UnitCardArenaLayout 216 行，全 static）；unit_card_arena.gd 471→320 行；+6 测试；golden 6/6",
+      "tests": 1769
+    },
+    {
+      "id": "tutorial-overlay-flow-extract",
+      "order": 126,
+      "title": "技术债：view/tutorial_overlay.gd（426 行）起停/推进/步骤应用块拆到 view/tutorial_flow.gd",
+      "acceptance": "新增 view/tutorial_flow.gd（TutorialFlow，全 static、host 为 TutorialOverlay 实例动态读写 _active/_step_id/_step_index/_steps/_step_by_id/_done_checked/_done_cached/_stage_key/_target_rect/_explicit_rect/_has_target/_kicker/_text/_hint/_placement/_bubble_y 并调 host 既有 helper（show_step/advance/_set_visible_state/_battle_stage/_battle_stage_ctrl/_merged_step/_resolve_named_target/_canvas_rect/_resolve_target_rect/_localized_copy/_format_copy/_refresh_bubble），不反向引用 TutorialOverlay 避免 class_name 循环）：_should_start / _start_from_state / _resolve_start_step / _tick_progress / _finish / _apply_step 原样搬迁（行为/文案/状态字段逐字不变）；view/tutorial_overlay.gd 保留 setup/_ready/is_active/current_step_id/show_step/advance/skip/sync_now/_process/_sync/_on_catcher_input 与 6 个同名薄委托，426→≤350 行；新 tests/unit/test_tutorial_flow.gd ≥5 条（薄委托 6 项 + 源码契约、_should_start 四类守门与 _done_cached 缓存、_resolve_start_step 按 phase/场上有棋/已售/有步表分支、_tick_progress 按 step_id 触发 advance 与 _finish 写 meta+清状态并隐藏、_apply_step 显式矩形/battle 分阶段/普通目标三路 + 文案字段落值）；test_tutorial_parts.gd/test_tutorial_overlay_view.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T11:57:04+08:00",
-      "id": "stall-store",
-      "status": "done",
-      "commit": "d19137d",
-      "tests": 1394
-    },
     {
       "at": "2026-12-23T12:48:34+08:00",
       "id": "stall-page",
@@ -2118,6 +2125,13 @@
       "status": "done",
       "commit": "b85554d",
       "tests": 1763
+    },
+    {
+      "at": "2026-12-27T10:45:18+08:00",
+      "id": "unit-card-arena-layout-extract",
+      "status": "done",
+      "commit": "8995e39",
+      "tests": 1769
     }
   ]
 }
