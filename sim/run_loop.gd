@@ -455,58 +455,11 @@ func return_to_shop() -> bool:
 
 
 func debug(op: String, args: Dictionary = {}) -> Variant:
-	## 测试钩子：单出口，避免 max-returns。
-	var result: Variant = false
-	match op:
-		"add_bench":
-			result = _debug_add_bench(
-				str(args.get("unit_id", "")),
-				int(args.get("star", 1)),
-				bool(args.get("skip_merge", false))
-			)
-		"set_gold":
-			_gold = maxi(int(args.get("amount", 0)), 0)
-			result = true
-		"finish_battle":
-			_debug_finish_battle(bool(args.get("won", false)))
-			result = true
-		"force_shop_event":
-			result = _debug_force_shop_event(str(args.get("id", "")))
-		"mark_mood_yawned":
-			result = _memory.debug_mark_mood_yawned(int(args.get("slot", -1)))
-		"prime_snack_mood":
-			## 测试用：模拟「贪吃被分过小鱼干」后的下一口商店效果
-			_force_snack_next_shop = true
-			_snack_price_bonus = -1
-			result = true
-		"set_roll_modifiers":
-			## 测试入口：注入 RollModifier 列表（默认不启用；下一次 roll 生效）
-			_roll_modifiers = args.get("modifiers", [])
-			result = true
-		"last_roll_reports":
-			result = _last_roll_reports.duplicate(true)
-		"equip_item", "set_field_item":
-			result = _memory.debug_equip_item(
-				int(args.get("slot", -1)), str(args.get("item_id", ""))
-			)
-		"equip_bench_item":
-			result = _memory.debug_equip_bench_item(
-				int(args.get("index", -1)), str(args.get("item_id", ""))
-			)
-		_:
-			result = false
-	return result
+	return RunDebug.debug(self, op, args)
 
 
 func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> bool:
-	if _bench.size() >= RunEconomy.bench_slot_count():
-		return false
-	if unit_id not in _pool_ids():
-		return false
-	_bench.append(_make_piece(unit_id, star))
-	if not skip_merge:
-		_try_merge()
-	return true
+	return RunDebug._debug_add_bench(self, unit_id, star, skip_merge)
 
 
 func _debug_finish_battle(player_won: bool) -> void:
@@ -530,14 +483,7 @@ func _apply_round_payout() -> void:
 
 
 func _debug_force_shop_event(event_id: String) -> bool:
-	var ev := _event_catalog.get_event(event_id)
-	if ev.is_empty():
-		return false
-	ev["state"] = "pending"
-	ev["accept_cost"] = int(ev.get("accept_cost", ShopEventCatalog.ACCEPT_COST))
-	_shop_event = ev
-	_accepted_effect = ""
-	return true
+	return RunDebug._debug_force_shop_event(self, event_id)
 
 
 func _roll_shop_event() -> void:
