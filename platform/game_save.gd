@@ -11,7 +11,7 @@ extends RefCounted
 ##   run      → {schema, snapshot}（RunLoop.export_state 的快照，断点续玩用）
 
 const SLOT_SETTINGS := GameSaveSettings.SLOT_SETTINGS
-const SLOT_META := "meta"
+const SLOT_META := GameSaveMeta.SLOT_META
 const SLOT_RUN := "run"
 const RUN_SCHEMA := 1
 
@@ -20,19 +20,7 @@ const DEFAULT_BGM_VOLUME := GameSaveSettings.DEFAULT_BGM_VOLUME
 ## locale 只存用户偏好；是否可用（有表）由 LocalePrefs 在应用时判定，坏值回退默认。
 const DEFAULT_LOCALE := GameSaveSettings.DEFAULT_LOCALE
 const DEFAULT_SETTINGS := GameSaveSettings.DEFAULT_SETTINGS
-const DEFAULT_META := {
-	"tutorial_done": false,
-	"runs_started": 0,
-	"runs_cleared": 0,
-	"runs_lost": 0,
-	"best_round": 0,
-	"unlocked_stages": [],
-	"daily_best": {},
-	"unlocks": [],
-	"coins": 0,
-	"stall_owned": [],
-	"stall_equipped": "",
-}
+const DEFAULT_META := GameSaveMeta.DEFAULT_META
 
 var store: SaveStore
 
@@ -92,111 +80,59 @@ func set_locale(locale_id: String) -> void:
 	GameSaveSettings.set_locale(self, locale_id)
 
 
-# —— 元进度（新手引导 / 战绩统计，下一单引导直接用）——
+# —— 元进度（引导 / 战绩 / 局外金币 / 每日最佳）：实现在 platform/game_save_meta.gd ——
 
 
 func load_meta() -> Dictionary:
-	var out: Dictionary = DEFAULT_META.duplicate()
-	var raw: Variant = store.load(SLOT_META)
-	if typeof(raw) != TYPE_DICTIONARY:
-		return out
-	var d: Dictionary = raw
-	out["tutorial_done"] = _as_bool(d.get("tutorial_done", false), false)
-	for key in ["runs_started", "runs_cleared", "runs_lost", "best_round"]:
-		out[key] = maxi(_as_int(d.get(key, 0), 0), 0)
-	out["unlocked_stages"] = _as_id_list(d.get("unlocked_stages", []))
-	out["daily_best"] = DailyChallenge.normalize_best_map(d.get("daily_best", {}))
-	out["unlocks"] = _as_id_list(d.get("unlocks", []))
-	out["coins"] = maxi(_as_int(d.get("coins", 0), 0), 0)
-	var owned := StallOffers.normalize_owned(d.get(StallOffers.META_OWNED, []))
-	out[StallOffers.META_OWNED] = owned
-	out[StallOffers.META_EQUIPPED] = StallOffers.normalize_equipped(
-		owned, d.get(StallOffers.META_EQUIPPED, "")
-	)
-	return out
+	return GameSaveMeta.load_meta(self)
 
 
 func save_meta(meta: Dictionary) -> Error:
-	var owned := StallOffers.normalize_owned(meta.get(StallOffers.META_OWNED, []))
-	var clean := {
-		"tutorial_done": _as_bool(meta.get("tutorial_done", false), false),
-		"runs_started": maxi(_as_int(meta.get("runs_started", 0), 0), 0),
-		"runs_cleared": maxi(_as_int(meta.get("runs_cleared", 0), 0), 0),
-		"runs_lost": maxi(_as_int(meta.get("runs_lost", 0), 0), 0),
-		"best_round": maxi(_as_int(meta.get("best_round", 0), 0), 0),
-		"unlocked_stages": _as_id_list(meta.get("unlocked_stages", [])),
-		"daily_best": DailyChallenge.normalize_best_map(meta.get("daily_best", {})),
-		"unlocks": _as_id_list(meta.get("unlocks", [])),
-		"coins": maxi(_as_int(meta.get("coins", 0), 0), 0),
-		StallOffers.META_OWNED: owned,
-		StallOffers.META_EQUIPPED:
-		StallOffers.normalize_equipped(owned, meta.get(StallOffers.META_EQUIPPED, "")),
-	}
-	return store.save(SLOT_META, clean)
+	return GameSaveMeta.save_meta(self, meta)
 
 
 func tutorial_done() -> bool:
-	return bool(load_meta().get("tutorial_done", false))
+	return GameSaveMeta.tutorial_done(self)
 
 
 func mark_tutorial_done() -> void:
-	var meta := load_meta()
-	meta["tutorial_done"] = true
-	save_meta(meta)
+	GameSaveMeta.mark_tutorial_done(self)
 
 
 func record_run_started() -> void:
-	var meta := load_meta()
-	meta["runs_started"] = int(meta.get("runs_started", 0)) + 1
-	save_meta(meta)
+	GameSaveMeta.record_run_started(self)
 
 
 func finish_run(cleared: bool, round_index: int, stage_id: String = "", wins: int = 0) -> Array:
-	## 整趟结束（通关/失败）：记入 meta 并清掉进行中的一趟。
-	## 通关时按关卡索引解锁下一关（stage_id 为空 = 旧调用方，不解锁）。
-	## 同时按真实胜场入账局外金币（StallCoins.run_reward；旧调用方不传 wins 按 0 胜，
-	## 通关仍拿 clear_bonus），并登记本次新解锁的局外内容（UnlockTable.sync），返回新解锁 id 列表。
-	var meta := load_meta()
-	if cleared:
-		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
-		if stage_id != "":
-			for unlock_id in StageService.stages_unlocked_by(stage_id):
-				meta = StageService.unlock_stage(meta, unlock_id)
-	else:
-		meta["runs_lost"] = int(meta.get("runs_lost", 0)) + 1
-	meta["best_round"] = maxi(int(meta.get("best_round", 0)), round_index)
-	meta["coins"] = int(meta.get("coins", 0)) + StallCoins.run_reward(cleared, wins)
-	var new_ids: Array = UnlockTable.sync(meta)
-	save_meta(meta)
-	clear_run()
-	return new_ids
+	return GameSaveMeta.finish_run(self, cleared, round_index, stage_id, wins)
 
 
 func add_coins(amount: int) -> int:
-	## 局外金币入账（摊位用）：负数忽略，返回入账后余额。
-	var gain := maxi(amount, 0)
-	var meta := load_meta()
-	var current := int(meta.get("coins", 0))
-	if gain <= 0:
-		return current
-	meta["coins"] = current + gain
-	save_meta(meta)
-	return current + gain
+	return GameSaveMeta.add_coins(self, amount)
 
 
 func spend_coins(amount: int) -> bool:
-	## 局外金币扣款：余额不足 / 负数 → 不扣返 false；0 → true；成功扣款落盘。
-	if amount < 0:
-		return false
-	if amount == 0:
-		return true
-	var meta := load_meta()
-	var current := int(meta.get("coins", 0))
-	if current < amount:
-		return false
-	meta["coins"] = current - amount
-	save_meta(meta)
-	return true
+	return GameSaveMeta.spend_coins(self, amount)
+
+
+func sync_unlocks() -> Array:
+	return GameSaveMeta.sync_unlocks(self)
+
+
+func unlocked_content() -> Array:
+	return GameSaveMeta.unlocked_content(self)
+
+
+func is_stage_unlocked(stage_id: String) -> bool:
+	return GameSaveMeta.is_stage_unlocked(self, stage_id)
+
+
+func daily_best(date_key: String) -> Dictionary:
+	return GameSaveMeta.daily_best(self, date_key)
+
+
+func record_daily_result(date_key: String, record: Dictionary) -> Dictionary:
+	return GameSaveMeta.record_daily_result(self, date_key, record)
 
 
 # —— 摊位（阿橘的杂货摊）：拥有与佩戴称号（逻辑在 core/stall_offers.gd）——
@@ -245,50 +181,6 @@ func stall_unequip() -> bool:
 func stall_equipped_title(args: Dictionary = {}) -> String:
 	## 当前佩戴称号显示名（当前语言内容覆写）；未佩戴 → ""。
 	return StallOffers.equipped_title(load_meta(), args)
-
-
-func sync_unlocks() -> Array:
-	## 按当前 meta 计数登记新解锁的局外内容（每日挑战等不经过 finish_run 的路径用）；
-	## 返回本次新登记 id（无新增 → []，不落盘）。
-	var meta := load_meta()
-	var new_ids: Array = UnlockTable.sync(meta)
-	if not new_ids.is_empty():
-		save_meta(meta)
-	return new_ids
-
-
-func unlocked_content() -> Array:
-	## 已登记解锁的局外内容 id（meta.unlocks；老存档缺字段 → []）。
-	return load_meta().get("unlocks", [])
-
-
-func is_stage_unlocked(stage_id: String) -> bool:
-	return StageService.is_unlocked(stage_id, load_meta())
-
-
-# —— 每日挑战当日最佳（只写 meta.daily_best，不碰主线 run 槽与战绩）——
-
-
-func daily_best(date_key: String) -> Dictionary:
-	## 某天的最佳记录；没有 / 坏数据 → {}。
-	if date_key == "":
-		return {}
-	var best_map: Dictionary = load_meta().get("daily_best", {})
-	if not best_map.has(date_key):
-		return {}
-	var raw: Variant = best_map.get(date_key, {})
-	return DailyChallenge.normalize_record(raw)
-
-
-func record_daily_result(date_key: String, record: Dictionary) -> Dictionary:
-	## 合并当日最佳（只升不降）并落盘；返回保存后的当日记录（未替换时即旧记录）。
-	if date_key == "":
-		return {}
-	var meta := load_meta()
-	meta = DailyChallenge.merge_best(meta, date_key, record)
-	save_meta(meta)
-	var best_map: Dictionary = meta.get("daily_best", {})
-	return DailyChallenge.normalize_record(best_map.get(date_key, {}))
 
 
 # —— 进行中的一趟（断点续玩）——
