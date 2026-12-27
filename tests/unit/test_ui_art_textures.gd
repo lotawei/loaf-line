@@ -133,7 +133,7 @@ func test_source_contract_helper_pure_and_host_delegates() -> void:
 	var art_src := FileAccess.get_file_as_string(ProjectSettings.globalize_path(ART_SCRIPT))
 	var helper_src := FileAccess.get_file_as_string(ProjectSettings.globalize_path(TEX_SCRIPT))
 	var art_lines := art_src.split("\n").size()
-	assert_true(art_lines <= 470, "view/ui_art.gd 应 ≤470 行（现 %d）" % art_lines)
+	assert_true(art_lines <= 250, "view/ui_art.gd 应 ≤250 行（现 %d）" % art_lines)
 	assert_true(
 		helper_src.contains("class_name UiArtTextures"), "helper 声明 class_name UiArtTextures"
 	)

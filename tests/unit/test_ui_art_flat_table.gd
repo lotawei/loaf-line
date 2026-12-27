@@ -111,7 +111,7 @@ func test_source_contract_helper_has_no_side_effects() -> void:
 	assert_ne(art_src, "", "读到 ui_art.gd 源码")
 	assert_ne(helper_src, "", "读到 ui_art_flat_table.gd 源码")
 	var art_lines := art_src.split("\n").size()
-	assert_true(art_lines <= 530, "view/ui_art.gd 应 ≤530 行（现 %d）" % art_lines)
+	assert_true(art_lines <= 250, "view/ui_art.gd 应 ≤250 行（现 %d）" % art_lines)
 	assert_true(
 		helper_src.contains("class_name UiArtFlatTable"), "helper 声明 class_name UiArtFlatTable"
 	)
@@ -146,4 +146,13 @@ func test_source_contract_helper_has_no_side_effects() -> void:
 		art_src.contains("return UiArtFlatTable.flat_spec(name)"), "_flat_spec 薄委托转调 helper"
 	)
 	assert_true(art_src.contains("static func _build_flat("), "UiArt 保留 _build_flat")
-	assert_true(art_src.contains("_flat_spec(name)"), "_build_flat 仍经 _flat_spec 解析")
+	var styles_src := FileAccess.get_file_as_string(
+		ProjectSettings.globalize_path("res://view/ui_art_styles.gd")
+	)
+	assert_true(
+		styles_src.contains("UiArtFlatTable.flat_spec(name)"), "_build_flat 仍经 flat_spec 解析"
+	)
+	assert_true(
+		art_src.contains("return UiArtStyles._build_flat(name, pad_l, pad_t, pad_r, pad_b)"),
+		"_build_flat 薄委托转调 UiArtStyles"
+	)

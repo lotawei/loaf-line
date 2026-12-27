@@ -242,7 +242,7 @@ func test_small_pieces_moved_with_thin_delegates() -> void:
 func test_source_contract_ui_art_line_budget() -> void:
 	var art_src := _src(ART_SCRIPT)
 	var art_lines: int = art_src.split("\n").size()
-	assert_true(art_lines <= 440, "view/ui_art.gd 应 ≤440 行（现 %d）" % art_lines)
+	assert_true(art_lines <= 250, "view/ui_art.gd 应 ≤250 行（现 %d）" % art_lines)
 	for n in MAIN_24 + LEGACY_9:
 		assert_true(art_src.contains("const %s := UiPalette.%s" % [n, n]), "别名 %s" % n)
 	assert_true(art_src.contains("static func _build_flat("), "样式构建仍在宿主")
