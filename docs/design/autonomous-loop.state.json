@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T20:23:37+08:00",
+  "updated_at": "2026-12-27T21:07:20+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-info-panel-paint-extract",
+    "id": "i18n-coverage-collect-extract",
     "status": "completed",
-    "commit": "7e7992c",
-    "at": "2026-12-27T20:23:37+08:00"
+    "commit": "9a85cea",
+    "at": "2026-12-27T21:07:20+08:00"
   },
   "items": [
     {
@@ -1900,18 +1900,25 @@
       "order": 140,
       "title": "技术债：core/i18n_coverage.gd（350 行）data/ 采集器块拆到 core/i18n_coverage_collect.gd",
       "acceptance": "拆 core/i18n_coverage.gd（350 行）：新增 core/i18n_coverage_collect.gd（I18nCoverageCollect，全 static、入参只有路径/字典/输出数组、只读 data/ 与 GameAssets、不反向引用 I18nCoverage 避免 class_name 循环）：_collect_expected/_collect_roster/_collect_items/_collect_habits/_collect_events/_collect_story/_collect_beats/_collect_leaders/_collect_tutorial/_collect_meta_and_daily/_collect_combos/_collect_stages/_collect_stall/_add/_json/_json_ids 原样搬迁（函数体逐字节一致；DATA_DIR/SKILL_FIELDS 真值迁 helper、宿主留 const 别名）；core/i18n_coverage.gd 保留 expected_fields/missing_for_current/summary_for_current/format_entry/_compare_fields 与 4 个同名 static 薄委托（_collect_expected/_add/_json/_json_ids），350→≤90 行（helper ≤300）；expected_fields() 全量 (kind,id,field) 清单与 summary_for_current/missing_for_current 拆分前后逐字节一致（sha256 基线锁 test）；新 tests/unit/test_i18n_coverage_collect.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤90/≤300 + 全 static + helper 不反向引用；_collect_expected() 与宿主 expected_fields 同源 + 各 kind 计数基线；_json/_json_ids 缺文件/缺 id 回落文件名/目录不存在返回空；_add 空 id/空 field 跳过；en_US summary covered==expected 且 missing 0 基线）；test_i18n_content*.gd 原断言不改；全量 ≥1851+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/i18n-coverage-collect-extract",
+      "started_at": "2026-12-27T20:59:09+08:00",
+      "commit": "9a85cea",
+      "done_at": "2026-12-27T21:07:20+08:00",
+      "note": "I18nCoverage data/ 采集器 16 函数迁 I18nCoverageCollect（300 行），宿主 350→71 行 + 4 薄委托；新 test 6 条",
+      "tests": 1857
+    },
+    {
+      "id": "star-aura-spec-extract",
+      "order": 141,
+      "title": "技术债：view/star_aura_table.gd（417 行）结构校验/归一化/层表块拆到 view/star_aura_spec.gd",
+      "acceptance": "拆 view/star_aura_table.gd（417 行，行锁 ≤420）：新增 view/star_aura_spec.gd（StarAuraSpec，全 static、入参只有字典/数值、不反向引用 StarAuraTable/StarAura、不碰节点）：结构校验与归一化/层表 19 个函数原样搬迁——is_valid_table/is_valid_tier/_layers_ok/_pulse_ok/spec_in/_dict_of/soft_layers_of/ground_layers_of/ground_alpha_at/ground_peak_alpha/soft_alpha_at/soft_peak_alpha/_normalize_glow/_normalize_motes/_normalize_ground/_normalize_base_glow/_normalize_halo/_normalize_sparkles/_color_of（函数体逐字节一致；MAX_ALPHA/MIN_PULSE_SEC/MAX_PULSE_SEC/MAX_PARTICLES/MAX_RADIUS/MAX_SOFT_LAYERS/MAX_HALO_LOBES/MAX_SPARKLES/MAX_SPARKLE_PX/HALO_ROTATE_MIN/HALO_ROTATE_MAX/PEAK_STEP/MAX_GROUND_LAYERS/MAX_GROUND_OUTER_ALPHA 真值迁 helper、宿主留 const 别名；SOFT_STOPS/SOFT_LEVELS/POOL_STOPS/POOL_LEVELS 仍指 StarAuraTextures）；view/star_aura_table.gd 保留 table/clear_cache/spec_for（→ StarAuraSpec.spec_in(table(), star)）、纹理与剖面薄委托（soft_texture/pool_texture/ring_texture/dot_texture/_radial/soft_level/pool_level）+ 19 个同名 static 薄委托，417 → ≤200 行（helper ≤360）；spec_in 三档归一化输出、is_valid_* 判定、层表逐条与拆分前逐字节一致（sha256 基线锁 test）；新 tests/unit/test_star_aura_spec.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤200/≤360 + 全 static + helper 不反向引用；const 别名同源 + 常量值基线；is_valid_table/is_valid_tier 正反样本（超限 alpha/radius/lobes/sparkles/soft_layers/坏类型）；spec_in 三档归一化 sha256 + 坏/空档回落 {}；soft_layers_of/ground_layers_of 截断与最外层 alpha ≤0.04；soft_alpha_at/ground_alpha_at/peak 逐点基线）；test_star_aura_table.gd/test_star_aura.gd/test_star_aura_draw.gd/test_star_aura_textures.gd 原断言不改；全量 ≥1857+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T22:28:03+08:00",
-      "id": "unit-rig-anim-extract",
-      "status": "done",
-      "commit": "bce3a5b",
-      "tests": 1495
-    },
     {
       "at": "2026-12-23T23:08:14+08:00",
       "id": "title-screen-parts-extract",
@@ -2324,6 +2331,13 @@
       "status": "done",
       "commit": "7e7992c",
       "tests": 1851
+    },
+    {
+      "at": "2026-12-27T21:07:20+08:00",
+      "id": "i18n-coverage-collect-extract",
+      "status": "done",
+      "commit": "9a85cea",
+      "tests": 1857
     }
   ]
 }
