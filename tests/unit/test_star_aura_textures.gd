@@ -220,5 +220,9 @@ func test_source_contract_and_no_reverse_refs() -> void:
 	var table_lines := table_src.split("\n").size()
 	assert_true(table_lines <= 420, "star_aura_table.gd 降到 ≤420 行（实际 %d）" % table_lines)
 	# 表早先那批契约仍在
-	assert_ne(table_src.find("const MAX_ALPHA := 0.4"), -1, "表常量真值仍在表里")
+	var spec_src := FileAccess.get_file_as_string("res://view/star_aura_spec.gd")
+	assert_ne(spec_src.find("const MAX_ALPHA := 0.4"), -1, "表常量真值迁到 StarAuraSpec")
+	assert_ne(
+		table_src.find("const MAX_ALPHA := StarAuraSpec.MAX_ALPHA"), -1, "表留别名指回 StarAuraSpec"
+	)
 	assert_true(table_src.find("static func is_valid_table") != -1, "表校验实现留在表里")
