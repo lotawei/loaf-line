@@ -210,7 +210,7 @@ func test_real_data_clean_and_source_contract() -> void:
 	assert_eq(StageSchema.validate_stage(_base_stage(), "stage_1.json").size(), 0)
 	var schema_text := FileAccess.get_file_as_string(SCHEMA_SRC)
 	var parts_text := FileAccess.get_file_as_string(PARTS_SRC)
-	assert_lte(schema_text.split("\n").size(), 401, "stage_schema.gd 必须 ≤400 行（不含末尾空行）")
+	assert_lte(schema_text.split("\n").size(), 221, "stage_schema.gd 必须 ≤220 行（不含末尾空行）")
 	# 迁移实现只在 parts，宿主不留重复实现
 	assert_true(parts_text.find("禁止按关覆盖") >= 0)
 	assert_true(schema_text.find("禁止按关覆盖") < 0)
