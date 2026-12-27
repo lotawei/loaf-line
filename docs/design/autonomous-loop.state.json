@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T16:16:11+08:00",
+  "updated_at": "2026-12-27T17:05:27+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "title-screen-parts-halves-extract",
+    "id": "debug-motion-lab-extract",
     "status": "completed",
-    "commit": "7c622ed",
-    "at": "2026-12-27T16:15:48+08:00"
+    "commit": "db5c2af",
+    "at": "2026-12-27T17:05:27+08:00"
   },
   "items": [
     {
@@ -1816,18 +1816,25 @@
       "order": 134,
       "title": "技术债：view/debug/debug_motion_lab.gd（734 行）UI 构造/格栅块拆分",
       "acceptance": "拆 view/debug/debug_motion_lab.gd（734 行）：新增 view/debug/debug_motion_lab_ui.gd（DebugMotionLabUi，全 static、host 为 lab 实例动态读写 _btn_*/_status_label/_mode/_family/_speed/_paused 并调 host 既有方法，不反向引用 DebugMotionLab）：_make_label/_make_button/_make_row_button/_build_ui/_add_footer/_sync_controls 原样搬迁（节点名 BtnBack/LabTitle/LabStatus/ControlRow/BtnReplayAll/BtnPause/BtnSpeed/BtnMode_*/BtnFamily_* 等、文案、配色、字号、信号接线逐字不变）+ UI 布局/文案常量真值（FAMILY_ORDER/FAMILY_SHORT/FAMILY_TAG/FAMILY_COLOR/MODE_SHORT/COLS/ROWS/CELL_W/CELL_H/CELL_GAP/CELL_SIZE/MARGIN_X/GRID_TOP/STAR_NOTE/SPEED_X2），宿主留 const 别名；新增 view/debug/debug_motion_lab_grid.gd（DebugMotionLabGrid，全 static、host 同上）：_build_cells/_make_cell/_anim_durations/_roster_ids/_read_json 原样搬迁（LabCell/PadArt 内嵌类随迁或保留宿主均可，但节点名/tween 行为/测试可见接口不变）；debug_motion_lab.gd 保留 public 测试接口（cell_count/cell_unit_ids/visible_cells/cell_info/rig_for/state_of/elapsed_of/mode/family/speed/is_paused/set_mode/set_family/replay_all/set_paused/set_speed/step_ms）与同名薄委托+常量别名，734→≤320 行；新 tests/unit/test_debug_motion_lab_parts.gd ≥5 条（UI 节点名/坐标/文案基线与按钮接线、_sync_controls 状态文案、格栅 24 格与 UnitRig 挂载、常量别名同源、薄委托同源+源码契约含行数锁/全 static/不反向引用/单向依赖）；test_debug_motion_lab.gd 12 条原断言不改；全量 ≥1817+5 无加载失败脚本、lint ok、validate ok、python tools 过、debug 页不在 golden（golden 6/6 应仍零差异）；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/debug-motion-lab-extract",
+      "started_at": "2026-12-27T16:51:18+08:00",
+      "commit": "db5c2af",
+      "done_at": "2026-12-27T17:05:27+08:00",
+      "note": "DebugMotionLab UI/格栅拆 DebugMotionLabUi(247)+DebugMotionLabGrid(287)，宿主 734→313，1823/1823",
+      "tests": 1823
+    },
+    {
+      "id": "debug-vfx-lab-extract",
+      "order": 135,
+      "title": "技术债：view/debug/debug_vfx_lab.gd（651 行）UI 构造/格栅与特效块拆分",
+      "acceptance": "拆 view/debug/debug_vfx_lab.gd（651 行）：新增 view/debug/debug_vfx_lab_ui.gd（DebugVfxLabUi，全 static、host 为 lab 实例动态读写 _btn_*/_status_label/_star/_family/_speed/_paused 并调 host 既有方法，不反向引用 DebugVfxLab）：_make_label/_make_button/_make_row_button/_build_ui/_add_overlay/_add_footer/_sync_controls 原样搬迁（节点名 BtnBack/LabTitle/LabStatus/ControlRow/BtnReplayAll/BtnPause/BtnSpeed/BtnStar_*/BtnFamily_*、文案、配色、字号、信号接线逐字不变）+ UI 布局/文案常量真值（FAMILY_ORDER/FAMILY_SHORT/FAMILY_TAG/FAMILY_COLOR/STARS/SPEED_X2/COLS/ROWS/CELL_W/CELL_H/CELL_GAP/CELL_SIZE/MARGIN_X/GRID_TOP/TOKEN_OFFSET/CAST_OFFSET_X/REPLAY_DELAY_MS/DEFAULT_STAR），宿主留 const 别名；新增 view/debug/debug_vfx_lab_grid.gd（DebugVfxLabGrid，全 static、host 同上，单向复用 DebugVfxLabUi 常量，不反向引用 DebugVfxLab）：_build_cells/_make_cell/_roster_ids/_read_json + 特效推进/姿势块 _advance/_advance_cell/_spawn_effect/_pose/_drop_effect/_drop_all_effects（LabCell/PadArt 内嵌类随迁或留宿主均可，节点名/tween/行为不变）；宿主保留 public 测试接口（cell_count/cell_unit_ids/visible_cells/effect_count/cell_info/effect_for/star/family/speed/is_paused/set_star/set_family/replay_all/set_paused/set_speed/step_ms）与同名薄委托 + 常量别名，651→≤320 行；data/i18n/residual_whitelist.json 为两个新 helper 各补 debug_page 条目；新 tests/unit/test_debug_vfx_lab_parts.gd ≥5 条（UI 节点名/坐标/文案与按钮接线、_sync_controls 状态文案、24 格 + VfxEffect 生成与推进、常量别名同源、薄委托同源+源码契约含行数锁/全 static/不反向引用/单向依赖）；test_debug_vfx_lab.gd 原断言不改；全量 ≥1823+5 无加载失败脚本、lint ok、validate ok、python tools 过、golden 6/6 零差异；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T18:29:33+08:00",
-      "id": "battle-fx-extract",
-      "status": "done",
-      "commit": "051998e",
-      "tests": 1458
-    },
     {
       "at": "2026-12-23T19:09:07+08:00",
       "id": "top-menu-extract",
@@ -2240,6 +2247,13 @@
       "status": "done",
       "commit": "7c622ed",
       "tests": 1817
+    },
+    {
+      "at": "2026-12-27T17:05:27+08:00",
+      "id": "debug-motion-lab-extract",
+      "status": "done",
+      "commit": "db5c2af",
+      "tests": 1823
     }
   ]
 }
