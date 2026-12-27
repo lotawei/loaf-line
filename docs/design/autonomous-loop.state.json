@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T14:57:34+08:00",
+  "updated_at": "2026-12-27T15:35:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-schema-checks-extract",
+    "id": "game-save-parts-extract",
     "status": "completed",
-    "commit": "912ef23",
-    "at": "2026-12-27T14:57:33+08:00"
+    "commit": "8567969",
+    "at": "2026-12-27T15:35:38+08:00"
   },
   "items": [
     {
@@ -1788,18 +1788,25 @@
       "order": 132,
       "title": "技术债：platform/game_save.gd（401 行）设置块与规范化 helper 拆分",
       "acceptance": "拆 platform/game_save.gd（401 行）：新增 platform/game_save_settings.gd（GameSaveSettings，全 static、host 为 GameSave 实例动态读 save.store/save.load_settings 等、不反向引用 GameSave）：load_settings/save_settings/sfx_muted/set_sfx_muted/haptics_enabled/set_haptics/bgm_enabled/set_bgm_enabled/bgm_volume/set_bgm_volume/locale/set_locale 12 个原样搬迁（函数体逻辑逐字节一致；SLOT_SETTINGS/DEFAULT_SETTINGS/DEFAULT_BGM_VOLUME/DEFAULT_LOCALE 真值迁 helper，GameSave 留 const 别名，test_bgm 读 GameSave.DEFAULT_BGM_VOLUME 原断言不改）；新增 platform/game_save_normalize.gd（GameSaveNormalize，全 static 纯函数：as_id_list/as_bool/as_locale/as_volume/as_int 原样搬迁，GameSave 留 5 个同名 _as_* static 薄委托与原断言兼容）；GameSave 留 12 个同名薄委托 + meta/run/stall/daily/finish_run 等其余方法，401→≤340 行（新 test_game_save_parts.gd 行数锁）；新 tests/unit/test_game_save_parts.gd ≥5 条（常量别名同源、规范化边界基线、设置读写经 MemorySaveStore 与宿主委托同源、薄委托源码契约 ≤340/不反向引用/全 static）；test_save_store/test_stall_store/test_stall_coins/test_daily_challenge/test_locale_persist/test_unlock_meta/test_bgm 原断言不改；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/game-save-parts-extract",
+      "started_at": "2026-12-27T15:29:23+08:00",
+      "commit": "8567969",
+      "done_at": "2026-12-27T15:35:38+08:00",
+      "note": "GameSave 设置块拆 GameSaveSettings、_as_* 拆 GameSaveNormalize，401→340 行",
+      "tests": 1812
+    },
+    {
+      "id": "title-screen-parts-halves-extract",
+      "order": 133,
+      "title": "技术债：view/title_screen_parts.gd（386 行）按 顶栏/主体块 二分",
+      "acceptance": "拆 view/title_screen_parts.gd（386 行）：新增 view/title_screen_bar.gd（TitleScreenBar，全 static、host 为 title_screen.gd 实例动态读写 _level_label/_coins_label/_stage_tag_label/_wins_label/_codex_label/_deepest_label/_streak_badge/_streak_label/_bubble_label/_bubble_anim/_coins_roller/_wins_roller/_codex_roller/_deepest_roller/_codex_total/_boss 并调 host.hooks_callback/host._on_boss_tapped，不反向引用 TitleScreen/TitleScreenParts）：flat/transparent_button_style/place/build_top_bar/fit_settings_row/build_title_plaque/build_boss/build_bubble 原样搬迁（节点名 BtnSettings/TopCoinPill/LevelBadge/TitlePlaque/BossLady/Bubble 等、坐标、文案 key、配色、字号、信号接线逐字不变）；新增 view/title_screen_main.gd（TitleScreenMain，全 static、host 同上，单向复用 TitleScreenBar.flat/place，不反向引用 TitleScreen/TitleScreenParts）：build_cta/secondary_visual/build_secondary/build_stats 原样搬迁；DESIGN_SIZE/CTA_POS/CTA_SIZE 常量真值迁 helper、view/title_screen_parts.gd 保留 const 别名（TitleScreenBar.join 方式任选其一，保持 TitleScreenParts.DESIGN_SIZE/CTA_POS/CTA_SIZE 可读且值不变）；view/title_screen_parts.gd 只留 12 个同名 static 薄委托 + 常量别名，386→≤90 行；新 tests/unit/test_title_screen_parts_halves.gd ≥5 条（顶栏/木牌/老板娘/气泡/CTA/次按钮/三格数据条节点名·坐标·文案基线、refresh_home 数值滚动与 en_US 设置钮越界拟合、薄委托同源、helper 全 static 不反向引用宿主、源码契约含行数锁 ≤90/不反向引用/单向依赖）；test_title_screen_parts.gd/test_home_redesign/test_ui_motion_pass/test_ui_motion_coin/test_home_bubble_rotate/test_i18n_en_us_layout 原断言不改；golden 6/6 零像素差异（title 零差异）；全量无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T17:07:51+08:00",
-      "id": "vfx-layer-extract",
-      "status": "done",
-      "commit": "b13235d",
-      "tests": 1446
-    },
     {
       "at": "2026-12-23T17:48:57+08:00",
       "id": "skill-info-copy-extract",
@@ -2212,6 +2219,13 @@
       "status": "done",
       "commit": "912ef23",
       "tests": 1807
+    },
+    {
+      "at": "2026-12-27T15:35:38+08:00",
+      "id": "game-save-parts-extract",
+      "status": "done",
+      "commit": "8567969",
+      "tests": 1812
     }
   ]
 }
