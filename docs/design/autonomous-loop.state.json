@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T10:45:18+08:00",
+  "updated_at": "2026-12-27T11:22:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-arena-layout-extract",
+    "id": "tutorial-overlay-flow-extract",
     "status": "completed",
-    "commit": "8995e39",
-    "at": "2026-12-27T10:45:18+08:00"
+    "commit": "f1b4b1a",
+    "at": "2026-12-27T11:22:27+08:00"
   },
   "items": [
     {
@@ -1708,18 +1708,25 @@
       "order": 126,
       "title": "技术债：view/tutorial_overlay.gd（426 行）起停/推进/步骤应用块拆到 view/tutorial_flow.gd",
       "acceptance": "新增 view/tutorial_flow.gd（TutorialFlow，全 static、host 为 TutorialOverlay 实例动态读写 _active/_step_id/_step_index/_steps/_step_by_id/_done_checked/_done_cached/_stage_key/_target_rect/_explicit_rect/_has_target/_kicker/_text/_hint/_placement/_bubble_y 并调 host 既有 helper（show_step/advance/_set_visible_state/_battle_stage/_battle_stage_ctrl/_merged_step/_resolve_named_target/_canvas_rect/_resolve_target_rect/_localized_copy/_format_copy/_refresh_bubble），不反向引用 TutorialOverlay 避免 class_name 循环）：_should_start / _start_from_state / _resolve_start_step / _tick_progress / _finish / _apply_step 原样搬迁（行为/文案/状态字段逐字不变）；view/tutorial_overlay.gd 保留 setup/_ready/is_active/current_step_id/show_step/advance/skip/sync_now/_process/_sync/_on_catcher_input 与 6 个同名薄委托，426→≤350 行；新 tests/unit/test_tutorial_flow.gd ≥5 条（薄委托 6 项 + 源码契约、_should_start 四类守门与 _done_cached 缓存、_resolve_start_step 按 phase/场上有棋/已售/有步表分支、_tick_progress 按 step_id 触发 advance 与 _finish 写 meta+清状态并隐藏、_apply_step 显式矩形/battle 分阶段/普通目标三路 + 文案字段落值）；test_tutorial_parts.gd/test_tutorial_overlay_view.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/tutorial-overlay-flow-extract",
+      "started_at": "2026-12-27T11:16:20+08:00",
+      "commit": "f1b4b1a",
+      "done_at": "2026-12-27T11:22:27+08:00",
+      "note": "拆出 view/tutorial_flow.gd（起停/推进/步骤应用块），tutorial_overlay 426→337 行；新增 test_tutorial_flow.gd 6 条",
+      "tests": 1775
+    },
+    {
+      "id": "feedback-scheduler-parts-extract",
+      "order": 127,
+      "title": "技术债：view/feedback_scheduler.gd（396 行）金样湿毛巾链/星级/跳过文案/触觉 helper 块拆到 view/feedback_scheduler_parts.gd",
+      "acceptance": "新增 view/feedback_scheduler_parts.gd（FeedbackSchedulerParts，全 static、host 为 FeedbackScheduler 实例动态调 host.status_label/_push_haptic，不反向引用 FeedbackScheduler 避免 class_name 循环）：skip_bubble_text / append_gold_wet_towel / caster_star / push_haptic 与常量 GOLD_ENEMY_FRONT_SLOTS 原样搬迁（行为/指令表/文案逐字不变，status_label 保持读 data/i18n battle.status.*）；view/feedback_scheduler.gd 保留 schedule/status_label 与 4 个同名薄委托（_skip_bubble_text/_append_gold_wet_towel/_caster_star/_push_haptic）及常量别名，396→≤300 行；新 tests/unit/test_feedback_scheduler_parts.gd ≥5 条（4 薄委托同源 + 常量别名/源码契约、skip_bubble_text 已知/未知 reason 回落 default、caster_star 三优先级夹取 1..3、push_haptic 倍速≥2.5 静音规则与 settlement/heavy 例外、append_gold_wet_towel 补湿标+姿势+damage_reduce+pad_shake+already_soft 不再补 soft haptic 与 schedule 输出逐值同源）；test_feedback_scheduler.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T12:48:34+08:00",
-      "id": "stall-page",
-      "status": "done",
-      "commit": "b87af55",
-      "tests": 1407
-    },
     {
       "at": "2026-12-23T13:30:56+08:00",
       "id": "stall-title-wear",
@@ -2132,6 +2139,13 @@
       "status": "done",
       "commit": "8995e39",
       "tests": 1769
+    },
+    {
+      "at": "2026-12-27T11:22:27+08:00",
+      "id": "tutorial-overlay-flow-extract",
+      "status": "done",
+      "commit": "f1b4b1a",
+      "tests": 1775
     }
   ]
 }
