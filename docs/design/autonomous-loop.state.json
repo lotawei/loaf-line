@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T19:44:41+08:00",
+  "updated_at": "2026-12-27T20:23:37+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-loop-debug-extract",
+    "id": "skill-info-panel-paint-extract",
     "status": "completed",
-    "commit": "4852def",
-    "at": "2026-12-27T19:44:41+08:00"
+    "commit": "7e7992c",
+    "at": "2026-12-27T20:23:37+08:00"
   },
   "items": [
     {
@@ -1886,18 +1886,25 @@
       "order": 139,
       "title": "技术债：view/skill_info_panel_view.gd（398 行）paint 绘制/富文本块拆到 view/skill_info_paint.gd",
       "acceptance": "拆 view/skill_info_panel_view.gd（398 行）：新增 view/skill_info_paint.gd（SkillInfoPaint，全 static、host 为 SkillInfoPanel 实例动态读写 _body 并调既有 helper，不反向引用 SkillInfoPanelView/SkillInfoPanel 避免 class_name 循环，同 view/skill_info_panel_view.gd / view/synergy_bar_parts.gd）：paint(host, model, portrait) 整段 + 内容构建 helper habit_progress_label/add_cost_label/rich_skill_body/color_current_damage/add_chip 原样搬迁（函数体逐字节一致；节点名 Title/Body/CostLine/HabitProgress_<id>、文案 key、配色/字号/富文本关键词着色逐字不变）+ 迁入后 SkillInfoPaint 内留私有无参薄包装保证 paint 函数体不变；view/skill_info_panel_view.gd 保留 hint_for/build/frame_style 与 6 个同名 static 薄委托（paint/habit_progress_label/add_cost_label/rich_skill_body/color_current_damage/add_chip），398→≤150 行（helper ≤280）；data/i18n/residual_whitelist.json 的 view/skill_info_panel_view.gd 中文关键词着色条目改指 view/skill_info_paint.gd（不新增 key）；新 tests/unit/test_skill_info_paint.gd ≥5 条（6 薄委托逐条源码 + 源码契约行数锁 ≤150/≤280 + 全 static + 不反向引用 + frame_style/hint_for 仍留宿主；paint unit 模型 chips/stats/1★/2★/3★/习性含 HabitProgress 节点与文案基线；paint item/散件 summary + CostLine 基线；rich_skill_body/color_current_damage 关键词着色逐段基线；habit_progress_label 三态（已激活/差 1/灰）+ 非法入参返回 null + add_chip 空串跳过/低 alpha 回落纸底）；test_skill_info_panel_view.gd 原断言不改（其 _paint/paint 直调路径仍通）；golden 6/6 零像素差异；全量 ≥1846+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/skill-info-panel-paint-extract",
+      "started_at": "2026-12-27T20:16:21+08:00",
+      "commit": "7e7992c",
+      "done_at": "2026-12-27T20:23:37+08:00",
+      "note": "skill_info_panel_view.gd 398→147 行，paint/富文本迁 SkillInfoPaint(280)；+5 用例",
+      "tests": 1851
+    },
+    {
+      "id": "i18n-coverage-collect-extract",
+      "order": 140,
+      "title": "技术债：core/i18n_coverage.gd（350 行）data/ 采集器块拆到 core/i18n_coverage_collect.gd",
+      "acceptance": "拆 core/i18n_coverage.gd（350 行）：新增 core/i18n_coverage_collect.gd（I18nCoverageCollect，全 static、入参只有路径/字典/输出数组、只读 data/ 与 GameAssets、不反向引用 I18nCoverage 避免 class_name 循环）：_collect_expected/_collect_roster/_collect_items/_collect_habits/_collect_events/_collect_story/_collect_beats/_collect_leaders/_collect_tutorial/_collect_meta_and_daily/_collect_combos/_collect_stages/_collect_stall/_add/_json/_json_ids 原样搬迁（函数体逐字节一致；DATA_DIR/SKILL_FIELDS 真值迁 helper、宿主留 const 别名）；core/i18n_coverage.gd 保留 expected_fields/missing_for_current/summary_for_current/format_entry/_compare_fields 与 4 个同名 static 薄委托（_collect_expected/_add/_json/_json_ids），350→≤90 行（helper ≤300）；expected_fields() 全量 (kind,id,field) 清单与 summary_for_current/missing_for_current 拆分前后逐字节一致（sha256 基线锁 test）；新 tests/unit/test_i18n_coverage_collect.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤90/≤300 + 全 static + helper 不反向引用；_collect_expected() 与宿主 expected_fields 同源 + 各 kind 计数基线；_json/_json_ids 缺文件/缺 id 回落文件名/目录不存在返回空；_add 空 id/空 field 跳过；en_US summary covered==expected 且 missing 0 基线）；test_i18n_content*.gd 原断言不改；全量 ≥1851+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步；不改 data/ 语义",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T21:46:47+08:00",
-      "id": "unit-card-shop-extract",
-      "status": "done",
-      "commit": "a44e6e5",
-      "tests": 1489
-    },
     {
       "at": "2026-12-23T22:28:03+08:00",
       "id": "unit-rig-anim-extract",
@@ -2310,6 +2317,13 @@
       "status": "done",
       "commit": "4852def",
       "tests": 1846
+    },
+    {
+      "at": "2026-12-27T20:23:37+08:00",
+      "id": "skill-info-panel-paint-extract",
+      "status": "done",
+      "commit": "7e7992c",
+      "tests": 1851
     }
   ]
 }
