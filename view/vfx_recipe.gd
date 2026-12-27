@@ -4,6 +4,7 @@ extends RefCounted
 ## 特效配方的数据层：`data/vfx/<id>.json` 决定层数、每层错拍/时长/混合模式/颜色/宽度，
 ## 以及命中冲击（顿帧、卡片回弹、屏震）。代码里不写死这些数——改观感只改 JSON。
 ## 全是静态函数：headless 单测直接调用，不构造节点、不依赖场景树。
+## 校验与查询块原样迁到 `VfxRecipeQuery`、归一化块迁到 `VfxRecipeNorm`，这里只留编排与薄委托。
 
 const DIR := "res://data/vfx"
 const LAYER_LIFE_MIN_MS := VfxRecipeNorm.LAYER_LIFE_MIN_MS
@@ -23,57 +24,11 @@ const MAX_FLOAT_DELAY_MS := VfxRecipeNorm.MAX_FLOAT_DELAY_MS
 ## 命中圆心的上下偏移上限：够把光圈挪到脸下方，又不至于跑到卡片外
 const MAX_IMPACT_OFFSET_Y := VfxRecipeNorm.MAX_IMPACT_OFFSET_Y
 const BLEND_ADD := VfxRecipeNorm.BLEND_ADD
-const BLEND_MIX := "mix"
-const BLENDS := [BLEND_ADD, BLEND_MIX]
-const EASES := ["linear", "out_quad", "out_cubic", "in_out_quad"]
-## 层的画法：刀身 / 命中闪光 / 残留 / 星芒射线 / 上浮颗粒 / 弧段（护盾半环）
-## + 软光池 / 连线 / 诅咒标记
-## + 语义图元：音符 / 云团 / 水滴 / 十字 / 折线 / 穹顶 / 厚楔（战斗大类可辨）
-## + 元素系：火舌 / 火星 / 冰晶 / 霜环 / 水波 / 水花 / 烟团 / 毒雾 / 气泡 / 眩晕 / 薄雾
-const KINDS := [
-	"blade",
-	"flash",
-	"residue",
-	"burst",
-	"mote",
-	"ring",
-	"pool",
-	"link",
-	"mark",
-	"note",
-	"cloud",
-	"droplet",
-	"plus",
-	"bolt",
-	"dome",
-	"wedge",
-	"flame",
-	"ember",
-	"shard",
-	"frost_ring",
-	"ripple",
-	"splash",
-	"smoke",
-	"miasma",
-	"bubble",
-	"dizzy",
-	"mist",
-]
-## 余韵层：主击层落定后仍留在命中点 / 地面上的形态（水波 / 水洼 / 残烟 / 毒池 / 星圈 /
-## 霜环 / 余烬 / 标记 / 残影）。每个技能至少一层，且结束时间要晚于主击层（见 skill-cast Phase 2）。
-const RESIDUE_KINDS := [
-	"pool",
-	"ripple",
-	"smoke",
-	"mist",
-	"bubble",
-	"dizzy",
-	"ring",
-	"frost_ring",
-	"mark",
-	"ember",
-	"residue",
-]
+const BLEND_MIX := VfxRecipeQuery.BLEND_MIX
+const BLENDS := VfxRecipeQuery.BLENDS
+const EASES := VfxRecipeQuery.EASES
+const KINDS := VfxRecipeQuery.KINDS
+const RESIDUE_KINDS := VfxRecipeQuery.RESIDUE_KINDS
 const DEFAULT_COLOR := VfxRecipeNorm.DEFAULT_COLOR
 const DEFAULT_CORE_COLOR := VfxRecipeNorm.DEFAULT_CORE_COLOR
 const SQUASH_MIN := VfxRecipeNorm.SQUASH_MIN
@@ -138,34 +93,6 @@ static func clear_cache() -> void:
 	GameAssets.clear_cache()
 
 
-## 结构校验：层数、层的种类、时长区间、错拍非负、混合模式与颜色认得出。
-static func is_valid_recipe(raw: Dictionary) -> bool:
-	var layers: Variant = raw.get("layers", [])
-	if typeof(layers) != TYPE_ARRAY:
-		return false
-	var list: Array = layers
-	if list.is_empty():
-		return false
-	for entry in list:
-		if typeof(entry) != TYPE_DICTIONARY:
-			return false
-		var layer: Dictionary = entry
-		if not KINDS.has(str(layer.get("kind", ""))):
-			return false
-		if not BLENDS.has(str(layer.get("blend", BLEND_ADD))):
-			return false
-		if not EASES.has(str(layer.get("ease", "out_quad"))):
-			return false
-		var life := int(layer.get("life_ms", 0))
-		if life < LAYER_LIFE_MIN_MS or life > LAYER_LIFE_MAX_MS:
-			return false
-		if int(layer.get("start_ms", 0)) < 0:
-			return false
-		if layer.has("color") and not _is_color(layer["color"]):
-			return false
-	return true
-
-
 ## 补齐缺省值并把越界数字夹回安全区间；下游拿到的每层字段都是齐的。
 static func normalize(raw: Dictionary) -> Dictionary:
 	var out := {
@@ -190,32 +117,6 @@ static func normalize(raw: Dictionary) -> Dictionary:
 	return out
 
 
-## 配方级星阶缩放 / tier 键归一化原样迁到 VfxRecipeNorm。
-static func _normalize_tier_scale(value: Variant) -> Dictionary:
-	return VfxRecipeNorm._normalize_tier_scale(value)
-
-
-static func _tier_scale_key(raw: String) -> String:
-	return VfxRecipeNorm._tier_scale_key(raw)
-
-
-## 总时长至少覆盖最后一层的结束时间，配方写短了也不截断画面。
-static func total_ms(recipe: Dictionary) -> int:
-	var total := int(recipe.get("total_ms", 0))
-	for layer in recipe.get("layers", []):
-		total = maxi(total, int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0)))
-	return total
-
-
-## 命中圆心的下移量：光圈要避开角色脸部，但必须和光束终点同一点。
-## 表现层只认这一个数——圆心与光束终点各挪一次，绝不允许只挪一边。
-static func impact_offset_y(recipe: Dictionary) -> float:
-	var impact: Variant = recipe.get("impact", {})
-	if typeof(impact) != TYPE_DICTIONARY:
-		return 0.0
-	return clampf(float(impact.get("offset_y", 0.0)), -MAX_IMPACT_OFFSET_Y, MAX_IMPACT_OFFSET_Y)
-
-
 ## 受击反馈的单一负责人判定：配方声明了白闪或抖动，这条通道就整条归它，
 ## 旧路径（BattleFx 的命中染色 / 命中闪白）必须让位。全是数据判定，不看时间窗、不靠运气。
 static func owns_hit_feedback(vfx_id: String) -> bool:
@@ -230,44 +131,50 @@ static func owns_hit_feedback(vfx_id: String) -> bool:
 	)
 
 
+## 校验与查询块原样迁到 VfxRecipeQuery，这里留同名薄委托。
+static func is_valid_recipe(raw: Dictionary) -> bool:
+	return VfxRecipeQuery.is_valid_recipe(raw)
+
+
+static func total_ms(recipe: Dictionary) -> int:
+	return VfxRecipeQuery.total_ms(recipe)
+
+
+static func impact_offset_y(recipe: Dictionary) -> float:
+	return VfxRecipeQuery.impact_offset_y(recipe)
+
+
 static func end_ms(layer: Dictionary) -> int:
-	return int(layer.get("start_ms", 0)) + int(layer.get("life_ms", 0))
+	return VfxRecipeQuery.end_ms(layer)
 
 
-## 该层是不是余韵层：只认 kind 闭集，数据驱动。
 static func is_residue_layer(layer: Dictionary) -> bool:
-	return RESIDUE_KINDS.has(str(layer.get("kind", "")))
+	return VfxRecipeQuery.is_residue_layer(layer)
 
 
 static func residue_layers(recipe: Dictionary) -> Array:
-	var out: Array = []
-	for entry in recipe.get("layers", []):
-		if typeof(entry) == TYPE_DICTIONARY and is_residue_layer(entry):
-			out.append(entry)
-	return out
+	return VfxRecipeQuery.residue_layers(recipe)
 
 
-## 余韵层最晚结束时间（ms）；没有余韵层返回 0。
 static func residue_end_ms(recipe: Dictionary) -> int:
-	var best := 0
-	for entry in recipe.get("layers", []):
-		if typeof(entry) == TYPE_DICTIONARY and is_residue_layer(entry):
-			best = maxi(best, end_ms(entry))
-	return best
+	return VfxRecipeQuery.residue_end_ms(recipe)
 
 
-## 主击层（非余韵 kind）最晚结束时间（ms）；全是余韵 kind 时返回 0。
 static func main_end_ms(recipe: Dictionary) -> int:
-	var best := 0
-	for entry in recipe.get("layers", []):
-		if typeof(entry) == TYPE_DICTIONARY and not is_residue_layer(entry):
-			best = maxi(best, end_ms(entry))
-	return best
+	return VfxRecipeQuery.main_end_ms(recipe)
 
 
-## 主击层结束后余韵还留多久（ms）；<= 0 表示余韵被主击层压住。
 static func residue_tail_ms(recipe: Dictionary) -> int:
-	return residue_end_ms(recipe) - main_end_ms(recipe)
+	return VfxRecipeQuery.residue_tail_ms(recipe)
+
+
+## 归一化块原样迁到 VfxRecipeNorm，这里留同名薄委托。
+static func _normalize_tier_scale(value: Variant) -> Dictionary:
+	return VfxRecipeNorm._normalize_tier_scale(value)
+
+
+static func _tier_scale_key(raw: String) -> String:
+	return VfxRecipeNorm._tier_scale_key(raw)
 
 
 static func _optional_ms(value: Variant) -> int:

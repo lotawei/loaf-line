@@ -379,8 +379,8 @@ func test_source_contract_and_line_budget() -> void:
 	assert_ne(recipe_src, "", "读到 vfx_recipe.gd")
 	assert_ne(norm_src, "", "读到 vfx_recipe_norm.gd")
 	assert_true(
-		recipe_src.split("\n").size() <= 300,
-		"vfx_recipe.gd 应 ≤300 行（现 %d）" % recipe_src.split("\n").size()
+		recipe_src.split("\n").size() <= 215,
+		"vfx_recipe.gd 应 ≤215 行（现 %d）" % recipe_src.split("\n").size()
 	)
 	assert_true(norm_src.contains("class_name VfxRecipeNorm"), "helper 声明 class_name VfxRecipeNorm")
 	assert_true(norm_src.contains("extends RefCounted"), "VfxRecipeNorm 是纯 RefCounted")
