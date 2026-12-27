@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T06:46:25+08:00",
+  "updated_at": "2026-12-28T07:40:00+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "star-aura-norm-extract",
+    "id": "vfx-recipe-query-extract",
     "status": "completed",
-    "commit": "1350f77",
-    "at": "2026-12-28T06:46:25+08:00"
+    "commit": "3ca876f",
+    "at": "2026-12-28T07:40:00+08:00"
   },
   "items": [
     {
@@ -2032,6 +2032,18 @@
       "order": 150,
       "title": "技术债：view/vfx_recipe.gd（298 行，测锁 ≤300）校验与查询块拆到 view/vfx_recipe_query.gd",
       "acceptance": "拆 view/vfx_recipe.gd（298 行，test_vfx_recipe_norm 锁 ≤300 仅余 2 行）：新增 view/vfx_recipe_query.gd（VfxRecipeQuery，全 static 纯函数、入参只有字典/字符串/数值、不碰节点树、不反向引用 VfxRecipe，可前向依赖叶子 helper VfxRecipeNorm）：is_valid_recipe/total_ms/impact_offset_y/end_ms/is_residue_layer/residue_layers/residue_end_ms/main_end_ms/residue_tail_ms 原样搬迁（函数体逐字节一致，仅 is_valid_recipe 内 _is_color 改直调 VfxRecipeNorm._is_color 等价；被消费的 KINDS/BLENDS/EASES/RESIDUE_KINDS 常量真值迁 helper、宿主留 const 别名，LAYER_LIFE_*/BLEND_ADD 可读 VfxRecipeNorm 别名）；view/vfx_recipe.gd 留 path_for/has_recipe/load_recipe/clear_cache/normalize/owns_hit_feedback + 9 个同名 static 薄委托 + 7 个 VfxRecipeNorm 薄委托与常量别名，298 → ≤200 行（helper ≤180；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（78 份 data/vfx/*.json 的 is_valid_recipe + total_ms/impact_offset_y/residue_layers/residue_end_ms/main_end_ms/residue_tail_ms 输出 sha256）；新增 tests/unit/test_vfx_recipe_query.gd ≥5 条；test_vfx_recipe_norm.gd/test_vfx_recipe_pack.gd 等原断言不改（仅行数锁/常量真值归属断言可改指 helper）；全量 ≥1911+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "commit": "3ca876f",
+      "done_at": "2026-12-28T07:40:00+08:00",
+      "tests": 1917,
+      "note": "view/vfx_recipe.gd 校验与查询块拆到 VfxRecipeQuery（298→205，helper 148）；78 份配方探针逐字节一致；6 条新测试"
+    },
+    {
+      "id": "run-shop-roll-extract",
+      "order": 151,
+      "title": "技术债：sim/run_loop.gd（642 行，测锁 ≤650）商店/事件抽取块拆到 sim/run_shop_roll.gd",
+      "acceptance": "拆 sim/run_loop.gd（642 行，test_run_debug 锁 ≤650 仅余 8 行）：新增 sim/run_shop_roll.gd（RunShopRoll，全 static、host 为 RunLoop 实例动态读写 _rng/_shop/_shop_event/_event_catalog/_carried_frozen_offers/_shop_item_offers_forced/_force_snack_next_shop/_catalog/_item_catalog/_memory/_round_index/_stage_tables/_roll_modifiers/_master_seed/_leader_id/_leader_catalog/_last_roll_reports 并调 host _pool_ids()，不反向引用 RunLoop 避免 class_name 循环，同 run_shop_actions.gd/run_battle_flow.gd）：_roll_shop_event/_roll_shop/_shop_weight_band/_roll_rarity 原样搬迁（函数体逐字节一致，Callable(host, \"_roll_shop_event\") 接线与 ShopRoller ctx 键顺序逐字不变）；sim/run_loop.gd 留 4 个同名薄委托（_roll_shop/_roll_shop_event/_shop_weight_band/_roll_rarity），642 → ≤605 行（helper ≤85；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（20 seeds × 6 回合 start_run + _roll_shop 货架输出 + _shop_event + last_roll_reports JSON sha256）；新增 tests/unit/test_run_shop_roll.gd ≥5 条；test_run_debug.gd/test_lean_run_loop*.gd/test_shop_roller.gd 原断言不改（仅 run_loop.gd 行数锁可改指实际值）；balance fixtures 与 shop_roll_parity.json 未改；全量 ≥1917+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
@@ -2456,6 +2468,13 @@
       "status": "done",
       "commit": "1350f77",
       "tests": 1911
+    },
+    {
+      "at": "2026-12-28T07:40:00+08:00",
+      "id": "vfx-recipe-query-extract",
+      "status": "done",
+      "commit": "3ca876f",
+      "tests": 1917
     }
   ]
 }
