@@ -60,6 +60,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 129 | `ui-art-styles-extract` | 技术债：`view/ui_art.gd`（438 行，锁 ≤440）扁平样式构建块拆到 `view/ui_art_styles.gd` | 新增 `view/ui_art_styles.gd`（`UiArtStyles`，全 static：`flat_style`/`_build_flat`/`_with_alpha`/`card_style`/`paper_style`/`sheet_style`/`soft_panel_style`/`wood_frame_style`/`frost_style`/`_pill`/`chip_style`/`mini_chip_style`/`grabber_style`/`nameplate_style`/`bench_tag_style`/`wood_pad_style`/`wood_pad_state_style`/`pill_style`/`bar_bg_style`/`bar_fill_style`/`button_styles`/`_text_button_styles`/`_text_button_style`/`style_button`/`floating_panel` + `static var _style_cache` 原样搬迁，不反向引用 UiArt）；`view/ui_art.gd` 保留 33 色 const 别名、贴图/色板薄委托与同名 static 薄委托 + `_theme_sig` 薄委托，`_style_cache` 不再留宿主，438→≤250 行；新 `tests/unit/test_ui_art_styles.gd` ≥5 条（薄委托同源 + 源码契约 ≤250/≤330 + 无反向引用、StyleBoxFlat 无描边 + meta 基线、alpha 分档缓存、button_styles 三态、pill/chip/bar/grabber/nameplate/wood_pad 基线）；`test_ui_palette`/`test_ui_art_textures`/`test_ui_art_flat_table`/`test_flat_ui_skin` 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
