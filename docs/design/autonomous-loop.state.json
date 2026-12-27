@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T14:13:10+08:00",
+  "updated_at": "2026-12-27T14:57:34+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "combatant-resources-extract",
+    "id": "stage-schema-checks-extract",
     "status": "completed",
-    "commit": "71ccc00",
-    "at": "2026-12-27T14:13:10+08:00"
+    "commit": "912ef23",
+    "at": "2026-12-27T14:57:33+08:00"
   },
   "items": [
     {
@@ -1774,18 +1774,25 @@
       "order": 131,
       "title": "技术债：sim/stage_schema.gd（397 行，锁 ≤400）validate_stage/validate_leader/validate_roster 校验主体拆到 sim/stage_schema_checks.gd",
       "acceptance": "新增 sim/stage_schema_checks.gd（StageSchemaChecks，全 static、入参只有 Variant/字符串/字典/错误数组、不碰节点树、不反向引用 StageSchema）：validate_stage/validate_leader/validate_roster 三个校验主体 + _run_stage_file_exists 原样搬迁（函数体逐字节一致；空 ctx 的 context() 兜底由宿主 StageSchema.validate_* 薄委托先补好再传入；_is_int/_validate_* 走 StageSchemaParts）；sim/stage_schema.gd 留 3 个同名薄委托 + validate_all/context/_json_files/_parse_json_file/_read_json_maybe，397→≤220 行（test_stage_schema_parts 行数锁同步 ≤220）；102 组坏数据样本 errors JSON sha256 与拆分前逐字节一致（基线锁 test_stage_schema_checks.gd）；新 tests/unit/test_stage_schema_checks.gd ≥5 条；test_stage_schema_parts/test_stage_schema 原断言不改；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stage-schema-checks-extract",
+      "started_at": "2026-12-27T14:47:26+08:00",
+      "commit": "912ef23",
+      "done_at": "2026-12-27T14:57:33+08:00",
+      "note": "StageSchemaChecks 拆分：stage_schema.gd 397→209 行，102 组样本 sha 一致，+6 tests",
+      "tests": 1807
+    },
+    {
+      "id": "game-save-parts-extract",
+      "order": 132,
+      "title": "技术债：platform/game_save.gd（401 行）设置块与规范化 helper 拆分",
+      "acceptance": "拆 platform/game_save.gd（401 行）：新增 platform/game_save_settings.gd（GameSaveSettings，全 static、host 为 GameSave 实例动态读 save.store/save.load_settings 等、不反向引用 GameSave）：load_settings/save_settings/sfx_muted/set_sfx_muted/haptics_enabled/set_haptics/bgm_enabled/set_bgm_enabled/bgm_volume/set_bgm_volume/locale/set_locale 12 个原样搬迁（函数体逻辑逐字节一致；SLOT_SETTINGS/DEFAULT_SETTINGS/DEFAULT_BGM_VOLUME/DEFAULT_LOCALE 真值迁 helper，GameSave 留 const 别名，test_bgm 读 GameSave.DEFAULT_BGM_VOLUME 原断言不改）；新增 platform/game_save_normalize.gd（GameSaveNormalize，全 static 纯函数：as_id_list/as_bool/as_locale/as_volume/as_int 原样搬迁，GameSave 留 5 个同名 _as_* static 薄委托与原断言兼容）；GameSave 留 12 个同名薄委托 + meta/run/stall/daily/finish_run 等其余方法，401→≤340 行（新 test_game_save_parts.gd 行数锁）；新 tests/unit/test_game_save_parts.gd ≥5 条（常量别名同源、规范化边界基线、设置读写经 MemorySaveStore 与宿主委托同源、薄委托源码契约 ≤340/不反向引用/全 static）；test_save_store/test_stall_store/test_stall_coins/test_daily_challenge/test_locale_persist/test_unlock_meta/test_bgm 原断言不改；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T16:24:46+08:00",
-      "id": "vfx-shapes-extract",
-      "status": "done",
-      "commit": "eeda650",
-      "tests": 1441
-    },
     {
       "at": "2026-12-23T17:07:51+08:00",
       "id": "vfx-layer-extract",
@@ -2198,6 +2205,13 @@
       "status": "done",
       "commit": "71ccc00",
       "tests": 1801
+    },
+    {
+      "at": "2026-12-27T14:57:33+08:00",
+      "id": "stage-schema-checks-extract",
+      "status": "done",
+      "commit": "912ef23",
+      "tests": 1807
     }
   ]
 }
