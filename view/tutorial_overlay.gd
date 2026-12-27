@@ -169,88 +169,23 @@ func _merged_step(step: Dictionary, override: Dictionary) -> Dictionary:
 
 
 func _should_start() -> bool:
-	if _active or _demo == null or _demo._run == null:
-		return false
-	if not is_visible_in_tree():
-		return false
-	var snap: Dictionary = _demo._run.snapshot()
-	if str(snap.get("leader_id", "")) == "":
-		return false
-	if int(snap.get("round_index", 0)) != 1:
-		return false
-	var phase := int(snap.get("phase", -1))
-	if (
-		phase != RunLoop.Phase.SHOP
-		and phase != RunLoop.Phase.LINEUP
-		and phase != RunLoop.Phase.BATTLE
-	):
-		return false
-	if not _done_checked:
-		_done_checked = true
-		_done_cached = GameSave.new().tutorial_done()
-	return not _done_cached
+	return TutorialFlow.should_start(self)
 
 
 func _start_from_state() -> void:
-	var step_id := _resolve_start_step()
-	if step_id == "":
-		return
-	show_step(step_id, Rect2())
+	TutorialFlow.start_from_state(self)
 
 
 func _resolve_start_step() -> String:
-	## 中途进局（续玩 / 读档）按当前状态挑步骤，不把已完成的动作再教一遍。
-	if _steps.is_empty():
-		return ""
-	if not _step_by_id.has("buy"):
-		return str((_steps[0] as Dictionary).get("id", ""))
-	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.BATTLE:
-		return "explain" if _step_by_id.has("explain") else _last_step_id()
-	if _has_field_unit():
-		return "battle" if _step_by_id.has("battle") else _last_step_id()
-	if phase == RunLoop.Phase.LINEUP or _any_sold_offer():
-		return "deploy" if _step_by_id.has("deploy") else _last_step_id()
-	return "buy"
+	return TutorialFlow.resolve_start_step(self)
 
 
 func _tick_progress() -> void:
-	if not _active:
-		return
-	match _step_id:
-		"buy":
-			if _any_sold_offer():
-				advance()
-		"deploy":
-			if _has_field_unit():
-				advance()
-		"battle":
-			var phase := int(_demo._run.snapshot().get("phase", -1))
-			if (
-				phase == RunLoop.Phase.BATTLE
-				or phase == RunLoop.Phase.SETTLE
-				or phase == RunLoop.Phase.RUN_CLEAR
-				or phase == RunLoop.Phase.RUN_OVER
-			):
-				advance()
-		_:
-			pass
+	TutorialFlow.tick_progress(self)
 
 
 func _finish() -> void:
-	## 完成 / 跳过：写 meta.tutorial_done=true，之后任何一趟都不再出现。
-	GameSave.new().mark_tutorial_done()
-	_done_checked = true
-	_done_cached = true
-	_active = false
-	_step_id = ""
-	_step_index = -1
-	_stage_key = ""
-	_has_target = false
-	_target_rect = Rect2()
-	_explicit_rect = Rect2()
-	_time = 0.0
-	_set_visible_state(false)
+	TutorialFlow.finish(self)
 
 
 func _on_catcher_input(event: InputEvent) -> void:
@@ -267,31 +202,7 @@ func _on_catcher_input(event: InputEvent) -> void:
 
 
 func _apply_step(step: Dictionary) -> void:
-	_target_rect = Rect2()
-	var copy: Dictionary = step
-	var stage_key := ""
-	if _explicit_rect.size.x > 0.0:
-		_target_rect = _explicit_rect
-	elif str(step.get("id", "")) == "battle":
-		var stage := _battle_stage()
-		_stage_key = stage
-		stage_key = stage
-		var stages: Dictionary = step.get("stages", {}) if step.get("stages") is Dictionary else {}
-		if stages.has(stage) and stages[stage] is Dictionary:
-			copy = _merged_step(step, stages[stage])
-		var named := str(copy.get("target", ""))
-		var ctrl: Control = _resolve_named_target(named) if named != "" else _battle_stage_ctrl()
-		_target_rect = _canvas_rect(ctrl)
-	else:
-		_target_rect = _resolve_target_rect(step)
-	copy = _localized_copy(step, copy, stage_key)
-	_has_target = _target_rect.size.x > 0.0 and _target_rect.size.y > 0.0
-	_kicker = str(copy.get("kicker", ""))
-	_text = _format_copy(str(copy.get("text", "")))
-	_hint = str(copy.get("hint", ""))
-	_placement = str(copy.get("placement", "above"))
-	_bubble_y = float(copy.get("bubble_y", -1.0))
-	_refresh_bubble()
+	TutorialFlow.apply_step(self, step)
 
 
 func _sync() -> void:
