@@ -22,6 +22,14 @@
       "kind": "debug_page",
       "reason": "调试页（--route=debug_vfx），非玩家界面，不进 en_US 抽帧范围"
     },
+    "view/debug/debug_vfx_lab_ui.gd": {
+      "kind": "debug_page",
+      "reason": "调试页 UI 构建块（--route=debug_vfx），非玩家界面，不进 en_US 抽帧范围"
+    },
+    "view/debug/debug_vfx_lab_grid.gd": {
+      "kind": "debug_page",
+      "reason": "调试页格栅与特效循环块（--route=debug_vfx），非玩家界面，不进 en_US 抽帧范围"
+    },
     "view/game_router.gd": {
       "kind": "metadata",
       "reason": "ROUTES title 元信息给文档/调试看，不渲染；其余是 push_error 诊断日志"
