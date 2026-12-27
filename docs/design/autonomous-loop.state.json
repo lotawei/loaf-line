@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T12:45:25+08:00",
+  "updated_at": "2026-12-27T13:30:09+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "habit-effects-halves-extract",
+    "id": "ui-art-styles-extract",
     "status": "completed",
-    "commit": "d92d914",
-    "at": "2026-12-27T12:44:55+08:00"
+    "commit": "6a06088",
+    "at": "2026-12-27T13:29:39+08:00"
   },
   "items": [
     {
@@ -1748,18 +1748,25 @@
       "order": 129,
       "title": "技术债：view/ui_art.gd（438 行，锁 ≤440）扁平样式构建块拆到 view/ui_art_styles.gd",
       "acceptance": "新增 view/ui_art_styles.gd（UiArtStyles，全 static、仅 StyleBox 构建 + static var _style_cache 缓存 + ThemeConfig 读表，不碰节点树、不反向引用 UiArt/UiPalette 之外无依赖）：flat_style/_theme_sig/_build_flat/_with_alpha/card_style/paper_style/sheet_style/soft_panel_style/wood_frame_style/frost_style/_pill/chip_style/mini_chip_style/grabber_style/nameplate_style/bench_tag_style/wood_pad_style/wood_pad_state_style/pill_style/bar_bg_style/bar_fill_style/button_styles/_text_button_styles/_text_button_style/style_button/floating_panel 原样搬迁（函数体逐字节一致，无描边、缓存键拼 _theme_sig、meta flat/flat_shadow 逐字不变）；view/ui_art.gd 保留 33 色 const 别名、贴图/模板色板薄委托（UiArtTextures/UiPalette/UiArtFlatTable/UiArtText）、font_size/space/apply_theme_config/stars/style_scroll/ink_text 与上述同名 static 薄委托 + _theme_sig 薄委托，_style_cache 不再留在宿主，438→≤250 行；新 tests/unit/test_ui_art_styles.gd ≥5 条（薄委托同源 + 源码契约 ≤250/≤330 + 无反向引用、flat_style/paper_style/sheet_style/soft_panel_style 返回 StyleBoxFlat 无描边 + meta 基线、_with_alpha 分档缓存与 alpha 夹取、button_styles 三态/按压边距/style_button 落盘、pill/chip/bar/grabber/nameplate/wood_pad 样式基线）；test_ui_palette/test_ui_art_textures/test_ui_art_flat_table/test_flat_ui_skin 原断言不改（若它们锁了 UiArt 行数/源码 token 需同步守门断言而非删行为）；全量无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/ui-art-styles-extract",
+      "started_at": "2026-12-27T13:16:21+08:00",
+      "commit": "6a06088",
+      "done_at": "2026-12-27T13:29:39+08:00",
+      "note": "ui_art.gd 扁平样式块拆到 UiArtStyles（438→250），新增 test_ui_art_styles 5 条",
+      "tests": 1792
+    },
+    {
+      "id": "combatant-resources-extract",
+      "order": 130,
+      "title": "技术债：sim/combatant.gd（464 行，红线 ≤470）护盾/攻击加成/减伤计量块拆到 sim/combatant_resources.gd",
+      "acceptance": "新增 sim/combatant_resources.gd（CombatantResources，全 static、host 为 Combatant 实例动态读写 _shield/_shield_gained/_stretch_ready/_attack_bonus/_temp_damage_reduce 等并调 host 既有薄委托，不反向引用 Combatant）：heal/_add_shield/_shield_value/shield_gained/_absorb_with_shield/_mark_stretch_ready/consume_stretch_bonus/_add_attack_bonus/_attack_bonus_value/consume_attack_bonus/_damage_reduce/set_temp_damage_reduce/_mark_acted/_tick_towel_cover/_mark_just_yawned/_has_just_yawned/_set_last_attacker/last_attacker_cell 原样搬迁（函数体逐字节一致）；sim/combatant.gd 留同名薄委托，464→≤360 行；新 tests/unit/test_combatant_resources.gd ≥5 条（薄委托同源 + 源码契约 ≤360/≤260 + 不反向引用、heal/护盾吸收与记账、攻击加成叠加消费、伸缩与上一攻击者记账、_damage_reduce 合计）；test_combatant_states/test_combatant 原断言不改（行数断言同步 ≤360）；全量无加载失败脚本、lint ok、golden 6/6、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T15:00:44+08:00",
-      "id": "tutorial-overlay-extract",
-      "status": "done",
-      "commit": "4c8375d",
-      "tests": 1429
-    },
     {
       "at": "2026-12-23T15:41:35+08:00",
       "id": "stall-screen-extract",
@@ -2172,6 +2179,13 @@
       "status": "done",
       "commit": "d92d914",
       "tests": 1787
+    },
+    {
+      "at": "2026-12-27T13:29:39+08:00",
+      "id": "ui-art-styles-extract",
+      "status": "done",
+      "commit": "6a06088",
+      "tests": 1792
     }
   ]
 }
