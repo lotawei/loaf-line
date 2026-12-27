@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T11:22:44+08:00",
+  "updated_at": "2026-12-27T12:00:26+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -1722,6 +1722,14 @@
       "order": 127,
       "title": "技术债：view/feedback_scheduler.gd（396 行）金样湿毛巾链/星级/跳过文案/触觉 helper 块拆到 view/feedback_scheduler_parts.gd",
       "acceptance": "新增 view/feedback_scheduler_parts.gd（FeedbackSchedulerParts，全 static、host 为 FeedbackScheduler 实例动态调 host.status_label/_push_haptic，不反向引用 FeedbackScheduler 避免 class_name 循环）：skip_bubble_text / append_gold_wet_towel / caster_star / push_haptic 与常量 GOLD_ENEMY_FRONT_SLOTS 原样搬迁（行为/指令表/文案逐字不变，status_label 保持读 data/i18n battle.status.*）；view/feedback_scheduler.gd 保留 schedule/status_label 与 4 个同名薄委托（_skip_bubble_text/_append_gold_wet_towel/_caster_star/_push_haptic）及常量别名，396→≤300 行；新 tests/unit/test_feedback_scheduler_parts.gd ≥5 条（4 薄委托同源 + 常量别名/源码契约、skip_bubble_text 已知/未知 reason 回落 default、caster_star 三优先级夹取 1..3、push_haptic 倍速≥2.5 静音规则与 settlement/heavy 例外、append_gold_wet_towel 补湿标+姿势+damage_reduce+pad_shake+already_soft 不再补 soft haptic 与 schedule 输出逐值同源）；test_feedback_scheduler.gd 原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "habit-effects-halves-extract",
+      "order": 128,
+      "title": "技术债：sim/habit_effects.gd（390 行）按 受击结算 / 跳过·连携 拆两半（sim/habit_hit_effects.gd + sim/habit_skip_effects.gd）",
+      "acceptance": "新增 sim/habit_hit_effects.gd（HabitHitEffects：on_hit_resolved / before_damage）与 sim/habit_skip_effects.gd（HabitSkipEffects：on_faint / try_cheat_death / on_unit_skipped / try_pass_buck / try_join_attack / side_has_item / note_target_hit），全 static、host 为 HabitRuntime 实例动态读 host._lines/_target_hits/_blessing_used 并调 host.active_tier/effect_param/has_effect/adjacent_slots/_emit_habit，两 helper 均不反向引用 HabitRuntime 与 HabitEffects（同 philosophy-passives-halves-extract），函数体逐字节原样搬迁（事件字段 / RNG 顺序逐字不变）；sim/habit_effects.gd 只留 9 个同名 static 薄委托 + LAY_FLAT_SKIP_REASONS 常量别名，390→≤120 行；新 tests/unit/test_habit_effects_halves.gd ≥5 条（薄委托 9 项 + 常量别名 + 源码契约 ≤120/≤140/≤300 行 + 两 helper 不反向引用 + 单向依赖或无 class_name 循环守门、hit 半/ skip 半薄委托与 helper 逐值基线与原 test_habit_effects 覆盖的行为同源）；test_habit_effects.gd 11 条原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
