@@ -2,7 +2,7 @@ extends GutTest
 
 ## sim/combatant_states.gd（从 sim/combatant.gd 迁出的状态 / 装死 / 躲藏 / 洗澡 / 拖鞋块）直测
 ## + combatant.gd 薄委托契约：status 施加·拍数·清除·消费 / 大智若愚免疫 / 装死 tick·复活·守门·强醒 /
-## hide / bath / slipper 进出与拍数 / mark_fainted 状态清空 / 薄委托与源码契约（≤470 行 + helper 不反向引用）。
+## hide / bath / slipper 进出与拍数 / mark_fainted 状态清空 / 薄委托与源码契约（≤360 行 + helper 不反向引用）。
 ## 行为与原 sim/combatant.gd 实现逐字一致。
 
 const COMBATANT_SRC := "res://sim/combatant.gd"
@@ -223,7 +223,7 @@ func test_thin_delegates_and_source_contract() -> void:
 	]:
 		assert_false(combatant_src.contains(gone), "迁出实现不应留在 combatant.gd：%s" % gone)
 	var lines := combatant_src.split("\n")
-	assert_lte(lines.size(), 471, "sim/combatant.gd 行数红线 ≤470（实际 %d）" % lines.size())
+	assert_lte(lines.size(), 360, "sim/combatant.gd 行数红线 ≤360（实际 %d）" % lines.size())
 	for raw in helper_src.split("\n"):
 		var code := str(raw).strip_edges()
 		if code.begins_with("#"):

@@ -11,6 +11,8 @@ extends RefCounted
 ## `_enable_habit_play_dead` / `enter_play_dead` / `_force_wake` / `_enter_hide` / `hide_pounces` /
 ## `_tick_hide` / `_enter_bath` / `_mark_bath_skipped` / `_end_bath` / `_does_bath_spill` /
 ## `_enter_slipper` / `_can_enter_slipper` / `_tick_slipper` 同名薄委托，既有调用路径不变。
+## 另承接 setup() 的每场状态初值 `reset_battle_state` / `reset_immunities`，状态谓词 `is_untargetable` /
+## `can_act` / `has_fool_immunity` 与 `_mark_squeezed`（combatant.gd 同名薄委托）。
 
 
 static func has_status(host, status: String) -> bool:
@@ -194,3 +196,96 @@ static func mark_fainted(host) -> void:
 	host._envy_hesitate_beats = 1
 	host._lay_damage_reduce = 0
 	host._blend_skip_tick = false
+
+
+static func reset_battle_state(host) -> void:
+	## setup() 的每场初值（状态 / 装死 / 躲藏 / 洗澡 / 拖鞋 / 处世哲学每场计数）：与旧 setup 逐字等价。
+	host._statuses.clear()
+	host._play_dead_used = false
+	host._play_dead = false
+	host._play_dead_beats = 0
+	host._revive_hp = 1
+	host._fainted = false
+	host._habit_play_dead = false
+	host._hidden = false
+	host._hidden_beats = 0
+	host._hide_pounce = true
+	host._squeezed = false
+	host._bathing = false
+	host._bath_skipped = false
+	host._bath_damage_reduce = 0
+	host._bath_spill = false
+	host._slipper = false
+	host._slipper_used = false
+	host._hanging = false
+	host._charged = false
+	host._thick_skin_used = 0
+	host._pass_buck_last_beat = -999
+	host._cheat_death_used = false
+	host._lay_flat_shield_used = 0
+	host._lay_flat_front_used = 0
+	host._blend_orig_atk = 0
+	host._blend_skip_tick = false
+	host._envy_beats = 0
+	host._envy_beats_total = 0
+	host._envy_pct = 0.0
+	host._envy_hesitate_on_tick = 2
+	host._envy_hesitate_ticks = []
+	host._envy_hesitate_beats = 1
+	host._fool_cursor = 0
+	host._fool_last_target_slot = -1
+	host._lay_damage_reduce = 0
+	host.karma_debt = 0
+	host.karma_fired = false
+	host.fortune_parity = 0
+	host.dodge_counter = 0
+	host.whiff_counter = 0
+	host.enlighten_used = false
+	host.hoard_actions = 0
+	host.still_skips = 0
+
+
+static func reset_immunities(host, skill: Dictionary) -> void:
+	## setup() 的免疫名单初值：扫描 skill.effects 里的 fool_immunity（缺省名单沿用旧默认）。
+	host._immune_statuses = []
+	for effect in skill.get("effects", []):
+		if str(effect.get("type", "")) == "fool_immunity":
+			var immune: Variant = effect.get(
+				"immune", ["drowsy", "hesitate", "lured", "miss_prone"]
+			)
+			if typeof(immune) == TYPE_ARRAY:
+				for status_name in immune:
+					host._immune_statuses.append(str(status_name))
+
+
+static func is_untargetable(host) -> bool:
+	return (
+		host._play_dead
+		or host._fainted
+		or host._hidden
+		or host._slipper
+		or has_status(host, "blend")
+		or has_status(host, "enlighten")
+		or has_status(host, "bury_head")
+	)
+
+
+static func can_act(host) -> bool:
+	return (
+		host.is_alive()
+		and not host._play_dead
+		and not has_status(host, "drowsy")
+		and not has_status(host, "hesitate")
+		and not host._hidden
+		and not host._slipper
+	)
+
+
+static func has_fool_immunity(host) -> bool:
+	## 大智若愚：带 fool_immunity 效果（immune 名单非空）的单位免疫控制类状态、免集火诱导。
+	return not host._immune_statuses.is_empty()
+
+
+static func _mark_squeezed(host, burst_beats: int) -> void:
+	host._squeezed = true
+	host._hidden_beats = maxi(1, burst_beats)
