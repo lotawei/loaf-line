@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T06:01:18+08:00",
+  "updated_at": "2026-12-28T06:46:25+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "synergy-bar-popovers-extract",
+    "id": "star-aura-norm-extract",
     "status": "completed",
-    "commit": "f3449de",
-    "at": "2026-12-28T06:01:05+08:00"
+    "commit": "1350f77",
+    "at": "2026-12-28T06:46:25+08:00"
   },
   "items": [
     {
@@ -2020,18 +2020,23 @@
       "order": 149,
       "title": "技术债：view/star_aura_spec.gd（356 行，测锁 ≤360）归一化块拆到 view/star_aura_norm.gd",
       "acceptance": "拆 view/star_aura_spec.gd（356 行，test_star_aura_spec 锁 ≤360 仅余 4 行）：新增 view/star_aura_norm.gd（StarAuraNorm，全 static 纯函数、入参只有字典/数值/数组、不碰节点、不反向引用 StarAuraSpec/StarAuraTable/StarAura）：_normalize_glow/_normalize_motes/_normalize_ground/_normalize_base_glow/_normalize_halo/_normalize_sparkles/_color_of 原样搬迁（函数体逐字节一致；消费的上限/上限夹取常量真值迁 helper、宿主留 const 别名）；view/star_aura_spec.gd 保留 is_valid_table/is_valid_tier/_layers_ok/_pulse_ok/spec_in/_dict_of/soft_layers_of/ground_layers_of/ground_alpha_at/ground_peak_alpha/soft_alpha_at/soft_peak_alpha + 7 个同名 static 薄委托与常量别名，356 → ≤260 行（helper ≤160；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（三档/越界/坏表 spec_in 归一化输出 + soft/ground 叠层与峰值采样 sha256）；新增 tests/unit/test_star_aura_norm.gd ≥5 条；test_star_aura_spec.gd/test_star_aura_table.gd/test_star_aura_textures.gd/test_star_aura_draw.gd 原断言不改（仅行数锁/常量真值归属断言可改指 helper）；全量 ≥1905+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "1350f77",
+      "done_at": "2026-12-28T06:46:25+08:00",
+      "note": "view/star_aura_spec.gd 归一化/叠层+上限常量真值拆到 StarAuraNorm（356→252，helper 159）；探针逐字节一致；6 条新测试",
+      "tests": 1911
+    },
+    {
+      "id": "vfx-recipe-query-extract",
+      "order": 150,
+      "title": "技术债：view/vfx_recipe.gd（298 行，测锁 ≤300）校验与查询块拆到 view/vfx_recipe_query.gd",
+      "acceptance": "拆 view/vfx_recipe.gd（298 行，test_vfx_recipe_norm 锁 ≤300 仅余 2 行）：新增 view/vfx_recipe_query.gd（VfxRecipeQuery，全 static 纯函数、入参只有字典/字符串/数值、不碰节点树、不反向引用 VfxRecipe，可前向依赖叶子 helper VfxRecipeNorm）：is_valid_recipe/total_ms/impact_offset_y/end_ms/is_residue_layer/residue_layers/residue_end_ms/main_end_ms/residue_tail_ms 原样搬迁（函数体逐字节一致，仅 is_valid_recipe 内 _is_color 改直调 VfxRecipeNorm._is_color 等价；被消费的 KINDS/BLENDS/EASES/RESIDUE_KINDS 常量真值迁 helper、宿主留 const 别名，LAYER_LIFE_*/BLEND_ADD 可读 VfxRecipeNorm 别名）；view/vfx_recipe.gd 留 path_for/has_recipe/load_recipe/clear_cache/normalize/owns_hit_feedback + 9 个同名 static 薄委托 + 7 个 VfxRecipeNorm 薄委托与常量别名，298 → ≤200 行（helper ≤180；若实测不可达按实际调整锁并在日志说明）；拆前拆后探针逐字节一致（78 份 data/vfx/*.json 的 is_valid_recipe + total_ms/impact_offset_y/residue_layers/residue_end_ms/main_end_ms/residue_tail_ms 输出 sha256）；新增 tests/unit/test_vfx_recipe_query.gd ≥5 条；test_vfx_recipe_norm.gd/test_vfx_recipe_pack.gd 等原断言不改（仅行数锁/常量真值归属断言可改指 helper）；全量 ≥1911+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T04:33:26+08:00",
-      "id": "story-overlay-extract",
-      "status": "done",
-      "commit": "7cb5b2b",
-      "tests": 1549
-    },
     {
       "at": "2026-12-24T05:14:13+08:00",
       "id": "app-shell-pages-extract",
@@ -2444,6 +2449,13 @@
       "status": "done",
       "commit": "f3449de",
       "tests": 1905
+    },
+    {
+      "at": "2026-12-28T06:46:25+08:00",
+      "id": "star-aura-norm-extract",
+      "status": "done",
+      "commit": "1350f77",
+      "tests": 1911
     }
   ]
 }
