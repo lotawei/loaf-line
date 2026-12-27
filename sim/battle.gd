@@ -100,75 +100,16 @@ func active_habit_tier(side: int, habit_id: String) -> int:
 	return _habits.active_tier(side, habit_id)
 
 
+## 开战/推进循环块（`start` / `step` / `run_until_end` / `force_finish` / `hp_total` / `beat_count` /
+## `_rebuild_queue`）见 sim/battle_loop.gd，battle 只留同名薄委托。
+
+
 func start() -> void:
-	_events.clear()
-	_beat = 0
-	_finished = false
-	_winner = &""
-	_queue_index = 0
-	_started = true
-	_current_actor = null
-	_turn_attack = false
-	_faint_serial = 0
-	BattleStats.reset_stats(_stats, _lines)
-	_rebuild_queue()
-	_focus = [{}, {}]
-	_habits.setup(
-		_catalog,
-		_lines,
-		Callable(self, "_emit"),
-		Callable(self, "_deal_direct"),
-		Callable(self, "_heal_unit")
-	)
-	_skills.setup(self)
-	_combos.setup(self)
-	_habits.recompute()
-	_emit({"type": "battle_start"})
-	_habits.on_battle_start()
-	_skills.on_battle_start()
-	_trigger_battle_start_heals()
-	_combos.on_battle_start()
-	_notify_wets()
-	_check_finished()
+	BattleLoop.start(self)
 
 
 func step() -> bool:
-	if not _started:
-		start()
-	if _finished:
-		return false
-	while true:
-		if _action_queue.is_empty() or _queue_index >= _action_queue.size():
-			_queue_index = 0
-			_rebuild_queue()
-		var item: Dictionary = _action_queue[_queue_index]
-		_queue_index += 1
-		var side: int = int(item["side"])
-		var slot: int = int(item["slot"])
-		var actor: Combatant = get_combatant(side, slot)
-		if actor == null or not actor.is_alive():
-			if _finished:
-				return false
-			continue
-		_beat += 1
-		_habits.set_beat(_beat)
-		_skills.on_beat_tick(_beat)
-		if not actor.is_alive():
-			_check_finished()
-			return not _finished
-		_emit(
-			{
-				"type": "tick",
-				"side": side,
-				"slot": slot,
-				"beat": _beat,
-				"unit_id": actor.unit_id,
-			}
-		)
-		_resolve_actor_turn(actor)
-		_check_finished()
-		return not _finished
-	return false
+	return BattleLoop.step(self)
 
 
 ## 回合解析块（装死/跳过/德不配位/回合末状态跳拍）见 sim/battle_turn.gd，battle 只留薄委托。
@@ -195,45 +136,19 @@ func _skip(actor: Combatant, reason: String) -> void:
 
 
 func run_until_end(max_beats: int = 100) -> StringName:
-	if not _started:
-		start()
-	var guard := 0
-	while not _finished and guard < max_beats:
-		if not step():
-			break
-		guard += 1
-	if not _finished:
-		_finish(&"draw")
-	return _winner
+	return BattleLoop.run_until_end(self, max_beats)
 
 
 func beat_count() -> int:
-	return _beat
+	return BattleLoop.beat_count(self)
 
 
 func hp_total(side: int) -> int:
-	var total := 0
-	for slot in Board.SLOT_COUNT:
-		var unit: Combatant = _lines[side][slot]
-		if unit != null and unit.is_alive() and not unit.is_play_dead():
-			total += unit.hp
-	return total
+	return BattleLoop.hp_total(self, side)
 
 
 func force_finish() -> StringName:
-	## 打满拍数上限时按剩余血量判胜负；血量相同算平（平局对玩家算负）。
-	if _finished:
-		return _winner
-	var player_hp := hp_total(Side.PLAYER)
-	var enemy_hp := hp_total(Side.ENEMY)
-	_emit({"type": "timeout", "player_hp": player_hp, "enemy_hp": enemy_hp})
-	if player_hp > enemy_hp:
-		_finish(&"player")
-	elif enemy_hp > player_hp:
-		_finish(&"enemy")
-	else:
-		_finish(&"draw")
-	return _winner
+	return BattleLoop.force_finish(self)
 
 
 func events() -> Array:
@@ -262,10 +177,7 @@ func get_combatant(side: int, slot: int) -> Combatant:
 
 
 func _rebuild_queue() -> void:
-	_action_queue.clear()
-	for slot in _board.turn_order():
-		_action_queue.append({"side": Side.PLAYER, "slot": slot})
-		_action_queue.append({"side": Side.ENEMY, "slot": slot})
+	BattleLoop.rebuild_queue(self)
 
 
 func _perform_action(actor: Combatant) -> void:

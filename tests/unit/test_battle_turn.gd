@@ -283,7 +283,13 @@ func test_delegates_and_source_contract() -> void:
 		"BattleTurn.skip(self, actor, reason)",
 	]:
 		assert_true(battle_src.contains(delegate), "battle 应薄委托：%s" % delegate)
-	assert_true(battle_src.contains("_resolve_actor_turn(actor)"), "step 仍调 _resolve_actor_turn")
+	assert_true(battle_src.contains("return BattleLoop.step(self)"), "step 仍薄委托 BattleLoop.step")
+	assert_true(
+		FileAccess.get_file_as_string("res://sim/battle_loop.gd").contains(
+			"host._resolve_actor_turn(actor)"
+		),
+		"step 仍调 _resolve_actor_turn（已随 step 迁入 BattleLoop）"
+	)
 	for gone in [
 		"var faints_before := _faint_serial",
 		"if actor._is_slipper():",

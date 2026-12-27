@@ -388,7 +388,7 @@ func test_delegates_and_source_contract() -> void:
 	]:
 		assert_false(battle_src.contains(gone), "迁出实现不应留在 battle.gd：%s" % gone)
 	var lines := battle_src.split("\n")
-	assert_lte(lines.size(), 431, "sim/battle.gd 行数红线 ≤430（实际 %d）" % lines.size())
+	assert_lte(lines.size(), 361, "sim/battle.gd 行数红线 ≤360（实际 %d）" % lines.size())
 	var helper_src := FileAccess.get_file_as_string(HELPER_SRC)
 	assert_true(helper_src.contains("class_name BattleActions"))
 	for fn in [
