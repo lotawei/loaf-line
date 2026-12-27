@@ -232,8 +232,10 @@ func test_thin_delegates_and_source_contract() -> void:
 	assert_ne(spec_src, "", "读到 star_aura_spec.gd")
 	var spec_lines := spec_src.split("\n").size()
 	assert_true(
-		spec_lines > 300 and spec_lines <= 360, "StarAuraSpec 承接校验/归一化/层表（实际 %d 行）" % spec_lines
+		spec_lines > 180 and spec_lines <= 260, "StarAuraSpec 承接校验/峰值/薄委托（实际 %d 行）" % spec_lines
 	)
+	var norm_src := FileAccess.get_file_as_string("res://view/star_aura_norm.gd")
+	assert_ne(norm_src, "", "读到 star_aura_norm.gd")
 	# 已迁出的私有实现不该再留在 StarAura 里
 	for gone in [
 		"static var _cache",
@@ -245,7 +247,7 @@ func test_thin_delegates_and_source_contract() -> void:
 		assert_eq(aura_src.find(gone), -1, "StarAura 不再保留已迁出实现：%s" % gone)
 	# 常量真值在 helper，StarAura 只留别名
 	assert_ne(aura_src.find("const MAX_ALPHA := StarAuraTable.MAX_ALPHA"), -1, "常量别名指回 helper")
-	assert_ne(spec_src.find("const MAX_ALPHA := 0.4"), -1, "真值留在 helper（StarAuraSpec）")
+	assert_ne(norm_src.find("const MAX_ALPHA := 0.4"), -1, "真值留在 helper（StarAuraNorm）")
 	assert_ne(
 		table_src.find("const MAX_ALPHA := StarAuraSpec.MAX_ALPHA"), -1, "表留别名指回 StarAuraSpec"
 	)

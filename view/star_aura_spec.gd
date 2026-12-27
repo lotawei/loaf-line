@@ -4,29 +4,27 @@ extends RefCounted
 ## 星级光环表的纯静态规格块：结构校验、规格归一化、柔光/光池叠层与剖面。
 ## 从 view/star_aura_table.gd 原样迁出（读表/缓存留在 StarAuraTable，径向贴图与剖面系数在 StarAuraTextures）；
 ## 全部 static 纯函数、入参只有字典/数值、不碰节点树、不反向引用 StarAuraTable（避免 class_name 循环）；
-## StarAuraTable 保留同名 static 薄委托与 const 别名，调用路径不变。
+## 归一化与叠层（上限常量真值 + _normalize_* / soft_layers_of / ground_layers_of）在 StarAuraNorm，
+## 这里保留 is_valid_table/is_valid_tier/spec_in/*_alpha_at 与同名 static 薄委托和 const 别名，调用路径不变。
 
-## 单卡亮度 / 粒子 / 半径的安全上限：数据写错也不许糊白、不许噪点、不许越界
-const MAX_ALPHA := 0.4
-const MIN_PULSE_SEC := 1.0
-const MAX_PULSE_SEC := 4.0
-const MAX_PARTICLES := 6
-const MAX_RADIUS := 76.0
-## 叠层上限：再多是白烧，也更容易叠出可见的同心轮廓
-const MAX_SOFT_LAYERS := 8
-## 旋转光环 / 偶发星花的安全上限：再多就成噪点，也不许可越出卡片
-const MAX_HALO_LOBES := 6
-const MAX_SPARKLES := 4
-const MAX_SPARKLE_PX := 12.0
-const HALO_ROTATE_MIN := 1.0
-const HALO_ROTATE_MAX := 30.0
+## 以下安全上限真值在 view/star_aura_norm.gd（归一化/叠层块）；这里留同名别名（校验/峰值/绘制层读法不变）
+const MAX_ALPHA := StarAuraNorm.MAX_ALPHA
+const MIN_PULSE_SEC := StarAuraNorm.MIN_PULSE_SEC
+const MAX_PULSE_SEC := StarAuraNorm.MAX_PULSE_SEC
+const MAX_PARTICLES := StarAuraNorm.MAX_PARTICLES
+const MAX_RADIUS := StarAuraNorm.MAX_RADIUS
+const MAX_SOFT_LAYERS := StarAuraNorm.MAX_SOFT_LAYERS
+const MAX_HALO_LOBES := StarAuraNorm.MAX_HALO_LOBES
+const MAX_SPARKLES := StarAuraNorm.MAX_SPARKLES
+const MAX_SPARKLE_PX := StarAuraNorm.MAX_SPARKLE_PX
+const HALO_ROTATE_MIN := StarAuraNorm.HALO_ROTATE_MIN
+const HALO_ROTATE_MAX := StarAuraNorm.HALO_ROTATE_MAX
 ## 径向剖面色标真值在 StarAuraTextures（贴图块），这里只留别名供 soft_alpha_at / ground_alpha_at 读。
 const SOFT_STOPS := StarAuraTextures.SOFT_STOPS
 const SOFT_LEVELS := StarAuraTextures.SOFT_LEVELS
 const PEAK_STEP := 0.5
-## 脚下光池的叠层上限 / 最外层 alpha 上限：最外层只要 >0.04，外缘就是一圈看得见的硬边。
-const MAX_GROUND_LAYERS := 8
-const MAX_GROUND_OUTER_ALPHA := 0.04
+const MAX_GROUND_LAYERS := StarAuraNorm.MAX_GROUND_LAYERS
+const MAX_GROUND_OUTER_ALPHA := StarAuraNorm.MAX_GROUND_OUTER_ALPHA
 const POOL_STOPS := StarAuraTextures.POOL_STOPS
 const POOL_LEVELS := StarAuraTextures.POOL_LEVELS
 
@@ -177,50 +175,6 @@ static func _dict_of(value: Variant) -> Dictionary:
 	return value
 
 
-## 3★ 的柔光叠层：[{radius, alpha}, ...]，由内到外。坏字段逐条丢掉，不整体报废。
-static func soft_layers_of(glow: Dictionary) -> Array:
-	var out: Array = []
-	var raw: Variant = glow.get("soft_layers", [])
-	if typeof(raw) != TYPE_ARRAY:
-		return out
-	for item in raw:
-		if typeof(item) != TYPE_DICTIONARY:
-			continue
-		var layer: Dictionary = item
-		var radius := clampf(float(layer.get("radius", 0.0)), 0.0, MAX_RADIUS)
-		var layer_alpha := clampf(float(layer.get("alpha", 0.0)), 0.0, MAX_ALPHA)
-		if radius <= 0.5 or layer_alpha <= 0.0:
-			continue
-		if out.size() >= MAX_SOFT_LAYERS:
-			break
-		out.append({"radius": radius, "alpha": layer_alpha})
-	return out
-
-
-## 脚下光池的叠层：[{scale, alpha}, ...]，由内到外。
-## 坏字段逐条丢掉、不整体报废；最外层 alpha 强行压到 ≤0.04，数据写错也画不出一圈硬边。
-static func ground_layers_of(ground: Dictionary) -> Array:
-	var out: Array = []
-	var raw: Variant = ground.get("layers", [])
-	if typeof(raw) != TYPE_ARRAY:
-		return out
-	for item in raw:
-		if typeof(item) != TYPE_DICTIONARY:
-			continue
-		var layer: Dictionary = item
-		var scale := clampf(float(layer.get("scale", 0.0)), 0.0, 1.0)
-		var layer_alpha := clampf(float(layer.get("alpha", 0.0)), 0.0, MAX_ALPHA)
-		if scale <= 0.01 or layer_alpha <= 0.0:
-			continue
-		if out.size() >= MAX_GROUND_LAYERS:
-			break
-		out.append({"scale": scale, "alpha": layer_alpha})
-	if not out.is_empty():
-		var last: Dictionary = out[out.size() - 1]
-		last["alpha"] = minf(float(last["alpha"]), MAX_GROUND_OUTER_ALPHA)
-	return out
-
-
 ## 叠层后在「归一化椭圆半径」u 处的整体 alpha：u=0 是椭圆中心，u=1 是最外缘。
 ## 每层剖面都单调递减，所以这个和必然单调不回升——沿长轴逐像素采样就只有一次衰减。
 static func ground_alpha_at(ground: Dictionary, u: float) -> float:
@@ -260,97 +214,38 @@ static func _pulse_ok(entry: Dictionary) -> bool:
 	return period >= MIN_PULSE_SEC and period <= MAX_PULSE_SEC
 
 
+## 以下为 StarAuraNorm 同名薄委托（叠层与归一化实现真值在 view/star_aura_norm.gd）。
+static func soft_layers_of(glow: Dictionary) -> Array:
+	return StarAuraNorm.soft_layers_of(glow)
+
+
+static func ground_layers_of(ground: Dictionary) -> Array:
+	return StarAuraNorm.ground_layers_of(ground)
+
+
 static func _normalize_glow(glow: Dictionary) -> Dictionary:
-	return {
-		"color": _color_of(glow.get("color", "#FFE1A8")),
-		"alpha": clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA),
-		"radius": clampf(float(glow.get("radius", 0.0)), 0.0, MAX_RADIUS),
-		"pulse_sec": clampf(float(glow.get("pulse_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
-		"pulse_depth": clampf(float(glow.get("pulse_depth", 0.3)), 0.0, 0.9),
-		"rim_alpha": clampf(float(glow.get("rim_alpha", 0.0)), 0.0, MAX_ALPHA),
-		"rim_width": clampf(float(glow.get("rim_width", 2.0)), 0.0, 6.0),
-		"soft_layers": soft_layers_of(glow),
-	}
+	return StarAuraNorm._normalize_glow(glow)
 
 
 static func _normalize_motes(motes: Dictionary) -> Dictionary:
-	return {
-		"count": clampi(int(motes.get("count", 0)), 0, MAX_PARTICLES),
-		"color": _color_of(motes.get("color", "#FFF4DA")),
-		"core_color": _color_of(motes.get("core_color", "#FFFFFF")),
-		"radius": clampf(float(motes.get("radius", 2.4)), 0.5, 6.0),
-		"rise_px": clampf(float(motes.get("rise_px", 30.0)), 0.0, 90.0),
-		"side_px": clampf(float(motes.get("side_px", 50.0)), 0.0, MAX_RADIUS),
-		"spread_px": clampf(float(motes.get("spread_px", 6.0)), 0.0, 20.0),
-		"period_sec": clampf(float(motes.get("period_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
-		"stagger": clampf(float(motes.get("stagger", 0.5)), 0.0, 0.95),
-		"alpha": clampf(float(motes.get("alpha", 0.0)), 0.0, 1.0),
-	}
+	return StarAuraNorm._normalize_motes(motes)
 
 
 static func _normalize_ground(ground: Dictionary) -> Dictionary:
-	return {
-		"color": _color_of(ground.get("color", "#FFD489")),
-		"alpha": clampf(float(ground.get("alpha", 0.0)), 0.0, MAX_ALPHA),
-		"radius_x": clampf(float(ground.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
-		"radius_y": clampf(float(ground.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
-		"offset_y": clampf(float(ground.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
-		"layers": ground_layers_of(ground),
-	}
+	return StarAuraNorm._normalize_ground(ground)
 
 
 static func _normalize_base_glow(glow: Dictionary) -> Dictionary:
-	return {
-		"color": _color_of(glow.get("color", "#FFE3A6")),
-		"alpha": clampf(float(glow.get("alpha", 0.0)), 0.0, MAX_ALPHA),
-		"radius_x": clampf(float(glow.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
-		"radius_y": clampf(float(glow.get("radius_y", 0.0)), 0.0, MAX_RADIUS * 0.5),
-		"offset_y": clampf(float(glow.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
-		"pulse_sec": clampf(float(glow.get("pulse_sec", 2.4)), MIN_PULSE_SEC, MAX_PULSE_SEC),
-		"pulse_depth": clampf(float(glow.get("pulse_depth", 0.4)), 0.0, 0.9),
-	}
+	return StarAuraNorm._normalize_base_glow(glow)
 
 
 static func _normalize_halo(halo: Dictionary) -> Dictionary:
-	return {
-		"color": _color_of(halo.get("color", "#FFDD7A")),
-		"core_color": _color_of(halo.get("core_color", "#FFF8D8")),
-		"alpha": clampf(float(halo.get("alpha", 0.0)), 0.0, 1.0),
-		"ring_alpha": clampf(float(halo.get("ring_alpha", 0.0)), 0.0, 1.0),
-		"radius_x": clampf(float(halo.get("radius_x", 0.0)), 0.0, MAX_RADIUS),
-		"radius_y": clampf(float(halo.get("radius_y", 0.0)), 0.0, MAX_RADIUS),
-		"offset_y": clampf(float(halo.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
-		"rotate_sec": clampf(float(halo.get("rotate_sec", 9.0)), HALO_ROTATE_MIN, HALO_ROTATE_MAX),
-		"direction": -1.0 if float(halo.get("direction", 1.0)) < 0.0 else 1.0,
-		"lobes": clampi(int(halo.get("lobes", 0)), 0, MAX_HALO_LOBES),
-		"lobe_size": clampf(float(halo.get("lobe_size", 16.0)), 4.0, 40.0),
-		"lobe_alpha": clampf(float(halo.get("lobe_alpha", 0.0)), 0.0, 1.0),
-		"pulse_sec": clampf(float(halo.get("pulse_sec", 2.0)), MIN_PULSE_SEC, MAX_PULSE_SEC),
-		"pulse_depth": clampf(float(halo.get("pulse_depth", 0.2)), 0.0, 0.9),
-	}
+	return StarAuraNorm._normalize_halo(halo)
 
 
 static func _normalize_sparkles(sparkles: Dictionary) -> Dictionary:
-	return {
-		"count": clampi(int(sparkles.get("count", 0)), 0, MAX_SPARKLES),
-		"color": _color_of(sparkles.get("color", "#FFE9A8")),
-		"core_color": _color_of(sparkles.get("core_color", "#FFFFFF")),
-		"size_px": clampf(float(sparkles.get("size_px", 6.0)), 1.0, MAX_SPARKLE_PX),
-		"alpha": clampf(float(sparkles.get("alpha", 0.0)), 0.0, 1.0),
-		"period_sec": clampf(float(sparkles.get("period_sec", 3.2)), MIN_PULSE_SEC, MAX_PULSE_SEC),
-		"duty": clampf(float(sparkles.get("duty", 0.3)), 0.05, 1.0),
-		"stagger": clampf(float(sparkles.get("stagger", 0.5)), 0.0, 0.95),
-		"side_px": clampf(float(sparkles.get("side_px", 36.0)), 0.0, MAX_RADIUS),
-		"rise_px": clampf(float(sparkles.get("rise_px", 22.0)), 0.0, 60.0),
-		"offset_y": clampf(float(sparkles.get("offset_y", 0.0)), -MAX_RADIUS, MAX_RADIUS),
-		"drift_px": clampf(float(sparkles.get("drift_px", 4.0)), 0.0, 12.0),
-	}
+	return StarAuraNorm._normalize_sparkles(sparkles)
 
 
 static func _color_of(value: Variant) -> Color:
-	if value is Color:
-		return value
-	var text := str(value).strip_edges()
-	if text == "" or not Color.html_is_valid(text):
-		return Color.WHITE
-	return Color.from_string(text, Color.WHITE)
+	return StarAuraNorm._color_of(value)
