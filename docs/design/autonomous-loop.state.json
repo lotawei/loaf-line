@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T18:26:59+08:00",
+  "updated_at": "2026-12-27T19:07:05+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "skill-runtime-cast-extract",
+    "id": "run-loop-battle-flow-extract",
     "status": "completed",
-    "commit": "98dcfd5",
-    "at": "2026-12-27T18:26:59+08:00"
+    "commit": "7f24bc6",
+    "at": "2026-12-27T19:06:52+08:00"
   },
   "items": [
     {
@@ -1858,18 +1858,25 @@
       "order": 137,
       "title": "技术债：sim/run_loop.gd（866 行）开战/推进/放弃/回商店流程块拆到 sim/run_battle_flow.gd",
       "acceptance": "拆 sim/run_loop.gd（866 行）：新增 sim/run_battle_flow.gd（RunBattleFlow，全 static、host 为 RunLoop 实例动态读写 _battle/_field/_phase/_wins/_hearts/_round_index/_round_cap 等字段并调 host 既有 helper（_place_starred/_place_enemy_lineup/_settle_from_battle/_apply_settle_outcome/_any_player_fainted_or_missing/_has_any_field_unit/_round_cap/_apply_round_payout/_advance_leader_stage/_roll_shop）与 host.can_begin_battle()，不反向引用 RunLoop 避免 class_name 循环，同 sim/run_shop_actions.gd；Phase 用独立常量 PHASE_* 对齐 RunLoop.Phase）：begin_battle/step_battle/forfeit_battle/return_to_shop 原样搬迁（函数体逐字节一致，行为 / RNG 顺序 / last_battle_report / _settle_note 逐字不变）+ MAX_BEATS 常量真值迁 helper、宿主留 const 别名；RunLoop 保留 4 个同名薄委托（public methods 仍 40 不新增），866→≤700 行（测锁 ≤720）；新 tests/unit/test_run_battle_flow.gd ≥5 条（4 薄委托 + 源码契约含行数锁 ≤720/≤700 + 全 static + 不反向引用 + 常量别名同源、begin_battle 建 Battle/落阵/phase=BATTLE/清 notice、step_battle 推进与结束走 _settle_from_battle、forfeit_battle 掉心与 BattleReport、return_to_shop 推进 round/leader stage/冻结货品带入下一回合/roll_shop）；test_run_loop*.gd 原断言不改；balance fixtures 不变；全量 ≥1835+5 无加载失败脚本、lint ok、validate ok、python tools 过、golden 6/6 零差异；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/run-loop-battle-flow-extract",
+      "started_at": "2026-12-27T18:59:11+08:00",
+      "commit": "7f24bc6",
+      "done_at": "2026-12-27T19:06:52+08:00",
+      "note": "sim/run_loop.gd 696 行；新增 RunBattleFlow 267 行",
+      "tests": 1841
+    },
+    {
+      "id": "run-loop-debug-extract",
+      "order": 138,
+      "title": "技术债：sim/run_loop.gd（696 行）debug 测试钩子块拆到 sim/run_debug.gd",
+      "acceptance": "拆 sim/run_loop.gd（696 行）：新增 sim/run_debug.gd（RunDebug，全 static、host 为 RunLoop 实例动态读写 _gold/_bench/_field/_phase/_mood_notes/_force_snack_next_shop/_snack_price_bonus/_roll_modifiers/_last_roll_reports 并调 host 既有 helper （_make_piece/_pool_ids/_try_merge/_debug_add_bench/_debug_force_shop_event/_memory/_event_catalog）与 host 薄委托，不反向引用 RunLoop 避免 class_name 循环，同 sim/run_shop_actions.gd / sim/run_battle_flow.gd；Phase 用独立常量 PHASE_BATTLE 对齐 RunLoop.Phase）：debug(op, args) 整个 match 分派（add_bench/set_gold/finish_battle/force_shop_event/mark_mood_yawned/prime_snack_mood/set_roll_modifiers/last_roll_reports/equip_item/set_field_item/equip_bench_item/未知 op）、_debug_add_bench、_debug_force_shop_event 原样搬迁（op 分派分支 / 返回形状 / 字段赋值逐字不变；_debug_finish_battle 已薄委托 RunBattleFlow 不动）；RunLoop 保留 3 个同名薄委托（public methods 仍 40 不新增），696→≤650 行（测锁 ≤660）；新 tests/unit/test_run_debug.gd ≥5 条（3 薄委托 + 源码契约含行数锁 ≤660/≤650 + 全 static + 不反向引用 + 去掉 RunLoop 后不得命中；debug op 全量分派：set_gold/prime_snack_mood/set_roll_modifiers/last_roll_reports/equip_item/equip_bench_item/force_shop_event/mark_mood_yawned/未知 op 返回 false；_debug_add_bench 满席/池外/合并门控 skip_merge；_debug_force_shop_event 未知事件 false + 写 pending/accept_cost；add_bench/finish_battle 走通）；test_lean_run_loop*.gd / test_run_loop 等原断言不改；balance fixtures 不变；全量 ≥1841+5 无加载失败脚本、lint ok、validate ok、python tools 过、golden 6/6 零差异；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T20:27:58+08:00",
-      "id": "collection-cards-extract",
-      "status": "done",
-      "commit": "c6ebaa9",
-      "tests": 1475
-    },
     {
       "at": "2026-12-23T21:08:36+08:00",
       "id": "synergy-bar-parts-extract",
@@ -2282,6 +2289,13 @@
       "status": "done",
       "commit": "98dcfd5",
       "tests": 1835
+    },
+    {
+      "at": "2026-12-27T19:06:52+08:00",
+      "id": "run-loop-battle-flow-extract",
+      "status": "done",
+      "commit": "7f24bc6",
+      "tests": 1841
     }
   ]
 }
