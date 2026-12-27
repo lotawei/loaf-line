@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-27T12:00:59+08:00",
+  "updated_at": "2026-12-27T12:44:55+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "feedback-scheduler-parts-extract",
+    "id": "habit-effects-halves-extract",
     "status": "completed",
-    "commit": "c712d7c",
-    "at": "2026-12-27T12:00:59+08:00"
+    "commit": "d92d914",
+    "at": "2026-12-27T12:44:55+08:00"
   },
   "items": [
     {
@@ -1734,18 +1734,17 @@
       "order": 128,
       "title": "技术债：sim/habit_effects.gd（390 行）按 受击结算 / 跳过·连携 拆两半（sim/habit_hit_effects.gd + sim/habit_skip_effects.gd）",
       "acceptance": "新增 sim/habit_hit_effects.gd（HabitHitEffects：on_hit_resolved / before_damage）与 sim/habit_skip_effects.gd（HabitSkipEffects：on_faint / try_cheat_death / on_unit_skipped / try_pass_buck / try_join_attack / side_has_item / note_target_hit），全 static、host 为 HabitRuntime 实例动态读 host._lines/_target_hits/_blessing_used 并调 host.active_tier/effect_param/has_effect/adjacent_slots/_emit_habit，两 helper 均不反向引用 HabitRuntime 与 HabitEffects（同 philosophy-passives-halves-extract），函数体逐字节原样搬迁（事件字段 / RNG 顺序逐字不变）；sim/habit_effects.gd 只留 9 个同名 static 薄委托 + LAY_FLAT_SKIP_REASONS 常量别名，390→≤120 行；新 tests/unit/test_habit_effects_halves.gd ≥5 条（薄委托 9 项 + 常量别名 + 源码契约 ≤120/≤140/≤300 行 + 两 helper 不反向引用 + 单向依赖或无 class_name 循环守门、hit 半/ skip 半薄委托与 helper 逐值基线与原 test_habit_effects 覆盖的行为同源）；test_habit_effects.gd 11 条原断言不改；全量无加载失败脚本、lint ok、golden 6/6 零差异、validate ok、python tools 21 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/habit-effects-halves-extract",
+      "started_at": "2026-12-27T12:36:20+08:00",
+      "commit": "d92d914",
+      "done_at": "2026-12-27T12:44:55+08:00",
+      "note": "habit_effects.gd 二分 HabitHitEffects(117)+HabitSkipEffects(280)，薄委托层 47 行；+5 测试",
+      "tests": 1787
     }
   ],
   "history": [
-    {
-      "at": "2026-12-23T14:11:52+08:00",
-      "id": "habit-effects-extract",
-      "status": "done",
-      "commit": "7b27619",
-      "tests": 1423
-    },
     {
       "at": "2026-12-23T15:00:44+08:00",
       "id": "tutorial-overlay-extract",
@@ -2158,6 +2157,13 @@
       "status": "done",
       "commit": "c712d7c",
       "tests": 1782
+    },
+    {
+      "at": "2026-12-27T12:44:55+08:00",
+      "id": "habit-effects-halves-extract",
+      "status": "done",
+      "commit": "d92d914",
+      "tests": 1787
     }
   ]
 }
