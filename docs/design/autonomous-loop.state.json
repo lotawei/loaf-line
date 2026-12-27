@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T03:57:42+08:00",
+  "updated_at": "2026-12-28T04:41:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "item-art-draw-extract",
+    "id": "shop-sheet-build-extract",
     "status": "completed",
-    "commit": "9bf3190",
-    "at": "2026-12-28T03:57:42+08:00"
+    "commit": "12c32be",
+    "at": "2026-12-28T04:41:10+08:00"
   },
   "items": [
     {
@@ -1982,18 +1982,23 @@
       "order": 146,
       "title": "技术债：view/shop_sheet.gd（335 行）商店分段构建块拆到 view/shop_sheet_build.gd",
       "acceptance": "拆 view/shop_sheet.gd（335 行）：新增 view/shop_sheet_build.gd（ShopSheetBuild，全 static、host 为 ShopSheet 实例动态读写 card/body/phase/tip/reroll/event_panel/event_row/event_scroll/event_label/accept/skip/offers_row/action_row/auto/sell/go/bench_title/bench_row 并调 host 既有方法，不反向引用 ShopSheet）：_header/_event_band/refresh_event_label_scroll/apply_event_action_style/_event_action_button/_event_style/_shelf/_bench/_actions/_text_button 10 函数原样搬迁（函数体逐字节一致，节点名 ShopHeader/ShopPhase/ShopTip/EventBand/EventTextScroll/EventLabel/OffersRow/BenchTitle/ShopBenchRow/ShopActionRow/BtnAutoPlace/SellButton/BtnShopCta、文案 key、配色、尺寸、信号接线逐字不变）；view/shop_sheet.gd 保留 FenceCard 内嵌类、build（调 helper）、deploy_button、static cta_auto/cta_start/shelf_tip + 10 个同名薄委托，335 → ≤220 行（helper ≤200）；拆前拆后探针（shop_sheet 建树节点 name/class/min_size/text/meta 与 hooks 回调计数）逐字节一致；新增 tests/unit/test_shop_sheet_build.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤220/≤200 + 全 static + helper 不反向引用 ShopSheet；节点名/文案/信号接线基线；hooks 回调触发；event_label 横滑宽度与事件按钮样式基线；FenceCard 保留在宿主）；test_shop_flow/test_i18n/test_v1_shell_visual/test_shop_board_proportion 原断言不改；全量 ≥1888+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "12c32be",
+      "done_at": "2026-12-28T04:41:10+08:00",
+      "note": "ShopSheet 10 个分段构建块拆到 ShopSheetBuild（335→199 行，helper 200 行）；探针 b1e96bb5 逐字节一致；新增 test_shop_sheet_build.gd 5 条",
+      "tests": 1893
+    },
+    {
+      "id": "game-save-meta-extract",
+      "order": 147,
+      "title": "技术债：platform/game_save.gd（340 行，锁 ≤340 零余量）meta 元进度块拆到 platform/game_save_meta.gd",
+      "acceptance": "拆 platform/game_save.gd（340 行，锁 ≤340 零余量）：新增 platform/game_save_meta.gd（GameSaveMeta，全 static、host 为 GameSave 实例动态读 host.store 并调 host.clear_run，不反向引用 GameSave）：load_meta/save_meta/tutorial_done/mark_tutorial_done/record_run_started/finish_run/add_coins/spend_coins/daily_best/record_daily_result/sync_unlocks/unlocked_content/is_stage_unlocked 13 函数原样搬迁（函数体等价；DEFAULT_META/SLOT_META 真值迁 helper、宿主留 const 别名；_as_bool/_as_int 改直调 GameSaveNormalize.as_bool/as_int 等价；stall_* 仍在宿主）；platform/game_save.gd 保留 settings 薄委托、stall_*、save_run/load_run/has_run/clear_run、_as_* 薄委托 + 13 个同名薄委托，340 → ≤270 行（helper ≤160）；拆前拆后探针逐字节一致（脏 meta load_meta 规范化 / save_meta 落盘 / finish_run 返回与新解锁 / add_coins·spend_coins / daily_best·record_daily_result / sync_unlocks·is_stage_unlocked）；新增 tests/unit/test_game_save_meta.gd ≥5 条（薄委托逐条源码 + 行数锁 ≤270/≤160 + 全 static + helper 不反向引用 GameSave；load_meta/save_meta 规范化基线；finish_run 计数·解锁·金币·clear_run；add_coins/spend_coins 边界；daily_best/record_daily_result/sync_unlocks/is_stage_unlocked）；test_game_save_parts/test_stall_store/test_daily_challenge/test_unlock_meta/test_stall_coins 原断言不改；全量 ≥1893+5 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T02:26:46+08:00",
-      "id": "tutorial-overlay-ui-extract",
-      "status": "done",
-      "commit": "1cb0d2b",
-      "tests": 1532
-    },
     {
       "at": "2026-12-24T03:06:33+08:00",
       "id": "skill-info-panel-extract",
@@ -2406,6 +2411,13 @@
       "status": "done",
       "commit": "9bf3190",
       "tests": 1888
+    },
+    {
+      "at": "2026-12-28T04:41:10+08:00",
+      "id": "shop-sheet-build-extract",
+      "status": "done",
+      "commit": "12c32be",
+      "tests": 1893
     }
   ]
 }
