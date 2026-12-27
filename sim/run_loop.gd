@@ -12,7 +12,7 @@ const INTEREST_CAP := RunEconomy.INTEREST_CAP
 const REROLL_COST := RunEconomy.REROLL_COST
 const GOLD_PER_WIN := RunEconomy.GOLD_PER_WIN
 ## 单场拍数上限：打满按剩余血量判定，避免无限对磨
-const MAX_BEATS := 90
+const MAX_BEATS := RunBattleFlow.MAX_BEATS
 const STARTING_HEARTS := RunEconomy.STARTING_HEARTS
 const SHOP_SLOT_COUNT := RunEconomy.SHOP_SLOT_COUNT
 ## 同一货架里同名单位的上限：既不让 5 张全一样像 bug，也不掐死攒 3★ 的路（定义在 ShopRoller）
@@ -289,21 +289,11 @@ func shop_price_for_offer(offer: Dictionary) -> int:
 
 
 func go_to_lineup() -> bool:
-	if _phase != Phase.SHOP:
-		return false
-	if not shop_event_resolved():
-		return false
-	## 本回合商店离开后，小情绪零食减价不再带到上阵之后
-	_snack_price_bonus = 0
-	_phase = Phase.LINEUP
-	return true
+	return RunBattleFlow.go_to_lineup(self)
 
 
 func shop_event_resolved() -> bool:
-	if _shop_event.is_empty():
-		return true
-	var state := str(_shop_event.get("state", ""))
-	return state == "accepted" or state == "skipped"
+	return RunBattleFlow.shop_event_resolved(self)
 
 
 func can_begin_battle() -> bool:
@@ -311,10 +301,7 @@ func can_begin_battle() -> bool:
 
 
 func return_to_shop_from_lineup() -> bool:
-	if _phase != Phase.LINEUP:
-		return false
-	_phase = Phase.SHOP
-	return true
+	return RunBattleFlow.return_to_shop_from_lineup(self)
 
 
 func field_piece(slot: int) -> Dictionary:
@@ -362,31 +349,15 @@ func battle() -> Battle:
 
 
 func settle_info() -> Dictionary:
-	return {
-		"won": _last_battle_won,
-		"title": _settle_title(),
-		"consequence": _settle_note,
-		"bandage_rules_applied": _bandage_rules_applied,
-		"can_skip_shop": false,
-	}
+	return RunBattleFlow.settle_info(self)
 
 
 func settle_actions() -> Array:
-	if _phase == Phase.RUN_CLEAR or _phase == Phase.RUN_OVER:
-		return [I18n.t("settle.action.replay")]
-	if _phase == Phase.SETTLE:
-		return [I18n.t("settle.action.back_to_shop")]
-	return []
+	return RunBattleFlow.settle_actions(self)
 
 
 func _settle_title() -> String:
-	if _phase == Phase.RUN_CLEAR:
-		return I18n.t("settle.title.run_clear")
-	if _phase == Phase.RUN_OVER:
-		return I18n.t("settle.title.run_over")
-	if _phase == Phase.SETTLE:
-		return I18n.t("settle.title.win") if _last_battle_won else I18n.t("settle.title.lose")
-	return ""
+	return RunBattleFlow._settle_title(self)
 
 
 func buy_shop_slot(index: int) -> bool:
@@ -468,87 +439,19 @@ func _try_merge() -> void:
 
 
 func begin_battle() -> bool:
-	if not can_begin_battle():
-		return false
-	_battle = Battle.new(_catalog)
-	for slot in Board.SLOT_COUNT:
-		var piece: Variant = _field[slot]
-		if piece == null:
-			continue
-		_place_starred(_battle, Battle.Side.PLAYER, slot, piece as Dictionary)
-	_place_enemy_lineup(_battle)
-	_battle.start()
-	_battle_event_notice = ""
-	_memory.apply_accepted_event_to_battle()
-	_memory.apply_opening_fluff_and_items()
-	_memory.apply_pending_event_flags_to_battle()
-	_phase = Phase.BATTLE
-	_last_battle_won = false
-	_had_fainted_allies = false
-	_bandage_rules_applied = false
-	_settle_note = ""
-	_mood_notes.clear()
-	_fluff_note = ""
-	return true
+	return RunBattleFlow.begin_battle(self)
 
 
 func step_battle() -> bool:
-	if _phase != Phase.BATTLE or _battle == null:
-		return false
-	if _battle.is_finished():
-		_settle_from_battle()
-		return false
-	var cont := _battle.step()
-	if not _battle.is_finished() and _battle.beat_count() >= MAX_BEATS:
-		_battle.force_finish()
-	if _battle.is_finished():
-		_settle_from_battle()
-		return false
-	return cont
+	return RunBattleFlow.step_battle(self)
 
 
 func forfeit_battle() -> bool:
-	## 暂停「放弃本场」：掉 1 心，走既有落败结算，不可跳过商店。
-	if _phase != Phase.BATTLE:
-		return false
-	_last_battle_won = false
-	_had_fainted_allies = _any_player_fainted_or_missing() or _has_any_field_unit()
-	last_battle_report = BattleReport.build(self, false)
-	_memory.apply_bandage_and_memory_from_battle()
-	_apply_settle_outcome()
-	return true
+	return RunBattleFlow.forfeit_battle(self)
 
 
 func return_to_shop() -> bool:
-	if _phase != Phase.SETTLE:
-		return false
-	if _wins >= _round_cap() or _hearts <= 0:
-		return false
-	_apply_round_payout()
-	_round_index += 1
-	_advance_leader_stage()
-	_phase = Phase.SHOP
-	_battle = null
-	_settle_note = ""
-	_shop_event = {}
-	_accepted_effect = ""
-	_battle_event_notice = ""
-	_event_resolved_this_visit = false
-	_glutton_shop_discount = 0
-	_playdead_shop_discount = 0
-	_shop_item_offers_forced.clear()
-	## 把仍冻结的货品带到下一回合
-	_carried_frozen_offers.clear()
-	for offer in _shop:
-		if (
-			typeof(offer) == TYPE_DICTIONARY
-			and bool(offer.get("frozen", false))
-			and not bool(offer.get("sold", false))
-		):
-			_carried_frozen_offers.append((offer as Dictionary).duplicate(true))
-	_shop.clear()
-	_roll_shop()
-	return true
+	return RunBattleFlow.return_to_shop(self)
 
 
 func debug(op: String, args: Dictionary = {}) -> Variant:
@@ -607,57 +510,23 @@ func _debug_add_bench(unit_id: String, star: int, skip_merge: bool = false) -> b
 
 
 func _debug_finish_battle(player_won: bool) -> void:
-	if _phase != Phase.BATTLE:
-		return
-	_last_battle_won = player_won
-	_had_fainted_allies = _any_player_fainted_or_missing()
-	last_battle_report = BattleReport.build(self, player_won)
-	_memory.apply_bandage_and_memory_from_battle()
-	_apply_settle_outcome()
+	RunBattleFlow._debug_finish_battle(self, player_won)
 
 
 func _apply_settle_outcome() -> void:
-	_settle_note = _memory.compose_settle_note()
-	if _last_battle_won:
-		_wins += 1
-		if _wins >= _round_cap():
-			_phase = Phase.RUN_CLEAR
-			return
-	else:
-		_hearts = maxi(_hearts - 1, 0)
-		if _hearts <= 0:
-			_phase = Phase.RUN_OVER
-			return
-	_phase = Phase.SETTLE
+	RunBattleFlow._apply_settle_outcome(self)
 
 
 func _settle_from_battle() -> void:
-	if _battle == null:
-		return
-	_last_battle_won = _battle.winner() == &"player"
-	_had_fainted_allies = _any_player_fainted_or_missing()
-	last_battle_report = BattleReport.build(self, _last_battle_won)
-	_memory.apply_bandage_and_memory_from_battle()
-	_apply_settle_outcome()
+	RunBattleFlow._settle_from_battle(self)
 
 
 func _any_player_fainted_or_missing() -> bool:
-	if _battle == null:
-		return false
-	for slot in Board.SLOT_COUNT:
-		if _field[slot] == null:
-			continue
-		var living := _battle.get_combatant(Battle.Side.PLAYER, slot)
-		if living == null or living.is_fainted() or not living.is_alive():
-			return true
-	return false
+	return RunBattleFlow._any_player_fainted_or_missing(self)
 
 
 func _apply_round_payout() -> void:
-	_gold += _interest_for_gold(_gold)
-	_gold += _gold_per_round()
-	if _last_battle_won:
-		_gold += _gold_per_win()
+	RunBattleFlow._apply_round_payout(self)
 
 
 func _debug_force_shop_event(event_id: String) -> bool:
@@ -753,10 +622,7 @@ func _has_open_field_slot() -> bool:
 
 
 func _has_any_field_unit() -> bool:
-	for slot in Board.SLOT_COUNT:
-		if _field[slot] != null:
-			return true
-	return false
+	return RunBattleFlow._has_any_field_unit(self)
 
 
 func _merge_once() -> bool:
@@ -770,51 +636,15 @@ func _star_multiplier(star: int) -> float:
 
 
 func _place_starred(battle: Battle, side: int, slot: int, piece: Dictionary) -> void:
-	var unit_id := str(piece.get("unit_id", ""))
-	var star := int(piece.get("star", 1))
-	var def := _catalog.get_unit(unit_id)
-	var rarity := str(def.get("rarity", "common"))
-	var scaled_hp := maxi(
-		1, int(round(Balance.final_stat(float(int(def.get("hp", 1))), star, rarity)))
-	)
-	var skill_def := _catalog.get_skill_for_star(str(def.get("skill_id", "")), star)
-	battle.place_with_skill(side, slot, unit_id, scaled_hp, skill_def)
-	var unit := battle.get_combatant(side, slot)
-	if unit != null:
-		unit.atk = maxi(
-			1, int(round(Balance.final_stat(float(int(def.get("atk", 1))), star, rarity)))
-		)
-		unit.max_hp = scaled_hp
-		var hp_now := scaled_hp
-		if side == Battle.Side.PLAYER and bool(piece.get("bandage", false)):
-			hp_now = maxi(1, scaled_hp - 1)
-			unit.enable_bandage_first_skill()
-			piece["bandage"] = false
-		unit.hp = hp_now
-		## 小情绪：被哈欠过 → 伸懒腰 + 推迟首动 + 薄护盾
-		if side == Battle.Side.PLAYER and bool(piece.get("mood_yawned", false)):
-			unit._mark_stretch_ready()
-			unit.apply_status("drowsy", 1)
-			unit._add_shield(1)
-			piece["mood_yawned"] = false
-		## 写下 uid 供并肩追踪
-		unit.set_meta_uid(int(piece.get("uid", 0)))
-		var item_id := str(piece.get("item_id", ""))
-		if item_id != "":
-			unit.set_item_id(item_id)
+	RunBattleFlow._place_starred(self, battle, side, slot, piece)
 
 
 func _place_enemy_lineup(battle: Battle) -> void:
-	for entry in _enemy_plan_for_round():
-		var slot := int(entry["slot"])
-		var unit_id := str(entry["unit_id"])
-		var star := int(entry.get("star", 1))
-		_place_starred(battle, Battle.Side.ENEMY, slot, _make_piece(unit_id, star))
+	RunBattleFlow._place_enemy_lineup(self, battle)
 
 
 func _enemy_plan_for_round() -> Array:
-	## 本回合敌阵逐回合来自关卡 rounds[]；缺回合报错，不静默复用上一回合。
-	return _stage_tables.enemy_plan_for_round(_round_index)
+	return RunBattleFlow._enemy_plan_for_round(self)
 
 
 func _round_cap() -> int:
