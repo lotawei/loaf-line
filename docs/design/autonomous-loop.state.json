@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T15:51:44+08:00",
+  "updated_at": "2026-12-28T16:40:20+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-audio-variation",
+    "id": "daily-share-card",
     "status": "completed",
-    "commit": "9db749c",
-    "at": "2026-12-28T15:51:44+08:00"
+    "commit": "704a5fd",
+    "at": "2026-12-28T16:40:20+08:00"
   },
   "items": [
     {
@@ -2190,8 +2190,12 @@
       "order": 162,
       "title": "特色：每日挑战成绩卡 + 复制分享文案（本地、无需服务端）",
       "acceptance": "给每日挑战增加本地战绩卡与可复制分享文案：① 新纯函数（core/daily_share.gd 或 core/daily_challenge.gd 扩展）从 meta.daily_best[date] + 日期生成 share_text(date, best, locale)（含 #趴趴战线 今日挑战 #YYYYMMDD、领队/回合/通关或失败/分数/连签等真实字段；zh/en 两版模板走 I18n/固定模板，占位符稳定；未作答日给引导文案；英文无中文残留）；② 每日挑战结算或入口有可点入口显示今日成绩卡（日期/最佳/连签）与「复制战绩」按钮 → DisplayServer.clipboard_set(share_text) + 统一 toast 反馈；无 best 时不崩/隐藏或提示；不阻塞主按钮，720×1560 zh/en 不溢出，无灰色滚动条；③ 双表新增 key（zh_CN/en_US 对齐，相关 i18n 计数断言同步），data/daily/README.md 记分享格式；④ 新 tests/unit/test_daily_share.gd ≥6 条（纯函数 zh/en 输出基线、通关/失败/空记录/跨日稳定性、按钮写剪贴板/反馈（headless 可读回或 mock）、卡数据来自真实 meta、en_US 无中文、每日挑战不破坏主线存档隔离）；若改 golden 合法 --update 并抽帧/OCR；全量/lint/golden/validate/python tools 过。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "704a5fd",
+      "done_at": "2026-12-28T16:40:20+08:00",
+      "note": "每日挑战成绩卡 + 复制战绩分享文案（DailyShare/DailyShareCard，本地）",
+      "tests": 1995
     },
     {
       "id": "codex-collection-goal",
@@ -2203,13 +2207,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T12:36:11+08:00",
-      "id": "bench-nest-raster-extract",
-      "status": "done",
-      "commit": "442bb9d",
-      "tests": 1627
-    },
     {
       "at": "2026-12-24T13:21:48+08:00",
       "id": "vfx-effects-draw-extract",
@@ -2622,6 +2619,13 @@
       "status": "done",
       "commit": "9db749c",
       "tests": 1986
+    },
+    {
+      "at": "2026-12-28T16:40:20+08:00",
+      "id": "daily-share-card",
+      "status": "done",
+      "commit": "704a5fd",
+      "tests": 1995
     }
   ]
 }
