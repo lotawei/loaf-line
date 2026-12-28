@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T01:37:52+08:00",
+  "updated_at": "2026-12-29T02:25:28+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "motion-toggle",
+    "id": "codex-filter",
     "status": "completed",
-    "commit": "a3e24b0",
-    "at": "2026-12-29T01:37:52+08:00"
+    "commit": "b98d8f7",
+    "at": "2026-12-29T02:25:28+08:00"
   },
   "items": [
     {
@@ -2357,16 +2357,23 @@
       "done_at": "2026-12-29T01:37:52+08:00",
       "note": "设置页动效开关：GameSave settings motion（默认 true）+ 设置页 MotionToggle 实时切 UiMotion.enabled + app_shell 启动应用 + 双表 settings.motion（446）；新 test_motion_toggle 8 条；2076→2084",
       "tests": 2084
+    },
+    {
+      "id": "codex-filter",
+      "order": 178,
+      "title": "图鉴棋子筛选真接（稀有度筛选）",
+      "acceptance": "按 docs/design/ui-redesign/home-codex-redesign.md §3（筛选真接）：点击 Header 的 BtnCodexFilter 打开/关闭图鉴筛选面板（新增 view/codex_filter.gd，CodexFilter 全 static），4 枚胶囊「全部 / 常见 / 少见 / 稀有」（enum.rarity.* 复用，新增 i18n key collection.filter_all 双表 +1）；选中稀有度后棋子分段的轮播/圆点/图鉴墙/网格只显示该稀有度棋子（pool_24 12/8/4 真实数据，未选=全部 24），换 tab 关闭面板并保留筛选状态，非「棋子」tab 点筛选钮不弹面板；筛选生效时筛选钮 meta filter_active=true + 橙色图标；未知值回落全部；不改 sim 规则/存档；新 tests/unit/test_codex_filter.gd 覆盖开合/计数 12·8·4·24/筛选钮激活态/切 tab/en_US 无 CJK；抽帧复核；全量 GUT 2084+新增、lint ok、golden 6/6（未改 golden）、validate ok",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/codex-filter",
+      "started_at": "2026-12-29T02:25:28+08:00",
+      "commit": "b98d8f7",
+      "done_at": "2026-12-29T02:25:28+08:00",
+      "note": "图鉴棋子稀有度筛选真接（CodexFilter 面板 + unit_ids 子集）",
+      "tests": 2092
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T14:15:53+08:00",
-      "id": "unit-rig-anim-eval-extract",
-      "status": "done",
-      "commit": "3fb625c",
-      "tests": 1710
-    },
     {
       "at": "2026-12-25T14:55:08+08:00",
       "id": "top-menu-ring-extract",
@@ -2779,6 +2786,13 @@
       "status": "done",
       "commit": "a3e24b0",
       "tests": 2084
+    },
+    {
+      "at": "2026-12-29T02:25:28+08:00",
+      "id": "codex-filter",
+      "status": "done",
+      "commit": "b98d8f7",
+      "tests": 2092
     }
   ]
 }
