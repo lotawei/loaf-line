@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T17:22:14+08:00",
+  "updated_at": "2026-12-28T18:00:03+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-collection-goal",
+    "id": "battle-synergy-data",
     "status": "completed",
-    "commit": "87bc8e1",
-    "at": "2026-12-28T17:22:14+08:00"
+    "commit": "ce62a90",
+    "at": "2026-12-28T18:00:03+08:00"
   },
   "items": [
     {
@@ -2142,9 +2142,15 @@
       "order": 166,
       "title": "战斗双方羁绊 1/2：SynergyModel 按 side 分析（敌方/我方）+ active_entries + i18n 2 key",
       "acceptance": "按 docs/design/battle-synergy/README.md §1：`view/synergy_model.gd` 新增 `static func analyze_side(catalog, run, side) -> Dictionary`（结构同 analyze：entries/by_habit/all；PLAYER 读 `run.field_piece(slot)`、ENEMY 读 `run.enemy_field_piece(slot)`；计数/档位复用 `Battle.habit_count(side, …)`/`Battle.active_habit_tier(side, …)` 不重复 unit_id 规则；`_units_by_habit` 按同 side 取名单 `RunNames.unit`+★）；现有 `analyze(catalog, run)` 改为委托 `analyze_side(…, Battle.Side.PLAYER)` 且输出逐字段一致（既有 test_synergy_* 全绿、商店顶条零变化）；新增 `static func active_entries(result) -> Array`（entries 里 `state == STATE_ACTIVE`，沿用既有排序）；数据层零 UI 改动 → golden 6/6 零像素差异；i18n 双表各 +2 key：`synergy.side_enemy`「敌方」/「Enemy」、`synergy.side_player`「我方」/「Ally」（同步 test_i18n_residual_view_copy/test_i18n_residual_scan 的 440→442 计数断言）；新 `tests/unit/test_battle_synergy_side.gd` ≥6 条（玩家/敌方 count 与 active_tier、不重复 unit_id 规则、analyze≡analyze_side(PLAYER)、active_entries 只留激活且序稳定、enemy_field_piece 边界、en_US content）；不改 sim/、不改 run_loop public；全量 2001+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
-      "attempts": 0,
-      "approved_by": "龙伟 2026-12-28（本次明确要求：战斗画面用图标+个数简洁展示双方羁绊，点击图标才出羁绊面板；规格 docs/design/battle-synergy/README.md）"
+      "status": "done",
+      "attempts": 1,
+      "approved_by": "龙伟 2026-12-28（本次明确要求：战斗画面用图标+个数简洁展示双方羁绊，点击图标才出羁绊面板；规格 docs/design/battle-synergy/README.md）",
+      "branch": "auto/battle-synergy-data",
+      "started_at": "2026-12-28T17:53:36+08:00",
+      "commit": "ce62a90",
+      "done_at": "2026-12-28T18:00:03+08:00",
+      "note": "SynergyModel.analyze_side/active_entries + 双表 synergy.side_* 2 key；零 UI 改动，golden 6/6 零差异",
+      "tests": 2008
     },
     {
       "id": "battle-synergy-strip",
@@ -2229,13 +2235,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T14:06:05+08:00",
-      "id": "arena-pads-raster-extract",
-      "status": "done",
-      "commit": "2af6452",
-      "tests": 1639
-    },
     {
       "at": "2026-12-24T14:48:40+08:00",
       "id": "vfx-recipe-norm-extract",
@@ -2648,6 +2647,13 @@
       "status": "done",
       "commit": "87bc8e1",
       "tests": 2001
+    },
+    {
+      "at": "2026-12-28T18:00:03+08:00",
+      "id": "battle-synergy-data",
+      "status": "done",
+      "commit": "ce62a90",
+      "tests": 2008
     }
   ]
 }
