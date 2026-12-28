@@ -106,7 +106,7 @@ func test_thin_delegates_and_source_contract() -> void:
 	)
 	assert_ne(src, "", "读到 view/tutorial_overlay.gd 源码")
 	assert_true(
-		src.split("\n").size() <= 350, "tutorial_overlay.gd 应 ≤350 行（现 %d）" % src.split("\n").size()
+		src.split("\n").size() <= 220, "tutorial_overlay.gd 应 ≤220 行（现 %d）" % src.split("\n").size()
 	)
 	for gone in [
 		"if _active or _demo == null or _demo._run == null",

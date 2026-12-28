@@ -1,11 +1,7 @@
 class_name TutorialOverlay
 extends Control
 
-## 新手引导（第一局）：半透明遮罩挖洞 + 脉冲光圈 + 提示气泡。
-## 只在 meta.tutorial_done=false 且真正进入一趟（已选带队人 / 已恢复断点）时出现；
-## 进度由 RunLoop 快照驱动（买到棋 → 一键上阵 → 开战 → 战斗说明），完成或跳过才写盘。
-## 不挡目标控件点击：遮罩 / 光圈 / 气泡都是 MOUSE_FILTER_IGNORE；
-## 只有右上角「跳过」按钮与第 4 步的「点任意处」接收点击。
+## 新手引导：遮罩挖洞 + 脉冲光圈 + 提示气泡；流程在 TutorialLifecycle，UI 在 TutorialOverlayView，数据在 TutorialCopyData，目标在 TutorialTargets。
 
 const DATA_PATH := TutorialCopyData.DATA_PATH
 const CANVAS_W := TutorialOverlayView.CANVAS_W
@@ -66,63 +62,23 @@ func current_step_id() -> String:
 
 
 func show_step(step_id: String, target_rect: Rect2 = Rect2()) -> void:
-	## 宿主 / 测试入口：显示指定步骤；target_rect 为空时按当前控件自动取目标。
-	if not _step_by_id.has(step_id):
-		return
-	_active = true
-	_step_id = step_id
-	_step_index = _index_of(step_id)
-	_time = 0.0
-	_explicit_rect = target_rect
-	_stage_key = ""
-	_apply_step(_step_by_id[step_id])
-	_set_visible_state(true)
+	TutorialLifecycle.show_step(self, step_id, target_rect)
 
 
 func advance() -> void:
-	## 进入下一步；最后一步之后再前进一步 = 引导完成（写 tutorial_done）。
-	if not _active:
-		return
-	if _step_index + 1 >= _steps.size():
-		_finish()
-		return
-	show_step(str((_steps[_step_index + 1] as Dictionary).get("id", "")), Rect2())
+	TutorialLifecycle.advance(self)
 
 
 func skip() -> void:
-	## 右上角「跳过」：立即写 tutorial_done 并收起，之后不再出现。
-	if not _active:
-		return
-	_finish()
+	TutorialLifecycle.skip(self)
 
 
 func sync_now() -> void:
-	## 截图 / 测试入口：暂停树里手动推进一次（与 _process 同一套逻辑）。
-	if _demo == null:
-		return
-	if not _active:
-		if _should_start():
-			_start_from_state()
-		return
-	_sync()
-	_tick_progress()
-	queue_redraw()
+	TutorialLifecycle.sync_now(self)
 
 
 func _process(delta: float) -> void:
-	if _demo == null:
-		return
-	if not _active:
-		if _should_start():
-			_start_from_state()
-		return
-	_time += delta
-	_sync()
-	_tick_progress()
-	queue_redraw()
-
-
-# —— 构建 ——
+	TutorialLifecycle.process(self, delta)
 
 
 func _build_ui() -> void:
@@ -165,9 +121,6 @@ func _merged_step(step: Dictionary, override: Dictionary) -> Dictionary:
 	return TutorialCopyData.merged_step(step, override)
 
 
-# —— 起停与推进 ——
-
-
 func _should_start() -> bool:
 	return TutorialFlow.should_start(self)
 
@@ -189,16 +142,9 @@ func _finish() -> void:
 
 
 func _on_catcher_input(event: InputEvent) -> void:
-	## 第 4 步「点任意处关掉」：任意按下即完成并收起。
-	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed:
+	if (event is InputEventMouseButton or event is InputEventScreenTouch) and event.is_pressed():
 		accept_event()
 		advance()
-	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		accept_event()
-		advance()
-
-
-# —— 每帧同步 ——
 
 
 func _apply_step(step: Dictionary) -> void:
@@ -206,58 +152,7 @@ func _apply_step(step: Dictionary) -> void:
 
 
 func _sync() -> void:
-	## 状态变化时刷新：目标控件矩形、battle 分阶段文案、气泡内容与位置。
-	var step: Dictionary = _step_by_id.get(_step_id, {})
-	if step.is_empty():
-		return
-	var target_rect := _explicit_rect
-	var copy: Dictionary = step
-	var stage_changed := false
-	var stage_key := ""
-	if _explicit_rect.size.x <= 0.0:
-		if _step_id == "battle":
-			var stage := _battle_stage()
-			stage_key = stage
-			if stage != _stage_key:
-				_stage_key = stage
-				stage_changed = true
-			var stages: Dictionary = (
-				step.get("stages", {}) if step.get("stages") is Dictionary else {}
-			)
-			if stages.has(stage) and stages[stage] is Dictionary:
-				copy = _merged_step(step, stages[stage])
-			var named := str(copy.get("target", ""))
-			var ctrl: Control = (
-				_resolve_named_target(named) if named != "" else _battle_stage_ctrl()
-			)
-			target_rect = _canvas_rect(ctrl)
-		else:
-			target_rect = _resolve_target_rect(step)
-	copy = _localized_copy(step, copy, stage_key)
-	var kicker := str(copy.get("kicker", ""))
-	var text := _format_copy(str(copy.get("text", "")))
-	var hint := str(copy.get("hint", ""))
-	var placement := str(copy.get("placement", "above"))
-	var bubble_y := float(copy.get("bubble_y", -1.0))
-	var changed: bool = (
-		stage_changed
-		or target_rect != _target_rect
-		or kicker != _kicker
-		or text != _text
-		or hint != _hint
-		or placement != _placement
-		or not is_equal_approx(bubble_y, _bubble_y)
-	)
-	if not changed:
-		return
-	_target_rect = target_rect
-	_has_target = target_rect.size.x > 0.0 and target_rect.size.y > 0.0
-	_kicker = kicker
-	_text = text
-	_hint = hint
-	_placement = placement
-	_bubble_y = bubble_y
-	_refresh_bubble()
+	TutorialLifecycle.sync(self)
 
 
 func _refresh_bubble() -> void:
@@ -269,21 +164,11 @@ func _place_bubble_rect(w: float, h: float) -> Rect2:
 
 
 func _battle_stage() -> String:
-	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
-		if not _demo._run.shop_event_resolved():
-			return "event_pending"
-		return "shop_go"
-	return "battle"
+	return TutorialLifecycle.battle_stage(self)
 
 
 func _battle_stage_ctrl() -> Control:
-	var phase := int(_demo._run.snapshot().get("phase", -1))
-	if phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP:
-		if not _demo._run.shop_event_resolved():
-			return _demo._event_card as Control
-		return _demo._btn_shop_cta as Control
-	return _demo._hud_bar as Control
+	return TutorialLifecycle.battle_stage_ctrl(self)
 
 
 func _resolve_target_rect(step: Dictionary) -> Rect2:
@@ -316,9 +201,6 @@ func _has_field_unit() -> bool:
 
 func _any_sold_offer() -> bool:
 	return TutorialTargets.any_sold_offer(self)
-
-
-# —— 绘制 ——
 
 
 func _draw() -> void:
