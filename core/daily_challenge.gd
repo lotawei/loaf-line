@@ -214,6 +214,11 @@ static func merge_best(meta: Dictionary, date_key: String, record: Dictionary) -
 	return out
 
 
+static func is_date_key(value: String) -> bool:
+	## 合法日期键 YYYY-MM-DD（公开别名，供 core 其它层校验传入日期）。
+	return _is_date_key(value)
+
+
 static func _is_date_key(value: String) -> bool:
 	if value.length() != 10:
 		return false

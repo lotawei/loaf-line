@@ -429,6 +429,17 @@
     "stall.buy_success": "Bought · {name}",
     "stall.equip_success": "Now wearing · {name}",
     "stall.insufficient": "Not enough coins",
-    "stall.empty": "The shelf is empty for now. Come back later."
+    "stall.empty": "The shelf is empty for now. Come back later.",
+    "daily.share.tag": "#LoafLine Daily Challenge #{date}",
+    "daily.share.tag_plain": "#LoafLine Daily Challenge",
+    "daily.share.date": "Date: {date}",
+    "daily.share.best_cleared": "Today's best: Cleared · Round {rounds} · Score {score}",
+    "daily.share.best_round": "Today's best: Out at Round {rounds} · Score {score}",
+    "daily.share.empty": "Today's challenge not played yet — give it a try!",
+    "daily.share.leader": "Leader: {name}",
+    "daily.share.streak": "Streak: {days} days",
+    "daily.share.card_title": "Today's Result",
+    "daily.share.copy": "Copy Result",
+    "daily.share.copied": "Result copied"
   }
 }

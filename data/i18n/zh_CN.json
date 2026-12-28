@@ -429,6 +429,17 @@
     "stall.buy_success": "购买成功 · {name}",
     "stall.equip_success": "已佩戴 · {name}",
     "stall.insufficient": "金币不足",
-    "stall.empty": "货架暂时空了，过几天再来看看。"
+    "stall.empty": "货架暂时空了，过几天再来看看。",
+    "daily.share.tag": "#趴趴战线 今日挑战 #{date}",
+    "daily.share.tag_plain": "#趴趴战线 今日挑战",
+    "daily.share.date": "日期：{date}",
+    "daily.share.best_cleared": "今日最佳：通关 · 第 {rounds} 回合 · 分数 {score}",
+    "daily.share.best_round": "今日最佳：止步第 {rounds} 回合 · 分数 {score}",
+    "daily.share.empty": "今日挑战还没开打，来试试？",
+    "daily.share.leader": "领队：{name}",
+    "daily.share.streak": "当前连签：{days} 天",
+    "daily.share.card_title": "今日成绩卡",
+    "daily.share.copy": "复制战绩",
+    "daily.share.copied": "战绩已复制"
   }
 }

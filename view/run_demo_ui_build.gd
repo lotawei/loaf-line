@@ -38,6 +38,7 @@ static func build_ui(demo: Node) -> void:
 				"on_back_to_title": Callable(demo, "_on_back_to_title"),
 				"on_resume": RunDemoModals.resume_from_pause.bind(demo),
 				"on_forfeit": RunDemoModals.forfeit_battle.bind(demo),
+				"on_toast": Callable(demo, "_toast_show"),
 			}
 		)
 	)

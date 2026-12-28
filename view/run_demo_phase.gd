@@ -195,6 +195,7 @@ func show_settle() -> void:
 	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, max_hearts, wins, wins_to_clear)
 	RunBattleAwards.refresh(_demo._settle_panel, _demo._run.last_battle_report)
 	RunItemCosts.refresh(_demo._settle_panel, _demo._run)
+	_refresh_daily_share(int(snap["phase"]))
 	StorySettlePanel.refresh(
 		_demo._settle_panel,
 		_demo._run,
@@ -225,6 +226,27 @@ func show_settle() -> void:
 func play_settle_fx(won: bool) -> void:
 	SettleFx.play(_demo, _demo._settle_card, _demo._settle_title, won)
 	_demo._sfx.play("win" if won else "lose")
+
+
+func _refresh_daily_share(phase: int) -> void:
+	## 每日挑战成绩卡：整趟结束（RUN_CLEAR / RUN_OVER）时把本趟记录纯合并进 meta.daily_best 预览
+	## （save_breakpoint 随后落盘同一份记录），成绩卡与落盘结果一致；主线不传每日日期 → 隐藏。
+	var daily_date := str(_demo._daily_date)
+	var best_map: Dictionary = {}
+	if daily_date != "":
+		var meta: Dictionary = GameSave.new().load_meta()
+		best_map = DailyChallenge.normalize_best_map(meta.get("daily_best", {}))
+		if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+			var record: Dictionary = _demo._save_bridge._daily_record(_demo._run, phase)
+			var merged: Dictionary = DailyChallenge.merge_best(meta, daily_date, record)
+			best_map = DailyChallenge.normalize_best_map(merged.get("daily_best", {}))
+	DailyShareCard.refresh(
+		_demo._settle_panel,
+		daily_date,
+		best_map,
+		phase,
+		{"on_toast": Callable(_demo, "_toast_show")}
+	)
 
 
 func _consume_leader_stage_notice() -> void:

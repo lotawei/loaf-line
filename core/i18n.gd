@@ -116,7 +116,14 @@ static func has(key: String) -> bool:
 
 static func t(key: String, args: Dictionary = {}) -> String:
 	## 取文案并替换 {name} 占位符；缺 key 原样返回 key（不崩、不吞字）。
-	var text := _lookup(locale(), key)
+	return t_in(locale(), key, args)
+
+
+static func t_in(locale_id: String, key: String, args: Dictionary = {}) -> String:
+	## 取指定语言文案（不切换当前语言）：先该语言，缺 key 回退默认语言 zh_CN，再缺原样返回 key。
+	## 供 core 里要同时产出多语言文本的纯函数（如 DailyShare 分享文案）使用。
+	var loc := locale_id if locale_id != "" else locale()
+	var text := _lookup(loc, key)
 	if text == "":
 		var fallback := _lookup(default_locale(), key)
 		if fallback == "":
