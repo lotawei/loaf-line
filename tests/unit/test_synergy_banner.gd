@@ -272,13 +272,22 @@ func test_thin_delegates_alias_and_source_contract() -> void:
 		"SynergyBanner.show_next(self)",
 		"SynergyBanner.place(self)",
 		"SynergyBanner.tick(self, delta)",
-		"SynergyBanner.apply_phase_layout(self, phase, show_bar)",
 		"SynergyBanner.is_active(self)",
 		"SynergyBanner.banner_text(self)",
 		"SynergyBanner.pending_count(self)",
 		"SynergyBanner.reset_announcements(self)",
 	]:
 		assert_ne(bar_src.find(needle), -1, "SynergyBar 保留薄委托：%s" % needle)
+	var view_src := FileAccess.get_file_as_string("res://view/synergy_bar_view.gd")
+	assert_ne(view_src, "", "读到 synergy_bar_view.gd")
+	assert_ne(
+		view_src.find("SynergyBanner.apply_phase_layout(host, phase, show_bar)"),
+		-1,
+		"相位布局迁到 SynergyBarView 后仍调 SynergyBanner.apply_phase_layout"
+	)
+	assert_ne(
+		bar_src.find("SynergyBarView.apply_phase_layout(self, phase)"), -1, "SynergyBar 相位布局薄委托"
+	)
 	for alias in [
 		"const BANNER_HOLD_SEC := SynergyBanner.BANNER_HOLD_SEC",
 		"const BANNER_FADE_SEC := SynergyBanner.BANNER_FADE_SEC",

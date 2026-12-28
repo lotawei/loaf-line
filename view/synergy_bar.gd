@@ -8,8 +8,8 @@ extends Control
 
 ## 布阵/商店相位条落在 HUD 下方：商店在 HUD 与紧凑棋盘上沿之间的空带，
 ## 布阵在提示条下方、舞台上方；两处都不压棋盘草垫、不越安全区。
-const SHOP_RECT := Rect2(12.0, 98.0, 696.0, 36.0)
-const LINEUP_RECT := Rect2(12.0, 172.0, 696.0, 36.0)
+const SHOP_RECT := SynergyBarView.SHOP_RECT
+const LINEUP_RECT := SynergyBarView.LINEUP_RECT
 const MAX_CHIPS := SynergyBarParts.MAX_CHIPS
 const CHIP_HEIGHT := SynergyBarParts.CHIP_HEIGHT
 const CHIP_DOT := SynergyBarParts.CHIP_DOT
@@ -49,74 +49,15 @@ var _prev_active: Dictionary = {}
 
 
 func setup(parent: Control, catalog: UnitCatalog) -> void:
-	_catalog = catalog
-	name = "SynergyBar"
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(self)
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_build()
+	SynergyBarView.setup(self, parent, catalog)
 
 
 func _build() -> void:
-	_detail_mask = ColorRect.new()
-	_detail_mask.name = "SynergyDetailMask"
-	_detail_mask.color = Color(0.10, 0.07, 0.05, 0.16)
-	_detail_mask.mouse_filter = Control.MOUSE_FILTER_STOP
-	_detail_mask.visible = false
-	_detail_mask.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_detail_mask.gui_input.connect(_on_detail_mask_input)
-	add_child(_detail_mask)
-	var canvas := SynergyBarParts.find_logical_canvas(self)
-	if canvas != null:
-		canvas.register_host_bleed(_detail_mask)
-
-	_bar_panel = PanelContainer.new()
-	_bar_panel.name = "SynergyBarPanel"
-	_bar_panel.mouse_filter = Control.MOUSE_FILTER_STOP
-	_bar_panel.add_theme_stylebox_override("panel", _bar_style())
-	add_child(_bar_panel)
-	_bar_row = HBoxContainer.new()
-	_bar_row.name = "BarRow"
-	_bar_row.add_theme_constant_override("separation", 6)
-	_bar_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar_panel.add_child(_bar_row)
-	var title := _small_label(I18n.t("synergy.title"), 0.72)
-	title.name = "Title"
-	_title_label = title
-	_bar_row.add_child(title)
-	_chips_host = HBoxContainer.new()
-	_chips_host.name = "Chips"
-	_chips_host.add_theme_constant_override("separation", 6)
-	_chips_host.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_chips_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bar_row.add_child(_chips_host)
-
-	_detail_card = PanelContainer.new()
-	_detail_card.name = "SynergyDetailCard"
-	_detail_card.visible = false
-	_detail_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_detail_card.add_theme_stylebox_override("panel", UiArt.paper_style(16, 0.98))
-	add_child(_detail_card)
-	_detail_body = VBoxContainer.new()
-	_detail_body.name = "DetailBody"
-	_detail_body.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	_detail_card.add_child(_detail_body)
-
-	SynergyBarParts.build_all_card(self)
-
-	SynergyBarParts.build_banner(self)
+	SynergyBarView.build(self)
 
 
 func refresh(run: RunLoop, phase: int) -> void:
-	_phase = phase
-	_analysis = SynergyModel.analyze(_catalog, run)
-	if _detail_id != "":
-		close_detail()
-	if _all_open:
-		close_all()
-	_rebuild_bar()
-	_announce_new()
-	_apply_phase_layout(phase)
+	SynergyBarView.refresh(self, run, phase)
 
 
 func open_detail(habit_id: String) -> void:
@@ -180,7 +121,7 @@ func reset_announcements() -> void:
 
 
 func _bar_rect() -> Rect2:
-	return LINEUP_RECT if _phase == RunLoop.Phase.LINEUP else SHOP_RECT
+	return SynergyBarView.bar_rect(self)
 
 
 func _rebuild_bar() -> void:
@@ -216,16 +157,11 @@ func _style_near_tag(tag: Label) -> void:
 
 
 func _on_chip_pressed(habit_id: String) -> void:
-	open_detail(habit_id)
+	SynergyBarView.on_chip_pressed(self, habit_id)
 
 
 func _on_chip_gui_input(event: InputEvent, habit_id: String) -> void:
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			open_detail(habit_id)
-	elif event is InputEventScreenTouch and (event as InputEventScreenTouch).pressed:
-		open_detail(habit_id)
+	SynergyBarView.on_chip_gui_input(self, event, habit_id)
 
 
 func _on_detail_mask_input(event: InputEvent) -> void:
@@ -279,13 +215,7 @@ func _process(delta: float) -> void:
 
 
 func _apply_phase_layout(phase: int) -> void:
-	var show_bar := phase == RunLoop.Phase.SHOP or phase == RunLoop.Phase.LINEUP
-	_bar_panel.visible = show_bar
-	if show_bar:
-		var rect := _bar_rect()
-		_bar_panel.position = rect.position
-		_bar_panel.size = rect.size
-	SynergyBanner.apply_phase_layout(self, phase, show_bar)
+	SynergyBarView.apply_phase_layout(self, phase)
 
 
 func _small_label(text: String, ink_alpha: float) -> Label:

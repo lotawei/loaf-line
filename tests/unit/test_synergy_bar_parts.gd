@@ -370,8 +370,6 @@ func test_source_contract_and_constant_aliases() -> void:
 	assert_ne(parts_src, "", "读到 synergy_bar_parts.gd")
 	assert_ne(parts_src.find("class_name SynergyBarParts"), -1)
 	for needle in [
-		"SynergyBarParts.build_all_card(self)",
-		"SynergyBarParts.build_banner(self)",
 		"SynergyBarParts.rebuild_bar(self)",
 		"SynergyBarParts.clear_chips(self)",
 		"SynergyBarParts.fill_chips(self, entries, shown)",
@@ -389,6 +387,14 @@ func test_source_contract_and_constant_aliases() -> void:
 		"SynergyBarParts.banner_style()",
 	]:
 		assert_ne(bar_src.find(needle), -1, "SynergyBar 保留薄委托：%s" % needle)
+	var view_src := FileAccess.get_file_as_string("res://view/synergy_bar_view.gd")
+	assert_ne(view_src, "", "读到 synergy_bar_view.gd")
+	for needle in [
+		"SynergyBarParts.build_all_card(host)",
+		"SynergyBarParts.build_banner(host)",
+	]:
+		assert_ne(view_src.find(needle), -1, "建树块迁到 SynergyBarView 后仍走 Parts：%s" % needle)
+	assert_ne(bar_src.find("SynergyBarView.build(self)"), -1, "SynergyBar 建树薄委托")
 	for alias in [
 		"const MAX_CHIPS := SynergyBarParts.MAX_CHIPS",
 		"const CHIP_HEIGHT := SynergyBarParts.CHIP_HEIGHT",
