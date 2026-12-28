@@ -145,6 +145,38 @@ static func queue_unlock_toasts(demo: Node, ids: Array) -> void:
 		)
 
 
+static func queue_seen_toasts(demo: Node, ids: Array) -> void:
+	## 图鉴收集目标：首次遇见新棋子提示，复用叙事节拍短条（非阻塞、2.8s 淡出、可点掉）。
+	## 一次 breakpoint 只弹一条：1 只报名字、多只报数量；名字只读数据内容文本，不改规则。
+	if demo._story_beat_toast == null or ids.is_empty():
+		return
+	var line := ""
+	if ids.size() == 1:
+		line = I18n.t("story.seen_line", {"name": _seen_unit_name(demo, str(ids[0]))})
+	else:
+		line = I18n.t("story.seen_line_many", {"count": ids.size()})
+	var key_ids := ", ".join(PackedStringArray(ids))
+	(
+		demo
+		. _story_beat_toast
+		. show_beat(
+			{
+				"key": "seen:%s" % key_ids,
+				"speaker": I18n.t("story.seen_speaker"),
+				"line": line,
+			},
+			story_beat_top_y(demo)
+		)
+	)
+
+
+static func _seen_unit_name(demo: Node, unit_id: String) -> String:
+	var catalog: Variant = demo.get("_catalog")
+	if catalog != null and catalog is UnitCatalog:
+		return RunNames.unit(catalog as UnitCatalog, unit_id)
+	return I18n.content_text("units", unit_id, "name", unit_id)
+
+
 static func story_beat_top_y(demo: Node) -> float:
 	## 短条压在羁绊条下沿与棋盘上沿之间的空白带；羁绊横幅同时在播就下移一格避让。
 	var phase := int(demo._run.snapshot()["phase"])

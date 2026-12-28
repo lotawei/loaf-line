@@ -108,10 +108,20 @@ func save_breakpoint() -> void:
 func _record_seen_units(run: RunLoop, game_save: GameSave) -> void:
 	## 图鉴收集目标：本局出现在货架 / 场上 / 备战席 / 战斗（敌阵）的棋子记入 meta.seen_units，
 	## 只计 pool_24（CodexCollection.filter_pool）；主线与每日挑战共用，不改规则、不动 run 快照语义。
+	## 首次遇见的新增 id 交给 run_demo.queue_seen_toasts（复用叙事节拍短条，非阻塞、只提示）。
 	var ids: Array = CodexCollection.filter_pool(_collect_seen_units(run))
 	if ids.is_empty():
 		return
-	game_save.record_seen_units(ids)
+	var added: Array = game_save.record_seen_units(ids)
+	if added.is_empty():
+		return
+	var phase := int(run.snapshot().get("phase", -1))
+	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+		## 结算屏不叠收集提示（「新解锁」短条在那时播），照常入册。
+		return
+	if _demo == null or not _demo.has_method("queue_seen_toasts"):
+		return
+	_demo.queue_seen_toasts(added)
 
 
 func _collect_seen_units(run: RunLoop) -> Array:
