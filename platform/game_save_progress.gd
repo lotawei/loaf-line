@@ -23,6 +23,7 @@ static func finish_run(
 	if cleared:
 		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
 		if stage_id != "":
+			meta = StageService.mark_cleared(meta, stage_id)
 			for unlock_id in StageService.stages_unlocked_by(stage_id):
 				meta = StageService.unlock_stage(meta, unlock_id)
 	else:

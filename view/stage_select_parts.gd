@@ -146,12 +146,28 @@ static func make_card(host, entry: Dictionary, metas: Array, index: int) -> Cont
 	row.add_child(text_col)
 
 	var dim := Color(UiArt.COL_INK, 0.68)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
+	head.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	text_col.add_child(head)
 	var name_l := Label.new()
 	name_l.name = "StageName_%s" % stage_id
 	name_l.text = stage_name(stage_id, str(entry.get("name", stage_id)))
+	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
 	name_l.add_theme_color_override("font_color", dim if locked else UiArt.COL_INK)
-	text_col.add_child(name_l)
+	head.add_child(name_l)
+	## 已通关标记：通关过的关卡在名字右侧挂叶绿胶囊（无描边；未通关/锁定不显示）。
+	var cleared_l := Label.new()
+	cleared_l.name = "StageCleared_%s" % stage_id
+	cleared_l.visible = bool(entry.get("cleared", false))
+	cleared_l.text = I18n.t("stage.cleared")
+	cleared_l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	cleared_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cleared_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
+	cleared_l.add_theme_color_override("font_color", UiArt.COL_LEAF_DK)
+	cleared_l.add_theme_stylebox_override("normal", UiArt.chip_style(Color(UiArt.COL_LEAF, 0.22)))
+	head.add_child(cleared_l)
 
 	var meta_l := Label.new()
 	meta_l.name = "StageMeta_%s" % stage_id

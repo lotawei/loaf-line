@@ -12,6 +12,7 @@ const DEFAULT_STAGE_ID := "stage_1"
 const RUNS_DIR := "res://data/stages/runs"
 const INDEX_PATH := "res://data/stages/runs/index.json"
 const UNLOCKED_KEY := "unlocked_stages"
+const CLEARED_KEY := "cleared_stages"
 
 static var _loader: Callable = Callable()
 static var _stage_cache: Dictionary = {}
@@ -54,6 +55,7 @@ static func all_stage_meta(meta: Dictionary = {}) -> Array:
 			"name": str(stage.get("name", stage_id)),
 			"order": int(stage.get("order", i + 1)),
 			"unlocked": is_unlocked(stage_id, meta),
+			"cleared": is_cleared(stage_id, meta),
 			"hard": bool(stage.get("hard", false)),
 			"unlock_after": str(stage.get("unlock_after", "")),
 		}
@@ -174,6 +176,37 @@ static func unlock_stage(meta: Dictionary, stage_id: String) -> Dictionary:
 	if not list.has(stage_id):
 		list.append(stage_id)
 	out[UNLOCKED_KEY] = list
+	return out
+
+
+## 已通关判定（纯函数）：meta.cleared_stages 含该关卡 id。
+static func is_cleared(stage_id: String, meta: Dictionary) -> bool:
+	if stage_id == "":
+		return false
+	var raw: Variant = meta.get(CLEARED_KEY, [])
+	if typeof(raw) != TYPE_ARRAY:
+		return false
+	for entry in raw as Array:
+		if str(entry) == stage_id:
+			return true
+	return false
+
+
+## 登记已通关（纯函数）：返回新 meta，旧 meta 不被修改；已存在不重复追加。
+static func mark_cleared(meta: Dictionary, stage_id: String) -> Dictionary:
+	var out := meta.duplicate(true)
+	if stage_id == "":
+		return out
+	var list: Array = []
+	var raw: Variant = out.get(CLEARED_KEY, [])
+	if typeof(raw) == TYPE_ARRAY:
+		for entry in raw as Array:
+			var value := str(entry)
+			if value != "" and not list.has(value):
+				list.append(value)
+	if not list.has(stage_id):
+		list.append(stage_id)
+	out[CLEARED_KEY] = list
 	return out
 
 

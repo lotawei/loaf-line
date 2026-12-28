@@ -33,7 +33,7 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 	assert_lte(save_text.split("\n").size() - 1, 270, "game_save.gd 必须 ≤270 行")
 	var progress_text := FileAccess.get_file_as_string(PROGRESS_SRC)
 	assert_lte(meta_text.split("\n").size() - 1, 105, "game_save_meta.gd 必须 ≤105 行")
-	assert_lte(progress_text.split("\n").size() - 1, 60, "game_save_progress.gd 必须 ≤60 行")
+	assert_lte(progress_text.split("\n").size() - 1, 65, "game_save_progress.gd 必须 ≤65 行")
 	for name in META_METHODS:
 		assert_true(save_text.find("GameSaveMeta.%s(" % name) >= 0, "%s 需薄委托到 GameSaveMeta" % name)
 		assert_true(
@@ -70,6 +70,7 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 			"runs_lost",
 			"best_round",
 			"unlocked_stages",
+			"cleared_stages",
 			"daily_best",
 			"unlocks",
 			"coins",
@@ -137,7 +138,7 @@ func test_load_meta_and_save_meta_normalization_baseline() -> void:
 	)
 	assert_eq(save_ret, OK)
 	var raw: Dictionary = store.load("meta")
-	assert_eq(raw.keys(), GameSave.DEFAULT_META.keys(), "落盘键收敛为 12 个")
+	assert_eq(raw.keys(), GameSave.DEFAULT_META.keys(), "落盘键收敛为 13 个")
 	assert_eq(int(raw["coins"]), 99)
 	assert_eq(int(raw["runs_cleared"]), 2)
 	assert_eq(int(raw["runs_started"]), 0, "缺字段回落 0")

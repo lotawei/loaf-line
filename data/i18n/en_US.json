@@ -126,6 +126,7 @@
     "stage.summary_normal": "Stop {order} · {rounds} rounds · {hearts} hearts · {events}",
     "stage.locked_prev": "Locked · Clear the previous stage to unlock",
     "stage.locked_named": "Locked · Clear “{name}” to unlock",
+    "stage.cleared": "Cleared",
     "stage.modifier.card": "Stage rule · {name}: {text}",
     "stage.modifier.battle_notice": "Stage rule: {name} · {text}",
     "stage.modifier.evening_shower.name": "Sunset Shower",

@@ -126,6 +126,7 @@
     "stage.summary_normal": "第 {order} 站 · {rounds} 回合 · {hearts} 心 · {events}",
     "stage.locked_prev": "未解锁 · 通关上一关解锁",
     "stage.locked_named": "未解锁 · 通关「{name}」解锁",
+    "stage.cleared": "已通关",
     "stage.modifier.card": "专属规则 · {name}：{text}",
     "stage.modifier.battle_notice": "关卡规则：{name} · {text}",
     "stage.modifier.evening_shower.name": "夕照阵雨",
