@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T03:47:11+08:00",
+  "updated_at": "2026-12-29T03:54:21+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
     "id": "codex-pinyin-search",
-    "status": "running",
-    "at": "2026-12-29T03:47:11+08:00"
+    "status": "completed",
+    "commit": "b37c2e1",
+    "at": "2026-12-29T03:54:21+08:00"
   },
   "items": [
     {
@@ -2388,20 +2389,17 @@
       "order": 180,
       "title": "图鉴棋子搜索支持拼音（全拼 + 首字母）",
       "acceptance": "新增 data/ui/codex_search_aliases.json（pool_24 24 只 unit_id → [全拼, 首字母] 小写 ASCII），CodexSearch.matches 在原名/unit_id 之外按别名子串匹配（大小写不敏感）；placeholder 改「搜索名字 / 拼音 / 缩写」/「Search names or pinyin」（不新增 key）；新 tests/unit/test_codex_pinyin_search.gd ≥4 条 + test_codex_search 占位断言同步；只动 view/data 不改 sim 不写存档；全量 GUT ≥2100+新增、lint ok、golden 6/6 零差异、validate ok、提交无 .import/.uid/.translation",
-      "status": "in_progress",
+      "status": "done",
       "attempts": 1,
       "branch": "auto/codex-pinyin-search",
-      "started_at": "2026-12-29T03:47:11+08:00"
+      "started_at": "2026-12-29T03:47:11+08:00",
+      "commit": "b37c2e1",
+      "done_at": "2026-12-29T03:54:21+08:00",
+      "note": "图鉴搜索支持拼音全拼/首字母（data/ui/codex_search_aliases.json 24 只别名表，placeholder 提示拼音）",
+      "tests": 2105
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T15:34:05+08:00",
-      "id": "collection-chrome-extract",
-      "status": "done",
-      "commit": "effcb73",
-      "tests": 1720
-    },
     {
       "at": "2026-12-25T16:19:30+08:00",
       "id": "synergy-banner-extract",
@@ -2814,6 +2812,13 @@
       "status": "done",
       "commit": "b2476be",
       "tests": 2100
+    },
+    {
+      "at": "2026-12-29T03:54:21+08:00",
+      "id": "codex-pinyin-search",
+      "status": "done",
+      "commit": "b37c2e1",
+      "tests": 2105
     }
   ]
 }
