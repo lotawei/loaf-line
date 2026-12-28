@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 181 | home-codex-progress | 首页「图鉴」数据卡读真实已收集数（不再写死池子总数） | `AppShellRunWiring.home_data` 的 `codex_done` = `CodexCollection.collected_count(meta)`、`codex_total` = `CodexCollection.total()`；新存档 0/24、部分 3/24、池外 id 不计；新 `test_home_codex_progress.gd` ≥4；旧断言同步；golden title 合法 `--update` + 抽帧复核 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
