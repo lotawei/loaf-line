@@ -26,7 +26,7 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 	var meta_text := FileAccess.get_file_as_string(META_SRC)
 	var unlocks_text := FileAccess.get_file_as_string(UNLOCKS_SRC)
 	assert_lte(save_text.split("\n").size() - 1, 270, "game_save.gd 必须 ≤270 行")
-	assert_lte(meta_text.split("\n").size() - 1, 135, "game_save_meta.gd 必须 ≤135 行")
+	assert_lte(meta_text.split("\n").size() - 1, 105, "game_save_meta.gd 必须 ≤105 行")
 	assert_lte(unlocks_text.split("\n").size() - 1, 60, "game_save_unlocks.gd 必须 ≤60 行")
 	for name in UNLOCK_METHODS:
 		assert_true(

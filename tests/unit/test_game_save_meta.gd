@@ -8,6 +8,7 @@ extends GutTest
 
 const SAVE_SRC := "res://platform/game_save.gd"
 const META_SRC := "res://platform/game_save_meta.gd"
+const PROGRESS_SRC := "res://platform/game_save_progress.gd"
 
 const META_METHODS: Array[String] = [
 	"load_meta",
@@ -30,7 +31,9 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 	var save_text := FileAccess.get_file_as_string(SAVE_SRC)
 	var meta_text := FileAccess.get_file_as_string(META_SRC)
 	assert_lte(save_text.split("\n").size() - 1, 270, "game_save.gd 必须 ≤270 行")
-	assert_lte(meta_text.split("\n").size() - 1, 135, "game_save_meta.gd 必须 ≤135 行")
+	var progress_text := FileAccess.get_file_as_string(PROGRESS_SRC)
+	assert_lte(meta_text.split("\n").size() - 1, 105, "game_save_meta.gd 必须 ≤105 行")
+	assert_lte(progress_text.split("\n").size() - 1, 60, "game_save_progress.gd 必须 ≤60 行")
 	for name in META_METHODS:
 		assert_true(save_text.find("GameSaveMeta.%s(" % name) >= 0, "%s 需薄委托到 GameSaveMeta" % name)
 		assert_true(
@@ -43,7 +46,9 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 	assert_true(save_text.find("store.save(SLOT_META") < 0, "save_meta 实现已迁出宿主")
 	assert_true(save_text.find("host.store") < 0)
 	assert_true(meta_text.find("host.store.load(SLOT_META)") >= 0, "helper 动态读 host.store")
-	assert_true(meta_text.find("host.clear_run()") >= 0, "finish_run 走 host.clear_run")
+	assert_true(
+		progress_text.find("host.clear_run()") >= 0, "finish_run 走 host.clear_run（progress helper）"
+	)
 	assert_true(meta_text.find("GameSave.") < 0, "GameSaveMeta 不得反向引用 GameSave")
 	assert_true(meta_text.find("GameSave(") < 0, "GameSaveMeta 不实例化 GameSave")
 	assert_true(meta_text.find("Node") < 0, "GameSaveMeta 不碰节点")
