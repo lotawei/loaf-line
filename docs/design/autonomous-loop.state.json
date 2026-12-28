@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T00:14:49+08:00",
+  "updated_at": "2026-12-29T00:55:12+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-misc-split",
+    "id": "codex-seen-toast",
     "status": "completed",
-    "commit": "9f26a5a",
-    "at": "2026-12-29T00:14:49+08:00"
+    "commit": "e178830",
+    "at": "2026-12-29T00:55:12+08:00"
   },
   "items": [
     {
@@ -2329,16 +2329,23 @@
       "done_at": "2026-12-29T00:14:49+08:00",
       "note": "unit_card 杂项块拆 unit_card_misc.gd（157→140 行），探针逐字节一致，新增 6 条，2069 用例",
       "tests": 2069
+    },
+    {
+      "id": "codex-seen-toast",
+      "order": 176,
+      "title": "特色：图鉴新遇见提示（首次遇见棋子短条）",
+      "acceptance": "接 codex-collection-goal 的 meta.seen_units：① view/run_save_bridge.gd 的 _record_seen_units 取 GameSave.record_seen_units 返回的新增 id，非空时调 _demo.queue_seen_toasts(added)（复用 run_demo.queue_unlock_toasts 的薄委托模式，run_demo.gd 加 queue_seen_toasts 薄委托 → RunDemoFrameGlue.queue_seen_toasts(demo, ids)）；② RunDemoFrameGlue.queue_seen_toasts：story_beat_toast 为空/ids 空早退；一次只弹一条 beat（key seen:<ids 逗号>），1 只 → story.seen_speaker + story.seen_line({name})，名字走 RunNames.unit(demo._catalog, id)（无 catalog 回落 I18n.content_text units）；多只 → story.seen_line_many({count})；top_y 走 story_beat_top_y；不改 sim 规则、不改存档语义、不阻塞操作；③ 双表 +3 key（zh_CN/en_US 对齐：story.seen_speaker/seen_line/seen_line_many，英文无中文残留），test_i18n_daily_title_source/test_i18n_residual_scan/test_i18n_residual_view_copy 的 442 计数断言同步 445；④ 新 tests/unit/test_codex_seen_toast.gd ≥6 条（首次遇见的 added 只回新增、重复记录不再弹、单只取名字/多只取数量、en_US 文案无 CJK、null toast/缺方法不崩、与 story beat 队列不重播 round_open）；全量 ≥2069+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异（未改 golden）、validate ok、python tools 过、提交无 .import/.uid/.translation；AGENTS/docs 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/codex-seen-toast",
+      "started_at": "2026-12-29T00:49:02+08:00",
+      "commit": "e178830",
+      "done_at": "2026-12-29T00:55:12+08:00",
+      "note": "图鉴新遇见短条：桥接 record_seen_units 新增 → RunDemoFrameGlue.queue_seen_toasts 复用节拍短条（单只报名字/多只报数量，结算相位不弹）+ 双表 3 key（445）；新 test_codex_seen_toast 7 条；2069→2076",
+      "tests": 2076
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T12:20:12+08:00",
-      "id": "ui-palette-extract",
-      "status": "done",
-      "commit": "0928f8b",
-      "tests": 1698
-    },
     {
       "at": "2026-12-25T13:35:10+08:00",
       "id": "skill-handlers-split",
@@ -2751,6 +2758,13 @@
       "status": "done",
       "commit": "9f26a5a",
       "tests": 2069
+    },
+    {
+      "at": "2026-12-29T00:55:12+08:00",
+      "id": "codex-seen-toast",
+      "status": "done",
+      "commit": "e178830",
+      "tests": 2076
     }
   ]
 }
