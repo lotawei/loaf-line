@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 182 | home-stage-progress | 首页关卡小签不把困难关算成一站（通关 stage_1 后不再跳到第 3 关） | `AppShellRunWiring.home_data()` 的 `stage_no` 改为「已解锁的非困难关卡数 + 1」并夹到非困难关卡总数（不再用 `unlocked.size()`：通关 `stage_1` 同时解锁 `stage_2` + `stage_1_hard` → 小签从「第 1 关」跳「第 3 关」）；空 meta=1 / 通关 stage_1 后=2 / 仅解锁困难关不计 / stage_2+hard=2 / 通关 stage_2 仍 2 / 池外·重复 id 安全；新 `test_home_stage_progress.gd` ≥4；旧断言同步；不改 sim 规则·存档字段·i18n key；golden 零差异 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
