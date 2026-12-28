@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T06:35:04+08:00",
+  "updated_at": "2026-12-29T06:45:29+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-cleared-mark",
+    "id": "codex-habit-carriers",
     "status": "completed",
-    "commit": "5f5e694",
-    "at": "2026-12-29T05:55:31+08:00"
+    "commit": "c630237",
+    "at": "2026-12-29T06:45:29+08:00"
   },
   "items": [
     {
@@ -2445,18 +2445,15 @@
       "order": 184,
       "title": "图鉴羁绊卡显示携带棋子名单",
       "acceptance": "图鉴·羁绊卡显示携带棋子名单（只读展示，不改规则）：view/collection_cards.gd 新增 static habit_carrier_ids(catalog, habit_id) / habit_carrier_names(catalog, habit_id)——仅 CodexCollection.pool_ids()（pool_24）内、按池子顺序、读 data/units/<id>.json 的 habits；make_habit_card 在 HabitDesc 之后 tier 行之前加 HabitCarriers_<id> 单行 Label（autowrap，text = I18n.t(\"collection.habit_carriers\", {\"names\": names.join(\" · \")})，名字走 I18n.content_text(\"units\", id, \"name\", fallback)），未知 habit / 无携带者不建节点、不崩；双表 +1 key collection.habit_carriers（zh 携带：{names} / en Carried by: {names}，452→453），test_i18n_daily_title_source / test_i18n_residual_scan / test_i18n_residual_view_copy 计数同步 453；新 tests/unit/test_codex_habit_carriers.gd ≥6 条（9 条羁绊携带者==pool_24 按 habits 过滤、不含 pool 外单位、卡片节点文案与顺序、未知 habit 隐藏、en_US 无中文残留且用英文名、720×1560 不溢出）；不改 sim 规则/平衡基线/存档；golden 6/6 零像素差异；真渲染抽帧图鉴羁绊页 zh/en（capture_i18n_en_us.gd habits 屏）OCR 复核；AGENTS/docs 计数与契约同步",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "c630237",
+      "done_at": "2026-12-29T06:45:29+08:00",
+      "note": "图鉴羁绊卡显示携带棋子名单（pool_24、HabitCarriers_<id>、collection.habit_carriers 452→453）",
+      "tests": 2128
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T18:32:52+08:00",
-      "id": "story-copy-data-extract",
-      "status": "done",
-      "commit": "d467cc8",
-      "tests": 1743
-    },
     {
       "at": "2026-12-25T19:09:47+08:00",
       "id": "leader-runtime-effects-extract",
@@ -2869,6 +2866,13 @@
       "status": "done",
       "commit": "5f5e694",
       "tests": 2122
+    },
+    {
+      "at": "2026-12-29T06:45:29+08:00",
+      "id": "codex-habit-carriers",
+      "status": "done",
+      "commit": "c630237",
+      "tests": 2128
     }
   ]
 }
