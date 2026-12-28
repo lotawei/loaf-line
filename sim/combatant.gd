@@ -77,28 +77,11 @@ var _lay_damage_reduce: int = 0  ## 无为而治：躺平期间减伤点数
 
 
 func setup(def: Dictionary, p_side: int, p_slot: int, skill_def: Dictionary) -> void:
-	unit_id = str(def.get("id", ""))
-	side = p_side
-	slot = p_slot
-	star = clampi(int(skill_def.get("star", def.get("star", 1))), 1, 3)
-	atk = int(def.get("atk", 0))
-	max_hp = int(def.get("hp", 0))
-	hp = max_hp
-	skill_id = str(def.get("skill_id", ""))
-	skill = skill_def.duplicate(true)
-	habits = []
-	for h in def.get("habits", []):
-		habits.append(str(h))
-	CombatantStates.reset_battle_state(self)
-	CombatantResources.reset_battle_state(self)
-	_bandage_first_skill = false
-	_piece_uid = 0
-	_item_id = ""
-	CombatantStates.reset_immunities(self, skill)
+	CombatantInit.setup(self, def, p_side, p_slot, skill_def)
 
 
 func has_habit(habit_id: String) -> bool:
-	return habits.has(habit_id)
+	return CombatantInit.has_habit(self, habit_id)
 
 
 func is_alive() -> bool:

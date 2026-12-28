@@ -52,9 +52,17 @@ func test_thin_delegates_and_source_contract() -> void:
 		assert_true(
 			helper_src.contains("static func %s(" % fn), "CombatantResources 缺少 static func %s" % fn
 		)
+		var delegate_src := combatant_src
+		if fn == "reset_battle_state":
+			## setup() 已迁到 sim/combatant_init.gd（CombatantInit），其内直调 CombatantResources.reset_battle_state(host)。
+			delegate_src = FileAccess.get_file_as_string("res://sim/combatant_init.gd")
+		var expect_call := (
+			"CombatantResources.%s(host" % fn
+			if fn == "reset_battle_state"
+			else "CombatantResources.%s(self" % fn
+		)
 		assert_true(
-			combatant_src.contains("CombatantResources.%s(self" % fn),
-			"combatant.gd 缺少 %s 的薄委托" % fn
+			delegate_src.contains(expect_call), "缺少 %s 的调用（combatant.gd / combatant_init.gd）" % fn
 		)
 	for gone in [
 		"if not is_alive() or _play_dead or amount <= 0:",
@@ -70,7 +78,7 @@ func test_thin_delegates_and_source_contract() -> void:
 	]:
 		assert_false(combatant_src.contains(gone), "迁出实现不应留在 combatant.gd：%s" % gone)
 	var lines := combatant_src.split("\n")
-	assert_lte(lines.size(), 360, "sim/combatant.gd 行数红线（实际 %d）" % lines.size())
+	assert_lte(lines.size(), 345, "sim/combatant.gd 行数红线（实际 %d）" % lines.size())
 	var helper_lines := helper_src.split("\n")
 	assert_lte(
 		helper_lines.size(), 260, "sim/combatant_resources.gd ≤260 行（实际 %d）" % helper_lines.size()

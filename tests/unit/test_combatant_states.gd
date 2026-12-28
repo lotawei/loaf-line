@@ -223,7 +223,7 @@ func test_thin_delegates_and_source_contract() -> void:
 	]:
 		assert_false(combatant_src.contains(gone), "迁出实现不应留在 combatant.gd：%s" % gone)
 	var lines := combatant_src.split("\n")
-	assert_lte(lines.size(), 360, "sim/combatant.gd 行数红线 ≤360（实际 %d）" % lines.size())
+	assert_lte(lines.size(), 345, "sim/combatant.gd 行数红线 ≤345（实际 %d）" % lines.size())
 	for raw in helper_src.split("\n"):
 		var code := str(raw).strip_edges()
 		if code.begins_with("#"):
