@@ -179,7 +179,7 @@ func test_fixed_width_buttons_fit_in_en_us_across_shell_pages() -> void:
 			rect.end.y <= bottom_y + 1.0,
 			"%s 底边 %.1f 不压底部按钮 %.1f" % [stage_id, rect.end.y, bottom_y]
 		)
-		for child_name in ["StageName_%s", "StageMeta_%s", "StageLock_%s"]:
+		for child_name in ["StageName_%s", "StageMeta_%s", "StageModifier_%s", "StageLock_%s"]:
 			var label := stage_card.find_child(child_name % stage_id, true, false) as Label
 			if label == null or not label.visible:
 				continue

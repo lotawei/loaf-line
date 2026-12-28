@@ -69,6 +69,12 @@ static func validate_stage(stage: Variant, source: String, ctx: Dictionary = {})
 		_validate_events(d["events"], source, events, errors)
 	if d.has("rounds"):
 		_validate_rounds(d["rounds"], source, units, errors)
+	if d.has("modifier"):
+		var modifier_round_count := 0
+		var raw_stage_rounds: Variant = d.get("rounds", [])
+		if typeof(raw_stage_rounds) == TYPE_ARRAY:
+			modifier_round_count = (raw_stage_rounds as Array).size()
+		StageSchemaParts._validate_modifier(d["modifier"], source, errors, modifier_round_count)
 	if d.has("clear"):
 		var clear_raw: Variant = d["clear"]
 		if typeof(clear_raw) != TYPE_DICTIONARY:

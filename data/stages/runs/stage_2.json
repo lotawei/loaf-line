@@ -18,6 +18,16 @@
     ],
     "per_round": 1
   },
+  "modifier": {
+    "type": "evening_shower",
+    "params": {
+      "rounds": [
+        2,
+        6
+      ],
+      "wet_beats": 1
+    }
+  },
   "rounds": [
     {
       "round": 1,

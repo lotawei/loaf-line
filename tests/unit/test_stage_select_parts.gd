@@ -265,7 +265,11 @@ func test_helper_source_contract() -> void:
 	var host_lines := host_src.split("\n").size()
 	var helper_lines := helper_src.split("\n").size()
 	assert_lte(host_lines, 210, "stage_select_screen.gd ≤ 210 行（实际 %d）" % host_lines)
-	assert_lte(helper_lines, 264, "stage_select_parts.gd ≤ 264 行（实际 %d）" % helper_lines)
+	assert_lte(
+		helper_lines,
+		290,
+		"stage_select_parts.gd ≤ 290 行（实际 %d；stage-rule-stage2 加了专属规则摘要标签）" % helper_lines
+	)
 	for line in [
 		"StageSelectParts.build_chrome(self, parent)",
 		"StageSelectParts.make_card(self, entry, metas, index)",

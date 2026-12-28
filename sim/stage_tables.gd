@@ -57,6 +57,14 @@ func stage_id() -> String:
 	return str(_stage.get("id", ""))
 
 
+func modifier() -> Dictionary:
+	## 关卡专属规则段（可选）；没有该段返回空字典（stage_1 / stage_1_hard 现状）。
+	var raw: Variant = _stage.get("modifier", {})
+	if typeof(raw) != TYPE_DICTIONARY:
+		return {}
+	return (raw as Dictionary).duplicate(true)
+
+
 func events_config() -> Dictionary:
 	## 关卡 events 段原样给 ShopEventCatalog 过滤可抽事件；没有该段返回空字典（不限制）。
 	var raw: Variant = _stage.get("events", {})

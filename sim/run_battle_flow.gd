@@ -36,6 +36,8 @@ static func begin_battle(host) -> bool:
 	host._memory.apply_accepted_event_to_battle()
 	host._memory.apply_opening_fluff_and_items()
 	host._memory.apply_pending_event_flags_to_battle()
+	## 关卡专属规则（data/stages/runs/<id>.json 的 modifier 段）开战薄接入。
+	StageModifiers.apply_battle_opening(host)
 	host._phase = PHASE_BATTLE
 	host._last_battle_won = false
 	host._had_fainted_allies = false

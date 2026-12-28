@@ -21,6 +21,8 @@ const FORBIDDEN_OVERRIDE_KEYS := [
 	"bench_slot_count",
 	"rarity_price",
 ]
+const MODIFIER_FIELDS := ["type", "params"]
+const MODIFIER_PARAM_FIELDS := ["rounds", "wet_beats"]
 
 
 static func _is_int(value: Variant) -> bool:
@@ -101,6 +103,77 @@ static func _validate_events(
 		var per_raw: Variant = data["per_round"]
 		if not _is_int(per_raw) or not (int(per_raw) in [0, 1]):
 			errors.append("%s: events.per_round 只能是 0 或 1" % source)
+
+
+static func _validate_modifier(
+	raw: Variant, source: String, errors: Array[String], round_count: int
+) -> void:
+	## 关卡专属规则段（可选）：type 走 StageModifiers.TYPES 白名单；未知类型/字段/越界回合直接报错。
+	if typeof(raw) != TYPE_DICTIONARY:
+		errors.append("%s: modifier 必须是对象" % source)
+		return
+	var data: Dictionary = raw
+	for key in data.keys():
+		if not (str(key) in MODIFIER_FIELDS):
+			errors.append("%s: modifier.%s 不是允许的字段（只有 type/params）" % [source, str(key)])
+	var type_raw: Variant = data.get("type", "")
+	var allowed := " / ".join(PackedStringArray(StageModifiers.TYPES))
+	if typeof(type_raw) != TYPE_STRING or not StageModifiers.has_type(str(type_raw)):
+		errors.append("%s: modifier.type=%s 不支持（只支持 %s）" % [source, str(type_raw), allowed])
+		return
+	if not data.has("params"):
+		errors.append("%s: modifier.params 必填" % source)
+		return
+	var raw_params: Variant = data["params"]
+	if typeof(raw_params) != TYPE_DICTIONARY:
+		errors.append("%s: modifier.params 必须是对象" % source)
+		return
+	var params: Dictionary = raw_params
+	for key in params.keys():
+		if not (str(key) in MODIFIER_PARAM_FIELDS):
+			errors.append("%s: modifier.params.%s 不是允许的参数" % [source, str(key)])
+	_validate_modifier_rounds(params.get("rounds", null), source, errors, round_count)
+	_validate_modifier_wet_beats(params.get("wet_beats", null), source, errors)
+
+
+static func _validate_modifier_rounds(
+	raw: Variant, source: String, errors: Array[String], round_count: int
+) -> void:
+	if typeof(raw) != TYPE_ARRAY:
+		errors.append("%s: modifier.params.rounds 必须是回合号数组" % source)
+		return
+	var rounds: Array = raw
+	if rounds.is_empty():
+		errors.append("%s: modifier.params.rounds 不能为空" % source)
+		return
+	var seen := {}
+	for i in rounds.size():
+		var entry: Variant = rounds[i]
+		if not _is_int(entry):
+			errors.append("%s: modifier.params.rounds[%d] 必须是整数回合号" % [source, i])
+			continue
+		var round_no := int(entry)
+		if round_no < 1 or (round_count > 0 and round_no > round_count):
+			errors.append(
+				(
+					"%s: modifier.params.rounds[%d]=%d 超出本关回合范围 1~%d"
+					% [source, i, round_no, round_count]
+				)
+			)
+		if seen.has(round_no):
+			errors.append("%s: modifier.params.rounds[%d]=%d 重复" % [source, i, round_no])
+		seen[round_no] = true
+
+
+static func _validate_modifier_wet_beats(
+	raw: Variant, source: String, errors: Array[String]
+) -> void:
+	if not _is_int(raw):
+		errors.append("%s: modifier.params.wet_beats 必须是整数（1~3）" % source)
+		return
+	var beats := int(raw)
+	if beats < 1 or beats > 3:
+		errors.append("%s: modifier.params.wet_beats=%d 必须在 1~3" % [source, beats])
 
 
 static func _validate_rounds(

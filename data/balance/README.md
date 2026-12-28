@@ -227,19 +227,21 @@
 - 试过但超带（skip 80 局均值）：阶段 2 `back_all` + 阶段 3 `all`（我方五格）→ R6 0.725；阶段 2 `back_all` + 阶段 3 `back_all amount=2` → R6 0.650（seed 1~40 单独 0.750）。
 - 复跑：`Godot --headless --path . -s scripts/balance_probe.gd -- --leader=park_ranger --limit=40 --seed-start=<1|41> --stage=stage_1 --event-policy=<skip|accept|random>`。
 
-### 第二关 `stage_2` 基线（2026-12-21）
+### 第二关 `stage_2` 基线（2026-12-28，含专属规则「夕照阵雨」）
 
 `stage_2` = 夕照河堤·第二站（6 回合 / 5 心 / 4 事件；敌阵与权重更硬：权重 90/9/1 → 56/31/13）。
+**专属关卡规则** `modifier: evening_shower`（`sim/stage_modifiers.gd`）：第 2 / 6 回合开战时双方全场挂「湿」1 拍 + 双方后排 3 格登记水洼（复用 `apply_status` / `register_puddle` 现有原语，确定性、不消耗随机流；已存在湿不刷新）。
 基线单独入库 `tests/fixtures/balance/stage_2_seed1_40_{,_summary,accept_summary,random_summary}.csv`（不动 stage_1 基线），
 由 `tests/unit/test_stage_2_balance.gd` 锁逐字节 + 验收带（无带队人 R2~R6）。
 
 | 策略 | R1 | R2 | R3 | R4 | R5 | R6 |
 | --- | --- | --- | --- | --- | --- | --- |
-| skip | 1.000 | 0.500 | 0.525 | 0.425 | 0.550 | 0.575 |
-| accept | 0.975 | 0.625 | 0.550 | 0.450 | 0.350 | 0.400 |
-| random | 0.975 | 0.575 | 0.525 | 0.450 | 0.525 | 0.450 |
+| skip | 1.000 | 0.550 | 0.500 | 0.400 | 0.550 | 0.575 |
+| accept | 0.975 | 0.600 | 0.550 | 0.425 | 0.375 | 0.400 |
+| random | 0.975 | 0.575 | 0.500 | 0.425 | 0.525 | 0.450 |
 
-验收带与 stage_1 同（无带队人中后期 0.35~0.65）；全在带内，整体比 stage_1 略难（R4 0.425 vs 0.525）。
+验收带与 stage_1 同（无带队人中后期 0.35~0.65）；三策略 R2~R6 全在带内（accept R6 0.400 贴着下沿 0.40，与加规则前的旧基线相同）。
+触发回合选 2 / 6：试过 3 / 5 会把 R3 抬到 0.650 出带（+0.125），2 / 6 对带冲击最小（湿 1 拍 + 双方对称水洼，平衡净效果接近噪声）。
 复跑命令：`Godot --headless --path . -s scripts/balance_probe.gd -- --stage=stage_2 --limit=40 --seed-start=1 --event-policy=<skip|accept|random>`。
 
 ### 困难关 `stage_1_hard` 基线（2026-12-21）

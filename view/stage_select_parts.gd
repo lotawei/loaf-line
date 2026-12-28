@@ -161,6 +161,16 @@ static func make_card(host, entry: Dictionary, metas: Array, index: int) -> Cont
 	meta_l.add_theme_color_override("font_color", dim if locked else Color(UiArt.COL_INK, 0.82))
 	text_col.add_child(meta_l)
 
+	var mod_text := modifier_text(stage_id)
+	var mod_l := Label.new()
+	mod_l.name = "StageModifier_%s" % stage_id
+	mod_l.visible = mod_text != ""
+	mod_l.text = mod_text
+	mod_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	mod_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
+	mod_l.add_theme_color_override("font_color", dim if locked else UiArt.COL_ACCENT_DK)
+	text_col.add_child(mod_l)
+
 	var lock_l := Label.new()
 	lock_l.name = "StageLock_%s" % stage_id
 	lock_l.visible = locked
@@ -229,6 +239,14 @@ static func stage_summary(stage_id: String, order: int) -> String:
 
 static func stage_name(stage_id: String, raw: String) -> String:
 	return I18n.content_text("stages", stage_id, "name", raw)
+
+
+static func modifier_text(stage_id: String) -> String:
+	## 关卡专属规则摘要（data 的 modifier 段 → 双表 stage.modifier.* 文案）；无规则返回空串。
+	var modifier: Variant = StageService.load_stage(stage_id).get("modifier", {})
+	if typeof(modifier) != TYPE_DICTIONARY:
+		return ""
+	return StageModifiers.card_text(modifier as Dictionary)
 
 
 static func lock_hint(entry: Dictionary, metas: Array, index: int) -> String:
