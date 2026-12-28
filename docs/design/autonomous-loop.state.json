@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T22:53:27+08:00",
+  "updated_at": "2026-12-28T23:30:10+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "game-save-meta-progress-split",
+    "id": "unit-card-build-parts-split",
     "status": "completed",
-    "commit": "a325856",
-    "at": "2026-12-28T22:53:27+08:00"
+    "commit": "aa909ef",
+    "at": "2026-12-28T23:30:09+08:00"
   },
   "items": [
     {
@@ -2309,18 +2309,25 @@
       "order": 174,
       "title": "技术债：view/unit_card_build.gd（163 行，测锁 ≤165 仅余 2 行）建卡分块拆 view/unit_card_build_parts.gd",
       "acceptance": "拆 view/unit_card_build.gd（163 行，测锁 ≤165 仅余 2 行）的建卡分块：新增 view/unit_card_build_parts.gd（UnitCardBuildParts，全 static、入参只有 Control/VBoxContainer/TextureRect、不反向引用 UnitCard/UnitCardBuild）：build_text_rows(col)（Name/Hp/Bar/Status 四个子节点，节点名/字号/配色/visible=false/无描边样式逐字不变）与 build_sprite_overlays(sprite)（Pedestal 柔影、Spark 命中星花、EmptySlotMark.attach(sprite)、Bubble 气泡、Decal 贴花、Float 跳字浮层，创建顺序/锚点/offset/字号配色逐字不变）两组原样搬迁；view/unit_card_build.gd build() 只留骨架（panel 底/col/sprite + 调两组 helper + clickable 热区 + parent.add_child + 返回 panel），163 → ≤65 行、helper ≤130 行；拆前拆后探针（build(parent, clickable=true/false, slot, fill_alpha) 逐节点 name/class/rect/min_size/meta/text/font_size/font_color/visible/stylebox 属性 sha256）逐字节一致；新 tests/unit/test_unit_card_build_parts.gd ≥5 条；test_unit_card_build.gd 仅行数锁 165→65；套件 2057→2057+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/unit-card-build-parts-split",
+      "started_at": "2026-12-28T23:25:32+08:00",
+      "commit": "aa909ef",
+      "done_at": "2026-12-28T23:30:09+08:00",
+      "note": "unit_card_build.gd 163→52 行（helper UnitCardBuildParts 125 行，浮层/文字行原样搬迁），探针 86bda9ae 逐字节一致；套件 2063",
+      "tests": 2063
+    },
+    {
+      "id": "unit-card-misc-split",
+      "order": 175,
+      "title": "技术债：view/unit_card.gd（157 行，测锁 ≤160 仅余 3 行）杂项块拆 view/unit_card_misc.gd",
+      "acceptance": "拆 view/unit_card.gd（157 行，测锁 ≤160 仅余 3 行）剩余的杂项实现：新增 view/unit_card_misc.gd（UnitCardMisc，全 static、不反向引用 UnitCard，前向依赖 UnitCardArena/UiArt/UiThemeConfig/UnitRig/UnitMotion）：bind_rig(sprite, unit_id)（空/失效 sprite 返 null；UnitRig.attach + UnitMotion.of(sprite).set_suspended(rig != null) 原样）、name_color(panel, alpha=0.88)（is_arena → COL_PAPER_HI 否则 COL_INK，原样）、section_label(text)（Label 左对齐 caption 字号 COL_INK 0.86，原样）原样搬迁（函数体逐字节一致）；view/unit_card.gd 保留 3 个同名 static 薄委托与全部常量别名/其它薄委托，157 → ≤139 行（测锁 ≤140）、helper ≤40 行；拆前拆后探针（name_color 名册/棋盘/alpha 三组 + section_label 文本/对齐/字号/色 + bind_rig null/失效/真实 sprite 挂 rig 与 UnitMotion suspended 状态 sha256）逐字节一致；新 tests/unit/test_unit_card_misc.gd ≥5 条；test_unit_card_build.gd / test_unit_card_state.gd 仅行数锁 160→140；套件 2063→2063+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T11:00:37+08:00",
-      "id": "vfx-legacy-draw-halves-extract",
-      "status": "done",
-      "commit": "7416bf6",
-      "tests": 1687
-    },
     {
       "at": "2026-12-25T11:40:45+08:00",
       "id": "ui-icon-shapes-halves-extract",
@@ -2733,6 +2740,13 @@
       "status": "done",
       "commit": "a325856",
       "tests": 2057
+    },
+    {
+      "at": "2026-12-28T23:30:09+08:00",
+      "id": "unit-card-build-parts-split",
+      "status": "done",
+      "commit": "aa909ef",
+      "tests": 2063
     }
   ]
 }
