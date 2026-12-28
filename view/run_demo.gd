@@ -140,6 +140,8 @@ var _story_beat_toast: StoryBeatToast
 var _tutorial: TutorialOverlay
 ## 顶部「我方羁绊」条：已激活 / 差 1 / 详情 / 首次凑成横幅；逻辑在 view/synergy_bar.gd
 var _synergy_bar: SynergyBar
+## 战斗相位「双方羁绊」简洁条：只列已激活（图标 + 个数），点图标才出面板；逻辑在 view/battle_synergy_strip.gd
+var _battle_synergy: BattleSynergyStrip
 
 
 func _ready() -> void:

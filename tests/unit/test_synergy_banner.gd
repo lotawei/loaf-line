@@ -159,13 +159,18 @@ func test_phase_layout_clears_away_and_replaces_in_battle() -> void:
 	assert_eq(bar._banner_id, "")
 	assert_false(bar._bar_panel.visible)
 
-	# BATTLE 且有倒计时：重新显示并摆到顶部 104
+	# BATTLE 且有倒计时：重新显示并摆到「双方羁绊」条下沿 +6（条占 98~138）
 	bar._phase = RunLoop.Phase.BATTLE
 	bar._banner_left = SynergyBar.BANNER_HOLD_SEC
 	bar._banner_id = "nap"
 	bar._apply_phase_layout(RunLoop.Phase.BATTLE)
 	assert_true((bar._banner_wrap as CenterContainer).visible)
-	assert_eq(bar._banner_wrap.position, Vector2(12.0, 104.0))
+	var battle_top: float = (
+		RunDemoLayout.BATTLE_SYNERGY_RECT.position.y
+		+ RunDemoLayout.BATTLE_SYNERGY_RECT.size.y
+		+ 6.0
+	)
+	assert_eq(bar._banner_wrap.position, Vector2(12.0, battle_top))
 	assert_eq(bar._banner_wrap.size, Vector2(696.0, SynergyBar.BANNER_HEIGHT))
 	assert_false(bar._bar_panel.visible, "BATTLE 不显示顶条")
 

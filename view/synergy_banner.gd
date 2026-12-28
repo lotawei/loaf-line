@@ -73,6 +73,14 @@ static func place(host) -> void:
 	if show_bar:
 		var rect: Rect2 = host._bar_rect()
 		top = rect.position.y + rect.size.y + 6.0
+	elif host._phase == RunLoop.Phase.BATTLE:
+		## 战斗相位顶部 98~138 已让给「双方羁绊」简洁条（view/battle_synergy_strip.gd），
+		## 首次凑成横幅下移到条下沿 +6，避免两条叠在同一带里。
+		top = (
+			RunDemoLayout.BATTLE_SYNERGY_RECT.position.y
+			+ RunDemoLayout.BATTLE_SYNERGY_RECT.size.y
+			+ 6.0
+		)
 	host._banner_wrap.position = Vector2(12.0, top)
 	host._banner_wrap.size = Vector2(696.0, BANNER_HEIGHT)
 

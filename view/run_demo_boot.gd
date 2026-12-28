@@ -42,6 +42,8 @@ static func boot(demo: Node) -> void:
 	demo._build_ui()
 	demo._synergy_bar = SynergyBar.new()
 	demo._synergy_bar.setup(demo._root, demo._catalog)
+	demo._battle_synergy = BattleSynergyStrip.new()
+	demo._battle_synergy.setup(demo._root, demo._catalog)
 	## 旋转 / 分屏 / 外接屏变化时，按新的真实安全区重算内缩。
 	demo.get_viewport().size_changed.connect(demo._apply_safe_insets)
 	demo._skill_info = RunDemoSkillInfo.new()

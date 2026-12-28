@@ -94,6 +94,11 @@ static func _build_entry(
 	catalog: UnitCatalog, habit_id: String, count: int, active_tier: int, units: Array
 ) -> Dictionary:
 	var hdef: Dictionary = catalog.get_habit(habit_id)
+	## 展示文案走内容覆写（data/i18n/<locale>/content.json）：缺译/默认 zh 回落数据原文，逐字不变。
+	var display_name := I18n.content_text(
+		"habits", habit_id, "name", str(hdef.get("name", habit_id))
+	)
+	var display_blurb := I18n.content_text("habits", habit_id, "blurb", str(hdef.get("blurb", "")))
 	var tiers: Array = []
 	for t in hdef.get("tiers", []):
 		if typeof(t) != TYPE_DICTIONARY:
@@ -105,8 +110,14 @@ static func _build_entry(
 			. append(
 				{
 					"count": need,
-					"name": str(d.get("name", "")),
-					"desc": str(d.get("desc", "")),
+					"name":
+					I18n.content_text(
+						"habits", habit_id, "tier%d_name" % need, str(d.get("name", ""))
+					),
+					"desc":
+					I18n.content_text(
+						"habits", habit_id, "tier%d_desc" % need, str(d.get("desc", ""))
+					),
 					"active": active_tier > 0 and need <= active_tier,
 				}
 			)
@@ -130,8 +141,8 @@ static func _build_entry(
 		state = STATE_NEAR
 	return {
 		"id": habit_id,
-		"name": str(hdef.get("name", habit_id)),
-		"blurb": str(hdef.get("blurb", "")),
+		"name": display_name,
+		"blurb": display_blurb,
 		"count": count,
 		"first_need": first_need,
 		"active_tier": active_tier,

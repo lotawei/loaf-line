@@ -31,6 +31,11 @@ static func rebuild_detail(host, entry: Dictionary) -> void:
 		var blurb_l: Label = host._wrap_label(blurb, "caption", Color(UiArt.COL_INK, 0.62))
 		blurb_l.name = "DetailBlurb"
 		title_col.add_child(blurb_l)
+	## 战斗双方羁绊条（BattleSynergyStrip）的 entry 带 side_tag（synergy.side_* key）时，
+	## 标题旁多一枚「敌方 / 我方」小胶囊；既有 SynergyBar 的 entry 不带 → 节点 / 行为零变化。
+	var side_tag_key := str(entry.get("side_tag", ""))
+	if side_tag_key != "":
+		head.add_child(make_side_tag(side_tag_key))
 	var close_btn := Button.new()
 	close_btn.name = "DetailClose"
 	close_btn.text = I18n.t("synergy.close")
@@ -54,6 +59,33 @@ static func rebuild_detail(host, entry: Dictionary) -> void:
 	)
 	units_l.name = "DetailUnits"
 	body.add_child(units_l)
+
+
+static func make_side_tag(key: String) -> Label:
+	var tag := Label.new()
+	tag.name = "DetailSideTag"
+	tag.text = I18n.t(key)
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
+	tag.add_theme_color_override("font_color", UiArt.COL_INK)
+	tag.add_theme_stylebox_override("normal", side_tag_style())
+	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return tag
+
+
+static func side_tag_style() -> StyleBoxFlat:
+	## 侧标小胶囊：纸中调底、无描边（和详情卡其余胶囊同一读法）。
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiArt.COL_PAPER_MID, 0.90)
+	sb.set_corner_radius_all(UiThemeConfig.radius("md"))
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 8.0
+	sb.content_margin_right = 8.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 3.0
+	return sb
 
 
 static func make_status_box(host, entry: Dictionary) -> PanelContainer:

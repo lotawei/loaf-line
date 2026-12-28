@@ -45,6 +45,8 @@ func refresh() -> void:
 	_demo._hud_bar.refresh(snap)
 	if _demo._synergy_bar != null:
 		_demo._synergy_bar.refresh(_demo._run, phase)
+	if _demo._battle_synergy != null:
+		_demo._battle_synergy.sync_phase(_demo._run, phase, entering_battle)
 	_demo._battle_exit.refresh(phase)
 	_demo._shop_card.visible = phase == RunLoop.Phase.SHOP
 	if _demo._shop_card.visible:
