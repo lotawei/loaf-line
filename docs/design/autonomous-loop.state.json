@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T05:07:03+08:00",
+  "updated_at": "2026-12-29T05:18:28+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
     "id": "home-stage-progress",
-    "status": "running",
-    "at": "2026-12-29T05:07:03+08:00"
+    "status": "completed",
+    "commit": "4617eed",
+    "at": "2026-12-29T05:18:28+08:00"
   },
   "items": [
     {
@@ -2416,20 +2417,17 @@
       "order": 182,
       "title": "首页关卡小签不把困难关算成一站（通关 stage_1 后不再跳到第 3 关）",
       "acceptance": "view/app_shell_run_wiring.gd:home_data() 的 stage_no 改为「已解锁的非困难（主线）关卡数」（夹 1..非困难关卡总数），不再用 unlocked.size()：通关 stage_1 会同时解锁 stage_2 + stage_1_hard，旧实现把困难关算成一站（首页 HomeStageTagLabel 从「第 1 关」跳成「第 3 关」）。空 meta=1、通关 stage_1 后=2、仅解锁 stage_1_hard 仍 1、stage_2+stage_1_hard=2、通关 stage_2 后仍=2、池外/重复/坏 meta 安全不崩；新 tests/unit/test_home_stage_progress.gd >=4 条；旧断言同步；不改 sim 规则/存档字段/文案 key；golden 6/6 零像素差异",
-      "status": "in_progress",
+      "status": "done",
       "attempts": 1,
       "branch": "auto/home-stage-progress",
-      "started_at": "2026-12-29T05:07:03+08:00"
+      "started_at": "2026-12-29T05:07:03+08:00",
+      "commit": "4617eed",
+      "done_at": "2026-12-29T05:18:28+08:00",
+      "note": "home_data().stage_no 改数已解锁非困难关卡，通关 stage_1 后停在第 2 关；6 条新测试，golden 零差异",
+      "tests": 2116
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T17:11:43+08:00",
-      "id": "stage-select-parts-extract",
-      "status": "done",
-      "commit": "2902f4f",
-      "tests": 1730
-    },
     {
       "at": "2026-12-25T17:54:09+08:00",
       "id": "leader-screen-parts-extract",
@@ -2842,6 +2840,13 @@
       "status": "done",
       "commit": "88ec905",
       "tests": 2110
+    },
+    {
+      "at": "2026-12-29T05:18:28+08:00",
+      "id": "home-stage-progress",
+      "status": "done",
+      "commit": "4617eed",
+      "tests": 2116
     }
   ]
 }
