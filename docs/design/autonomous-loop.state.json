@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T18:00:03+08:00",
+  "updated_at": "2026-12-28T18:47:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-synergy-data",
+    "id": "battle-synergy-strip",
     "status": "completed",
-    "commit": "ce62a90",
-    "at": "2026-12-28T18:00:03+08:00"
+    "commit": "f86bf4f",
+    "at": "2026-12-28T18:47:32+08:00"
   },
   "items": [
     {
@@ -2157,9 +2157,13 @@
       "order": 167,
       "title": "战斗双方羁绊 2/2：BATTLE 相位简洁双向羁绊条（图标+个数，点图标弹面板）+ 接线 + 抽帧 + golden battle",
       "acceptance": "按 docs/design/battle-synergy/README.md §2-§4：新增 `view/battle_synergy_strip.gd`（`class_name BattleSynergyStrip extends Control`，`setup(parent, catalog)` 全屏覆盖层）：`BattleSynergyPanel` 条落 `RunDemoLayout.BATTLE_SYNERGY_RECT := Rect2(12.0, 98.0, 696.0, 40.0)`（HUD 底 94 之下、战斗舞台顶 351 之上，样式对齐 `SynergyBarParts.bar_style()` 无描边）；两侧组 `BattleSynergySide_enemy`/`BattleSynergySide_player`（侧标签 `synergy.side_enemy/player`，chips 只列 `SynergyModel.active_entries`，每 chip 按钮 `BattleSynergyChip_<side>_<habit_id>` = `HabitBadge.make_dot(habit_id, 22~24, false)` + 数字 label `str(count)`，每侧 ≤4 枚超出尾 `+N` 不可点；两侧都无激活→整条隐藏）；点 chip `open_detail(side, habit_id)` 出 `BattleSynergyMask` 全屏遮罩（默认隐藏、点外关闭）+ `BattleSynergyDetail` 纸卡（`UiArt.paper_style(16, 0.98)`、宽 `SynergyBarParts.DETAIL_WIDTH`、条下 8px），内容复用 `SynergyDetailCard.rebuild_detail(host, entry)`（strip 提供同签名 `_detail_body/_wrap_label/_style_near_tag/close_detail`；entry 带 `side_tag` 时头部加 `DetailSideTag` 小胶囊，既有 SynergyBar 调用不带 side_tag 行为/节点零变化）；接线：`view/run_demo.gd` 只加 `var _battle_synergy: BattleSynergyStrip` 一行，`view/run_demo_boot.gd` 在 `_synergy_bar` 旁 setup，`view/run_demo_phase.gd` 每次 refresh 调 `sync_phase`：进入 BATTLE 时 `snapshot(run)` 一次性算双方条目（整场不变，阵亡/创可贴换位不改），离开 BATTLE 隐藏并清面板/遮罩；商店/布阵 `SynergyBar` 顶条不动；新 `tests/unit/test_battle_synergy_strip.gd` ≥10 条（BATTLE 可见/非 BATTLE 隐藏清面板、双方无激活隐藏、chip 节点名与数字=count、每侧 ≤4+`+N`、点 chip 开面板含 DetailSideTag/习性名/TierDesc_*×2/DetailUnits 为该侧携带棋子、点遮罩关、矩形不压 HUD_RECT 且不与 ArenaLayout.stage_rect(false) 相交不越 720、en_US 无中文残留、条/chip/详情卡无描边）；新 `scripts/capture_battle_synergy.gd`（非 headless、`CaptureWindow.configure(root, Vector2i(720,1560))`、content_scale_mode DISABLED、MemorySaveStore + 固定 seed 推进到双方都有已激活羁绊的 BATTLE 局面，出 strip_zh/strip_panel_zh/strip_en/strip_panel_en.png 到 /Users/work/loaf-line-artifacts/battle-synergy/），OCR+像素采样复核；golden：按真实画面合法 `--update --only=battle`（其余 5 屏零差异；若金局无已激活羁绊无变化则说明）；全量 2001+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
+      "status": "done",
       "attempts": 0,
-      "approved_by": "龙伟 2026-12-28（本次明确要求：战斗画面用图标+个数简洁展示双方羁绊，点击图标才出羁绊面板；规格 docs/design/battle-synergy/README.md）"
+      "approved_by": "龙伟 2026-12-28（本次明确要求：战斗画面用图标+个数简洁展示双方羁绊，点击图标才出羁绊面板；规格 docs/design/battle-synergy/README.md）",
+      "commit": "f86bf4f",
+      "done_at": "2026-12-28T18:47:32+08:00",
+      "note": "BATTLE 相位双方羁绊简洁条 + 点击面板（SynergyDetailCard 复用 + DetailSideTag）+ en_US 文案 + 抽帧 + banner 下移避让",
+      "tests": 2022
     },
     {
       "id": "tutorial-overlay-lifecycle-split",
@@ -2235,13 +2239,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T14:48:40+08:00",
-      "id": "vfx-recipe-norm-extract",
-      "status": "done",
-      "commit": "a7a507c",
-      "tests": 1646
-    },
     {
       "at": "2026-12-24T15:31:39+08:00",
       "id": "stage-schema-validators-extract",
@@ -2654,6 +2651,13 @@
       "status": "done",
       "commit": "ce62a90",
       "tests": 2008
+    },
+    {
+      "at": "2026-12-28T18:47:32+08:00",
+      "id": "battle-synergy-strip",
+      "status": "done",
+      "commit": "f86bf4f",
+      "tests": 2022
     }
   ]
 }

@@ -58,3 +58,10 @@
 | 166 | `battle-synergy-data` | `SynergyModel.analyze_side/active_entries` + i18n 2 key + 单测（零 UI 改动，golden 不动） |
 | 167 | `battle-synergy-strip` | `view/battle_synergy_strip.gd` + 接线 + 详情面板 + 测试 + golden battle + 真渲染抽帧 |
 | 168 | `tutorial-overlay-lifecycle-split` | 原 166 顺延 |
+
+## 6. 落地记录（`battle-synergy-strip`，f86bf4f）
+
+- 已按 §2-§4 落地：`view/battle_synergy_strip.gd` + `RunDemoLayout.BATTLE_SYNERGY_RECT` + `SynergyDetailCard.make_side_tag/side_tag_style`（`DetailSideTag`）+ run_demo/boot/phase 接线。
+- 与既有顶条的两处避让：① `BattleSynergyMask` 只盖到 `RunDemoLayout.BATTLE_DOCK_RECT.position.y`（1496），不拦战斗底栏按钮；② `SynergyBanner.place` 在 BATTLE 相位的「首次凑成」横幅从 y=104 下移到 `BATTLE_SYNERGY_RECT.end.y + 6`（144），不再与简洁条（98~138）重叠。
+- en_US：`SynergyModel._build_entry` 的习性 name/blurb/档位 name·desc 走 `I18n.content_text("habits", …)`（zh 回落 data 原文逐字不变），条/面板英文无中文句（HabitBadge 圆标 glyph 是数据图标）。
+- 抽帧 `scripts/capture_battle_synergy.gd` → `/Users/work/loaf-line-artifacts/battle-synergy/`；单测 `tests/unit/test_battle_synergy_strip.gd` 14 条；golden battle 未变（金局双方无已激活羁绊 → 条隐藏）。
