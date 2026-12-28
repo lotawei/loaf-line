@@ -15,7 +15,6 @@ const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 static func home_data(_host) -> Dictionary:
 	## 首页数据条 / 顶部胶囊 / CTA 关卡小签的真实值（全部从存档 meta 与池子读，不写死示例数字）。
 	var meta: Dictionary = GameSave.new().load_meta()
-	var pool_size: int = RunLoop.lean_unit_ids().size()
 	var unlocked: Array = meta.get("unlocked_stages", [])
 	var stage_total: int = StageService.stage_ids().size()
 	return {
@@ -23,8 +22,8 @@ static func home_data(_host) -> Dictionary:
 		"coins": int(meta.get("coins", 0)),
 		"stage_no": clampi(1 + unlocked.size(), 1, maxi(stage_total, 1)),
 		"wins": int(meta.get("runs_cleared", 0)),
-		"codex_done": pool_size,
-		"codex_total": pool_size,
+		"codex_done": CodexCollection.collected_count(meta),
+		"codex_total": CodexCollection.total(),
 		"deepest": int(meta.get("best_round", 0)),
 		"daily_streak":
 		DailyChallenge.streak_days(meta.get("daily_best", {}), DailyChallenge.today_date_key()),

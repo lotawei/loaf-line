@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T04:26:12+08:00",
+  "updated_at": "2026-12-29T04:26:19+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-pinyin-search",
-    "status": "completed",
-    "commit": "b37c2e1",
-    "at": "2026-12-29T03:54:21+08:00"
+    "id": "home-codex-progress",
+    "status": "running",
+    "at": "2026-12-29T04:26:19+08:00"
   },
   "items": [
     {
@@ -2403,8 +2402,10 @@
       "order": 181,
       "title": "首页图鉴数据卡读真实已收集数（CodexCollection，非写死池子总数）",
       "acceptance": "AppShellRunWiring.home_data 的 codex_done = CodexCollection.collected_count(meta)、codex_total = CodexCollection.total()（新存档 0 / 24，见到 3 只 → 3 / 24，池外/未知 id 不计）；全新存档标题页不再显示 24 / 24 与图鉴页「已收集 0」矛盾；新 tests/unit/test_home_codex_progress.gd ≥4（空存档 0/24、部分 seen 3/24、池外与重复 id 过滤、app_shell 真实标签 + 图鉴页副标同源一致）；test_home_redesign/test_app_shell_run_wiring 断言同步；golden title 合法 --update（显示数字由 24/24 → 0/24）+ 真渲染抽帧 zh/en 复核；lint/tests/validate/python tools 全过",
-      "status": "queued",
-      "attempts": 0
+      "status": "in_progress",
+      "attempts": 1,
+      "branch": "auto/home-codex-progress",
+      "started_at": "2026-12-29T04:26:19+08:00"
     }
   ],
   "history": [

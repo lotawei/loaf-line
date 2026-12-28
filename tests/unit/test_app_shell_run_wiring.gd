@@ -47,9 +47,8 @@ func test_home_data_and_static_helpers() -> void:
 	assert_eq(int(data.get("level", -1)), 4, "等级 = 1 + 通关数")
 	assert_eq(int(data.get("deepest", -1)), 5, "最深读 best_round")
 	assert_eq(int(data.get("stage_no", -1)), 2, "解锁 1 关后是第 2 关")
-	var pool_size: int = RunLoop.lean_unit_ids().size()
-	assert_eq(int(data.get("codex_done", -1)), pool_size, "图鉴读真实池子数")
-	assert_eq(int(data.get("codex_total", -1)), pool_size)
+	assert_eq(int(data.get("codex_done", -1)), 0, "图鉴已收集读 meta.seen_units（空存档 0）")
+	assert_eq(int(data.get("codex_total", -1)), CodexCollection.total(), "图鉴分母 = pool_24 池子总数")
 	assert_eq(int(data.get("daily_streak", -1)), 1, "今天有每日成绩 → 连签 1 天")
 	## 每日入口文案三模板（短日期 MM-DD）
 	assert_eq(shell.daily_button_text("2026-12-21", {}), "今日挑战 · 12-21")

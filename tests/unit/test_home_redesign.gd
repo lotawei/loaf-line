@@ -278,7 +278,7 @@ func test_app_shell_home_stats_reflect_save_meta_and_daily_streak() -> void:
 		(shell.find_child("HomeStatValue_wins", true, false) as Label).text, "4", "胜场读 runs_cleared"
 	)
 	assert_eq(
-		(shell.find_child("HomeStatValue_codex", true, false) as Label).text, "24 / 24", "图鉴读真实池子数"
+		(shell.find_child("HomeStatValue_codex", true, false) as Label).text, "0 / 24", "图鉴读真实已收集数"
 	)
 	assert_eq(
 		(shell.find_child("HomeStatValue_deepest", true, false) as Label).text,
