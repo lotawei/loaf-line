@@ -178,6 +178,10 @@ static func leader_accent(leader_id: String) -> Color:
 
 static func enter_run(host) -> void:
 	var resuming: bool = not host._pending_resume_snapshot.is_empty()
+	## 进对局前先记住关卡（续玩读快照、主线读选关、每日读当日关卡），进 run 后按关卡切曲。
+	var stage_for_music: String = str(host._pending_stage_id)
+	if resuming:
+		stage_for_music = str(host._pending_resume_snapshot.get("stage_id", ""))
 	var demo = host._run_demo
 	if demo != null and is_instance_valid(demo):
 		## 已预建好（标题页空闲时搭完 UI 树）：新开补带队人 / 续玩恢复快照 → 重画相位 → 显形。
@@ -193,6 +197,18 @@ static func enter_run(host) -> void:
 	host._leader.visible = false
 	host._stage_select.visible = false
 	host._run_host.visible = true
+	apply_stage_track(host, stage_for_music)
+
+
+static func apply_stage_track(host, stage_id: String) -> void:
+	## 对局按关卡切曲（stage_2 水洼拨弦 / 困难关林间摇椅 / 其余午后草垫）；关卡未知时读 run 当前关。
+	var id: String = stage_id
+	var run_demo = host._run_demo
+	if id == "" and run_demo != null and is_instance_valid(run_demo):
+		id = str(run_demo._run._stage_id)
+	var bgm := Bgm.shared()
+	if bgm != null:
+		bgm.set_stage_track(id)
 
 
 static func _enter_prebuilt_run(host, demo, resuming: bool) -> bool:

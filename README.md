@@ -28,7 +28,7 @@ godot --path .                       # 主场景 view/app_shell.tscn（标题 �
 - 一局记忆：创可贴（阵亡带创可贴回备战席，下次上场少 1 血但首动直接放技能）；小情绪 / 并肩绒球在 `sim/run_loop.gd`。
 - 商店事件：5 条数据全部启用（纸箱到货 / 集体午睡铃 / 猫薄荷茶 / 阵雨 / 小鱼干打折），`stage_1` 每回合随机抽 1 条。
 - 存档与设置：`platform/save_store.gd` 落 `user://saves/*.json`（断点续玩、战绩 meta、`tutorial_done`、音效/音乐/震动设置）；headless 测试默认 `MemorySaveStore`。
-- 音频：`view/bgm.gd` 常驻循环 BGM（`art/audio/bgm_nap_meadow.ogg`，默认音量 60%，设置里可开关/调音量）+ 程序化 SFX（`view/sfx.gd`）。
+- 音频：`view/bgm.gd` 常驻循环 BGM（分场景三首：`art/audio/bgm_nap_meadow.ogg` 午后草垫=标题侧与第一关 / `bgm_puddle_pluck.ogg` 水洼拨弦=第二关 / `bgm_forest_sway.ogg` 林间摇椅=困难关；同曲不重头播、换曲短淡出淡入、缺文件回退默认曲；默认音量 60%，设置里可开关/调音量）+ 程序化 SFX（`view/sfx.gd`）。
 - 新手引导：`view/tutorial_overlay.gd` + `data/ui/tutorial.json`，4 步高亮、可跳过。
 - 顶部 HUD 常驻 + 环形功能菜单（设置 / 回主页 / 退出 / 预留）。
 

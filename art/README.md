@@ -9,7 +9,7 @@
 | `art/units_flat/units/<id>.png` | 12 只扁平矢量立绘（512×512 透明底） | 池内 12 只：旧 6 + 处世哲学首批 6 |
 | `art/units_flat/parts/<id>/` + `parts.json` | 拆件 116 张（旧 6：57，新 6：59）+ 枢轴/色板元数据 | 规格见 [`units_flat/README.md`](units_flat/README.md) |
 | `art/ui/` | 场地底图 `arena_bg.png`、森林背景 `forest_bg.jpg` | 由 `scripts/build_arena_field.py` 等生成 |
-| `art/audio/` | BGM `bgm_nap_meadow.ogg` | 说明 [`audio/README.md`](audio/README.md) |
+| `art/audio/` | BGM 3 首：`bgm_nap_meadow.ogg` / `bgm_puddle_pluck.ogg` / `bgm_forest_sway.ogg` | 说明 [`audio/README.md`](audio/README.md) |
 | `art/items/`、`art/status/` | 饰品 / 状态图标素材 | — |
 
 ## 扁平矢量规则（锁定）

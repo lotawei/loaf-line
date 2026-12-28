@@ -307,10 +307,18 @@ func _on_open_stall() -> void:
 	GameRouter.switch_tab(GameRouter.ROUTE_STALL)
 
 
+func _sync_title_track() -> void:
+	## 标题侧页面（标题 / 带队人 / 选关）切回默认曲「午后草垫」；对局曲由 enter_run 按关卡设。
+	var bgm := Bgm.shared()
+	if bgm != null:
+		bgm.set_route_track(GameRouter.ROUTE_MAIN)
+
+
 func _show_title() -> void:
 	_dismiss_story()
 	_daily_mode = false
 	_pending_daily_date = ""
+	_sync_title_track()
 	_title.visible = true
 	_settings.visible = false
 	_leader.visible = false
@@ -322,6 +330,7 @@ func _show_title() -> void:
 func _show_leader() -> void:
 	_dismiss_story()
 	_leader_screen.clear_selection()
+	_sync_title_track()
 	_title.visible = false
 	_settings.visible = false
 	_leader.visible = true
@@ -333,6 +342,7 @@ func _show_leader() -> void:
 func _show_stage_select() -> void:
 	_dismiss_story()
 	_daily_mode = false
+	_sync_title_track()
 	_stage_select_screen.refresh(GameSave.new().load_meta())
 	_title.visible = false
 	_settings.visible = false

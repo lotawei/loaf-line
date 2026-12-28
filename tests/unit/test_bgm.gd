@@ -13,11 +13,14 @@ func before_each() -> void:
 	SaveStore.set_shared(MemorySaveStore.new())
 	_bgm = Bgm.shared()
 	assert_not_null(_bgm, "常驻 Bgm 单例应可用")
+	## 分场景曲可能被别的用例切走：每个用例从默认曲「午后草垫」起，断言稳定。
+	_bgm.set_track(Bgm.TRACK_MEADOW, false)
 	_bgm.reload_settings()
 
 
 func after_each() -> void:
 	if _bgm != null and is_instance_valid(_bgm):
+		_bgm.set_track(Bgm.TRACK_MEADOW, false)
 		_bgm.reload_settings()
 
 
@@ -95,6 +98,9 @@ func test_bgm_starts_even_when_shared_is_called_during_root_ready() -> void:
 	## 旧实现直接 add_child 会失败（Parent node is busy setting up children）→ 节点不入树 → play 报错 → 全程没音乐。
 	var old: Bgm = Bgm._shared
 	if old != null and is_instance_valid(old):
+		## 先等一帧把 before_each 里 shared() 的 deferred add_child 冲刷掉，否则 free 掉「待入树」的旧 Bgm
+		## 会让延迟 add_child 拿到已释放节点（Required object "rp_child" is null，单跑本脚本时必现）。
+		await get_tree().process_frame
 		old.free()
 	Bgm._shared = null
 	var shell: Node = APP_SHELL.instantiate()

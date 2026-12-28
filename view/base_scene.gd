@@ -19,6 +19,10 @@ func _ready() -> void:
 		## 直接运行场景（F6 / godot res://...tscn）没走路由表：补记当前路由，返回/调试标记才有据可依。
 		GameRouter.current_route = rid
 	route_args = GameRouter.take_route_args(rid)
+	## 进入路由页即按路由切场景 BGM（同曲不重头播；对局曲由 app_shell_run_wiring.enter_run 按关卡设）。
+	var bgm := Bgm.shared()
+	if bgm != null:
+		bgm.set_route_track(rid)
 	_on_route_enter(route_args)
 
 
