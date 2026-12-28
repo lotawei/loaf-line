@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 183 | `stage-cleared-mark` | 选关页已通关标记（meta.cleared_stages） | 特色：`GameSave` meta 新增 `cleared_stages`（去重 / 老存档回落 []，`GameSaveNormalize.as_id_list`），`finish_run` 通关且 stage_id 非空时记入（失败不记 / 幂等 / 旧两参不记）；`StageService.is_cleared/mark_cleared` 纯函数 + `all_stage_meta` entry 加 `cleared`；选关卡名字行右侧 `StageCleared_<id>` 胶囊（`stage.cleared`，无描边，不改旧节点/文案）；双表 451→452 + 三处 i18n 计数同步；新 `test_stage_cleared_mark.gd` ≥6 条；不改 sim 规则 / 平衡基线，golden 6/6 零差异；抽帧复核 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
