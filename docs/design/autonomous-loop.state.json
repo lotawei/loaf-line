@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T12:08:21+08:00",
+  "updated_at": "2026-12-28T12:46:37+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-screen-actions-extract",
+    "id": "synergy-bar-parts-split",
     "status": "completed",
-    "commit": "67005a9",
-    "at": "2026-12-28T12:08:21+08:00"
+    "commit": "af1ea3c",
+    "at": "2026-12-28T12:46:37+08:00"
   },
   "items": [
     {
@@ -2130,18 +2130,23 @@
       "order": 158,
       "title": "技术债：view/synergy_bar_parts.gd（353 行）静态样式块拆到 view/synergy_bar_styles.gd",
       "acceptance": "拆 view/synergy_bar_parts.gd（353 行）的静态样式块：新增 view/synergy_bar_styles.gd（SynergyBarStyles，全 static 纯函数、入参只有数值/颜色/文案/布尔、不碰节点树、不反向引用 SynergyBarParts/SynergyBar 避免 class_name 循环）：style_near_tag/small_label/wrap_label/bar_style/chip_style/near_tag_style/more_style/banner_style 原样搬迁（函数体逐字节一致：配色/字号/圆角/无描边/投影/行高逐字不变）；view/synergy_bar_parts.gd 保留 8 个同名 static 薄委托（test_synergy_bar_parts.gd 与 SynergyBar 薄委托调用路径不变），353 → ≤240 行（helper ≤150）；新 tests/unit/test_synergy_bar_styles.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、8 个样式函数属性基线（bg_color/corner_radius/border 0/shadow/font_size/font_color/autowrap/line_spacing）、active·hover 分支、wrap_label 富文本 token 着色的 BBCode 与文本基线、small_label 图文基线、helper 直调与宿主薄委托同源）；test_synergy_bar.gd/test_synergy_bar_parts.gd/test_synergy_bar_view.gd/test_synergy_detail_card.gd/test_synergy_popovers.gd/test_synergy_banner.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1959+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "af1ea3c",
+      "done_at": "2026-12-28T12:46:37+08:00",
+      "note": "静态样式块拆到 SynergyBarStyles（8 薄委托，parts 353→273 行，helper 125 行）",
+      "tests": 1965
+    },
+    {
+      "id": "tutorial-overlay-lifecycle-split",
+      "order": 159,
+      "title": "技术债：view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）流程编排/帧驱动块拆到 view/tutorial_lifecycle.gd",
+      "acceptance": "拆 view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）的流程编排 / 帧驱动块：新增 view/tutorial_lifecycle.gd（TutorialLifecycle，全 static、host 为 TutorialOverlay 实例动态读写 _demo/_steps/_step_by_id/_step_index/_step_id/_active/_time/_stage_key/_explicit_rect/_target_rect/_has_target/_kicker/_text/_hint/_placement/_bubble_y 并调 host 既有 helper（_index_of/_apply_step/_set_visible_state/_finish/_start_from_state/_should_start/_sync/_tick_progress/_localized_copy/_format_copy/_merged_step/_battle_stage/_battle_stage_ctrl/_resolve_named_target/_battle_stage_ctrl/_canvas_rect/_resolve_target_rect/_refresh_bubble），不反向引用 TutorialOverlay 避免 class_name 循环，同 tutorial_flow.gd/tutorial_overlay_view.gd）：show_step/advance/skip/sync_now/_process/_sync/_battle_stage/_battle_stage_ctrl 原样搬迁（函数体逐字节一致；行为/文案/状态字段/queue_redraw 逐字不变）；view/tutorial_overlay.gd 保留 8 个同名薄委托（setup/_ready/is_active/current_step_id/_on_catcher_input/_draw/_hole_rect/_draw_pulse/_draw_tail 与既有 TutorialOverlayView/TutorialCopyData/TutorialFlow/TutorialTargets 薄委托不变；注意 _process 为生命周期回调，宿主保留 _process 直调 TutorialLifecycle.process(self, delta)），337 → ≤220 行（helper ≤140）；新 tests/unit/test_tutorial_lifecycle.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、show_step 生效·step 未知 no-op、advance 推进到下一步与最后一步写 tutorial_done/_finish、sync_now 未激活按 _should_start 启动·激活走 _sync/_tick_progress、_process 累加 _time 与未激活只尝试启动、_battle_stage/_battle_stage_ctrl 三分支（event_pending/shop_go/battle）+ helper 直调与宿主薄委托同源）；test_tutorial_flow.gd 仅行数锁 350→220，test_tutorial_parts.gd/test_tutorial_overlay_view.gd/test_tutorial_overlay.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1965+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T10:08:29+08:00",
-      "id": "battle-actions-extract",
-      "status": "done",
-      "commit": "90b94dc",
-      "tests": 1605
-    },
     {
       "at": "2026-12-24T10:50:05+08:00",
       "id": "combatant-states-extract",
@@ -2554,6 +2559,13 @@
       "status": "done",
       "commit": "67005a9",
       "tests": 1959
+    },
+    {
+      "at": "2026-12-28T12:46:37+08:00",
+      "id": "synergy-bar-parts-split",
+      "status": "done",
+      "commit": "af1ea3c",
+      "tests": 1965
     }
   ]
 }
