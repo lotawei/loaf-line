@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 179 | codex-search | 图鉴棋子搜索真接（BtnCodexSearch 弹搜索条，按名字过滤，与稀有度筛选叠加） | 新增 view/codex_search.gd（纸卡弹层 LineEdit 输入即过滤，当前语言名 + 原始中文名 + unit_id 大小写不敏感子串；与 CodexFilter 稀有度 AND）；codex_units_view 支持显式空 unit_ids → CodexEmpty 空态不回落全部；collection_screen 接钮 + unit_search() + 切 tab 收面板保留 query；双表 search_* 4 新 key（447→451）+ 计数台账同步；新 test_codex_search.gd ≥8 条；抽帧复核；golden 6/6 零差异 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 

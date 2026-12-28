@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T02:25:28+08:00",
+  "updated_at": "2026-12-29T02:59:12+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -2371,6 +2371,14 @@
       "done_at": "2026-12-29T02:25:28+08:00",
       "note": "图鉴棋子稀有度筛选真接（CodexFilter 面板 + unit_ids 子集）",
       "tests": 2092
+    },
+    {
+      "id": "codex-search",
+      "order": 179,
+      "title": "图鉴棋子搜索真接（BtnCodexSearch 弹搜索条，按名字过滤，与稀有度筛选叠加）",
+      "acceptance": "图鉴搜索钮真接（只表现层，不动 sim/、不写存档）：① 新增 view/codex_search.gd（CodexSearch 全 static，host 为 CollectionScreen 实例动态读写 _content/_current_tab/_unit_search/_search_panel 并调 _rebuild_list，不反向引用）：点 BtnCodexSearch 弹/收 CodexSearchPanel（纸卡弹层 pos (28,246) 664×92：LineEdit CodexSearchInput + 清除钮 CodexSearchClear；无描边）；is_active/match/filter_ids(ids, catalog, query) 大小写不敏感子串匹配当前语言名（I18n.content_text units name）+ data/units 原始中文名 + unit_id；refresh_button 生效时 meta search_active=true + 橙图标；② collection_screen.gd：接 BtnCodexSearch、_unit_search 状态 + unit_search() 只读访问器、切 tab 收面板保留 query、_rebuild_list 传 hooks.unit_ids = CodexSearch.filter_ids(CodexFilter.filtered_ids(...), ...)（与稀有度筛选 AND）；③ codex_units_view.gd：unit_ids 为显式数组（含空）就按它（空 → 不建轮播，建 CodexEmpty 空态：CodexEmptyTitle/CodexEmptyHint，照常返回 page）；无结果时不再回落全部 24；④ 双表 collection.search_tooltip 去「后续开放」+ 新增 collection.search_placeholder/search_clear/search_empty/search_empty_hint（447→451），三处 i18n 计数台账同步 451；⑤ 新 tests/unit/test_codex_search.gd ≥8 条（过滤纯函数 zh/en/大小写/id 子串、稀有度叠加、弹层节点与无描边、输入过滤后轮播/圆点/图鉴墙/网格计数、无结果空态且不回落全部、清除恢复 24、切 tab 收面板保留 query + 非棋子 tab 不弹、en_US 无 CJK 不溢出）；⑥ 真渲染抽帧复核 /Users/work/loaf-line-artifacts/codex-search/；golden 6/6 零像素差异（图鉴不在 golden）",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
