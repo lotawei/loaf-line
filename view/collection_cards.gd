@@ -146,6 +146,87 @@ static func make_item_card(host, item_id: String) -> Control:
 	return card
 
 
+static func populate_list(host, cards: VBoxContainer) -> void:
+	## 非棋子分段卡片列表（饰品 / 羁绊 / 手记）：按 host._unit_search（CodexSearch query）过滤；
+	## 搜索生效且无命中 -> `CodexSearchEmpty` 纸卡空态（与棋子分段 CodexEmpty 同款无描边）。
+	## 全 static：host 动态读写 _items / _catalog / _current_tab / _unit_search（不反向引用宿主类）。
+	var query := str(host._unit_search)
+	match str(host._current_tab):
+		"items":
+			var item_ids: Array = CodexSearch.filter_item_ids(
+				host._items.all_ids(), host._items, query
+			)
+			if item_ids.is_empty() and CodexSearch.is_active(host):
+				cards.add_child(search_empty_card())
+				return
+			for item_id in item_ids:
+				cards.add_child(make_item_card(host, str(item_id)))
+		"habits":
+			var habit_ids: Array = CodexSearch.filter_habit_ids(
+				host._catalog.habit_ids(), host._catalog, query
+			)
+			if habit_ids.is_empty() and CodexSearch.is_active(host):
+				cards.add_child(search_empty_card())
+				return
+			for habit_id in habit_ids:
+				cards.add_child(make_habit_card(host, str(habit_id)))
+		"journal":
+			var entries: Array = CodexSearch.filter_journal_entries(UnlockTable.entries(), query)
+			if entries.is_empty() and CodexSearch.is_active(host):
+				cards.add_child(search_empty_card())
+				return
+			if entries.is_empty():
+				var empty_l := body_label("JournalEmpty")
+				empty_l.text = I18n.t("collection.journal_empty")
+				cards.add_child(empty_l)
+			for entry in entries:
+				cards.add_child(make_journal_card(host, entry))
+
+
+static func search_empty_card() -> Control:
+	## 非棋子分段搜索无命中空态：与棋子分段 CodexEmpty 同款纸卡（无描边）+ 标题 + 提示。
+	var card := PanelContainer.new()
+	card.name = "CodexSearchEmpty"
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", UiArt.paper_style(18, 0.98))
+
+	var margin := MarginContainer.new()
+	margin.name = "CodexSearchEmptyMargin"
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_%s" % side, 24)
+	margin.add_theme_constant_override("margin_top", 36)
+	margin.add_theme_constant_override("margin_bottom", 36)
+	card.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.name = "CodexSearchEmptyCol"
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 12)
+	margin.add_child(col)
+
+	var title := Label.new()
+	title.name = "CodexSearchEmptyTitle"
+	title.text = I18n.t("collection.search_empty_generic")
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 30)
+	title.add_theme_font_override("font", HomeTabBar.bold_font())
+	title.add_theme_color_override("font_color", UiArt.COL_INK)
+	col.add_child(title)
+
+	var hint := Label.new()
+	hint.name = "CodexSearchEmptyHint"
+	hint.text = I18n.t("collection.search_empty_hint")
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size", 22)
+	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+	col.add_child(hint)
+	return card
+
+
 static func body_label(node_name: String) -> Label:
 	var label := Label.new()
 	label.name = node_name

@@ -1,12 +1,15 @@
 class_name CodexSearch
 extends RefCounted
 
-## 图鉴「棋子」分段名字搜索（设计稿 docs/design/ui-redesign/home-codex-redesign.md §3 Header 搜索钮真接）。
+## 图鉴搜索（设计稿 docs/design/ui-redesign/home-codex-redesign.md §3 Header 搜索钮真接；队列 `codex-search-all-tabs` 覆盖四个分段）。
 ## 点 Header 的 BtnCodexSearch 弹出/收起 `CodexSearchPanel`（纸卡弹层：LineEdit `CodexSearchInput`
-## + 清除钮 `CodexSearchClear`）。输入即过滤：当前语言显示名（I18n.content_text units name）+
-## data/units 里的原始中文名 + unit_id + 拼音别名（data/ui/codex_search_aliases.json：全拼 / 首字母），
-## 大小写不敏感子串匹配；与稀有度筛选（CodexFilter）AND 叠加。
-## 无结果时 collection_screen._rebuild_list 传显式空 unit_ids → CodexUnitsView 落 CodexEmpty 空态。
+## + 清除钮 `CodexSearchClear`）。输入即过滤：
+## - 棋子分段：当前语言显示名（I18n.content_text units name）+ data/units 原始中文名 + unit_id +
+##   拼音别名（data/ui/codex_search_aliases.json：全拼 / 首字母），与稀有度筛选（CodexFilter）AND 叠加；
+##   无结果传显式空 unit_ids → CodexUnitsView 落 CodexEmpty 空态。
+## - 饰品 / 羁绊 / 手记分段：`CodexSearchFilters.filter_item_ids / filter_habit_ids / filter_journal_entries`
+##   （id + 当前语言 content_text 名字/效果/代价/说明/tier 文案），无命中 -> CollectionCards.search_empty_card 空态。
+## query 跨分段共享（切 tab 收面板但保留搜索词，新分段继续按同一 query 过滤）。
 ## 全 static：host 为 CollectionScreen 实例，动态读写 host._content / host._current_tab /
 ## host._unit_search / host._search_panel 并调 host._rebuild_list；不反向引用 CollectionScreen。
 ## 只读表现层：不改 sim 规则、不写存档。
@@ -59,9 +62,7 @@ static func wire_button(host) -> void:
 
 
 static func toggle_panel(host) -> void:
-	## 仅「棋子」分段可弹搜索条；其它分段点搜索钮不弹（不改当前 tab）。
-	if str(host._current_tab) != "units":
-		return
+	## 任意分段点搜索钮都弹/收搜索条（query 跨分段共享，按当前分段过滤）。
 	if is_panel_open(host):
 		close_panel(host)
 		return
@@ -107,10 +108,17 @@ static func apply_scroll_push(host, pushed: bool) -> void:
 	scroll.size = Vector2(scroll.size.x, CollectionChrome.SCROLL_HEIGHT - push)
 
 
+static func placeholder_for(tab: String) -> String:
+	## 占位文案按分段：棋子分段含拼音 / 缩写（codex-pinyin-search）；其余分段用通用「搜索名字」。
+	if tab == "units":
+		return I18n.t("collection.search_placeholder")
+	return I18n.t("collection.search_placeholder_plain")
+
+
 static func make_input(host) -> LineEdit:
 	var input := LineEdit.new()
 	input.name = INPUT_NAME
-	input.placeholder_text = I18n.t("collection.search_placeholder")
+	input.placeholder_text = placeholder_for(str(host._current_tab))
 	input.text = str(host._unit_search)
 	input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	input.custom_minimum_size = Vector2(0, ROW_HEIGHT)
@@ -250,6 +258,18 @@ static func filter_ids(ids: Array, catalog: UnitCatalog, query: String) -> Array
 		if q == "" or matches(catalog, unit_id, q):
 			out.append(unit_id)
 	return out
+
+
+static func filter_item_ids(ids: Array, items: ItemCatalog, query: String) -> Array[String]:
+	return CodexSearchFilters.filter_item_ids(ids, items, query)
+
+
+static func filter_habit_ids(ids: Array, catalog: UnitCatalog, query: String) -> Array[String]:
+	return CodexSearchFilters.filter_habit_ids(ids, catalog, query)
+
+
+static func filter_journal_entries(entries: Array, query: String) -> Array:
+	return CodexSearchFilters.filter_journal_entries(entries, query)
 
 
 static func refresh_button(host) -> void:

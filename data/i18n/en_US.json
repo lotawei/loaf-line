@@ -453,8 +453,10 @@
     "daily.share.copy": "Copy Result",
     "daily.share.copied": "Result copied",
     "collection.search_placeholder": "Search names or pinyin",
+    "collection.search_placeholder_plain": "Search names",
     "collection.search_clear": "Clear",
     "collection.search_empty": "No companions matched",
-    "collection.search_empty_hint": "Try another keyword or clear the search"
+    "collection.search_empty_hint": "Try another keyword or clear the search",
+    "collection.search_empty_generic": "No entries matched"
   }
 }

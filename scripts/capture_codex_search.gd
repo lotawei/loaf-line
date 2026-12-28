@@ -36,6 +36,10 @@ func _run() -> void:
 	await _shoot_query(page, "水", "search_zh.png")
 	await _shoot_query(page, "stmj", "search_pinyin_zh.png")
 	await _shoot_query(page, "zzzz", "search_empty_zh.png")
+	await _shoot_tab_query(page, "BtnTab_items", "鱼", "search_items_zh.png")
+	await _shoot_tab_query(page, "BtnTab_habits", "哈欠", "search_habits_zh.png")
+	await _shoot_tab_query(page, "BtnTab_journal", "翻车", "search_journal_zh.png")
+	await _shoot_tab_query(page, "BtnTab_items", "zzzz", "search_items_empty_zh.png")
 	page.queue_free()
 	await process_frame
 	I18n.set_locale("en_US")
@@ -58,6 +62,21 @@ func _open_page() -> Control:
 	for _i in 6:
 		await process_frame
 	return page
+
+
+func _shoot_tab_query(page: Control, tab_btn: String, query: String, file_name: String) -> void:
+	## 切到指定分段（切 tab 会收搜索条）→ 重开搜索条 → 输入 query → 截图（codex-search-all-tabs）。
+	var btn := page.find_child(tab_btn, true, false) as Button
+	if btn != null:
+		btn.pressed.emit()
+	for _i in 6:
+		await process_frame
+	var search := page.find_child("BtnCodexSearch", true, false) as Button
+	if search != null and page.find_child("CodexSearchPanel", true, false) == null:
+		search.pressed.emit()
+	for _i in 4:
+		await process_frame
+	await _shoot_query(page, query, file_name)
 
 
 func _shoot_query(page: Control, query: String, file_name: String) -> void:

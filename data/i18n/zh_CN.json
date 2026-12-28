@@ -453,8 +453,10 @@
     "daily.share.copy": "复制战绩",
     "daily.share.copied": "战绩已复制",
     "collection.search_placeholder": "搜索名字 / 拼音 / 缩写",
+    "collection.search_placeholder_plain": "搜索名字",
     "collection.search_clear": "清除",
     "collection.search_empty": "没有找到匹配的棋子",
-    "collection.search_empty_hint": "换个关键词，或清除搜索"
+    "collection.search_empty_hint": "换个关键词，或清除搜索",
+    "collection.search_empty_generic": "没有找到匹配的条目"
   }
 }

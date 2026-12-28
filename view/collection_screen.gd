@@ -302,20 +302,8 @@ func _rebuild_list() -> void:
 	cards.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	margin.add_child(cards)
 	match _current_tab:
-		"items":
-			for item_id in _items.all_ids():
-				cards.add_child(_make_item_card(str(item_id)))
-		"habits":
-			for habit_id in _catalog.habit_ids():
-				cards.add_child(_make_habit_card(str(habit_id)))
-		"journal":
-			var entries := UnlockTable.entries()
-			if entries.is_empty():
-				var empty_l := _body_label("JournalEmpty")
-				empty_l.text = I18n.t("collection.journal_empty")
-				cards.add_child(empty_l)
-			for entry in entries:
-				cards.add_child(_make_journal_card(entry))
+		"items", "habits", "journal":
+			CollectionCards.populate_list(self, cards)
 
 
 func _make_journal_card(entry: Dictionary) -> Control:

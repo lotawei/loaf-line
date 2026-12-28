@@ -3,7 +3,7 @@ extends GutTest
 ## 图鉴棋子搜索（队列 `codex-search`，设计稿 docs/design/ui-redesign/home-codex-redesign.md §3 Header 搜索钮真接）：
 ## 点 BtnCodexSearch 弹 `CodexSearchPanel`（LineEdit `CodexSearchInput` + `CodexSearchClear`），输入即过滤；
 ## 大小写不敏感子串匹配：当前语言显示名 / data/units 原始中文名 / unit_id；与稀有度筛选 AND 叠加；
-## 无结果 → CodexEmpty 空态（不回落全部 24）；清除恢复全部；切 tab 收面板保留 query；非棋子分段不弹；
+## 无结果 → CodexEmpty 空态（不回落全部 24）；清除恢复全部；切 tab 收面板保留 query；非棋子分段也能弹（codex-search-all-tabs）；
 ## 搜索钮 meta search_active + 橙色图标；en_US 文案无 CJK 且能按英文名搜。
 
 const RARE := "rare"
@@ -252,7 +252,9 @@ func test_switch_tab_closes_panel_and_keeps_query() -> void:
 	assert_null(page.find_child("CodexSearchPanel", true, false), "切 tab 收起搜索条")
 	assert_eq(_screen(page).current_tab(), "items")
 	_search_btn(page).pressed.emit()
-	assert_null(page.find_child("CodexSearchPanel", true, false), "非棋子分段点搜索钮不弹面板")
+	assert_not_null(
+		page.find_child("CodexSearchPanel", true, false), "非棋子分段点搜索钮也能弹面板（codex-search-all-tabs）"
+	)
 	(page.find_child("BtnTab_units", true, false) as Button).pressed.emit()
 	assert_eq(_screen(page).unit_search(), "水獭", "来回切 tab 保留搜索词")
 	assert_eq(_count_named(page, "UnitCard_"), 1, "回棋子分段仍是搜索后结果")
