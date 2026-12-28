@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T20:50:01+08:00",
+  "updated_at": "2026-12-28T21:35:02+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "game-save-meta-daily-extract",
+    "id": "i18n-coverage-collect-split",
     "status": "completed",
-    "commit": "d2600b8",
-    "at": "2026-12-28T20:50:01+08:00"
+    "commit": "683bf18",
+    "at": "2026-12-28T21:35:02+08:00"
   },
   "items": [
     {
@@ -2272,18 +2272,23 @@
       "order": 171,
       "title": "技术债：core/i18n_coverage_collect.gd（300 行，测锁 ≤300 零余量）story/beats 采集块拆到 core/i18n_coverage_story.gd",
       "acceptance": "拆 core/i18n_coverage_collect.gd（300 行，test_i18n_coverage_collect 锁 ≤300 零余量）的 story/beats 采集块：新增 core/i18n_coverage_story.gd（I18nCoverageStory，全 static、入参只有路径/字典/输出数组、只读 data/ 与 GameAssets、不反向引用 I18nCoverage/I18nCoverageCollect 避免 class_name 循环）：_collect_story/_collect_beats 与所需 json 读取原样搬迁（函数体逐字节一致）；core/i18n_coverage_collect.gd 保留同名 static 薄委托，300 → ≤205 行（测锁 ≤205）、helper ≤100 行；期望字段 412 条（13 kind）sha256 与计数基线不变；新 tests/unit/test_i18n_coverage_story.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、story 采集字段基线、beats 采集字段基线、helper 直调与宿主同源）；test_i18n_coverage_collect.gd 仅行数锁 300→205；套件 2041→2041+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "683bf18",
+      "done_at": "2026-12-28T21:35:02+08:00",
+      "note": "story/beats 采集块拆 core/i18n_coverage_story.gd，collect 300→209，新 5 条（日志：验收原估 host≤205/helper≤100 不可达，实测 209/110，测锁 210/115）",
+      "tests": 2046
+    },
+    {
+      "id": "i18n-coverage-collect-extras-split",
+      "order": 172,
+      "title": "技术债：core/i18n_coverage_collect.gd（209 行，测锁 ≤210 仅余 1 行）leaders/tutorial/meta 采集块 + _json_ids 拆到 core/i18n_coverage_extras.gd",
+      "acceptance": "拆 core/i18n_coverage_collect.gd（209 行，test_i18n_coverage_collect/test_i18n_coverage_story 锁 ≤210 仅余 1 行）的 leaders/tutorial/meta_and_daily 采集块与 _json_ids：新增 core/i18n_coverage_extras.gd（I18nCoverageExtras，全 static、入参只有路径/字典/输出数组、只读 data/ 与 GameAssets、不反向引用 I18nCoverage / I18nCoverageCollect / I18nCoverageStory 避免 class_name 循环，自带私有 _add/_json/_json_ids 副本供逐字 body 调用）：_collect_leaders/_collect_tutorial/_collect_meta_and_daily/_json_ids 原样搬迁（函数体逐字节一致）；core/i18n_coverage_collect.gd 保留同名 static 薄委托（_collect_leaders/_collect_tutorial/_collect_meta_and_daily/_json_ids），209 → ≤150 行（实测约 138，测锁 ≤150）、helper ≤135 行（实测约 122）；expected_fields() 全量 412 条 sha256 c00075a6… 与 13 kind 计数基线不变；新 tests/unit/test_i18n_coverage_extras.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、leaders/tutorial/meta 采集字段基线 sha256、_json_ids 目录/id 回退基线、helper 直调与宿主同源、collect 已迁出这些实现）；test_i18n_coverage_collect.gd / test_i18n_coverage_story.gd 仅行数锁 210→150（若 helper 直调点随搬迁改指 helper 并在日志注明）；套件 2046→2046+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T09:39:18+08:00",
-      "id": "star-aura-textures-extract",
-      "status": "done",
-      "commit": "a0e66f5",
-      "tests": 1677
-    },
     {
       "at": "2026-12-25T10:21:07+08:00",
       "id": "vfx-shape-draw-families-extract",
@@ -2696,6 +2701,13 @@
       "status": "done",
       "commit": "d2600b8",
       "tests": 2041
+    },
+    {
+      "at": "2026-12-28T21:35:02+08:00",
+      "id": "i18n-coverage-collect-split",
+      "status": "done",
+      "commit": "683bf18",
+      "tests": 2046
     }
   ]
 }
