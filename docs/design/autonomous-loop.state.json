@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T09:26:13+08:00",
+  "updated_at": "2026-12-28T10:04:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "run-loop-boot-extract",
+    "id": "combatant-setup-extract",
     "status": "completed",
-    "commit": "2bfaa31",
-    "at": "2026-12-28T09:26:13+08:00"
+    "commit": "4945358",
+    "at": "2026-12-28T10:04:45+08:00"
   },
   "items": [
     {
@@ -2080,18 +2080,23 @@
       "order": 154,
       "title": "技术债：sim/combatant.gd（357 行，测锁 ≤360 仅余 3 行）setup/has_habit 块拆到 sim/combatant_init.gd",
       "acceptance": "拆 sim/combatant.gd（357 行，test_combatant_resources/test_combatant_states 锁 ≤360 仅余 3 行）的 setup/has_habit 块：新增 sim/combatant_init.gd（CombatantInit，全 static、host 为 Combatant 实例动态读写 unit_id/side/slot/star/atk/max_hp/hp/skill_id/skill/habits/_bandage_first_skill/_piece_uid/_item_id，不反向引用 Combatant 避免 class_name 循环，同 combatant_states.gd/combatant_resources.gd）：setup（字段落值 + 星级夹 1..3 + habits 数组构造 + CombatantStates.reset_battle_state → CombatantResources.reset_battle_state → CombatantStates.reset_immunities 调用顺序逐字不变）与 has_habit 原样搬迁；sim/combatant.gd 保留同名薄委托，357 → ≤345 行；拆前拆后探针（24 只 × 3 星 setup 后全字段 + 免疫表）sha256 逐字节一致；新增 tests/unit/test_combatant_init.gd ≥5 条；test_combatant_resources.gd/test_combatant_states.gd 仅行数锁可改指实际值；golden 6/6 零像素差异；全量 ≥1936+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "4945358",
+      "done_at": "2026-12-28T10:04:45+08:00",
+      "note": "setup/has_habit 拆到 sim/combatant_init.gd（CombatantInit，30 行），combatant.gd 357→340；PROBE_SHA 一致",
+      "tests": 1941
+    },
+    {
+      "id": "combatant-statuses-extract",
+      "order": 155,
+      "title": "技术债：sim/combatant_states.gd 状态/装死块拆到 sim/combatant_status.gd",
+      "acceptance": "拆 sim/combatant_states.gd（291 行）的状态/装死块：新增 sim/combatant_status.gd（CombatantStatus，全 static、host 为 Combatant 实例动态读写状态字段，不反向引用 CombatantStates/Combatant 避免 class_name 循环，同 combatant_init.gd）：has_status/_status_beats/apply_status/clear_status/consume_status_for_action/tick_play_dead/_extend_play_dead/can_trigger_play_dead/_enable_habit_play_dead/enter_play_dead/_force_wake 原样搬迁（函数体逐字节一致）；sim/combatant_states.gd 保留 11 个同名 static 薄委托（combatant.gd 13 个薄委托与测试直调路径不变），291 → ≤200 行；新 tests/unit/test_combatant_status.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、apply_status 免疫/拍数取大/心跳 tick、clear/consume 动作消费、装死进出与 _force_wake、与拆分前逐值同源）；test_combatant_states.gd 仅行数锁可改指实际值；golden 6/6 零像素差异；全量 ≥1941+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T07:49:48+08:00",
-      "id": "vfx-shape-geom-extract",
-      "status": "done",
-      "commit": "e0141ee",
-      "tests": 1578
-    },
     {
       "at": "2026-12-24T08:32:41+08:00",
       "id": "ui-art-flat-table-extract",
@@ -2504,6 +2509,13 @@
       "status": "done",
       "commit": "2bfaa31",
       "tests": 1936
+    },
+    {
+      "at": "2026-12-28T10:04:45+08:00",
+      "id": "combatant-setup-extract",
+      "status": "done",
+      "commit": "4945358",
+      "tests": 1941
     }
   ]
 }
