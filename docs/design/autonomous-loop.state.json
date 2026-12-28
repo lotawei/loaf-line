@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T06:45:29+08:00",
+  "updated_at": "2026-12-29T07:18:41+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -2451,6 +2451,14 @@
       "done_at": "2026-12-29T06:45:29+08:00",
       "note": "图鉴羁绊卡显示携带棋子名单（pool_24、HabitCarriers_<id>、collection.habit_carriers 452→453）",
       "tests": 2128
+    },
+    {
+      "id": "codex-search-all-tabs",
+      "order": 185,
+      "title": "特色：图鉴搜索扩展到饰品 / 羁绊 / 手记三个分段",
+      "acceptance": "图鉴搜索钮在饰品/羁绊/手记分段也能弹（toggle_panel 去掉 units-only 限制）；view/codex_search.gd 新增纯函数 entry_matches/filter_item_ids/filter_habit_ids/filter_journal_entries（子串大小写不敏感：id + 当前语言 content_text 名字/效果/代价/说明/tier 文案，空 query 原样返回），placeholder 按分段（units 沿用 collection.search_placeholder，其它分段新 key collection.search_placeholder_plain）；view/collection_cards.gd 新增 static populate_list(host, cards) 与 search_empty_card()（无命中落 CodexSearchEmpty 纸卡 CodexSearchEmptyTitle/CodexSearchEmptyHint，无描边，走 collection.search_empty_generic + collection.search_empty_hint），collection_screen._rebuild_list 非棋子段改调 helper 且仍 ≤340 行；双表 +2 key（453→455），三处 i18n 计数同步 455；新 tests/unit/test_codex_search_all_tabs.gd（纯函数过滤/三段 UI 搜索/空态/切 tab 保留 query/en_US 无中文/720×1560 不溢出），test_codex_search.gd 非棋子不弹面板断言更新为可弹；不改 sim/存档/平衡；golden 6/6 零差异；capture_codex_search.gd 补饰品/羁绊搜索帧",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [

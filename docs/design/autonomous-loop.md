@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 185 | codex-search-all-tabs | 特色：图鉴搜索扩展到饰品 / 羁绊 / 手记三个分段 | `CodexSearch.toggle_panel` 去掉 units-only；新增 `filter_item_ids/filter_habit_ids/filter_journal_entries`（id + content_text 名字/效果/说明）；placeholder 按分段；`CollectionCards.populate_list + search_empty_card`（`CodexSearchEmpty` 纸卡无描边）；双表 +2 key（453→455）；新 `test_codex_search_all_tabs.gd` | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
