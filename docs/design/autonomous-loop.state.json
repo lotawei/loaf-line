@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T15:06:52+08:00",
+  "updated_at": "2026-12-28T15:51:44+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-rule-stage2",
+    "id": "stage-audio-variation",
     "status": "completed",
-    "commit": "c7c272c",
-    "at": "2026-12-28T15:06:52+08:00"
+    "commit": "9db749c",
+    "at": "2026-12-28T15:51:44+08:00"
   },
   "items": [
     {
@@ -2178,8 +2178,12 @@
       "order": 161,
       "title": "特色：分场景 BGM（午后草垫 / 水洼拨弦 / 林间摇椅）+ 平滑切换",
       "acceptance": "用 art/audio/README 已验收但未入包的两首自合成候选曲做分场景 BGM（无版权风险）：① 把 /Users/work/loaf-line-artifacts/bgm-candidates/bgm_puddle_pluck.ogg 与 bgm_forest_sway.ogg 放进 art/audio/（先确认 manifest/文件名/响度；不提交 .import 噪声），art/audio/README 更新入包表（时长/响度/场景）；② view/bgm.gd 增加场景轨道映射（建议：标题/设置/带队人/选关/第一关=bgm_nap_meadow；第二关及其对局=bgm_puddle_pluck；困难关=bgm_forest_sway；用纯函数 track_for_route/track_for_stage 便于测试）；不同曲才切（同曲不重头播），切歌平滑（短淡出/淡入或即时换并保持音量段），设置开关/音量对任意曲生效并持久，缺文件回退 bgm_nap_meadow 且不崩；③ app_shell 路由/选关/runs 起始/每日挑战/回标题等场景通知点接入切换，不影响预热；④ 新测试 ≥6 条（轨道映射、同曲不重启/异曲切换、开关音量、缺文件回退、stage_2/stage_1_hard/每日走对曲、headless 静默）；golden 6/6 零像素差异；全量/lint/validate/python tools 过；文档同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "9db749c",
+      "done_at": "2026-12-28T15:51:44+08:00",
+      "note": "分场景 BGM 三首入包 + 映射/淡变/回落 + BaseScene 与 enter_run 接线；7 新测试",
+      "tests": 1986
     },
     {
       "id": "daily-share-card",
@@ -2199,13 +2203,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T11:55:14+08:00",
-      "id": "star-aura-draw-extract",
-      "status": "done",
-      "commit": "6d4bda2",
-      "tests": 1621
-    },
     {
       "at": "2026-12-24T12:36:11+08:00",
       "id": "bench-nest-raster-extract",
@@ -2618,6 +2615,13 @@
       "status": "done",
       "commit": "c7c272c",
       "tests": 1979
+    },
+    {
+      "at": "2026-12-28T15:51:44+08:00",
+      "id": "stage-audio-variation",
+      "status": "done",
+      "commit": "9db749c",
+      "tests": 1986
     }
   ]
 }
