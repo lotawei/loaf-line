@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T12:46:37+08:00",
+  "updated_at": "2026-12-28T12:56:56+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -2139,9 +2139,49 @@
     },
     {
       "id": "tutorial-overlay-lifecycle-split",
-      "order": 159,
+      "order": 166,
       "title": "技术债：view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）流程编排/帧驱动块拆到 view/tutorial_lifecycle.gd",
       "acceptance": "拆 view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）的流程编排 / 帧驱动块：新增 view/tutorial_lifecycle.gd（TutorialLifecycle，全 static、host 为 TutorialOverlay 实例动态读写 _demo/_steps/_step_by_id/_step_index/_step_id/_active/_time/_stage_key/_explicit_rect/_target_rect/_has_target/_kicker/_text/_hint/_placement/_bubble_y 并调 host 既有 helper（_index_of/_apply_step/_set_visible_state/_finish/_start_from_state/_should_start/_sync/_tick_progress/_localized_copy/_format_copy/_merged_step/_battle_stage/_battle_stage_ctrl/_resolve_named_target/_battle_stage_ctrl/_canvas_rect/_resolve_target_rect/_refresh_bubble），不反向引用 TutorialOverlay 避免 class_name 循环，同 tutorial_flow.gd/tutorial_overlay_view.gd）：show_step/advance/skip/sync_now/_process/_sync/_battle_stage/_battle_stage_ctrl 原样搬迁（函数体逐字节一致；行为/文案/状态字段/queue_redraw 逐字不变）；view/tutorial_overlay.gd 保留 8 个同名薄委托（setup/_ready/is_active/current_step_id/_on_catcher_input/_draw/_hole_rect/_draw_pulse/_draw_tail 与既有 TutorialOverlayView/TutorialCopyData/TutorialFlow/TutorialTargets 薄委托不变；注意 _process 为生命周期回调，宿主保留 _process 直调 TutorialLifecycle.process(self, delta)），337 → ≤220 行（helper ≤140）；新 tests/unit/test_tutorial_lifecycle.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、show_step 生效·step 未知 no-op、advance 推进到下一步与最后一步写 tutorial_done/_finish、sync_now 未激活按 _should_start 启动·激活走 _sync/_tick_progress、_process 累加 _time 与未激活只尝试启动、_battle_stage/_battle_stage_ctrl 三分支（event_pending/shop_go/battle）+ helper 直调与宿主薄委托同源）；test_tutorial_flow.gd 仅行数锁 350→220，test_tutorial_parts.gd/test_tutorial_overlay_view.gd/test_tutorial_overlay.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1965+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "item-cost-showcase",
+      "order": 159,
+      "title": "特色：饰品「代价」可见化 + 本局代价回顾（一件就够）",
+      "acceptance": "强化核心记忆点「一件就够，每件小东西都有代价」（不改规则/数值/平衡基线）：① 货架饰品卡、技能说明面板、获得/装备提示的「代价」行统一做成明确警示层（小标签/图标+警示色，扁平无描边，与收益行区分）；沿用 I18n.content_text(\"items\", id, \"cost\")，zh 逐字不变、en 用现有译文、缺译回退；② 结算屏新增「本局代价」回顾区（从结算/run 快照取本局获得或装备过的饰品，逐条列 name + cost，无饰品不渲染不占位；最多约 4 条，不挡结算按钮；720×1560 zh/en 不溢出）；若需快照字段只加只读字段不搬 RNG；③ 双表新增 key（zh_CN/en_US 对齐、英文无中文残留），相关 i18n 计数断言同步；新 tests/unit/test_item_cost_showcase.gd ≥5 条（警示标签/面板代价层、结算回顾过滤与空态、中英切换、布局不溢出、未改 sim 规则）；若入 golden 合法 --update 并抽帧/OCR 说明；全量/lint/golden/validate/python tools 过。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "stage-rule-stage2",
+      "order": 160,
+      "title": "特色：第二关专属规则「夕照阵雨」+ 选关展示",
+      "acceptance": "给 stage_2 一个专属关卡规则，让三关不只是敌人星数不同：① data/stages/runs/stage_2.json 加数据字段（如 modifier/modifier_params，schema 在 sim/stage_schema.gd 校验；stage_1/stage_1_hard 不受影响）；② 规则实现放独立 sim/stage_modifiers.gd（Battle/RunLoop 仅薄接入，不散落 if stage_id；新随机走 RngStreams 命名流；只复用现有原语，建议按参数在回合开始给我方/敌方半场生成水洼湿身，或固定回合全场湿身；执行者选一个与夕照河堤贴合且对平衡带冲击最小的版本）；③ 选关页 stage_2 卡显示专属规则摘要（双表 stage.modifier.* zh/en 对齐；720×1560 不溢出）；④ 新测试 ≥6 条（schema 接受/拒绝坏值、stage_1 无规则、规则触发事件/湿身/水洼、选关摘要文案、en_US）；⑤ 用 scripts/balance_probe.gd --stage=stage_2（seed 1~40，skip/accept/random）重生成并更新 stage_2 平衡基线（说明带内或调参），不改 stage_1 基线；全量/lint/golden/validate/python tools 过；文档同步（data/stages/README、data/balance/README、AGENTS、loop docs）。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "stage-audio-variation",
+      "order": 161,
+      "title": "特色：分场景 BGM（午后草垫 / 水洼拨弦 / 林间摇椅）+ 平滑切换",
+      "acceptance": "用 art/audio/README 已验收但未入包的两首自合成候选曲做分场景 BGM（无版权风险）：① 把 /Users/work/loaf-line-artifacts/bgm-candidates/bgm_puddle_pluck.ogg 与 bgm_forest_sway.ogg 放进 art/audio/（先确认 manifest/文件名/响度；不提交 .import 噪声），art/audio/README 更新入包表（时长/响度/场景）；② view/bgm.gd 增加场景轨道映射（建议：标题/设置/带队人/选关/第一关=bgm_nap_meadow；第二关及其对局=bgm_puddle_pluck；困难关=bgm_forest_sway；用纯函数 track_for_route/track_for_stage 便于测试）；不同曲才切（同曲不重头播），切歌平滑（短淡出/淡入或即时换并保持音量段），设置开关/音量对任意曲生效并持久，缺文件回退 bgm_nap_meadow 且不崩；③ app_shell 路由/选关/runs 起始/每日挑战/回标题等场景通知点接入切换，不影响预热；④ 新测试 ≥6 条（轨道映射、同曲不重启/异曲切换、开关音量、缺文件回退、stage_2/stage_1_hard/每日走对曲、headless 静默）；golden 6/6 零像素差异；全量/lint/validate/python tools 过；文档同步。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "daily-share-card",
+      "order": 162,
+      "title": "特色：每日挑战成绩卡 + 复制分享文案（本地、无需服务端）",
+      "acceptance": "给每日挑战增加本地战绩卡与可复制分享文案：① 新纯函数（core/daily_share.gd 或 core/daily_challenge.gd 扩展）从 meta.daily_best[date] + 日期生成 share_text(date, best, locale)（含 #趴趴战线 今日挑战 #YYYYMMDD、领队/回合/通关或失败/分数/连签等真实字段；zh/en 两版模板走 I18n/固定模板，占位符稳定；未作答日给引导文案；英文无中文残留）；② 每日挑战结算或入口有可点入口显示今日成绩卡（日期/最佳/连签）与「复制战绩」按钮 → DisplayServer.clipboard_set(share_text) + 统一 toast 反馈；无 best 时不崩/隐藏或提示；不阻塞主按钮，720×1560 zh/en 不溢出，无灰色滚动条；③ 双表新增 key（zh_CN/en_US 对齐，相关 i18n 计数断言同步），data/daily/README.md 记分享格式；④ 新 tests/unit/test_daily_share.gd ≥6 条（纯函数 zh/en 输出基线、通关/失败/空记录/跨日稳定性、按钮写剪贴板/反馈（headless 可读回或 mock）、卡数据来自真实 meta、en_US 无中文、每日挑战不破坏主线存档隔离）；若改 golden 合法 --update 并抽帧/OCR；全量/lint/golden/validate/python tools 过。",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "codex-collection-goal",
+      "order": 163,
+      "title": "特色：图鉴真实收集目标（已遇见 N/24 + 收集标记）",
+      "acceptance": "把图鉴从「全展示」升级为有收集目标但不锁死已有体验：① GameSave.meta.seen_units 持久化（默认 []，老存档缺字段回落 []，load/save 去重排序；不改主线 run 槽）；来源：本局出现在货架/场上/备战席/战斗的棋子写入（RunSaveBridge/run/商店等最小可靠钩子并单测），仅 pool_24 计入；② 图鉴 Header「已收集 N/24」读真实 seen_units 与 pool_24 交集（旧存档 0/24；全收集有满收集文案）；轮播/详情/墙卡给未遇见棋子一个小「未遇见」角标（不隐藏立绘、不压暗、不描边，保持 24 只全员可达）；可加 1 条收集目标/进度文案（codex.* 或复用 unlock，纯内容不卖数值）；③ 双表 codex.* zh/en 对齐（英文无中文残留），i18n 计数断言同步；④ 新 tests/unit/test_codex_collection.gd ≥6 条（meta 默认/老存档/规范化、来源钩子记入、Header 真实计数与满收集、未遇见标记但不隐藏立绘、zh/en 文案、720×1560 不溢出）；golden 6/6 零像素差异；全量/lint/validate/python tools 过；docs（data/README、AGENTS）同步。",
       "status": "queued",
       "attempts": 0
     }
