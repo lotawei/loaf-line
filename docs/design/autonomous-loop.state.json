@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T05:06:57+08:00",
+  "updated_at": "2026-12-29T05:07:03+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "home-codex-progress",
-    "status": "completed",
-    "commit": "88ec905",
-    "at": "2026-12-29T04:33:33+08:00"
+    "id": "home-stage-progress",
+    "status": "running",
+    "at": "2026-12-29T05:07:03+08:00"
   },
   "items": [
     {
@@ -2416,9 +2415,11 @@
       "id": "home-stage-progress",
       "order": 182,
       "title": "首页关卡小签不把困难关算成一站（通关 stage_1 后不再跳到第 3 关）",
-      "acceptance": "view/app_shell_run_wiring.gd:home_data() 的 stage_no 改用「已解锁的非困难关卡数 + 1」并夹到非困难关卡总数（不再用 unlocked.size()：通关 stage_1 会同时解锁 stage_2 + stage_1_hard，首页 HomeStageTagLabel 小签会从「第 1 关」跳成「第 3 关」）。空 meta=1、通关 stage_1 后=2、仅解锁 stage_1_hard 不计（仍 1）、stage_2+stage_1_hard=2、通关 stage_2 后仍=2、池外/重复 id 安全不崩；新 tests/unit/test_home_stage_progress.gd >=4 条；旧断言同步；不改 sim 规则/存档字段/文案 key；golden 6/6 零像素差异（title 默认仍第 1 关）",
-      "status": "queued",
-      "attempts": 0
+      "acceptance": "view/app_shell_run_wiring.gd:home_data() 的 stage_no 改为「已解锁的非困难（主线）关卡数」（夹 1..非困难关卡总数），不再用 unlocked.size()：通关 stage_1 会同时解锁 stage_2 + stage_1_hard，旧实现把困难关算成一站（首页 HomeStageTagLabel 从「第 1 关」跳成「第 3 关」）。空 meta=1、通关 stage_1 后=2、仅解锁 stage_1_hard 仍 1、stage_2+stage_1_hard=2、通关 stage_2 后仍=2、池外/重复/坏 meta 安全不崩；新 tests/unit/test_home_stage_progress.gd >=4 条；旧断言同步；不改 sim 规则/存档字段/文案 key；golden 6/6 零像素差异",
+      "status": "in_progress",
+      "attempts": 1,
+      "branch": "auto/home-stage-progress",
+      "started_at": "2026-12-29T05:07:03+08:00"
     }
   ],
   "history": [

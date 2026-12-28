@@ -15,12 +15,23 @@ const RUN_DEMO_SCENE := preload("res://view/run_demo.tscn")
 static func home_data(_host) -> Dictionary:
 	## 首页数据条 / 顶部胶囊 / CTA 关卡小签的真实值（全部从存档 meta 与池子读，不写死示例数字）。
 	var meta: Dictionary = GameSave.new().load_meta()
-	var unlocked: Array = meta.get("unlocked_stages", [])
-	var stage_total: int = StageService.stage_ids().size()
+	## 首页关卡小签只数主线（非困难）已解锁关卡：通关 stage_1 会同时解锁 stage_2 与困难分支
+	## stage_1_hard，直接用 unlocked_stages.size() 会把困难关算成一站（小签误跳「第 3 关」）。
+	var normal_total := 0
+	var normal_unlocked := 0
+	for entry in StageService.all_stage_meta(meta):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var stage: Dictionary = entry
+		if bool(stage.get("hard", false)):
+			continue
+		normal_total += 1
+		if bool(stage.get("unlocked", false)):
+			normal_unlocked += 1
 	return {
 		"level": 1 + int(meta.get("runs_cleared", 0)),
 		"coins": int(meta.get("coins", 0)),
-		"stage_no": clampi(1 + unlocked.size(), 1, maxi(stage_total, 1)),
+		"stage_no": clampi(normal_unlocked, 1, maxi(normal_total, 1)),
 		"wins": int(meta.get("runs_cleared", 0)),
 		"codex_done": CodexCollection.collected_count(meta),
 		"codex_total": CodexCollection.total(),
