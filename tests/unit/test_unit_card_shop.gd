@@ -280,7 +280,7 @@ func test_unit_card_keeps_thin_delegates_and_constant_aliases() -> void:
 func test_unit_card_shop_source_contract() -> void:
 	var card_text := FileAccess.get_file_as_string("res://view/unit_card.gd")
 	var lines := card_text.split("\n").size() - 1
-	assert_lte(lines, 330, "view/unit_card.gd ≤330 行（实得 %d）" % lines)
+	assert_lte(lines, 185, "view/unit_card.gd ≤185 行（实得 %d）" % lines)
 	var card: Script = CARD_SCRIPT
 	var shop: Script = SHOP_SCRIPT
 	var card_names: Array = []
