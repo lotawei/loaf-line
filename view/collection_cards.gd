@@ -155,6 +155,35 @@ static func body_label(node_name: String) -> Label:
 	return label
 
 
+static func habit_carrier_ids(catalog: UnitCatalog, habit_id: String) -> Array:
+	## 池内（pool_24）携带该羁绊的棋子 id：按池顺序、只读 data/units/<id>.json 的 habits；
+	## 池外备用名单不计入（图鉴只展示 24 只池内棋子）。空 / 未知 habit → []。
+	var out: Array = []
+	if habit_id == "" or catalog == null:
+		return out
+	for raw in CodexCollection.pool_ids():
+		var uid := str(raw)
+		if not catalog.has_unit(uid):
+			continue
+		var def: Dictionary = catalog.get_unit(uid)
+		var habits: Variant = def.get("habits", [])
+		if typeof(habits) == TYPE_ARRAY and (habits as Array).has(habit_id):
+			out.append(uid)
+	return out
+
+
+static func habit_carrier_names(catalog: UnitCatalog, habit_id: String) -> Array:
+	## 携带者显示名（当前语言走 I18n.content_text("units", id, "name")，与图鉴棋子卡同源）。
+	var names: Array = []
+	if catalog == null:
+		return names
+	for raw in habit_carrier_ids(catalog, habit_id):
+		var uid := str(raw)
+		var def: Dictionary = catalog.get_unit(uid)
+		names.append(I18n.content_text("units", uid, "name", str(def.get("name", uid))))
+	return names
+
+
 static func make_habit_card(host, habit_id: String) -> Control:
 	var catalog: UnitCatalog = host._catalog
 	var def: Dictionary = catalog.get_habit(habit_id)
@@ -177,6 +206,16 @@ static func make_habit_card(host, habit_id: String) -> Control:
 	desc_l.text = I18n.content_text("habits", habit_id, "blurb", str(def.get("blurb", "")))
 	desc_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
 	col.add_child(desc_l)
+
+	## 携带棋子名单（codex-habit-carriers）：只读展示池内携带者，未知 habit / 无携带者不建节点。
+	var carrier_names := habit_carrier_names(catalog, habit_id)
+	if not carrier_names.is_empty():
+		var carriers_l := body_label("HabitCarriers_%s" % habit_id)
+		carriers_l.text = I18n.t(
+			"collection.habit_carriers", {"names": " · ".join(PackedStringArray(carrier_names))}
+		)
+		carriers_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
+		col.add_child(carriers_l)
 
 	var tiers: Array = def.get("tiers", [])
 	for i in tiers.size():

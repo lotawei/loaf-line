@@ -100,6 +100,7 @@
     "collection.habit_line": "羁绊：{names}",
     "collection.cost": "代价：{cost}",
     "collection.habit_tier": "{count} 只 · {name}：{desc}",
+    "collection.habit_carriers": "携带：{names}",
     "collection.skill_named": "{star}★ {name}：{body}",
     "collection.skill_plain": "{star}★ {text}",
     "collection.subtitle": "{total} 位伙伴 · 已收集 {collected}",
