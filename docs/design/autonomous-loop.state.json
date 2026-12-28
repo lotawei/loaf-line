@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T23:30:10+08:00",
+  "updated_at": "2026-12-29T00:14:49+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-build-parts-split",
+    "id": "unit-card-misc-split",
     "status": "completed",
-    "commit": "aa909ef",
-    "at": "2026-12-28T23:30:09+08:00"
+    "commit": "9f26a5a",
+    "at": "2026-12-29T00:14:49+08:00"
   },
   "items": [
     {
@@ -2323,18 +2323,15 @@
       "order": 175,
       "title": "技术债：view/unit_card.gd（157 行，测锁 ≤160 仅余 3 行）杂项块拆 view/unit_card_misc.gd",
       "acceptance": "拆 view/unit_card.gd（157 行，测锁 ≤160 仅余 3 行）剩余的杂项实现：新增 view/unit_card_misc.gd（UnitCardMisc，全 static、不反向引用 UnitCard，前向依赖 UnitCardArena/UiArt/UiThemeConfig/UnitRig/UnitMotion）：bind_rig(sprite, unit_id)（空/失效 sprite 返 null；UnitRig.attach + UnitMotion.of(sprite).set_suspended(rig != null) 原样）、name_color(panel, alpha=0.88)（is_arena → COL_PAPER_HI 否则 COL_INK，原样）、section_label(text)（Label 左对齐 caption 字号 COL_INK 0.86，原样）原样搬迁（函数体逐字节一致）；view/unit_card.gd 保留 3 个同名 static 薄委托与全部常量别名/其它薄委托，157 → ≤139 行（测锁 ≤140）、helper ≤40 行；拆前拆后探针（name_color 名册/棋盘/alpha 三组 + section_label 文本/对齐/字号/色 + bind_rig null/失效/真实 sprite 挂 rig 与 UnitMotion suspended 状态 sha256）逐字节一致；新 tests/unit/test_unit_card_misc.gd ≥5 条；test_unit_card_build.gd / test_unit_card_state.gd 仅行数锁 160→140；套件 2063→2063+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "9f26a5a",
+      "done_at": "2026-12-29T00:14:49+08:00",
+      "note": "unit_card 杂项块拆 unit_card_misc.gd（157→140 行），探针逐字节一致，新增 6 条，2069 用例",
+      "tests": 2069
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T11:40:45+08:00",
-      "id": "ui-icon-shapes-halves-extract",
-      "status": "done",
-      "commit": "c920a9c",
-      "tests": 1692
-    },
     {
       "at": "2026-12-25T12:20:12+08:00",
       "id": "ui-palette-extract",
@@ -2747,6 +2744,13 @@
       "status": "done",
       "commit": "aa909ef",
       "tests": 2063
+    },
+    {
+      "at": "2026-12-29T00:14:49+08:00",
+      "id": "unit-card-misc-split",
+      "status": "done",
+      "commit": "9f26a5a",
+      "tests": 2069
     }
   ]
 }
