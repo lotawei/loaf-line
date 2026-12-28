@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T20:12:39+08:00",
+  "updated_at": "2026-12-28T20:50:01+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-state-split",
+    "id": "game-save-meta-daily-extract",
     "status": "completed",
-    "commit": "8edc536",
-    "at": "2026-12-28T20:11:55+08:00"
+    "commit": "d2600b8",
+    "at": "2026-12-28T20:50:01+08:00"
   },
   "items": [
     {
@@ -2258,18 +2258,25 @@
       "order": 170,
       "title": "技术债：platform/game_save_meta.gd（160 行，测锁 ≤160 零余量）每日最佳/解锁登记块拆到 platform/game_save_unlocks.gd",
       "acceptance": "拆 platform/game_save_meta.gd（160 行，test_game_save_meta 锁 ≤160 零余量）的每日最佳/解锁登记块：新增 platform/game_save_unlocks.gd（GameSaveUnlocks，全 static、host 为 GameSave 实例动态读 host.store 并调 host.load_meta()/save_meta()，不反向引用 GameSave/GameSaveMeta 避免 class_name 循环）：sync_unlocks/unlocked_content/is_stage_unlocked/daily_best/record_daily_result 5 函数原样搬迁（函数体逐字节一致）；platform/game_save_meta.gd 保留 5 个同名 static 薄委托（GameSave 的 13 个薄委托仍指 GameSaveMeta.*，public API 不变），160 → ≤115 行（测锁 ≤115）、helper ≤60 行；新 tests/unit/test_game_save_unlocks.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、sync_unlocks 新增登记与落盘、unlocked_content/is_stage_unlocked 老存档缺字段、daily_best 空 date 与坏数据、record_daily_result 只升不降 + helper 直调同源）；tests/unit/test_game_save_meta.gd 仅行数锁 160→115（如个别 helper 直调点随搬迁改指 GameSaveUnlocks 并在日志注明）；test_stall_store/test_daily_challenge/test_unlock_meta/test_stage_2_unlock 原断言不改；golden 6/6 零像素差异；全量 ≥2035+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/game-save-meta-daily-extract",
+      "started_at": "2026-12-28T20:44:46+08:00",
+      "commit": "d2600b8",
+      "done_at": "2026-12-28T20:50:01+08:00",
+      "note": "每日最佳/解锁登记 5 函数拆 platform/game_save_unlocks.gd，meta 160→133，新 6 条",
+      "tests": 2041
+    },
+    {
+      "id": "i18n-coverage-collect-split",
+      "order": 171,
+      "title": "技术债：core/i18n_coverage_collect.gd（300 行，测锁 ≤300 零余量）story/beats 采集块拆到 core/i18n_coverage_story.gd",
+      "acceptance": "拆 core/i18n_coverage_collect.gd（300 行，test_i18n_coverage_collect 锁 ≤300 零余量）的 story/beats 采集块：新增 core/i18n_coverage_story.gd（I18nCoverageStory，全 static、入参只有路径/字典/输出数组、只读 data/ 与 GameAssets、不反向引用 I18nCoverage/I18nCoverageCollect 避免 class_name 循环）：_collect_story/_collect_beats 与所需 json 读取原样搬迁（函数体逐字节一致）；core/i18n_coverage_collect.gd 保留同名 static 薄委托，300 → ≤205 行（测锁 ≤205）、helper ≤100 行；期望字段 412 条（13 kind）sha256 与计数基线不变；新 tests/unit/test_i18n_coverage_story.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、story 采集字段基线、beats 采集字段基线、helper 直调与宿主同源）；test_i18n_coverage_collect.gd 仅行数锁 300→205；套件 2041→2041+新增 无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T16:52:26+08:00",
-      "id": "habit-start-effects-extract",
-      "status": "done",
-      "commit": "bb73f5e",
-      "tests": 1669
-    },
     {
       "at": "2026-12-25T09:39:18+08:00",
       "id": "star-aura-textures-extract",
@@ -2682,6 +2689,13 @@
       "status": "done",
       "commit": "8edc536",
       "tests": 2035
+    },
+    {
+      "at": "2026-12-28T20:50:01+08:00",
+      "id": "game-save-meta-daily-extract",
+      "status": "done",
+      "commit": "d2600b8",
+      "tests": 2041
     }
   ]
 }
