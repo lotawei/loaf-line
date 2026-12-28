@@ -33,6 +33,8 @@ var _catalog: UnitCatalog
 var _items: ItemCatalog
 var _units_view: CodexUnitsView
 var _skill_panel: SkillInfoPanel
+var _unit_filter: String = ""
+var _filter_panel: Control
 
 
 func build(parent: Control, hooks: Dictionary = {}) -> Control:
@@ -69,6 +71,8 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_canvas.add_child(_content)
 
 	_build_header()
+	_wire_filter_button()
+	CodexFilter.refresh_button(self)
 	_build_tabs()
 	_build_scroll()
 	_build_tab_bar()
@@ -89,12 +93,29 @@ func current_tab() -> String:
 	return _current_tab
 
 
+func unit_filter() -> String:
+	## 当前棋子分段稀有度筛选（"" = 全部；取值见 CodexFilter.RARITIES）。
+	return _unit_filter
+
+
+func _wire_filter_button() -> void:
+	## 筛选圆钮真接（CodexFilter）；搜索钮仍为视觉占位。
+	var btn := _content.find_child("BtnCodexFilter", true, false) as Button
+	if btn != null:
+		btn.pressed.connect(_on_filter_pressed)
+
+
+func _on_filter_pressed() -> void:
+	CodexFilter.toggle_panel(self)
+
+
 func select_tab(tab: String) -> void:
 	if not TABS.has(tab):
 		return
 	if tab == _current_tab and not _list.get_children().is_empty():
 		return
 	_current_tab = tab
+	CodexFilter.close_panel(self)
 	_scroll.scroll_vertical = 0
 	_refresh_tabs()
 	_rebuild_list()
@@ -263,6 +284,7 @@ func _rebuild_list() -> void:
 				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
 				"on_show_all": func() -> void: _show_all_units(),
 				"seen_units": CodexCollection.seen_ids(_meta),
+				"unit_ids": CodexFilter.filtered_ids(_catalog, _unit_filter),
 			}
 		)
 		return

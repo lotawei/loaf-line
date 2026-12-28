@@ -58,8 +58,14 @@ func build(parent: Control, catalog: UnitCatalog, hooks: Dictionary = {}) -> Con
 	_catalog = catalog
 	_hooks = hooks
 	_ids.clear()
-	for raw_id in RosterCatalog.pool_ids("pool_24"):
-		_ids.append(str(raw_id))
+	var raw_ids: Variant = hooks.get("unit_ids", null)
+	if typeof(raw_ids) == TYPE_ARRAY and not (raw_ids as Array).is_empty():
+		## 稀有度筛选（CodexFilter.filtered_ids）：只用传入的子集，轮播 / 圆点 / 图鉴墙 / 网格同源。
+		for raw_uid in raw_ids as Array:
+			_ids.append(str(raw_uid))
+	else:
+		for raw_id in RosterCatalog.pool_ids("pool_24"):
+			_ids.append(str(raw_id))
 	_seen.clear()
 	var raw_seen: Variant = hooks.get("seen_units", [])
 	if typeof(raw_seen) == TYPE_ARRAY:
