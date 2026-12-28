@@ -5,6 +5,7 @@ extends RefCounted
 ## 由 RunLoop 持有；读写 RunLoop 字段（GDScript 下划线仅为约定）。
 
 var r: RunLoop
+var _run_items_seen: Array = []  ## 本局获得过的饰品 id（结算「本局代价」回顾只读，不改规则）
 
 
 func _init(run: RunLoop) -> void:

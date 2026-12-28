@@ -62,6 +62,7 @@ static func _build_settle_card(demo: Node, callbacks: Dictionary) -> void:
 	panel.add_child(note)
 	RunBattleAwards.build(panel)
 	StorySettlePanel.build(panel)
+	RunItemCosts.build(panel)
 	var btn := Button.new()
 	btn.name = "SettlePrimaryBtn"
 	btn.custom_minimum_size = Vector2(220, 54)

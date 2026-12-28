@@ -126,7 +126,7 @@ static func shop_offer_button(offer: Dictionary, tex: Texture2D, preferred: Stri
 		cost_l.tooltip_text = cost_text
 		cost_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cost_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("small"))
-		cost_l.add_theme_color_override("font_color", UiArt.COL_PINK)
+		ItemCostTag.apply(cost_l)
 		cost_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		box.add_child(cost_l)
 	var foot := HBoxContainer.new()

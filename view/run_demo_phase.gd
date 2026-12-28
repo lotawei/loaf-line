@@ -194,6 +194,7 @@ func show_settle() -> void:
 	_demo._settle_note.visible = true
 	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, max_hearts, wins, wins_to_clear)
 	RunBattleAwards.refresh(_demo._settle_panel, _demo._run.last_battle_report)
+	RunItemCosts.refresh(_demo._settle_panel, _demo._run)
 	StorySettlePanel.refresh(
 		_demo._settle_panel,
 		_demo._run,

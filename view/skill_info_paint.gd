@@ -213,7 +213,7 @@ static func add_cost_label(host, cost: String) -> void:
 	line.text = SkillInfoCopy.cost_line(cost)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	line.add_theme_font_size_override("font_size", UiThemeConfig.font_size("body"))
-	line.add_theme_color_override("font_color", UiArt.COL_PINK)
+	ItemCostTag.apply(line)
 	host._body.add_child(line)
 
 

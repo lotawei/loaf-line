@@ -96,6 +96,7 @@ static func start_run(host, seed_value: int = 1) -> void:
 	host._event_resolved_this_visit = false
 	host._next_piece_uid = 1
 	host._last_item_equip = {}
+	host._memory._run_items_seen.clear()
 	host.last_battle_report = {}
 	host._leader_id = ""
 	host._leader_passive_id = ""
@@ -162,4 +163,5 @@ static func snapshot(host) -> Dictionary:
 		"event_applied": host._shop_event.get("state", "") == "accepted",
 		"battle_notice": host._battle_event_notice,
 		"leader_id": host._leader_id,
+		"run_items": host._memory._run_items_seen.duplicate(),
 	}

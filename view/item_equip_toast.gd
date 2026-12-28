@@ -52,7 +52,7 @@ static func make() -> ItemEquipToast:
 	toast._cost_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast._cost_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	toast._cost_label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	toast._cost_label.add_theme_color_override("font_color", UiArt.COL_PINK)
+	ItemCostTag.apply(toast._cost_label)
 	toast._cost_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast._cost_label.visible = false
 	col.add_child(toast._cost_label)

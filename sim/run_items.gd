@@ -28,6 +28,8 @@ static func receive_item(host, item_id: String) -> Dictionary:
 		return _equip_result("no_item")
 	var bench: Array = host.r._bench
 	bench.append(_make_loose_item(host, item_id))
+	if not host._run_items_seen.has(item_id):
+		host._run_items_seen.append(item_id)
 	host.r._next_piece_uid += 1
 	return auto_equip_item(host, bench.size() - 1)
 
