@@ -14,7 +14,6 @@
   - 真机测试需要设备/账号的操作（iOS 真机、App Store Connect、真实支付）
 - 交互会话（龙伟在场）仍可随时打断/改队列；自主周期平时不需要提问，遇阻就记录并继续可做的。
 
-
 ## 1. 硬约束（每个周期都必须守）
 
 - 分层：`data/ → core/ → sim/ → platform/ → view/`；规则只进 `sim/`，表现只进 `view/`，存档/iOS 只进 `platform/`，内容 `data/`，`core/` 不依赖 view/sim。新 JSON 用 `GameAssets`，新随机用 `RngStreams` 命名流，新页面走 `GameRouter` + `BaseScene`，新关卡走 `StageService`。
@@ -31,7 +30,6 @@
   `git -c http.proxy= -c https.proxy= -c "http.https://github.com.proxy=" push origin main`（本机全局 git 配了 URL 专用代理）。
 - 不允许 force push / 改写已推送历史；合并只做 fast-forward / `--no-ff` 到 main 后普通 push。
 
-
 ## 2. 合并门槛（全过才能合 main）
 
 1. 在独立 worktree 完成任务（分支 `auto/<id>`，基于最新 `main`）。
@@ -47,7 +45,6 @@
 
 做不完/被阻塞：把进度与分支名写进队列「状态」（如 `wip: auto/stage-2 已提交数据，UI 未接`），保留 worktree 或把未提交改动 stash 成补丁放进 `docs`，不要留半成品在 main。下周期优先续 `wip`。
 
-
 ## 3. 任务队列（机器可读事实来源：`docs/design/autonomous-loop.state.json`）
 
 > 队列状态以 `autonomous-loop.state.json` 为唯一事实来源，用 `python3 scripts/loop_state.py next|start|done|fail|block|add` 读写；下表只保留人看的验收要点，状态列在每轮收尾时同步。一轮只改自己那项，失败/中断记 `wip` 下轮优先续。
@@ -60,7 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
-| 168 | `tutorial-overlay-lifecycle-split` | 技术债：view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）流程编排/帧驱动块拆到 view/tutorial_lifecycle.gd | 技术债：tutorial_overlay.gd 流程编排拆 tutorial_lifecycle.gd（验收全文见 state.json） | queued |
+| 169 | `unit-card-state-split` | 技术债：view/unit_card.gd（183 行，测锁 ≤185 仅余 2 行）占用/选中状态块 set_state 拆到 view/unit_card_state.gd | 技术债：unit_card.gd set_state/_slot_style 拆 unit_card_state.gd（验收全文见 state.json） | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
@@ -77,7 +74,6 @@
 - 新美术风格、核心玩法循环大改、删减现有内容
 - 需要付费账号/外部凭据的操作
 
-
 ## 4.5 循环工程化增强（v2，对齐业界长任务实践）
 
 | 能力 | 落地 | 说明 |
@@ -88,13 +84,11 @@
 | 失败熔断 | `~/.hermes/scripts/loaf_loop_watchdog.sh`（Hermes cron no-agent，每 15 分钟） | 主循环 job 最近连续 ≥2 轮 `failed` → 自动 `hermes cron pause bfd0ad1ed31f` 并投递 Inbox 告警；恢复：`hermes cron resume bfd0ad1ed31f` |
 | 独立复核 | cron「loaf-line 循环复核」（每 4 小时、新上下文、只读）+ `scripts/loop_review.py` + skill `loaf-line-review` | 独立重跑全量 GUT / Python 单测 / lint / golden / validate，并静态审计最近提交（禁提交文件、core/sim 分层越界、硬编码 unit_id、绕过 GameAssets/GameScheduler 的写法）；产出 PASS/WARN/FAIL 报告到 Inbox，不改仓库 |
 
-
 ## 5. 迭代日志
 
 > 完整历史见 `docs/design/loop-log-2026-12.md`（当月新行继续追加至此文件）；本表只镜像最近 2 行，每轮追加后裁掉更早行（`scripts/loop_health.sh` 有大小上限门禁）。
 
 | 日期 | ID | 分支 / commit | 内容 | 门槛 | 备注 |
 |---|---|---|---|---|---|
-| 2026-12-28 | battle-synergy-data | `ce62a90` (+本 docs) | 数据层：战斗双方羁绊——`view/synergy_model.gd` 新增 `static func analyze_side(catalog, run, side)`（结构同 `analyze`；PLAYER 读 `run.field_piece(slot)`、ENEMY 读 `run.enemy_field_piece(slot)`，计数/档位复用 `Battle.habit_count(side, …)`/`Battle.active_habit_tier(side, …)` 不重复 `unit_id`，`_units_by_habit` 按同 side 取名单 `RunNames.unit`+★）与 `static func active_entries(result)`（只留 `STATE_ACTIVE`，沿用既有排序）；`analyze(catalog, run)` 改委托 `analyze_side(…, PLAYER)`、输出逐字段一致（`test_synergy_*` 原断言不改）；双表 +2 key `synergy.side_enemy`（敌方/Enemy）/`synergy.side_player`（我方/Ally）（440→442，3 处计数断言同步）；新 `tests/unit/test_battle_synergy_side.gd` 7 条；零 UI 改动 | 2008/2008（2001+7，无加载失败脚本，worktree 与合并后 main 各跑一次）· lint ok（570 文件）· golden 6/6 零像素差异（未改 golden）· `[stage_schema] ok` · python tools 21 过 · 提交无 `.import/.uid/.translation` | 行为：仅数据层 + 文案（商店顶条零变化）；已推 origin；队列下一项 `battle-synergy-strip`（167） |
-
 | 2026-12-28 | battle-synergy-strip | `f86bf4f` (+本 docs) | 表现：BATTLE 相位双方羁绊简洁条 `view/battle_synergy_strip.gd`（`BattleSynergyPanel` 落 `RunDemoLayout.BATTLE_SYNERGY_RECT` 12,98,696,40；`BattleSynergySide_enemy/player` 只列 `SynergyModel.active_entries`；`BattleSynergyChip_<side>_<habit_id>` = HabitBadge 22px 圆标 + `CountLabel`，每侧 ≤4 溢出 `+N` 不可点；点 chip `open_detail` 出 `BattleSynergyMask`（只盖到 `BATTLE_DOCK_RECT` 上沿）+ `BattleSynergyDetail` 复用 `SynergyDetailCard.rebuild_detail`，entry 带 `side_tag` → `DetailSideTag` 胶囊；run_demo/boot/phase 接线 `sync_phase`：进入 BATTLE 快照一次整场冻结、离开隐藏清面板遮罩）；`SynergyModel` 习性文案走 `I18n.content_text`（en_US 面板全英文、zh 不变）；`SynergyBanner` BATTLE 主题横幅下移条下沿 +6 避让；新 `scripts/capture_battle_synergy.gd` 真渲染抽帧 4 张；新 `tests/unit/test_battle_synergy_strip.gd` 14 条；golden 6/6 零像素差异（battle 金局双方无已激活羁绊→条隐藏） | 2022/2022（2008+14，无加载失败脚本，worktree 与合并后 main 各跑一次）· lint ok（572 文件）· golden 6/6 零像素差异 · `[stage_schema] ok` · python tools 21 过 · 提交无 `.import/.uid/.translation` | 已推 origin；队列下一项 `tutorial-overlay-lifecycle-split`（168） |
+| 2026-12-28 | tutorial-overlay-lifecycle-split | `6c28b55` (+本 docs) | 技术债：`view/tutorial_overlay.gd` 流程编排/帧驱动块拆 `view/tutorial_lifecycle.gd`（`TutorialLifecycle` 139 行，全 static、host 为 TutorialOverlay 实例、不反向引用：`show_step`/`advance`/`skip`/`sync_now`/`process`/`sync`/`battle_stage`/`battle_stage_ctrl` 原样搬迁，`queue_redraw` 逐字不变）；宿主保留 8 个同名薄委托（`_process` 直调 `TutorialLifecycle.process(self, delta)`）与既有 TutorialOverlayView/TutorialCopyData/TutorialFlow/TutorialTargets 薄委托；`_on_catcher_input` 合并为 `(MouseButton or ScreenTouch) and event.is_pressed()` 单判断（行为等价）压缩行数，**337 → 219 行**（≤220）；新 `tests/unit/test_tutorial_lifecycle.gd` 6 条 | 2028/2028（2022+6，无加载失败脚本，worktree 与合并后 main 各跑一次）· lint ok（574 文件）· golden 6/6 零像素差异 · `[stage_schema] ok` · python tools 21 过 · 提交无 `.import/.uid/.translation` | 已推 origin；队列下一项 `unit-card-state-split`（169） |

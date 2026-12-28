@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T18:47:32+08:00",
+  "updated_at": "2026-12-28T19:31:04+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "battle-synergy-strip",
+    "id": "tutorial-overlay-lifecycle-split",
     "status": "completed",
-    "commit": "f86bf4f",
-    "at": "2026-12-28T18:47:32+08:00"
+    "commit": "6c28b55",
+    "at": "2026-12-28T19:29:42+08:00"
   },
   "items": [
     {
@@ -2170,8 +2170,12 @@
       "order": 168,
       "title": "技术债：view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）流程编排/帧驱动块拆到 view/tutorial_lifecycle.gd",
       "acceptance": "拆 view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）的流程编排 / 帧驱动块：新增 view/tutorial_lifecycle.gd（TutorialLifecycle，全 static、host 为 TutorialOverlay 实例动态读写 _demo/_steps/_step_by_id/_step_index/_step_id/_active/_time/_stage_key/_explicit_rect/_target_rect/_has_target/_kicker/_text/_hint/_placement/_bubble_y 并调 host 既有 helper（_index_of/_apply_step/_set_visible_state/_finish/_start_from_state/_should_start/_sync/_tick_progress/_localized_copy/_format_copy/_merged_step/_battle_stage/_battle_stage_ctrl/_resolve_named_target/_battle_stage_ctrl/_canvas_rect/_resolve_target_rect/_refresh_bubble），不反向引用 TutorialOverlay 避免 class_name 循环，同 tutorial_flow.gd/tutorial_overlay_view.gd）：show_step/advance/skip/sync_now/_process/_sync/_battle_stage/_battle_stage_ctrl 原样搬迁（函数体逐字节一致；行为/文案/状态字段/queue_redraw 逐字不变）；view/tutorial_overlay.gd 保留 8 个同名薄委托（setup/_ready/is_active/current_step_id/_on_catcher_input/_draw/_hole_rect/_draw_pulse/_draw_tail 与既有 TutorialOverlayView/TutorialCopyData/TutorialFlow/TutorialTargets 薄委托不变；注意 _process 为生命周期回调，宿主保留 _process 直调 TutorialLifecycle.process(self, delta)），337 → ≤220 行（helper ≤140）；新 tests/unit/test_tutorial_lifecycle.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、show_step 生效·step 未知 no-op、advance 推进到下一步与最后一步写 tutorial_done/_finish、sync_now 未激活按 _should_start 启动·激活走 _sync/_tick_progress、_process 累加 _time 与未激活只尝试启动、_battle_stage/_battle_stage_ctrl 三分支（event_pending/shop_go/battle）+ helper 直调与宿主薄委托同源）；test_tutorial_flow.gd 仅行数锁 350→220，test_tutorial_parts.gd/test_tutorial_overlay_view.gd/test_tutorial_overlay.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1965+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "6c28b55",
+      "done_at": "2026-12-28T19:29:42+08:00",
+      "note": "view/tutorial_overlay.gd 流程编排/帧驱动块拆 view/tutorial_lifecycle.gd（219 行），新 test_tutorial_lifecycle.gd 6 条",
+      "tests": 2028
     },
     {
       "id": "item-cost-showcase",
@@ -2236,16 +2240,17 @@
       "done_at": "2026-12-28T17:22:14+08:00",
       "note": "图鉴收集目标：meta.seen_units（GameSaveCollection/CodexCollection）+ RunSaveBridge 钩子 + Header 真实 N/24/满收集文案 + 未遇见角标（不隐藏/不压暗/不描边）",
       "tests": 2001
+    },
+    {
+      "id": "unit-card-state-split",
+      "order": 169,
+      "title": "技术债：view/unit_card.gd（183 行，测锁 ≤185 仅余 2 行）占用/选中状态块 set_state 拆到 view/unit_card_state.gd",
+      "acceptance": "拆 view/unit_card.gd（183 行，测锁 ≤185 仅余 2 行）的占用/选中状态块：新增 view/unit_card_state.gd（UnitCardState，全 static、入参只有 panel/布尔/数值、不反向引用 UnitCard，前向依赖 UnitCardArena/EmptySlotMark/UiArt）：set_state(panel, occupied, selected, placeable) 原样搬迁（竞技场分支：UnitCardArena.is_arena(panel) 时 add_theme_stylebox_override(\"panel\", UnitCardArena.empty_panel_style())、pivot 归零、scale 1、ring_state selected→placeable→空串、UnitCardArena.set_arena_ring(panel, ring_state)、EmptySlotMark.sync(panel, occupied, selected or placeable)；名册分支：selected→occupied→empty 三态 UiArt.wood_pad_state_style、pivot/scale、EmptySlotMark.sync）与 _slot_style(alpha, elevated)（UiArt.wood_pad_state_style(\"occupied\" if elevated else \"empty\")）——函数体逐字节等价；view/unit_card.gd 保留 set_state / _slot_style 同名薄委托（签名/默认参数不变），183 → ≤155 行（测锁 ≤160）；新 tests/unit/test_unit_card_state.gd ≥5 条（薄委托/源码契约/行数锁 ≤160 + helper ≤60 + 全 static 不反向引用、竞技场分支 ring 三态与 style override/pivot/scale、名册分支三态 style、_slot_style 同源、EmptySlotMark 同步与 helper 直调同源）；tests/unit/test_unit_card_build.gd 仅行数锁 185→160；test_unit_card_arena.gd / test_unit_card_shop.gd / test_shop_and_bench_deform.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥2028+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T15:31:39+08:00",
-      "id": "stage-schema-validators-extract",
-      "status": "done",
-      "commit": "28500da",
-      "tests": 1652
-    },
     {
       "at": "2026-12-24T16:12:15+08:00",
       "id": "ui-art-textures-extract",
@@ -2658,6 +2663,13 @@
       "status": "done",
       "commit": "f86bf4f",
       "tests": 2022
+    },
+    {
+      "at": "2026-12-28T19:29:42+08:00",
+      "id": "tutorial-overlay-lifecycle-split",
+      "status": "done",
+      "commit": "6c28b55",
+      "tests": 2028
     }
   ]
 }
