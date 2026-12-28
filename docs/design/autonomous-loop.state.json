@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T11:26:23+08:00",
+  "updated_at": "2026-12-28T12:08:21+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "synergy-bar-view-extract",
+    "id": "stall-screen-actions-extract",
     "status": "completed",
-    "commit": "2458fb8",
-    "at": "2026-12-28T11:26:22+08:00"
+    "commit": "67005a9",
+    "at": "2026-12-28T12:08:21+08:00"
   },
   "items": [
     {
@@ -2118,18 +2118,23 @@
       "order": 157,
       "title": "技术债：view/stall_screen.gd（382 行，测锁 ≤400）选中/购买·佩戴/CTA 刷新/toast 动作块拆到 view/stall_screen_actions.gd",
       "acceptance": "拆 view/stall_screen.gd（382 行，测锁 ≤400）的动作块：新增 view/stall_screen_actions.gd（StallScreenActions，全 static、host 为 StallScreen 实例动态读写 _meta/_selected_id/_cards/_balance_value/_cta_container/_cta_button/_cta_gradient/_toast/_toast_timer/_bubble_anim 并调 host 既有方法与 StallScreenParts.refresh_card 等，不反向引用 StallScreen 避免 class_name 循环，同 stall_screen_build.gd）：refresh/_refresh_balance/_on_offer_pressed/_on_cta_pressed/_apply_selected_action/_after_action/_show_toast/_on_toast_timeout/_refresh_cta/_cta_text/_style_cta_enabled/_style_cta_disabled 原样搬迁（节点名/文案 key/配色/尺寸/信号接线/toast 计时与淡出逐字不变；宿主 _on_offer_pressed/_on_cta_pressed/_after_action 等测试直调路径不变）；view/stall_screen.gd 保留同名薄委托，382 → ≤290 行（helper ≤150）；新 tests/unit/test_stall_screen_actions.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、选中卡不购买、购买扣款/佩戴写 equipped 后刷新卡片·余额·CTA、余额不足/已拥有/佩戴中 CTA 态与禁用样式、toast 计时淡出与清空、helper 直调与宿主同源）；test_stall_screen.gd/test_stall_screen_parts.gd/test_stall_screen_build.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1953+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "67005a9",
+      "done_at": "2026-12-28T12:08:21+08:00",
+      "note": "view/stall_screen.gd 382→287；view/stall_screen_actions.gd（StallScreenActions）150 行；+6 条测试",
+      "tests": 1959
+    },
+    {
+      "id": "synergy-bar-parts-split",
+      "order": 158,
+      "title": "技术债：view/synergy_bar_parts.gd（353 行）静态样式块拆到 view/synergy_bar_styles.gd",
+      "acceptance": "拆 view/synergy_bar_parts.gd（353 行）的静态样式块：新增 view/synergy_bar_styles.gd（SynergyBarStyles，全 static 纯函数、入参只有数值/颜色/文案/布尔、不碰节点树、不反向引用 SynergyBarParts/SynergyBar 避免 class_name 循环）：style_near_tag/small_label/wrap_label/bar_style/chip_style/near_tag_style/more_style/banner_style 原样搬迁（函数体逐字节一致：配色/字号/圆角/无描边/投影/行高逐字不变）；view/synergy_bar_parts.gd 保留 8 个同名 static 薄委托（test_synergy_bar_parts.gd 与 SynergyBar 薄委托调用路径不变），353 → ≤240 行（helper ≤150）；新 tests/unit/test_synergy_bar_styles.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、8 个样式函数属性基线（bg_color/corner_radius/border 0/shadow/font_size/font_color/autowrap/line_spacing）、active·hover 分支、wrap_label 富文本 token 着色的 BBCode 与文本基线、small_label 图文基线、helper 直调与宿主薄委托同源）；test_synergy_bar.gd/test_synergy_bar_parts.gd/test_synergy_bar_view.gd/test_synergy_detail_card.gd/test_synergy_popovers.gd/test_synergy_banner.gd 原断言不改（若个别源码 needle 随搬迁改归属，按过往先例只改归属指向并在日志注明）；golden 6/6 零像素差异；全量 ≥1959+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T09:26:25",
-      "id": "tab-navigation-fix",
-      "status": "done",
-      "commit": "c402a9b",
-      "tests": 1597
-    },
     {
       "at": "2026-12-24T10:08:29+08:00",
       "id": "battle-actions-extract",
@@ -2542,6 +2547,13 @@
       "status": "done",
       "commit": "2458fb8",
       "tests": 1953
+    },
+    {
+      "at": "2026-12-28T12:08:21+08:00",
+      "id": "stall-screen-actions-extract",
+      "status": "done",
+      "commit": "67005a9",
+      "tests": 1959
     }
   ]
 }
