@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T08:47:09+08:00",
+  "updated_at": "2026-12-28T09:26:13+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "unit-card-build-extract",
+    "id": "run-loop-boot-extract",
     "status": "completed",
-    "commit": "8176df4",
-    "at": "2026-12-28T08:47:09+08:00"
+    "commit": "2bfaa31",
+    "at": "2026-12-28T09:26:13+08:00"
   },
   "items": [
     {
@@ -2068,18 +2068,23 @@
       "order": 153,
       "title": "技术债：sim/run_loop.gd（608 行，测锁 ≤610）会话初始化/开局/快照块拆到 sim/run_boot.gd",
       "acceptance": "拆 sim/run_loop.gd（608 行，test_run_shop_roll 锁 ≤610 仅余 2 行）的会话初始化/开局/快照块：新增 sim/run_boot.gd（RunBoot，全 static、host 为 RunLoop 实例动态读写 _catalog/_rng/_stage_tables/_stage_id/_unit_pool/_phase/_gold/_hearts/_wins/_round_index/_shop/_bench/_field/_battle/_last_battle_won/_had_fainted_allies/_settle_note/_event_catalog/_item_catalog/_shop_event/_accepted_effect/_battle_event_notice/_bandage_rules_applied/_next_piece_uid/_mood_notes/_fluff_note/_prev_adjacent_pairs/_shop_frozen/_carried_frozen_offers/_shop_item_offers_forced/_pending_battle_flags/_glutton_shop_discount/_playdead_shop_discount/_force_snack_next_shop/_snack_price_bonus/_event_resolved_this_visit/_memory/_last_item_equip/_leader_catalog/_leader_id/_leader_passive_id/_leader_stage_index/_leader_stage_notice/_master_seed/_roll_modifiers/_last_roll_reports，不反向引用 RunLoop 避免 class_name 循环，同 run_shop_roll.gd/run_battle_flow.gd）：_init/lean_unit_ids/load_stage_tables/apply_stage_tables/start_run/apply_leader/_advance_leader_stage/snapshot 原样搬迁（函数体语义逐字一致；_init 仍可被 RunLoop.new(catalog) 调用）；sim/run_loop.gd 保留同名薄委托（_init 直调 RunBoot.init(self, ...) 或等价），608 → ≤505 行（helper ≤180）；拆前拆后探针（20 seeds × start_run + apply_leader 三 leader + snapshot + stage_2/hard 加载）sha256 逐字节一致；新增 tests/unit/test_run_boot.gd ≥6 条；test_run_shop_roll.gd 仅行数锁可改指实际值；golden 6/6 零像素差异；全量 ≥1928+6 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "2bfaa31",
+      "done_at": "2026-12-28T09:26:13+08:00",
+      "note": "sim/run_loop.gd 608→503 行，新增 sim/run_boot.gd RunBoot（165 行）",
+      "tests": 1936
+    },
+    {
+      "id": "combatant-setup-extract",
+      "order": 154,
+      "title": "技术债：sim/combatant.gd（357 行，测锁 ≤360 仅余 3 行）setup/has_habit 块拆到 sim/combatant_init.gd",
+      "acceptance": "拆 sim/combatant.gd（357 行，test_combatant_resources/test_combatant_states 锁 ≤360 仅余 3 行）的 setup/has_habit 块：新增 sim/combatant_init.gd（CombatantInit，全 static、host 为 Combatant 实例动态读写 unit_id/side/slot/star/atk/max_hp/hp/skill_id/skill/habits/_bandage_first_skill/_piece_uid/_item_id，不反向引用 Combatant 避免 class_name 循环，同 combatant_states.gd/combatant_resources.gd）：setup（字段落值 + 星级夹 1..3 + habits 数组构造 + CombatantStates.reset_battle_state → CombatantResources.reset_battle_state → CombatantStates.reset_immunities 调用顺序逐字不变）与 has_habit 原样搬迁；sim/combatant.gd 保留同名薄委托，357 → ≤345 行；拆前拆后探针（24 只 × 3 星 setup 后全字段 + 免疫表）sha256 逐字节一致；新增 tests/unit/test_combatant_init.gd ≥5 条；test_combatant_resources.gd/test_combatant_states.gd 仅行数锁可改指实际值；golden 6/6 零像素差异；全量 ≥1936+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T07:08:30+08:00",
-      "id": "battle-playback-cast-extract",
-      "status": "done",
-      "commit": "d6cd806",
-      "tests": 1572
-    },
     {
       "at": "2026-12-24T07:49:48+08:00",
       "id": "vfx-shape-geom-extract",
@@ -2492,6 +2497,13 @@
       "status": "done",
       "commit": "8176df4",
       "tests": 1928
+    },
+    {
+      "at": "2026-12-28T09:26:13+08:00",
+      "id": "run-loop-boot-extract",
+      "status": "done",
+      "commit": "2bfaa31",
+      "tests": 1936
     }
   ]
 }
