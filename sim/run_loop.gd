@@ -487,53 +487,19 @@ func _debug_force_shop_event(event_id: String) -> bool:
 
 
 func _roll_shop_event() -> void:
-	## 每回合最多一条；精益环每回合都出，便于契约演示。状态 pending，未默认生效。
-	var ev := _event_catalog.pick_random(_rng)
-	if ev.is_empty():
-		_shop_event = {}
-		return
-	ev["state"] = "pending"
-	ev["accept_cost"] = int(ev.get("accept_cost", ShopEventCatalog.ACCEPT_COST))
-	_shop_event = ev
+	RunShopRoll._roll_shop_event(self)
 
 
 func _roll_shop() -> void:
-	## 冻结格保留 / 强制饰品 / 必刷零食 / 权重抽卡全由 ShopRoller 负责；这里只传本回合状态与钩子。
-	var ctx: Dictionary = {
-		"shop": _shop,
-		"carried_frozen": _carried_frozen_offers,
-		"forced_items": _shop_item_offers_forced,
-		"force_snack": _force_snack_next_shop,
-		"rng": _rng,
-		"catalog": _catalog,
-		"item_catalog": _item_catalog,
-		"make_item_offer": Callable(_memory, "make_item_offer"),
-		"round_index": _round_index,
-		"pool_ids": _pool_ids(),
-		"band": _shop_weight_band(),
-		"modifiers": _roll_modifiers,
-		"master_seed": _master_seed,
-	}
-	## 刷新货架不另开事件；仅在尚无事件时 roll 一次。
-	if _shop_event.is_empty():
-		ctx["event_hook"] = Callable(self, "_roll_shop_event")
-	if _leader_id != "":
-		var leader_def: Dictionary = _leader_catalog.get_leader(_leader_id)
-		ctx["leader_hook"] = func(_offers: Array) -> void:
-			LeaderRuntime.apply_shop_effects(self, leader_def, _round_index)
-	_shop = ShopRoller.new().roll(ctx)
-	_force_snack_next_shop = false
-	_last_roll_reports = ctx.get("reports", [])
-	_memory.ensure_shop_frozen_flags()
+	RunShopRoll._roll_shop(self)
 
 
 func _shop_weight_band() -> Array:
-	## 每回合权重逐回合显式写在关卡 rounds[] 里，不再有「超出取最后一档」的 clamp。
-	return _stage_tables.band_for_round(_round_index)
+	return RunShopRoll._shop_weight_band(self)
 
 
 func _roll_rarity(band: Array) -> String:
-	return ShopRoller.roll_rarity(_rng, band)
+	return RunShopRoll._roll_rarity(self, band)
 
 
 func _make_piece(unit_id: String, star: int) -> Dictionary:
