@@ -350,6 +350,8 @@
     "synergy.progress_near": "Team {count}/{need} · 1 more to activate Tier {tier}",
     "synergy.progress_plain": "Team {count}/{need}",
     "synergy.banner": "{name} {count} active · {desc}",
+    "synergy.side_enemy": "Enemy",
+    "synergy.side_player": "Ally",
     "shop.price": "{price}G",
     "shop.sold": "Sold",
     "battle.hp_bar.fainted": "Down",

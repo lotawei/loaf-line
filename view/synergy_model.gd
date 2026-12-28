@@ -1,7 +1,7 @@
 class_name SynergyModel
 extends RefCounted
 
-## 玩家场上阵容的羁绊只读汇总：计数与档位全部复用 Battle.habit_count /
+## 场上阵容的羁绊只读汇总（我方 / 敌方）：计数与档位全部复用 Battle.habit_count /
 ## Battle.active_habit_tier（HabitRuntime.recompute 的「不重复 unit_id」规则），
 ## view 不再另写一套计数。纯数据，不碰节点。
 
@@ -11,24 +11,30 @@ const STATE_IDLE := "idle"
 
 
 static func analyze(catalog: UnitCatalog, run: RunLoop) -> Dictionary:
+	return analyze_side(catalog, run, Battle.Side.PLAYER)
+
+
+static func analyze_side(catalog: UnitCatalog, run: RunLoop, side: int) -> Dictionary:
 	## 返回：
-	## entries   —— 场上至少 1 只的羁绊（已激活 > 差 1 > 其他，同级数量多优先）
+	## entries   —— 该 side 场上至少 1 只的羁绊（已激活 > 差 1 > 其他，同级数量多优先）
 	## by_habit  —— 全部 9 条（含 0 只）按 id 索引，供技能说明面板查进度
 	## all       —— 全部 9 条原始顺序
+	## side = Battle.Side.PLAYER 读 run.field_piece(slot)；ENEMY 读
+	## run.enemy_field_piece(slot)（本回合预定敌阵，上阵阶段即可读，只读）。
 	var battle := Battle.new(catalog)
 	if run != null:
 		for slot in Board.SLOT_COUNT:
-			var piece: Dictionary = run.field_piece(slot)
+			var piece: Dictionary = _piece_for(run, slot, side)
 			var unit_id := str(piece.get("unit_id", ""))
 			if unit_id == "" or not catalog.has_unit(unit_id):
 				continue
-			battle.place(Battle.Side.PLAYER, slot, unit_id)
-	var units_by_habit := _units_by_habit(catalog, run)
+			battle.place(side, slot, unit_id)
+	var units_by_habit := _units_by_habit(catalog, run, side)
 	var all: Array = []
 	var by_habit: Dictionary = {}
 	for habit_id in catalog.habit_ids():
-		var count := battle.habit_count(Battle.Side.PLAYER, habit_id)
-		var active_tier := battle.active_habit_tier(Battle.Side.PLAYER, habit_id)
+		var count := battle.habit_count(side, habit_id)
+		var active_tier := battle.active_habit_tier(side, habit_id)
 		var entry := _build_entry(
 			catalog, habit_id, count, active_tier, units_by_habit.get(habit_id, [])
 		)
@@ -42,14 +48,33 @@ static func analyze(catalog: UnitCatalog, run: RunLoop) -> Dictionary:
 	return {"entries": entries, "by_habit": by_habit, "all": all}
 
 
-static func _units_by_habit(catalog: UnitCatalog, run: RunLoop) -> Dictionary:
+static func active_entries(result: Dictionary) -> Array:
+	## 战斗条只列已激活（有「效果」的）羁绊；沿用 entries 既有排序。
+	var out: Array = []
+	for entry in result.get("entries", []):
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		if str((entry as Dictionary).get("state", "")) == STATE_ACTIVE:
+			out.append(entry)
+	return out
+
+
+static func _piece_for(run: RunLoop, slot: int, side: int) -> Dictionary:
+	if side == Battle.Side.ENEMY:
+		return run.enemy_field_piece(slot)
+	return run.field_piece(slot)
+
+
+static func _units_by_habit(
+	catalog: UnitCatalog, run: RunLoop, side: int = Battle.Side.PLAYER
+) -> Dictionary:
 	## 携带棋子名单（只做展示；计数仍以 HabitRuntime 的不重复 unit_id 为准）。
 	var out: Dictionary = {}
 	if run == null:
 		return out
 	var seen: Array = []
 	for slot in Board.SLOT_COUNT:
-		var piece: Dictionary = run.field_piece(slot)
+		var piece: Dictionary = _piece_for(run, slot, side)
 		var unit_id := str(piece.get("unit_id", ""))
 		if unit_id == "" or not catalog.has_unit(unit_id) or seen.has(unit_id):
 			continue

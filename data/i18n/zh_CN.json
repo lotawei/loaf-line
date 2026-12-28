@@ -350,6 +350,8 @@
     "synergy.progress_near": "当前队伍 {count}/{need} · 差 1 只激活 {tier} 档",
     "synergy.progress_plain": "当前队伍 {count}/{need}",
     "synergy.banner": "{name} {count} 生效 · {desc}",
+    "synergy.side_enemy": "敌方",
+    "synergy.side_player": "我方",
     "shop.price": "{price} 金",
     "shop.sold": "已售",
     "battle.hp_bar.fainted": "倒下",
