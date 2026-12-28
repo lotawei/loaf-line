@@ -10,17 +10,17 @@ const STYLE_SKILL := "skill"
 const STYLE_RECOIL := "recoil"
 
 ## 冲出去的距离 = 双方间距 × 比例，上下限夹住：贴脸别看不出来，隔排也别越界。
-## Phase 1.5 打击感：普攻的上限 64px、受击后仰 34px，两者加起来 98px 仍小于后排一格
+## Phase 1.6 位移加大（只动距离、不动时序）：普攻上限 80px、受击后仰 44px，两者加起来 124px 仍小于后排一格
 ## 161px（arena_layout 后排 u=0.27/0.50/0.73 × 702）——冲得再猛也不许盖住对面棋子。
-const DIST_RATIO := 0.42
-const DIST_RATIO_SKILL := 0.26
-const DIST_RATIO_RECOIL := 0.20
-const DIST_MIN := 14.0
-const DIST_MAX := 64.0
-const DIST_MIN_SKILL := 10.0
-const DIST_MAX_SKILL := 46.0
-const DIST_MIN_RECOIL := 8.0
-const DIST_MAX_RECOIL := 34.0
+const DIST_RATIO := 0.54
+const DIST_RATIO_SKILL := 0.34
+const DIST_RATIO_RECOIL := 0.28
+const DIST_MIN := 16.0
+const DIST_MAX := 80.0
+const DIST_MIN_SKILL := 12.0
+const DIST_MAX_SKILL := 56.0
+const DIST_MIN_RECOIL := 10.0
+const DIST_MAX_RECOIL := 44.0
 ## 时序（秒，实际时长再除以速度倍率）
 const WIND_SEC := 0.09
 const DASH_SEC := 0.07

@@ -2,12 +2,12 @@ extends GutTest
 
 ## 攻击冲刺的纯逻辑：只测距离 clamp 与方向归一化。
 ## tween 时长不测 —— 依赖帧率，写成断言必然 flaky。
-## Phase 1.5 打击感：普攻 42% / 上限 64px、技能 26% / 上限 46px、受击后仰 20% / 上限 34px。
+## Phase 1.6 位移加大：普攻 54% / 上限 80px、技能 34% / 上限 56px、受击后仰 28% / 上限 44px。
 
 
-func test_lunge_distance_is_forty_two_percent_of_gap() -> void:
+func test_lunge_distance_is_fifty_four_percent_of_gap() -> void:
 	assert_almost_eq(
-		AttackLunge.lunge_distance(100.0), 42.0, 0.01, "中间段按 42% 冲（Phase 1.5：30% 改 42%）"
+		AttackLunge.lunge_distance(100.0), 54.0, 0.01, "中间段按 54% 冲（Phase 1.6：42% 改 54%）"
 	)
 
 
@@ -19,7 +19,7 @@ func test_lunge_distance_clamps_to_floor() -> void:
 func test_lunge_distance_clamps_to_ceiling() -> void:
 	assert_almost_eq(AttackLunge.lunge_distance(1000.0), AttackLunge.DIST_MAX, 0.01, "隔排也不许盖住对面")
 	assert_almost_eq(AttackLunge.lunge_distance(300.0), AttackLunge.DIST_MAX, 0.01)
-	assert_almost_eq(AttackLunge.DIST_MAX, 64.0, 0.01, "普攻冲刺上限 64px（Phase 1.5：46→64）")
+	assert_almost_eq(AttackLunge.DIST_MAX, 80.0, 0.01, "普攻冲刺上限 80px（Phase 1.6：64→80）")
 
 
 func test_lunge_distance_stays_below_gap_when_gap_is_large() -> void:
@@ -30,8 +30,8 @@ func test_lunge_distance_stays_below_gap_when_gap_is_large() -> void:
 
 func test_attack_plus_recoil_still_fits_inside_one_cell() -> void:
 	## 后排同类格距 161px（arena_layout 后排 u=0.27/0.50/0.73 × 702 舞台宽）：
-	## 冲刺 64 + 后仰 34 = 98px，再猛也不许把两张棋子叠在一起。
-	assert_almost_eq(AttackLunge.DIST_MAX_RECOIL, 34.0, 0.01, "受击后仰上限 34px（Phase 1.5：22→34）")
+	## 冲刺 80 + 后仰 44 = 124px，再猛也不许把两张棋子叠在一起。
+	assert_almost_eq(AttackLunge.DIST_MAX_RECOIL, 44.0, 0.01, "受击后仰上限 44px（Phase 1.6：34→44）")
 	assert_lt(
 		AttackLunge.DIST_MAX + AttackLunge.DIST_MAX_RECOIL, 161.0, "普攻上限 + 后仰上限必须仍小于一格宽 161px"
 	)
@@ -59,14 +59,14 @@ func test_lunge_dir_is_zero_when_points_coincide() -> void:
 func test_skill_distance_is_shorter_than_attack() -> void:
 	var gap := 100.0
 	assert_lt(AttackLunge.skill_distance(gap), AttackLunge.lunge_distance(gap))
-	assert_almost_eq(AttackLunge.skill_distance(gap), 26.0, 0.01, "技能前探 26%（Phase 1.5：18→26）")
-	assert_almost_eq(AttackLunge.skill_distance(1000.0), 46.0, 0.01, "技能上限 46px（Phase 1.5：32→46）")
+	assert_almost_eq(AttackLunge.skill_distance(gap), 34.0, 0.01, "技能前探 34%（Phase 1.6：26→34）")
+	assert_almost_eq(AttackLunge.skill_distance(1000.0), 56.0, 0.01, "技能上限 56px（Phase 1.6：46→56）")
 
 
 func test_recoil_distance_is_shortest() -> void:
 	var gap := 100.0
 	assert_lt(AttackLunge.recoil_distance(gap), AttackLunge.skill_distance(gap))
-	assert_almost_eq(AttackLunge.recoil_distance(gap), 20.0, 0.01, "受击后仰 20%（Phase 1.5：12→20）")
+	assert_almost_eq(AttackLunge.recoil_distance(gap), 28.0, 0.01, "受击后仰 28%（Phase 1.6：20→28）")
 
 
 func test_timing_is_snappier_but_still_beatable() -> void:
