@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 180 | codex-pinyin-search | 图鉴棋子搜索支持拼音（全拼 + 首字母） | `data/ui/codex_search_aliases.json` 24 只别名表；`CodexSearch.matches` 子串匹配别名；placeholder 提示拼音；新 `test_codex_pinyin_search.gd` ≥4 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
