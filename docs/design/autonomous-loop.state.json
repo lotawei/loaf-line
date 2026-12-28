@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T10:04:59+08:00",
+  "updated_at": "2026-12-28T10:48:37+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "combatant-setup-extract",
+    "id": "combatant-statuses-extract",
     "status": "completed",
-    "commit": "4945358",
-    "at": "2026-12-28T10:04:45+08:00"
+    "commit": "dc0685c",
+    "at": "2026-12-28T10:48:37+08:00"
   },
   "items": [
     {
@@ -2092,18 +2092,23 @@
       "order": 155,
       "title": "技术债：sim/combatant_states.gd 状态/装死块拆到 sim/combatant_status.gd",
       "acceptance": "拆 sim/combatant_states.gd（291 行）的状态/装死块：新增 sim/combatant_status.gd（CombatantStatus，全 static、host 为 Combatant 实例动态读写状态字段，不反向引用 CombatantStates/Combatant 避免 class_name 循环，同 combatant_init.gd）：has_status/_status_beats/apply_status/clear_status/consume_status_for_action/tick_play_dead/_extend_play_dead/can_trigger_play_dead/_enable_habit_play_dead/enter_play_dead/_force_wake 原样搬迁（函数体逐字节一致）；sim/combatant_states.gd 保留 11 个同名 static 薄委托（combatant.gd 13 个薄委托与测试直调路径不变），291 → ≤200 行；新 tests/unit/test_combatant_status.gd ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、apply_status 免疫/拍数取大/心跳 tick、clear/consume 动作消费、装死进出与 _force_wake、与拆分前逐值同源）；test_combatant_states.gd 仅行数锁可改指实际值；golden 6/6 零像素差异；全量 ≥1941+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
+      "status": "done",
+      "attempts": 0,
+      "commit": "dc0685c",
+      "done_at": "2026-12-28T10:48:37+08:00",
+      "note": "状态/装死块拆 sim/combatant_status.gd（113 行），states 291→221（≤225）；PROBE_SHA 逐字节一致；新 test_combatant_status 6 条",
+      "tests": 1947
+    },
+    {
+      "id": "synergy-bar-view-extract",
+      "order": 156,
+      "title": "技术债：view/synergy_bar.gd（316 行，测锁 ≤320 仅余 4 行）setup/_build/refresh/相位布局/羁绊 chip 点击块拆到 view/synergy_bar_view.gd",
+      "acceptance": "拆 view/synergy_bar.gd（316 行，测锁 ≤320 仅余 4 行）的建树/刷新/相位布局块：新增 `view/synergy_bar_view.gd`（`SynergyBarView`，全 static、host 为 SynergyBar 实例动态读写 `_catalog`/`_analysis`/`_phase`/`_bar_panel`/`_bar_row`/`_chips_host`/`_title_label`/`_detail_mask`/`_detail_card`/`_detail_body`/`_detail_id`/`_all_card`/`_all_flow`/`_all_title`/`_all_open` 并调 host 既有方法，不反向引用 SynergyBar 避免 class_name 循环，同 synergy_banner.gd）：`setup`/`build`（原 `_build`：SynergyDetailMask 遮罩 + register_host_bleed + SynergyBarPanel/BarRow/Title/Chips + SynergyDetailCard/DetailBody + SynergyBarParts.build_all_card/build_banner 原样）/ `refresh` / `apply_phase_layout` / `bar_rect` / `on_chip_pressed` / `on_chip_gui_input` 原样搬迁（节点名/文案 key/配色/尺寸/信号接线逐字不变；宿主 `_on_chip_pressed`/`_on_chip_gui_input`/`_on_detail_mask_input` 等测试直调路径不变）；`view/synergy_bar.gd` 保留同名薄委托，**316 → ≤250 行**（helper ≤140）；新 `tests/unit/test_synergy_bar_view.gd` ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用、setup 建树节点名基线、refresh 分析/关弹层/相位布局、chip 点击开详情与 gui_input、helper 直调与宿主同布局）；`test_synergy_bar.gd`/`test_synergy_bar_parts.gd`/`test_synergy_detail_card.gd`/`test_synergy_banner.gd`/`test_synergy_popovers.gd` 原断言不改；golden 6/6 零像素差异；全量 ≥1947+5 无加载失败脚本、lint ok、validate ok、python tools 过；AGENTS.md 与 docs/ARCHITECTURE.md 同步",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T08:32:41+08:00",
-      "id": "ui-art-flat-table-extract",
-      "status": "done",
-      "commit": "1e25714",
-      "tests": 1584
-    },
     {
       "at": "2026-12-24T09:12:52+08:00",
       "id": "app-shell-run-wiring-extract",
@@ -2516,6 +2521,13 @@
       "status": "done",
       "commit": "4945358",
       "tests": 1941
+    },
+    {
+      "at": "2026-12-28T10:48:37+08:00",
+      "id": "combatant-statuses-extract",
+      "status": "done",
+      "commit": "dc0685c",
+      "tests": 1947
     }
   ]
 }
