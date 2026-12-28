@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 184 | codex-habit-carriers | 图鉴羁绊卡显示携带棋子名单 | `view/collection_cards.gd` 加 `habit_carrier_ids/habit_carrier_names`（仅 pool_24、按池顺序）+ `make_habit_card` 在 HabitDesc 后加 `HabitCarriers_<id>`（`collection.habit_carriers`，双表 452→453）；未知 habit 不建节点；新 `test_codex_habit_carriers.gd` ≥6；golden 6/6；不改 sim 规则/平衡 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
