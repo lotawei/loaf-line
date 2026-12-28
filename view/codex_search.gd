@@ -4,7 +4,8 @@ extends RefCounted
 ## 图鉴「棋子」分段名字搜索（设计稿 docs/design/ui-redesign/home-codex-redesign.md §3 Header 搜索钮真接）。
 ## 点 Header 的 BtnCodexSearch 弹出/收起 `CodexSearchPanel`（纸卡弹层：LineEdit `CodexSearchInput`
 ## + 清除钮 `CodexSearchClear`）。输入即过滤：当前语言显示名（I18n.content_text units name）+
-## data/units 里的原始中文名 + unit_id，大小写不敏感子串匹配；与稀有度筛选（CodexFilter）AND 叠加。
+## data/units 里的原始中文名 + unit_id + 拼音别名（data/ui/codex_search_aliases.json：全拼 / 首字母），
+## 大小写不敏感子串匹配；与稀有度筛选（CodexFilter）AND 叠加。
 ## 无结果时 collection_screen._rebuild_list 传显式空 unit_ids → CodexUnitsView 落 CodexEmpty 空态。
 ## 全 static：host 为 CollectionScreen 实例，动态读写 host._content / host._current_tab /
 ## host._unit_search / host._search_panel 并调 host._rebuild_list；不反向引用 CollectionScreen。
@@ -22,6 +23,7 @@ const INPUT_RADIUS := 16
 const CLEAR_RADIUS := 26
 const PANEL_RADIUS := 18
 const SCROLL_PUSH := 100.0
+const ALIAS_PATH := "res://data/ui/codex_search_aliases.json"
 
 
 static func normalize(query: Variant) -> String:
@@ -194,8 +196,33 @@ static func find_input(host) -> LineEdit:
 	return panel.find_child(INPUT_NAME, true, false) as LineEdit
 
 
+static func aliases_in(table: Variant, unit_id: String) -> Array[String]:
+	## 从别名表取某只棋子的别名（坏表 / 非数组 / 非字符串 / 空白项安全忽略，统一小写）。
+	var out: Array[String] = []
+	if typeof(table) != TYPE_DICTIONARY:
+		return out
+	var map: Variant = (table as Dictionary).get("aliases", {})
+	if typeof(map) != TYPE_DICTIONARY:
+		return out
+	var raw: Variant = (map as Dictionary).get(unit_id, [])
+	if typeof(raw) != TYPE_ARRAY:
+		return out
+	for entry in raw:
+		if typeof(entry) != TYPE_STRING:
+			continue
+		var alias := str(entry).strip_edges().to_lower()
+		if alias != "":
+			out.append(alias)
+	return out
+
+
+static func aliases_for(unit_id: String) -> Array[String]:
+	## 只读 data/ui/codex_search_aliases.json（经 GameAssets 缓存，缺文件返空不崩）。
+	return aliases_in(GameAssets.json(ALIAS_PATH), unit_id)
+
+
 static func matches(catalog: UnitCatalog, unit_id: String, query: String) -> bool:
-	## 大小写不敏感子串：unit_id / data/units 原始中文名 / 当前语言显示名 任一命中即可。
+	## 大小写不敏感子串：unit_id / data/units 原始中文名 / 当前语言显示名 / 拼音别名 任一命中即可。
 	var q := normalize(query)
 	if q == "":
 		return true
@@ -206,7 +233,12 @@ static func matches(catalog: UnitCatalog, unit_id: String, query: String) -> boo
 	if raw_name != "" and raw_name.to_lower().contains(q):
 		return true
 	var localized := I18n.content_text("units", unit_id, "name", raw_name)
-	return localized.to_lower().contains(q)
+	if localized.to_lower().contains(q):
+		return true
+	for alias in aliases_for(unit_id):
+		if alias.contains(q):
+			return true
+	return false
 
 
 static func filter_ids(ids: Array, catalog: UnitCatalog, query: String) -> Array[String]:

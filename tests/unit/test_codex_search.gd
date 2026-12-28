@@ -117,7 +117,7 @@ func test_search_button_toggles_panel_with_input_and_clear() -> void:
 		return
 	assert_eq(panel.position, CodexSearch.PANEL_POS, "弹层位置")
 	assert_eq(panel.size, CodexSearch.PANEL_SIZE, "弹层尺寸")
-	assert_eq(input.placeholder_text, "搜索棋子名字", "占位文案")
+	assert_eq(input.placeholder_text, "搜索名字 / 拼音 / 缩写", "占位文案")
 	var scroll := page.find_child("CollectionScroll", true, false) as ScrollContainer
 	assert_not_null(scroll)
 	if scroll != null:

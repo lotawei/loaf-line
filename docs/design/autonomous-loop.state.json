@@ -1,13 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T03:47:03+08:00",
+  "updated_at": "2026-12-29T03:47:11+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-search",
-    "status": "completed",
-    "commit": "b2476be",
-    "at": "2026-12-29T03:12:59+08:00"
+    "id": "codex-pinyin-search",
+    "status": "running",
+    "at": "2026-12-29T03:47:11+08:00"
   },
   "items": [
     {
@@ -2389,8 +2388,10 @@
       "order": 180,
       "title": "图鉴棋子搜索支持拼音（全拼 + 首字母）",
       "acceptance": "新增 data/ui/codex_search_aliases.json（pool_24 24 只 unit_id → [全拼, 首字母] 小写 ASCII），CodexSearch.matches 在原名/unit_id 之外按别名子串匹配（大小写不敏感）；placeholder 改「搜索名字 / 拼音 / 缩写」/「Search names or pinyin」（不新增 key）；新 tests/unit/test_codex_pinyin_search.gd ≥4 条 + test_codex_search 占位断言同步；只动 view/data 不改 sim 不写存档；全量 GUT ≥2100+新增、lint ok、golden 6/6 零差异、validate ok、提交无 .import/.uid/.translation",
-      "status": "queued",
-      "attempts": 0
+      "status": "in_progress",
+      "attempts": 1,
+      "branch": "auto/codex-pinyin-search",
+      "started_at": "2026-12-29T03:47:11+08:00"
     }
   ],
   "history": [

@@ -2,6 +2,7 @@ extends SceneTree
 
 ## 图鉴搜索真渲染抽帧（人工过目，与 golden 无关）：
 ##   search_zh.png        zh_CN 搜索条打开 + 输入「水」→ 4 只（水獭毛巾/水豚随波/浣熊端水/海豚渡水）
+##   search_pinyin_zh.png zh_CN 输入拼音首字母「stmj」→ 1 只（水獭毛巾）
 ##   search_empty_zh.png  zh_CN 无结果 → CodexEmpty 空态纸卡
 ##   search_en.png        en_US 搜索条 + 输入「otter」→ 1 只（Otter Towel）
 ##   search_empty_en.png  en_US 无结果空态
@@ -31,12 +32,15 @@ func _run() -> void:
 	SaveStore.set_shared(MemorySaveStore.new())
 	I18n.reset()
 	var page := await _open_page()
+	await _shoot_query(page, "", "search_open_zh.png")
 	await _shoot_query(page, "水", "search_zh.png")
+	await _shoot_query(page, "stmj", "search_pinyin_zh.png")
 	await _shoot_query(page, "zzzz", "search_empty_zh.png")
 	page.queue_free()
 	await process_frame
 	I18n.set_locale("en_US")
 	var en_page := await _open_page()
+	await _shoot_query(en_page, "", "search_open_en.png")
 	await _shoot_query(en_page, "otter", "search_en.png")
 	await _shoot_query(en_page, "zzzz", "search_empty_en.png")
 	quit(0)

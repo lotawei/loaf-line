@@ -1,0 +1,102 @@
+{
+  "schema_version": 1,
+  "note": "图鉴棋子搜索的拼音别名表：pool_24 每只 unit_id → [全拼, 首字母]（小写 ASCII，无空格）。view/codex_search.gd 只读子串匹配，不改规则、不进存档。",
+  "aliases": {
+    "snore_cotton": [
+      "hulumianmian",
+      "hlmm"
+    ],
+    "possum_flop": [
+      "fushufanche",
+      "fsfc"
+    ],
+    "hamster_cheek": [
+      "cangshusaibang",
+      "cssb"
+    ],
+    "corgi_wiggle": [
+      "kejiyaoyao",
+      "kjyy"
+    ],
+    "otter_towel": [
+      "shuitamaojin",
+      "stmj"
+    ],
+    "sparrow_chorus": [
+      "maquehechang",
+      "mqhc"
+    ],
+    "shiba_sigh": [
+      "chaiquantanqi",
+      "cqtq"
+    ],
+    "snakehead_guard": [
+      "wulihuzai",
+      "wlhz"
+    ],
+    "capybara_drift": [
+      "shuitunsuibo",
+      "stsb"
+    ],
+    "fox_envy": [
+      "huliyanhong",
+      "hlyh"
+    ],
+    "owl_tilt": [
+      "maotouyingwaitou",
+      "mtyw"
+    ],
+    "whale_float": [
+      "jingyufufu",
+      "jyff"
+    ],
+    "beaver_grind": [
+      "helijuanwang",
+      "hljw"
+    ],
+    "raccoon_balance": [
+      "huanxiongduanshui",
+      "hxds"
+    ],
+    "weasel_karma": [
+      "huangshulangtaozhai",
+      "hsltz"
+    ],
+    "pig_fortune": [
+      "fuqizhu",
+      "fqz"
+    ],
+    "dolphin_grace": [
+      "haitundushui",
+      "htds"
+    ],
+    "mole_blur": [
+      "yanshumihu",
+      "ysmh"
+    ],
+    "squirrel_hoard": [
+      "songshuzanzan",
+      "sszz"
+    ],
+    "pony_misstep": [
+      "xiaomashiti",
+      "xmst"
+    ],
+    "ostrich_cover": [
+      "tuoniaomaitou",
+      "tnmt"
+    ],
+    "badger_grit": [
+      "huanhuanyingcheng",
+      "hhyc"
+    ],
+    "snake_extra": [
+      "huashetianzu",
+      "hstz"
+    ],
+    "snail_wait": [
+      "woniumanman",
+      "wnmm"
+    ]
+  }
+}

@@ -83,3 +83,10 @@
 `max_concurrent`（单屏同时动画上限）、`tab_select`、`page_transition`、`boss_idle`、`boss_blink`、`boss_tap`、`bubble_pop`、`carousel_25d`。
 view 只通过 `view/ui_motion.gd`（`UiMotion`）读表与跑纯函数曲线（呼吸/眨眼/squash/气泡/tab 跳/切页上浮/轮播拖动 snap/侧卡 2.5D 变换）；缺字段逐项回退内置默认值。
 `UiMotion.enabled = false` 让所有动效组件 `_process` 早退（golden 抽帧用 `SceneTree.paused=true` 冻结，初始稳态 = 终态）。
+
+## 图鉴搜索拼音别名（`data/ui/codex_search_aliases.json`）
+
+图鉴「棋子」分段搜索在原名 / unit_id 之外还匹配拼音：每只 `pool_24` 棋子一条
+`aliases.<unit_id>` = `[全拼, 首字母]`（小写 ASCII，无空格，如 `otter_towel → ["shuitamaojin", "stmj"]`）。
+`view/codex_search.gd` 经 `GameAssets.json` 只读该表做大小写不敏感子串匹配（缺表 / 坏条目 / 未知 id 安全回落空）；
+新增棋子时同步补一条即可。只影响表现层搜索，不改规则、不进存档。
