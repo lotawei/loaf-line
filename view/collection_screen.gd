@@ -2,7 +2,7 @@ class_name CollectionScreen
 extends RefCounted
 
 ## 图鉴页组件（collection 路由页复用；设计稿 docs/design/ui-redesign/home-codex-redesign.md §3）：
-## Header（图鉴 56 + 副标真实计数 + 搜索/筛选占位圆钮）+ 分段标签四页（棋子 / 饰品 / 羁绊 / 手记）
+## Header（图鉴 56 + 副标真实计数 + 搜索/筛选圆钮）+ 分段标签四页（棋子 / 饰品 / 羁绊 / 手记）
 ## + 滚动内容 + 底部 HomeTabBar（图鉴 active）。
 ## 棋子页：CodexUnitsView（2.5D 轮播 + 详情卡 + 图鉴墙 + 完整 24 只网格）；饰品：data/items/*.json 全量；
 ## 羁绊：data/habits/*.json 全量；手记：data/meta/unlocks.json 局外解锁彩蛋（判定读 hooks.meta 派生）。
@@ -35,6 +35,8 @@ var _units_view: CodexUnitsView
 var _skill_panel: SkillInfoPanel
 var _unit_filter: String = ""
 var _filter_panel: Control
+var _unit_search: String = ""
+var _search_panel: Control
 
 
 func build(parent: Control, hooks: Dictionary = {}) -> Control:
@@ -71,8 +73,10 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_canvas.add_child(_content)
 
 	_build_header()
-	_wire_filter_button()
+	CodexFilter.wire_button(self)
+	CodexSearch.wire_button(self)
 	CodexFilter.refresh_button(self)
+	CodexSearch.refresh_button(self)
 	_build_tabs()
 	_build_scroll()
 	_build_tab_bar()
@@ -98,15 +102,8 @@ func unit_filter() -> String:
 	return _unit_filter
 
 
-func _wire_filter_button() -> void:
-	## 筛选圆钮真接（CodexFilter）；搜索钮仍为视觉占位。
-	var btn := _content.find_child("BtnCodexFilter", true, false) as Button
-	if btn != null:
-		btn.pressed.connect(_on_filter_pressed)
-
-
-func _on_filter_pressed() -> void:
-	CodexFilter.toggle_panel(self)
+func unit_search() -> String:
+	return _unit_search
 
 
 func select_tab(tab: String) -> void:
@@ -116,6 +113,7 @@ func select_tab(tab: String) -> void:
 		return
 	_current_tab = tab
 	CodexFilter.close_panel(self)
+	CodexSearch.close_panel(self)
 	_scroll.scroll_vertical = 0
 	_refresh_tabs()
 	_rebuild_list()
@@ -284,7 +282,10 @@ func _rebuild_list() -> void:
 				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
 				"on_show_all": func() -> void: _show_all_units(),
 				"seen_units": CodexCollection.seen_ids(_meta),
-				"unit_ids": CodexFilter.filtered_ids(_catalog, _unit_filter),
+				"unit_ids":
+				CodexSearch.filter_ids(
+					CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
+				),
 			}
 		)
 		return

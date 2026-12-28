@@ -110,7 +110,7 @@
     "collection.wall_title": "Codex Wall",
     "collection.wall_all": "All {count} ›",
     "collection.grid_title": "All Companions",
-    "collection.search_tooltip": "Search (coming soon)",
+    "collection.search_tooltip": "Search",
     "collection.filter_tooltip": "Filter",
     "collection.filter_all": "All",
     "collection.unseen": "Not met",
@@ -449,6 +449,10 @@
     "daily.share.streak": "Streak: {days} days",
     "daily.share.card_title": "Today's Result",
     "daily.share.copy": "Copy Result",
-    "daily.share.copied": "Result copied"
+    "daily.share.copied": "Result copied",
+    "collection.search_placeholder": "Search companion names",
+    "collection.search_clear": "Clear",
+    "collection.search_empty": "No companions matched",
+    "collection.search_empty_hint": "Try another keyword or clear the search"
   }
 }

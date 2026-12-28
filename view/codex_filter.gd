@@ -39,6 +39,13 @@ static func close_panel(host) -> void:
 	host._filter_panel = null
 
 
+static func wire_button(host) -> void:
+	## Header 筛选圆钮接线（BtnCodexFilter → toggle_panel）；按钮缺失安全跳过。
+	var btn := host._content.find_child("BtnCodexFilter", true, false) as Button
+	if btn != null:
+		btn.pressed.connect(func() -> void: toggle_panel(host))
+
+
 static func toggle_panel(host) -> void:
 	## 仅「棋子」分段可弹筛选面板；其它分段点筛选钮不弹（不改当前 tab）。
 	if str(host._current_tab) != "units":
