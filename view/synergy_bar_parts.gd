@@ -1,18 +1,20 @@
 class_name SynergyBarParts
 extends RefCounted
 
-## 羁绊顶条的 chip / 全览卡构建块与静态样式 helper（从 view/synergy_bar.gd 原样迁出，
+## 羁绊顶条的 chip / 全览卡构建块（从 view/synergy_bar.gd 原样迁出，
 ## 行为 / 文案 / 样式 / 节点名 / 配色 / 字号逐字不变）。
+## 静态样式 / 标签 helper 已拆到 view/synergy_bar_styles.gd（SynergyBarStyles），
+## 本文件保留 8 个同名 static 薄委托与 CHIP_HEIGHT / DETAIL_WIDTH 别名，调用路径不变。
 ## 全 static：host 为 SynergyBar 实例，动态读 host._chips_host / host._all_flow / host._all_card /
 ## host._all_title / host._title_label 并调 host._bar_rect / host._on_chip_pressed / host._on_chip_gui_input /
 ## host.open_all / host.close_all；本文件不反向引用 SynergyBar（避免 class_name 双向引用）。
 
 const MAX_CHIPS := 4
-const CHIP_HEIGHT := 28.0
+const CHIP_HEIGHT := SynergyBarStyles.CHIP_HEIGHT
 const CHIP_DOT := 22.0
 ## 超过 MAX_CHIPS 时右侧「+N」按钮展开的全部羁绊卡：与顶条同宽，落在顶条下方。
 const ALL_CARD_WIDTH := 672.0
-const DETAIL_WIDTH := 448.0
+const DETAIL_WIDTH := SynergyBarStyles.DETAIL_WIDTH
 const BANNER_LABEL_WIDTH := 600.0
 
 
@@ -231,34 +233,15 @@ static func make_chip(host, entry: Dictionary) -> PanelContainer:
 
 
 static func style_near_tag(tag: Label) -> void:
-	## 「差1」实心焦糖橙小胶囊 + 深墨字（对比 ≥ 4.5:1），淡底 chip 上也能一眼看到。
-	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	tag.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	tag.add_theme_color_override("font_color", UiArt.COL_INK)
-	tag.add_theme_stylebox_override("normal", near_tag_style())
-	tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	SynergyBarStyles.style_near_tag(tag)
 
 
 static func small_label(text: String, ink_alpha: float) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, ink_alpha))
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+	return SynergyBarStyles.small_label(text, ink_alpha)
 
 
 static func wrap_label(text: String, token: String, color: Color) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.custom_minimum_size.x = DETAIL_WIDTH - 40.0
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size(token))
-	label.add_theme_color_override("font_color", color)
-	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	return label
+	return SynergyBarStyles.wrap_label(text, token, color)
 
 
 static func find_logical_canvas(host) -> LogicalCanvas:
@@ -271,83 +254,20 @@ static func find_logical_canvas(host) -> LogicalCanvas:
 
 
 static func bar_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiArt.COL_PAPER, 0.90)
-	sb.set_corner_radius_all(UiThemeConfig.radius("md"))
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 3.0
-	sb.content_margin_bottom = 3.0
-	sb.shadow_color = Color(UiArt.COL_SHADOW, UiThemeConfig.shadow_small_alpha())
-	sb.shadow_size = UiThemeConfig.shadow_small_blur()
-	sb.shadow_offset = Vector2(0.0, float(UiThemeConfig.shadow_offset_y() / 2))
-	return sb
+	return SynergyBarStyles.bar_style()
 
 
 static func chip_style(active: bool, hover: bool) -> StyleBoxFlat:
-	## 已激活 = 实心深木底（不透明）+ 亮纸字 + 亮黄「✓档位」，一眼看出凑成了；
-	## 差 1 = 低饱和半透明纸白淡底，靠实心橙色「差1」小胶囊提醒还差一只。
-	## 两种都无描边，靠底色明度 / 饱和度拉开差距（沿用既有圆角 = 胶囊）。
-	var sb := StyleBoxFlat.new()
-	if active:
-		sb.bg_color = UiArt.COL_WOOD_DK.lightened(0.10) if hover else UiArt.COL_WOOD_DK
-	else:
-		sb.bg_color = Color(UiArt.COL_PAPER_HI, 0.70 if hover else 0.46)
-	sb.set_corner_radius_all(int(CHIP_HEIGHT * 0.5))
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 2.0
-	sb.content_margin_bottom = 2.0
-	if active:
-		sb.shadow_color = Color(UiArt.COL_SHADOW, 0.20)
-		sb.shadow_size = 3
-		sb.shadow_offset = Vector2(0.0, 1.0)
-	return sb
+	return SynergyBarStyles.chip_style(active, hover)
 
 
 static func near_tag_style() -> StyleBoxFlat:
-	## 「差1」：实心焦糖橙小胶囊（和主 CTA 同色），深墨字对比 ≥ 4.5:1。
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiArt.COL_ACCENT
-	sb.set_corner_radius_all(int(CHIP_HEIGHT * 0.5))
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 6.0
-	sb.content_margin_right = 6.0
-	sb.content_margin_top = 0.0
-	sb.content_margin_bottom = 0.0
-	return sb
+	return SynergyBarStyles.near_tag_style()
 
 
 static func more_style(hover: bool) -> StyleBoxFlat:
-	## 「+N」展开按钮：实心焦糖橙小胶囊（可点），深墨字对比 ≥ 4.5:1。
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = UiArt.COL_ACCENT_LT if hover else UiArt.COL_ACCENT
-	sb.set_corner_radius_all(int(CHIP_HEIGHT * 0.5))
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 1.0
-	sb.content_margin_bottom = 2.0
-	return sb
+	return SynergyBarStyles.more_style(hover)
 
 
 static func banner_style() -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(UiArt.COL_PAPER_HI, 0.97)
-	sb.set_corner_radius_all(UiThemeConfig.radius("xl"))
-	sb.set_border_width_all(0)
-	sb.anti_aliasing = true
-	sb.content_margin_left = 14.0
-	sb.content_margin_right = 16.0
-	sb.content_margin_top = 6.0
-	sb.content_margin_bottom = 6.0
-	sb.shadow_color = Color(UiArt.COL_SHADOW, UiThemeConfig.shadow_alpha())
-	sb.shadow_size = UiThemeConfig.shadow_blur()
-	sb.shadow_offset = Vector2(0.0, float(UiThemeConfig.shadow_offset_y()))
-	return sb
+	return SynergyBarStyles.banner_style()
