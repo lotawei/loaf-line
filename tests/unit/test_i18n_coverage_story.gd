@@ -94,7 +94,7 @@ func test_helper_json_and_add_fallbacks() -> void:
 func test_source_contract_thin_delegates_static_and_no_reverse_ref() -> void:
 	var host_text := FileAccess.get_file_as_string(COLLECT_SRC)
 	var helper_text := FileAccess.get_file_as_string(STORY_SRC)
-	assert_lte(host_text.count("\n"), 210, "i18n_coverage_collect.gd 必须 ≤210 行")
+	assert_lte(host_text.count("\n"), 150, "i18n_coverage_collect.gd 必须 ≤150 行")
 	assert_lte(helper_text.count("\n"), 115, "i18n_coverage_story.gd 必须 ≤115 行")
 	for name in STORY_METHODS:
 		assert_true(host_text.find("static func %s(" % name) >= 0, "宿主保留同名薄委托 %s" % name)

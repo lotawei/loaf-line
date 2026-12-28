@@ -141,7 +141,7 @@ func test_source_contract_thin_delegates_static_and_no_reverse_ref() -> void:
 	var collect_text := FileAccess.get_file_as_string(COLLECT_SRC)
 	# 行数锁与薄委托逐条源码
 	assert_lte(host_text.count("\n"), 90, "i18n_coverage.gd 必须 ≤90 行")
-	assert_lte(collect_text.count("\n"), 210, "i18n_coverage_collect.gd 必须 ≤210 行")
+	assert_lte(collect_text.count("\n"), 150, "i18n_coverage_collect.gd 必须 ≤150 行")
 	assert_true(
 		host_text.find("return I18nCoverageCollect._collect_expected()") >= 0,
 		"_collect_expected 薄委托"
