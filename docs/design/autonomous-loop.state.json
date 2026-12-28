@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T14:21:39+08:00",
+  "updated_at": "2026-12-28T15:06:52+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
     "id": "stage-rule-stage2",
-    "status": "running",
-    "at": "2026-12-28T14:21:39+08:00"
+    "status": "completed",
+    "commit": "c7c272c",
+    "at": "2026-12-28T15:06:52+08:00"
   },
   "items": [
     {
@@ -2163,10 +2164,14 @@
       "order": 160,
       "title": "特色：第二关专属规则「夕照阵雨」+ 选关展示",
       "acceptance": "给 stage_2 一个专属关卡规则，让三关不只是敌人星数不同：① data/stages/runs/stage_2.json 加数据字段（如 modifier/modifier_params，schema 在 sim/stage_schema.gd 校验；stage_1/stage_1_hard 不受影响）；② 规则实现放独立 sim/stage_modifiers.gd（Battle/RunLoop 仅薄接入，不散落 if stage_id；新随机走 RngStreams 命名流；只复用现有原语，建议按参数在回合开始给我方/敌方半场生成水洼湿身，或固定回合全场湿身；执行者选一个与夕照河堤贴合且对平衡带冲击最小的版本）；③ 选关页 stage_2 卡显示专属规则摘要（双表 stage.modifier.* zh/en 对齐；720×1560 不溢出）；④ 新测试 ≥6 条（schema 接受/拒绝坏值、stage_1 无规则、规则触发事件/湿身/水洼、选关摘要文案、en_US）；⑤ 用 scripts/balance_probe.gd --stage=stage_2（seed 1~40，skip/accept/random）重生成并更新 stage_2 平衡基线（说明带内或调参），不改 stage_1 基线；全量/lint/golden/validate/python tools 过；文档同步（data/stages/README、data/balance/README、AGENTS、loop docs）。",
-      "status": "in_progress",
+      "status": "done",
       "attempts": 1,
       "branch": "auto/stage-rule-stage2",
-      "started_at": "2026-12-28T14:21:39+08:00"
+      "started_at": "2026-12-28T14:21:39+08:00",
+      "commit": "c7c272c",
+      "done_at": "2026-12-28T15:06:52+08:00",
+      "note": "第二关专属规则「夕照阵雨」+ 选关摘要；stage_2 三策略基线重录（R2~R6 全在带内）",
+      "tests": 1979
     },
     {
       "id": "stage-audio-variation",
@@ -2194,13 +2199,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T11:15:23",
-      "id": "prewarm-freed-host-fix",
-      "status": "done",
-      "commit": "22b19dc",
-      "tests": 1615
-    },
     {
       "at": "2026-12-24T11:55:14+08:00",
       "id": "star-aura-draw-extract",
@@ -2613,6 +2611,13 @@
       "status": "done",
       "commit": "8a04777",
       "tests": 1973
+    },
+    {
+      "at": "2026-12-28T15:06:52+08:00",
+      "id": "stage-rule-stage2",
+      "status": "done",
+      "commit": "c7c272c",
+      "tests": 1979
     }
   ]
 }
