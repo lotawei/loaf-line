@@ -18,6 +18,7 @@ const DEFAULT_SETTINGS := {
 	"bgm_enabled": true,
 	"bgm_volume": DEFAULT_BGM_VOLUME,
 	"locale": DEFAULT_LOCALE,
+	"motion": true,
 }
 
 
@@ -34,6 +35,7 @@ static func load_settings(host: Variant) -> Dictionary:
 		d.get("bgm_volume", DEFAULT_BGM_VOLUME), DEFAULT_BGM_VOLUME
 	)
 	out["locale"] = GameSaveNormalize.as_locale(d.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE)
+	out["motion"] = GameSaveNormalize.as_bool(d.get("motion", true), true)
 	return out
 
 
@@ -48,6 +50,7 @@ static func save_settings(host: Variant, settings: Dictionary) -> Error:
 		),
 		"locale":
 		GameSaveNormalize.as_locale(settings.get("locale", DEFAULT_LOCALE), DEFAULT_LOCALE),
+		"motion": GameSaveNormalize.as_bool(settings.get("motion", true), true),
 	}
 	return host.store.save(SLOT_SETTINGS, clean)
 
@@ -89,6 +92,17 @@ static func bgm_volume(host: Variant) -> int:
 static func set_bgm_volume(host: Variant, percent: int) -> void:
 	var settings: Dictionary = host.load_settings()
 	settings["bgm_volume"] = clampi(percent, 0, 100)
+	host.save_settings(settings)
+
+
+static func motion_enabled(host: Variant) -> bool:
+	return bool(host.load_settings().get("motion", true))
+
+
+static func set_motion_enabled(host: Variant, enabled: bool) -> void:
+	## 界面动效开关（复用 UiMotion.enabled；默认 true，关闭后首页/图鉴动效停用）。
+	var settings: Dictionary = host.load_settings()
+	settings["motion"] = enabled
 	host.save_settings(settings)
 
 

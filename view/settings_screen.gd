@@ -2,7 +2,7 @@ class_name SettingsScreen
 extends RefCounted
 
 ## 设置页（首页同风格：森林底图 + 暖纸洗色 + 扁平纸卡 + 焦糖橙主按钮 + 圆角胶囊开关）。
-## 音效开/关、音乐开/关 + 音乐音量（0~100%）、震动开/关、可选语言行，以及返回标题。
+## 音效开/关、音乐开/关 + 音乐音量（0~100%）、震动开/关、动效开/关、可选语言行，以及返回标题。
 ## 读写走 GameSave 的 settings 槽（重启后保持）；音效接现有全局 Sfx.muted，
 ## 音乐接常驻 autoload Bgm（即时生效并落盘，默认 60% 比音效轻），震动通知外壳转给触觉壳。
 ## 每次打开设置页由外壳调 refresh()，别处（局内环形菜单 / M 键）改过也显示当前值。
@@ -26,6 +26,9 @@ var _bgm_value_label: Label
 var _haptic_on: bool = true
 var _haptic_on_btn: Button
 var _haptic_off_btn: Button
+var _motion_on: bool = true
+var _motion_on_btn: Button
+var _motion_off_btn: Button
 var _locale_buttons: Dictionary = {}
 
 
@@ -135,6 +138,15 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 	_haptic_on_btn.pressed.connect(func() -> void: _set_haptics(true, hooks))
 	_haptic_off_btn.pressed.connect(func() -> void: _set_haptics(false, hooks))
 
+	_motion_on = GameSave.new().motion_enabled()
+	_motion_on_btn = _toggle_button("BtnMotionOn")
+	_motion_off_btn = _toggle_button("BtnMotionOff")
+	rows.add_child(
+		_toggle_row(I18n.t("settings.motion"), "MotionToggle", _motion_on_btn, _motion_off_btn)
+	)
+	_motion_on_btn.pressed.connect(func() -> void: _set_motion(true))
+	_motion_off_btn.pressed.connect(func() -> void: _set_motion(false))
+
 	## 语言选择行：只有存在第二种可用语言时才加进布局（单语言画面不变）。
 	if I18n.available_locales().size() > 1:
 		rows.add_child(_build_language_row())
@@ -174,6 +186,9 @@ func refresh() -> void:
 	_refresh_bgm_value()
 	_haptic_on = GameSave.new().haptics_enabled()
 	_refresh_haptic()
+	_motion_on = GameSave.new().motion_enabled()
+	UiMotion.enabled = _motion_on
+	_refresh_pair(_motion_on_btn, _motion_off_btn, _motion_on)
 	_refresh_locale_buttons()
 
 
@@ -205,6 +220,14 @@ func _set_haptics(enabled: bool, hooks: Dictionary) -> void:
 	_refresh_haptic()
 	if hooks.has("on_haptics_changed"):
 		hooks["on_haptics_changed"].call(enabled)
+
+
+func _set_motion(enabled: bool) -> void:
+	## 界面动效开关：写存档 + 立刻同步全局 UiMotion.enabled（首页/图鉴动效读它早退）。
+	_motion_on = enabled
+	UiMotion.enabled = enabled
+	GameSave.new().set_motion_enabled(enabled)
+	_refresh_pair(_motion_on_btn, _motion_off_btn, _motion_on)
 
 
 static func _card_style() -> StyleBoxFlat:

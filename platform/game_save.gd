@@ -4,7 +4,7 @@ extends RefCounted
 ## 应用层存档视图：设置 / 元进度（新手引导、战绩计数）/ 进行中的一趟。
 ## 只做数据规范化与槽位约定，不碰规则、不碰界面；底层由 SaveStore 落盘。
 ## 槽位：
-##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100), locale}
+##   settings → {sfx_muted, haptics, bgm_enabled, bgm_volume(0~100), locale, motion}
 ##   meta     → {tutorial_done, runs_started, runs_cleared, runs_lost, best_round,
 ##               unlocked_stages, daily_best, unlocks, coins}
 ##   daily_best → {YYYY-MM-DD: {cleared, rounds, stars, leader, score}}（每日挑战当日最佳，独立于主线 run 槽）
@@ -70,6 +70,14 @@ func bgm_volume() -> int:
 
 func set_bgm_volume(percent: int) -> void:
 	GameSaveSettings.set_bgm_volume(self, percent)
+
+
+func motion_enabled() -> bool:
+	return GameSaveSettings.motion_enabled(self)
+
+
+func set_motion_enabled(enabled: bool) -> void:
+	GameSaveSettings.set_motion_enabled(self, enabled)
 
 
 func locale() -> String:

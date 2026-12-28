@@ -44,7 +44,7 @@ func test_const_aliases_same_source() -> void:
 	assert_eq(GameSave.DEFAULT_SETTINGS, GameSaveSettings.DEFAULT_SETTINGS, "默认设置表同源")
 	assert_eq(
 		GameSave.DEFAULT_SETTINGS.keys(),
-		["sfx_muted", "haptics", "bgm_enabled", "bgm_volume", "locale"]
+		["sfx_muted", "haptics", "bgm_enabled", "bgm_volume", "locale", "motion"]
 	)
 	assert_eq(int(GameSave.DEFAULT_SETTINGS["bgm_volume"]), 60)
 	assert_eq(str(GameSave.DEFAULT_SETTINGS["locale"]), "zh_CN")
@@ -148,9 +148,10 @@ func test_settings_roundtrip_via_memory_store_and_host_delegates() -> void:
 			"haptics": false,
 			"bgm_enabled": false,
 			"bgm_volume": 35,
-			"locale": "en_US"
+			"locale": "en_US",
+			"motion": true
 		},
-		"落盘字段收敛为规范化后的 5 个键"
+		"落盘字段收敛为规范化后的 6 个键"
 	)
 	store.save("settings", {"locale": "  en_US "})
 	save.set_bgm_volume(20)

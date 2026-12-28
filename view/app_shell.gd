@@ -95,6 +95,7 @@ func _load_saved_settings() -> void:
 	## （触觉壳在 run_demo 启动时读取同一份设置；语言坏值/缺表由 LocalePrefs 回退默认）。
 	var settings: Dictionary = GameSave.new().load_settings()
 	Sfx.muted = bool(settings.get("sfx_muted", false))
+	UiMotion.enabled = bool(settings.get("motion", true))
 	LocalePrefs.apply_saved()
 	var bgm := Bgm.shared()
 	if bgm != null:
@@ -106,6 +107,7 @@ func _apply_saved_settings_to_run() -> void:
 		return
 	var settings: Dictionary = GameSave.new().load_settings()
 	Sfx.muted = bool(settings.get("sfx_muted", false))
+	UiMotion.enabled = bool(settings.get("motion", true))
 	if _run_demo._shell != null:
 		_run_demo._shell.haptic_enabled = bool(settings.get("haptics", true))
 
