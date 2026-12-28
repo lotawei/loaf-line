@@ -146,7 +146,7 @@ func test_thin_delegate_source_contract_and_line_locks() -> void:
 	var build_text := FileAccess.get_file_as_string("res://view/unit_card_build.gd")
 	var card_lines := card_text.split("\n").size() - 1
 	var build_lines := build_text.split("\n").size() - 1
-	assert_lte(card_lines, 160, "view/unit_card.gd ≤160 行（实得 %d）" % card_lines)
+	assert_lte(card_lines, 140, "view/unit_card.gd ≤140 行（实得 %d）" % card_lines)
 	assert_lte(build_lines, 65, "view/unit_card_build.gd ≤65 行（实得 %d）" % build_lines)
 	var card: Script = CARD_SCRIPT
 	var build: Script = BUILD_SCRIPT

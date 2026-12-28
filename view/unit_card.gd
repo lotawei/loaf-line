@@ -1,20 +1,16 @@
 class_name UnitCard
 extends RefCounted
 
-## 棋子卡的唯一构造点：半透明圆角底 + 大精灵 + 11px 暗名字 + 细血条 + 药丸状态。
-## 整卡无描边：层级只靠底色明度 / 透明度 / 投影。精灵必须完全不透明。
-## 节点路径（VBoxContainer/Sprite|Name|Hp|Bar|Status|Decal|Bubble|Float）是既有契约，别改名。
+## 唯一构造点：圆角底 + 精灵 + 暗名字 + 细血条（无描边、精灵不透明）；节点路径 VBoxContainer/Sprite|Name|Hp|Bar|Status|Decal|Bubble|Float 是契约别改名。
 
-## 通用卡构建常量真值在 UnitCardBuild（单向引用避免 class_name 循环），这里保留同名别名给外部读。
+## 常量别名真值在 UnitCardBuild / UnitCardArena / UnitCardShop（单向引用避免 class_name 循环），这里留同名别名给外部读。
 const CARD_WIDTH := UnitCardBuild.CARD_WIDTH
 const SPRITE_SIZE := UnitCardBuild.SPRITE_SIZE
 const NAME_HEIGHT := UnitCardBuild.NAME_HEIGHT
-## 竞技场标记 / 尺寸常量真值在 UnitCardArena（单向引用避免 class_name 循环），这里保留同名别名给外部读。
 const ARENA_META := UnitCardArena.ARENA_META
 const ARENA_SPRITE := UnitCardArena.ARENA_SPRITE
 const STAR_SIZE := UnitCardArena.STAR_SIZE
 const STAR_INSET := UnitCardArena.STAR_INSET
-## 货架 / 备战席常量真值在 UnitCardShop（单向引用避免 class_name 循环），这里保留同名别名给外部读。
 const SHOP_CARD_WIDTH := UnitCardShop.SHOP_CARD_WIDTH
 const SHOP_CARD_HEIGHTS := UnitCardShop.SHOP_CARD_HEIGHTS
 const SHOP_SPRITE_SIZE := UnitCardShop.SHOP_SPRITE_SIZE
@@ -27,14 +23,7 @@ static func is_arena(panel: Control) -> bool:
 
 
 static func bind_rig(sprite: TextureRect, unit_id: String) -> UnitRig:
-	## 给棋盘立绘挂分件签名动作 rig；有 rig 时挂起旧 UnitMotion（同一属性只有一个写入者）。
-	if sprite == null or not is_instance_valid(sprite):
-		return null
-	var rig := UnitRig.attach(sprite, unit_id)
-	var motion := UnitMotion.of(sprite)
-	if motion != null:
-		motion.set_suspended(rig != null)
-	return rig
+	return UnitCardMisc.bind_rig(sprite, unit_id)
 
 
 static func empty_panel_style() -> StyleBox:
@@ -42,17 +31,11 @@ static func empty_panel_style() -> StyleBox:
 
 
 static func name_color(panel: Control, alpha := 0.88) -> Color:
-	## 名单卡（备战席/商店）用墨色；竞技场棋盘上压在草地上，用描边亮纸色。
-	return Color(UiArt.COL_PAPER_HI, alpha) if is_arena(panel) else Color(UiArt.COL_INK, alpha)
+	return UnitCardMisc.name_color(panel, alpha)
 
 
 static func section_label(text: String) -> Label:
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.86))
-	return label
+	return UnitCardMisc.section_label(text)
 
 
 static func build(
