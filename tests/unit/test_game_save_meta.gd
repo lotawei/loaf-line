@@ -30,7 +30,7 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 	var save_text := FileAccess.get_file_as_string(SAVE_SRC)
 	var meta_text := FileAccess.get_file_as_string(META_SRC)
 	assert_lte(save_text.split("\n").size() - 1, 270, "game_save.gd 必须 ≤270 行")
-	assert_lte(meta_text.split("\n").size() - 1, 160, "game_save_meta.gd 必须 ≤160 行")
+	assert_lte(meta_text.split("\n").size() - 1, 135, "game_save_meta.gd 必须 ≤135 行")
 	for name in META_METHODS:
 		assert_true(save_text.find("GameSaveMeta.%s(" % name) >= 0, "%s 需薄委托到 GameSaveMeta" % name)
 		assert_true(

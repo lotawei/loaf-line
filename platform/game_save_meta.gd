@@ -1,9 +1,8 @@
 class_name GameSaveMeta
 extends RefCounted
 
-## GameSave 的元进度块（新手引导 / 战绩统计 / 局外金币 / 每日最佳 / 解锁登记 / 已遇见棋子）：
-## 全 static，`host` 为 GameSave 实例：动态读 `host.store` 并调 `host.clear_run`（不写具体类型以避免
-## class_name 循环引用）。字段规范化走 GameSaveNormalize（不反向引用 GameSave）；宿主留 const 别名与薄委托。
+## GameSave 的元进度块（新手引导 / 战绩统计 / 局外金币）：全 static，`host` 为 GameSave 实例
+## 动态读 `host.store` 并调 `host.clear_run`；每日最佳 / 解锁登记在 platform/game_save_unlocks.gd。
 
 const SLOT_META := "meta"
 const DEFAULT_META := {
@@ -52,9 +51,7 @@ static func record_run_started(host: Variant) -> void:
 static func finish_run(
 	host: Variant, cleared: bool, round_index: int, stage_id: String = "", wins: int = 0
 ) -> Array:
-	## 整趟结束（通关/失败）：记入 meta 并清掉进行中的一趟；通关时按关卡索引解锁下一关
-	## （stage_id 为空 = 旧调用方，不解锁），按真实胜场入账局外金币（StallCoins.run_reward；
-	## 旧调用方不传 wins 按 0 胜，通关仍拿 clear_bonus），登记新解锁内容并返回新解锁 id 列表。
+	## 整趟结束：记 meta、通关解锁下一关（stage_id 空不解锁）、入账局外金币、清 run、返回新解锁 id。
 	var meta: Dictionary = host.load_meta()
 	if cleared:
 		meta["runs_cleared"] = int(meta.get("runs_cleared", 0)) + 1
@@ -72,7 +69,6 @@ static func finish_run(
 
 
 static func add_coins(host: Variant, amount: int) -> int:
-	## 局外金币入账（摊位用）：负数忽略，返回入账后余额。
 	var gain := maxi(amount, 0)
 	var meta: Dictionary = host.load_meta()
 	var current := int(meta.get("coins", 0))
@@ -84,7 +80,6 @@ static func add_coins(host: Variant, amount: int) -> int:
 
 
 static func spend_coins(host: Variant, amount: int) -> bool:
-	## 局外金币扣款：余额不足 / 负数 → 不扣返 false；0 → true；成功扣款落盘。
 	if amount < 0:
 		return false
 	if amount == 0:
@@ -99,48 +94,26 @@ static func spend_coins(host: Variant, amount: int) -> bool:
 
 
 static func sync_unlocks(host: Variant) -> Array:
-	## 按当前 meta 计数登记新解锁的局外内容（每日挑战等不经过 finish_run 的路径用）；
-	## 返回本次新登记 id（无新增 → []，不落盘）。
-	var meta: Dictionary = host.load_meta()
-	var new_ids: Array = UnlockTable.sync(meta)
-	if not new_ids.is_empty():
-		host.save_meta(meta)
-	return new_ids
+	return GameSaveUnlocks.sync_unlocks(host)
 
 
 static func unlocked_content(host: Variant) -> Array:
-	## 已登记解锁的局外内容 id（meta.unlocks；老存档缺字段 → []）。
-	return host.load_meta().get("unlocks", [])
+	return GameSaveUnlocks.unlocked_content(host)
 
 
 static func is_stage_unlocked(host: Variant, stage_id: String) -> bool:
-	return StageService.is_unlocked(stage_id, host.load_meta())
+	return GameSaveUnlocks.is_stage_unlocked(host, stage_id)
 
 
 static func daily_best(host: Variant, date_key: String) -> Dictionary:
-	## 某天的最佳记录；没有 / 坏数据 → {}。
-	if date_key == "":
-		return {}
-	var best_map: Dictionary = host.load_meta().get("daily_best", {})
-	if not best_map.has(date_key):
-		return {}
-	var raw: Variant = best_map.get(date_key, {})
-	return DailyChallenge.normalize_record(raw)
+	return GameSaveUnlocks.daily_best(host, date_key)
 
 
 static func record_daily_result(host: Variant, date_key: String, record: Dictionary) -> Dictionary:
-	## 合并当日最佳（只升不降）并落盘；返回保存后的当日记录（未替换时即旧记录）。
-	if date_key == "":
-		return {}
-	var meta: Dictionary = host.load_meta()
-	meta = DailyChallenge.merge_best(meta, date_key, record)
-	host.save_meta(meta)
-	var best_map: Dictionary = meta.get("daily_best", {})
-	return DailyChallenge.normalize_record(best_map.get(date_key, {}))
+	return GameSaveUnlocks.record_daily_result(host, date_key, record)
 
 
 static func _normalize_meta(src: Dictionary) -> Dictionary:
-	## load_meta / save_meta 共用的字段规范化（键顺序与 DEFAULT_META 一致）。
 	var owned := StallOffers.normalize_owned(src.get(StallOffers.META_OWNED, []))
 	var out: Dictionary = {
 		"tutorial_done": GameSaveNormalize.as_bool(src.get("tutorial_done", false), false),
