@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T12:56:56+08:00",
+  "updated_at": "2026-12-28T13:44:23+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "synergy-bar-parts-split",
+    "id": "item-cost-showcase",
     "status": "completed",
-    "commit": "af1ea3c",
-    "at": "2026-12-28T12:46:37+08:00"
+    "commit": "8a04777",
+    "at": "2026-12-28T13:44:23+08:00"
   },
   "items": [
     {
@@ -2150,8 +2150,14 @@
       "order": 159,
       "title": "特色：饰品「代价」可见化 + 本局代价回顾（一件就够）",
       "acceptance": "强化核心记忆点「一件就够，每件小东西都有代价」（不改规则/数值/平衡基线）：① 货架饰品卡、技能说明面板、获得/装备提示的「代价」行统一做成明确警示层（小标签/图标+警示色，扁平无描边，与收益行区分）；沿用 I18n.content_text(\"items\", id, \"cost\")，zh 逐字不变、en 用现有译文、缺译回退；② 结算屏新增「本局代价」回顾区（从结算/run 快照取本局获得或装备过的饰品，逐条列 name + cost，无饰品不渲染不占位；最多约 4 条，不挡结算按钮；720×1560 zh/en 不溢出）；若需快照字段只加只读字段不搬 RNG；③ 双表新增 key（zh_CN/en_US 对齐、英文无中文残留），相关 i18n 计数断言同步；新 tests/unit/test_item_cost_showcase.gd ≥5 条（警示标签/面板代价层、结算回顾过滤与空态、中英切换、布局不溢出、未改 sim 规则）；若入 golden 合法 --update 并抽帧/OCR 说明；全量/lint/golden/validate/python tools 过。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/item-cost-showcase",
+      "started_at": "2026-12-28T13:25:39+08:00",
+      "commit": "8a04777",
+      "done_at": "2026-12-28T13:44:23+08:00",
+      "note": "饰品代价警示层 ItemCostTag 三处统一 + 结算本局代价回顾 RunItemCosts（snapshot run_items 只读记账），套件 1973",
+      "tests": 1973
     },
     {
       "id": "stage-rule-stage2",
@@ -2187,13 +2193,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T10:50:05+08:00",
-      "id": "combatant-states-extract",
-      "status": "done",
-      "commit": "953bba6",
-      "tests": 1613
-    },
     {
       "at": "2026-12-24T11:15:23",
       "id": "prewarm-freed-host-fix",
@@ -2606,6 +2605,13 @@
       "status": "done",
       "commit": "af1ea3c",
       "tests": 1965
+    },
+    {
+      "at": "2026-12-28T13:44:23+08:00",
+      "id": "item-cost-showcase",
+      "status": "done",
+      "commit": "8a04777",
+      "tests": 1973
     }
   ]
 }
