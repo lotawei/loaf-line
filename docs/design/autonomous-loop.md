@@ -60,7 +60,6 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
-| 163 | `codex-collection-goal` | 特色：图鉴真实收集目标（已遇见 N/24 + 收集标记） | 特色：图鉴真实收集目标（seen_units N/24 + 未遇见标记）（验收全文见 state.json） | queued |
 | 166 | `tutorial-overlay-lifecycle-split` | 技术债：view/tutorial_overlay.gd（337 行，测锁 ≤350 仅余 13 行）流程编排/帧驱动块拆到 view/tutorial_lifecycle.gd | 技术债：tutorial_overlay.gd 流程编排拆 tutorial_lifecycle.gd（验收全文见 state.json） | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
@@ -95,5 +94,5 @@
 
 | 日期 | ID | 分支 / commit | 内容 | 门槛 | 备注 |
 |---|---|---|---|---|---|
-| 2026-12-28 | stage-audio-variation | `9db749c` (+本 docs) | 特色：分场景 BGM（午后草垫 / 水洼拨弦 / 林间摇椅）+ 平滑切换——`art/audio/` 入包 `bgm_puddle_pluck.ogg`（stage_2）与 `bgm_forest_sway.ogg`（stage_1_hard）；`view/bgm.gd` 纯函数 `track_for_route`/`track_for_stage`/`resolve_track` + `set_track`（同曲不重头播、异曲淡出 0.12s→换流→淡入 0.2s、缺文件回退默认曲）+ `tick_fade`；BaseScene `_ready` / `enter_run`+`apply_stage_track` / app_shell `_sync_title_track` 三处接线；新 `test_bgm_tracks.gd` 7 条 | 1986/1986 · lint ok（563 文件）· golden 6/6 零差异 · validate ok · python tools 21 过 | 三曲均 -18.0 LUFS 无缝循环；已推 origin；队列下一项 `daily-share-card`（162） |
 | 2026-12-28 | daily-share-card | `704a5fd` (+本 docs) | 特色：每日挑战成绩卡 + 复制分享文案（本地）——`core/daily_share.gd`（`DailyShare` 纯函数：`share_text(date, best, locale, opts)` / `share_for_date`，zh/en 走 `daily.share.*` 11 key + `I18n.t_in`）+ `view/daily_share_card.gd`（`DailyShareCard`：只在每日挑战整趟结束显示，预览 == 复制文案，`DisplayServer.clipboard_set` + 宿主 toast「战绩已复制」）；新 `test_daily_share.gd` 9 条 | 1995/1995 · lint ok · golden 6/6 零差异 · validate ok · python tools 过 | 已推 origin；队列下一项 `codex-collection-goal`（163） |
+| 2026-12-28 | codex-collection-goal | `87bc8e1` (+本 docs) | 特色：图鉴真实收集目标——`meta.seen_units`（`GameSaveCollection`）+ `CodexCollection`（∩ pool_24）+ `RunSaveBridge` 记录货架/场上/备战席/战斗敌将；Header 真实 `已收集 N/24`/满收集文案 + 轮播/详情/墙卡「未遇见」纸胶囊（不隐藏/不压暗/不描边）；双表 438→440；新 `test_codex_collection.gd` 6 条 | 2001/2001 · lint ok（569 文件）· golden 6/6 零差异 · validate ok · python tools 过 | 已推 origin；队列下一项 `tutorial-overlay-lifecycle-split`（166） |

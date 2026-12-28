@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-28T16:40:20+08:00",
+  "updated_at": "2026-12-28T17:22:14+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "daily-share-card",
+    "id": "codex-collection-goal",
     "status": "completed",
-    "commit": "704a5fd",
-    "at": "2026-12-28T16:40:20+08:00"
+    "commit": "87bc8e1",
+    "at": "2026-12-28T17:22:14+08:00"
   },
   "items": [
     {
@@ -2202,18 +2202,15 @@
       "order": 163,
       "title": "特色：图鉴真实收集目标（已遇见 N/24 + 收集标记）",
       "acceptance": "把图鉴从「全展示」升级为有收集目标但不锁死已有体验：① GameSave.meta.seen_units 持久化（默认 []，老存档缺字段回落 []，load/save 去重排序；不改主线 run 槽）；来源：本局出现在货架/场上/备战席/战斗的棋子写入（RunSaveBridge/run/商店等最小可靠钩子并单测），仅 pool_24 计入；② 图鉴 Header「已收集 N/24」读真实 seen_units 与 pool_24 交集（旧存档 0/24；全收集有满收集文案）；轮播/详情/墙卡给未遇见棋子一个小「未遇见」角标（不隐藏立绘、不压暗、不描边，保持 24 只全员可达）；可加 1 条收集目标/进度文案（codex.* 或复用 unlock，纯内容不卖数值）；③ 双表 codex.* zh/en 对齐（英文无中文残留），i18n 计数断言同步；④ 新 tests/unit/test_codex_collection.gd ≥6 条（meta 默认/老存档/规范化、来源钩子记入、Header 真实计数与满收集、未遇见标记但不隐藏立绘、zh/en 文案、720×1560 不溢出）；golden 6/6 零像素差异；全量/lint/validate/python tools 过；docs（data/README、AGENTS）同步。",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "87bc8e1",
+      "done_at": "2026-12-28T17:22:14+08:00",
+      "note": "图鉴收集目标：meta.seen_units（GameSaveCollection/CodexCollection）+ RunSaveBridge 钩子 + Header 真实 N/24/满收集文案 + 未遇见角标（不隐藏/不压暗/不描边）",
+      "tests": 2001
     }
   ],
   "history": [
-    {
-      "at": "2026-12-24T13:21:48+08:00",
-      "id": "vfx-effects-draw-extract",
-      "status": "done",
-      "commit": "c74b1a9",
-      "tests": 1633
-    },
     {
       "at": "2026-12-24T14:06:05+08:00",
       "id": "arena-pads-raster-extract",
@@ -2626,6 +2623,13 @@
       "status": "done",
       "commit": "704a5fd",
       "tests": 1995
+    },
+    {
+      "at": "2026-12-28T17:22:14+08:00",
+      "id": "codex-collection-goal",
+      "status": "done",
+      "commit": "87bc8e1",
+      "tests": 2001
     }
   ]
 }
