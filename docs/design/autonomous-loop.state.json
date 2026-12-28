@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T05:50:22+08:00",
+  "updated_at": "2026-12-29T05:55:31+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "home-stage-progress",
+    "id": "stage-cleared-mark",
     "status": "completed",
-    "commit": "4617eed",
-    "at": "2026-12-29T05:18:28+08:00"
+    "commit": "5f5e694",
+    "at": "2026-12-29T05:55:31+08:00"
   },
   "items": [
     {
@@ -2431,18 +2431,17 @@
       "order": 183,
       "title": "选关页已通关标记（meta.cleared_stages）",
       "acceptance": "选关页显示已通关标记：platform GameSave meta 新增 cleared_stages（Array 去重，老存档缺字段回落 []，走 GameSaveNormalize.as_id_list；DEFAULT_META + _normalize_meta）；GameSaveProgress.finish_run 在 cleared 且 stage_id 非空时记入（失败不记、重复通关不重复、旧两参调用不记）；core/stage_service.gd 新增纯函数 is_cleared(stage_id, meta)/mark_cleared(meta, stage_id)（不改入参、幂等）与 all_stage_meta entry 增 cleared 字段；view/stage_select_parts.gd make_card 在名字行右侧加 StageCleared_<id> 胶囊（visible = entry.cleared，文案 stage.cleared，绿色系无描边，不改已有 StageName/StageMeta/StageModifier/StageLock 节点名与文案）；双表 +1 key stage.cleared（451→452），i18n 计数断言三处同步；不改 sim 规则/平衡基线/不改 golden（选关页不在 golden）；新 tests/unit/test_stage_cleared_mark.gd ≥6 条（finish_run 记/不记/幂等/旧两参、meta 归一化与往返、StageService 纯函数与 all_stage_meta cleared、选关页 StageCleared 显隐与文案、locked 未解锁不显示/清空、en_US 无中文残留）；全量 GUT 计数达标无加载失败脚本、lint ok、golden 6/6 零像素差异、validate ok、python tools 全过、真渲染抽帧复核；AGENTS 与 docs 同步",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stage-cleared-mark",
+      "started_at": "2026-12-29T05:50:26+08:00",
+      "commit": "5f5e694",
+      "done_at": "2026-12-29T05:55:31+08:00",
+      "note": "选关页已通关标记：meta.cleared_stages + StageCleared 胶囊 + stage.cleared 双表 452",
+      "tests": 2122
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T17:54:09+08:00",
-      "id": "leader-screen-parts-extract",
-      "status": "done",
-      "commit": "97f660d",
-      "tests": 1735
-    },
     {
       "at": "2026-12-25T18:32:52+08:00",
       "id": "story-copy-data-extract",
@@ -2855,6 +2854,13 @@
       "status": "done",
       "commit": "4617eed",
       "tests": 2116
+    },
+    {
+      "at": "2026-12-29T05:55:31+08:00",
+      "id": "stage-cleared-mark",
+      "status": "done",
+      "commit": "5f5e694",
+      "tests": 2122
     }
   ]
 }
