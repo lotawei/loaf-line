@@ -64,7 +64,7 @@ func test_header_tabs_and_bottom_tab_bar_use_real_counts() -> void:
 	assert_eq(title.text, "图鉴")
 	var subtitle := page.find_child("CollectionSubtitle", true, false) as Label
 	assert_not_null(subtitle)
-	assert_eq(subtitle.text, "24 位伙伴 · 已收集 24", "副标读真实池子计数")
+	assert_eq(subtitle.text, "24 位伙伴 · 已收集 0", "副标读真实 seen_units 计数（空存档 0/24）")
 	for btn_name in ["BtnCodexSearch", "BtnCodexFilter"]:
 		var btn := page.find_child(btn_name, true, false) as Button
 		assert_not_null(btn, "Header 应有占位圆钮 %s" % btn_name)
@@ -290,7 +290,7 @@ func test_codex_redesign_follows_en_us_locale() -> void:
 	var ids := _pool()
 	assert_eq(
 		(page.find_child("CollectionSubtitle", true, false) as Label).text,
-		"24 companions · Collected 24"
+		"24 companions · Collected 0"
 	)
 	assert_eq((page.find_child("BtnTab_units", true, false) as Button).text, "Units 24/24")
 	assert_eq((page.find_child("BtnTab_habits", true, false) as Button).text, "Bonds 9/9")

@@ -40,6 +40,7 @@ const GRID_MARGIN := 28
 
 var _catalog: UnitCatalog
 var _ids: Array[String] = []
+var _seen: Array = []
 var _index: int = 0
 var _hooks: Dictionary = {}
 var _page: VBoxContainer
@@ -59,6 +60,11 @@ func build(parent: Control, catalog: UnitCatalog, hooks: Dictionary = {}) -> Con
 	_ids.clear()
 	for raw_id in RosterCatalog.pool_ids("pool_24"):
 		_ids.append(str(raw_id))
+	_seen.clear()
+	var raw_seen: Variant = hooks.get("seen_units", [])
+	if typeof(raw_seen) == TYPE_ARRAY:
+		for raw_uid in raw_seen as Array:
+			_seen.append(str(raw_uid))
 	_index = 0
 
 	_page = VBoxContainer.new()
@@ -94,6 +100,11 @@ func current_unit_id() -> String:
 	if _ids.is_empty():
 		return ""
 	return _ids[clampi(_index, 0, _ids.size() - 1)]
+
+
+func is_seen(unit_id: String) -> bool:
+	## 图鉴收集目标：该棋子是否已遇见（hooks.seen_units，缺省全未遇见）。
+	return _seen.has(unit_id)
 
 
 func select_index(index: int) -> void:
@@ -225,6 +236,10 @@ func _refresh_detail() -> void:
 	for child in _detail_chips.get_children():
 		_detail_chips.remove_child(child)
 		child.queue_free()
+	if not is_seen(uid):
+		_detail_chips.add_child(
+			CodexUnitsParts.make_unseen_chip(I18n.t("collection.unseen"), "CodexDetailUnseen")
+		)
 	_detail_chips.add_child(
 		_make_chip(str(model.get("row_label", "")), Color(UiArt.COL_ACCENT_LT, 0.55))
 	)

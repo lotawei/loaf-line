@@ -35,6 +35,34 @@ static func transparent_style(radius: int) -> StyleBoxFlat:
 	return sb
 
 
+static func make_unseen_chip(text: String, node_name: String) -> PanelContainer:
+	## 图鉴「未遇见」小角标（收集目标）：扁平纸底胶囊、无描边、不压暗立绘；24 只仍全员可看。
+	var chip := PanelContainer.new()
+	chip.name = node_name
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.set_meta("unseen_badge", true)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiArt.COL_PAPER_MID, 0.92)
+	sb.set_corner_radius_all(14)
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	chip.add_theme_stylebox_override("panel", sb)
+	var label := Label.new()
+	label.name = "UnseenLabel"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.95))
+	chip.add_child(label)
+	return chip
+
+
 static func build_detail(host, hero: Control) -> void:
 	var card := Panel.new()
 	card.name = "CodexDetailCard"
@@ -200,6 +228,12 @@ static func make_wall_card(host, unit_id: String) -> Control:
 	name_l.add_theme_font_size_override("font_size", 19)
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	col.add_child(name_l)
+	if not host.is_seen(unit_id):
+		var unseen: PanelContainer = CodexUnitsParts.make_unseen_chip(
+			I18n.t("collection.unseen"), "WallUnseen_%s" % unit_id
+		)
+		unseen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(unseen)
 	return btn
 
 

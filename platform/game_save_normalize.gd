@@ -18,6 +18,13 @@ static func as_id_list(value: Variant) -> Array:
 	return out
 
 
+static func as_sorted_id_list(value: Variant) -> Array:
+	## 已遇见棋子等集合型 id 列表：只留非空字符串、去重、字典序排序（缺字段/垃圾值 → []）。
+	var out := as_id_list(value)
+	out.sort()
+	return out
+
+
 static func as_bool(value: Variant, fallback: bool) -> bool:
 	if typeof(value) == TYPE_BOOL:
 		return bool(value)

@@ -1,11 +1,9 @@
 class_name GameSaveMeta
 extends RefCounted
 
-## GameSave 的元进度块（新手引导 / 战绩统计 / 局外金币 / 每日最佳 / 解锁登记）：
-## 原样从 platform/game_save.gd 迁出（行为零变化）。
-## 全 static，`host` 为 GameSave 实例：动态读 `host.store` 并调 `host.clear_run`
-## （不写具体类型以避免 class_name 循环引用，同 platform/game_save_settings.gd）。
-## 字段规范化走 GameSaveNormalize（单向依赖，不反向引用 GameSave）；宿主保留 const 别名与同名薄委托。
+## GameSave 的元进度块（新手引导 / 战绩统计 / 局外金币 / 每日最佳 / 解锁登记 / 已遇见棋子）：
+## 全 static，`host` 为 GameSave 实例：动态读 `host.store` 并调 `host.clear_run`（不写具体类型以避免
+## class_name 循环引用）。字段规范化走 GameSaveNormalize（不反向引用 GameSave）；宿主留 const 别名与薄委托。
 
 const SLOT_META := "meta"
 const DEFAULT_META := {
@@ -20,6 +18,7 @@ const DEFAULT_META := {
 	"coins": 0,
 	"stall_owned": [],
 	"stall_equipped": "",
+	"seen_units": [],
 }
 
 
@@ -156,5 +155,6 @@ static func _normalize_meta(src: Dictionary) -> Dictionary:
 		StallOffers.META_OWNED: owned,
 		StallOffers.META_EQUIPPED:
 		StallOffers.normalize_equipped(owned, src.get(StallOffers.META_EQUIPPED, "")),
+		"seen_units": GameSaveNormalize.as_sorted_id_list(src.get("seen_units", [])),
 	}
 	return out

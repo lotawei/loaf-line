@@ -183,6 +183,19 @@ func stall_equipped_title(args: Dictionary = {}) -> String:
 	return StallOffers.equipped_title(load_meta(), args)
 
 
+# —— 图鉴已遇见棋子（实现在 platform/game_save_collection.gd）——
+
+
+func seen_units() -> Array:
+	## 已遇见棋子 id（meta.seen_units，去重排序；老存档缺字段 → []）。
+	return GameSaveCollection.seen_units(self)
+
+
+func record_seen_units(ids: Array) -> Array:
+	## 并入新遇见的棋子（去重排序；有新增才落盘），返回本次新增 id。
+	return GameSaveCollection.record_seen_units(self, ids)
+
+
 # —— 进行中的一趟（断点续玩）——
 
 

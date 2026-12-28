@@ -57,7 +57,7 @@ func test_header_tabs_scroll_and_legacy_back_baseline() -> void:
 	assert_eq(title.get_theme_color("font_color"), UiArt.COL_INK)
 	var subtitle := header.find_child("CollectionSubtitle", true, false) as Label
 	assert_not_null(subtitle)
-	assert_eq(subtitle.text, I18n.t("collection.subtitle", {"total": 24, "collected": 24}))
+	assert_eq(subtitle.text, I18n.t("collection.subtitle", {"total": 24, "collected": 0}))
 	assert_eq(subtitle.position, Vector2(0, 68))
 	assert_eq(subtitle.size.x, 500.0)
 	var search := header.find_child("BtnCodexSearch", true, false) as Button

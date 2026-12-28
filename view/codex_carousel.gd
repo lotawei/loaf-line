@@ -185,6 +185,12 @@ static func make_side_card(
 	name_l.add_theme_font_size_override("font_size", 24)
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	host._place(btn, name_l, Vector2(0, 200), Vector2(220, 34))
+	if not host.is_seen(unit_id):
+		## 「未遇见」角标：底部居中纸胶囊（无描边、不压暗立绘）。
+		var unseen: PanelContainer = CodexUnitsParts.make_unseen_chip(
+			I18n.t("collection.unseen"), "%sUnseen" % node_name
+		)
+		host._place(btn, unseen, Vector2(66, 264), Vector2(88, 28))
 
 	var rarity := str(def.get("rarity", "common"))
 	var rarity_l := Label.new()
@@ -255,6 +261,12 @@ static func make_center_card(host: RefCounted, unit_id: String) -> Control:
 	name_l.add_theme_font_override("font", host._bold_font())
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	host._place(card, name_l, Vector2(12, 398), Vector2(376, 58))
+	if not host.is_seen(unit_id):
+		## 「未遇见」角标：卡右上角（不遮名字/立绘、不压暗、不描边）。
+		var unseen: PanelContainer = CodexUnitsParts.make_unseen_chip(
+			I18n.t("collection.unseen"), "CarouselCenterUnseen"
+		)
+		host._place(card, unseen, Vector2(300, 14), Vector2(84, 30))
 
 	var chips := HBoxContainer.new()
 	chips.name = "CarouselCenterChips"

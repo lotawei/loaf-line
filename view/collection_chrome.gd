@@ -71,8 +71,12 @@ static func build_header(host) -> void:
 
 	var subtitle := Label.new()
 	subtitle.name = "CollectionSubtitle"
-	var total := RosterCatalog.pool_ids("pool_24").size()
-	subtitle.text = I18n.t("collection.subtitle", {"total": total, "collected": total})
+	var total := CodexCollection.total()
+	var collected := CodexCollection.collected_count(host._meta)
+	if CodexCollection.is_full(host._meta):
+		subtitle.text = I18n.t("collection.subtitle_full", {"total": total})
+	else:
+		subtitle.text = I18n.t("collection.subtitle", {"total": total, "collected": collected})
 	subtitle.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	subtitle.add_theme_font_size_override("font_size", 22)
 	subtitle.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))

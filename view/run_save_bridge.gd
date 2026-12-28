@@ -73,6 +73,7 @@ func save_breakpoint() -> void:
 		return
 	var phase := int(snap.get("phase", -1))
 	var game_save := GameSave.new()
+	_record_seen_units(run, game_save)
 	var daily_date := _daily_date()
 	if daily_date != "":
 		## 每日挑战独立于主线存档：不写/不清 run 槽，只在整趟通关/失败时合并当日最佳。
@@ -102,6 +103,36 @@ func save_breakpoint() -> void:
 			int(snap.get("wins", 0))
 		)
 		_notify_unlocks(new_ids)
+
+
+func _record_seen_units(run: RunLoop, game_save: GameSave) -> void:
+	## 图鉴收集目标：本局出现在货架 / 场上 / 备战席 / 战斗（敌阵）的棋子记入 meta.seen_units，
+	## 只计 pool_24（CodexCollection.filter_pool）；主线与每日挑战共用，不改规则、不动 run 快照语义。
+	var ids: Array = CodexCollection.filter_pool(_collect_seen_units(run))
+	if ids.is_empty():
+		return
+	game_save.record_seen_units(ids)
+
+
+func _collect_seen_units(run: RunLoop) -> Array:
+	var out: Array = []
+	for raw_offer in run.shop_offers():
+		if typeof(raw_offer) == TYPE_DICTIONARY:
+			_push_seen_id(out, (raw_offer as Dictionary).get("unit_id", ""))
+	for slot in Board.SLOT_COUNT:
+		_push_seen_id(out, run.field_piece(slot).get("unit_id", ""))
+	for index in run.bench_count():
+		_push_seen_id(out, run.bench_piece(index).get("unit_id", ""))
+	if run.battle() != null:
+		for slot in Board.SLOT_COUNT:
+			_push_seen_id(out, run.enemy_field_piece(slot).get("unit_id", ""))
+	return out
+
+
+func _push_seen_id(out: Array, raw: Variant) -> void:
+	var uid := str(raw) if raw != null else ""
+	if uid != "":
+		out.append(uid)
 
 
 func _notify_unlocks(ids: Array) -> void:
