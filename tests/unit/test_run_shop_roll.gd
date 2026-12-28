@@ -17,7 +17,7 @@ func test_run_loop_thin_delegates_and_source_contract() -> void:
 	var loop_src := FileAccess.get_file_as_string("res://sim/run_loop.gd")
 	var lines := loop_src.strip_edges(false, true).split("\n")
 	assert_lte(lines.size(), 650, "run_loop.gd 迁出后 ≤650 行测锁")
-	assert_lte(lines.size(), 610, "run_loop.gd 迁出后 ≤610 行（实测 608；验收原估 605 不可达）")
+	assert_lte(lines.size(), 505, "run_loop.gd 迁出后 ≤505 行（run-loop-boot-extract 后实测 503）")
 	assert_true(loop_src.contains("func _roll_shop_event() -> void:"), "_roll_shop_event 同名薄委托保留")
 	assert_true(loop_src.contains("func _roll_shop() -> void:"), "_roll_shop 同名薄委托保留")
 	assert_true(
