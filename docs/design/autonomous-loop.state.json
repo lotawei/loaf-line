@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T07:18:41+08:00",
+  "updated_at": "2026-12-29T07:29:13+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-habit-carriers",
+    "id": "codex-search-all-tabs",
     "status": "completed",
-    "commit": "c630237",
-    "at": "2026-12-29T06:45:29+08:00"
+    "commit": "837149f",
+    "at": "2026-12-29T07:29:13+08:00"
   },
   "items": [
     {
@@ -2457,18 +2457,15 @@
       "order": 185,
       "title": "特色：图鉴搜索扩展到饰品 / 羁绊 / 手记三个分段",
       "acceptance": "图鉴搜索钮在饰品/羁绊/手记分段也能弹（toggle_panel 去掉 units-only 限制）；view/codex_search.gd 新增纯函数 entry_matches/filter_item_ids/filter_habit_ids/filter_journal_entries（子串大小写不敏感：id + 当前语言 content_text 名字/效果/代价/说明/tier 文案，空 query 原样返回），placeholder 按分段（units 沿用 collection.search_placeholder，其它分段新 key collection.search_placeholder_plain）；view/collection_cards.gd 新增 static populate_list(host, cards) 与 search_empty_card()（无命中落 CodexSearchEmpty 纸卡 CodexSearchEmptyTitle/CodexSearchEmptyHint，无描边，走 collection.search_empty_generic + collection.search_empty_hint），collection_screen._rebuild_list 非棋子段改调 helper 且仍 ≤340 行；双表 +2 key（453→455），三处 i18n 计数同步 455；新 tests/unit/test_codex_search_all_tabs.gd（纯函数过滤/三段 UI 搜索/空态/切 tab 保留 query/en_US 无中文/720×1560 不溢出），test_codex_search.gd 非棋子不弹面板断言更新为可弹；不改 sim/存档/平衡；golden 6/6 零差异；capture_codex_search.gd 补饰品/羁绊搜索帧",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "837149f",
+      "done_at": "2026-12-29T07:29:13+08:00",
+      "note": "图鉴搜索扩展到饰品/羁绊/手记三段（CodexSearchFilters + populate_list + CodexSearchEmpty，双表 455）",
+      "tests": 2137
     }
   ],
   "history": [
-    {
-      "at": "2026-12-25T19:09:47+08:00",
-      "id": "leader-runtime-effects-extract",
-      "status": "done",
-      "commit": "2543fec",
-      "tests": 1750
-    },
     {
       "at": "2026-12-25T19:51:52+08:00",
       "id": "philosophy-passives-halves-extract",
@@ -2881,6 +2878,13 @@
       "status": "done",
       "commit": "c630237",
       "tests": 2128
+    },
+    {
+      "at": "2026-12-29T07:29:13+08:00",
+      "id": "codex-search-all-tabs",
+      "status": "done",
+      "commit": "837149f",
+      "tests": 2137
     }
   ]
 }
