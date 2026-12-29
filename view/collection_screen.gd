@@ -1,15 +1,8 @@
 class_name CollectionScreen
 extends RefCounted
 
-## 图鉴页组件（collection 路由页复用；设计稿 docs/design/ui-redesign/home-codex-redesign.md §3）：
-## Header（图鉴 56 + 副标真实计数 + 搜索/筛选圆钮）+ 分段标签四页（棋子 / 饰品 / 羁绊 / 手记）
-## + 滚动内容 + 底部 HomeTabBar（图鉴 active）。
-## 棋子页：CodexUnitsView（2.5D 轮播 + 详情卡 + 图鉴墙 + 完整 24 只网格）；饰品：data/items/*.json 全量；
-## 羁绊：data/habits/*.json 全量；手记：data/meta/unlocks.json 局外解锁彩蛋（判定读 hooks.meta 派生）。
-## 只读数据 + 传入 hooks（on_back / meta），不读写存档；滚动条隐藏（无灰色条）。
-## 「技能详情 ›」接已有 SkillInfoPanel（readonly）；文案全部走 i18n key。
-
-## 外壳构建块已迁到 view/collection_chrome.gd（常量真值在 helper，宿主留别名）。
+## 图鉴页组件（collection 路由；设计稿 docs/design/ui-redesign/home-codex-redesign.md §3）：Header 56 + 搜索/筛选圆钮
+## + 分段四页（CodexUnitsView 轮播/详情/图鉴墙/网格；饰品/羁绊/手记读 data 与 hooks.meta）+ HomeTabBar；块在 collection_chrome/tabs/cards，只读不写存档。
 const TABS := CollectionChrome.TABS
 const TAB_BUTTON_NAMES := CollectionChrome.TAB_BUTTON_NAMES
 const HEADER_POS := CollectionChrome.HEADER_POS
@@ -19,6 +12,9 @@ const TABS_POS := CollectionChrome.TABS_POS
 const TABS_SIZE := CollectionChrome.TABS_SIZE
 const SCROLL_TOP := CollectionChrome.SCROLL_TOP
 const SCROLL_HEIGHT := CollectionChrome.SCROLL_HEIGHT
+const TAB_RADIUS := CollectionTabs.TAB_RADIUS
+const TAB_FRACTION_KEY := CollectionTabs.TAB_FRACTION_KEY
+const TAB_JOURNAL_COUNT_KEY := CollectionTabs.TAB_JOURNAL_COUNT_KEY
 
 var _root: Control
 var _canvas: LogicalCanvas
@@ -48,16 +44,12 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_catalog.load_all()
 	_items = ItemCatalog.new()
 	_items.load_all()
-
 	_root = Control.new()
 	_root.name = "CollectionScreen"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.visible = false
 	parent.add_child(_root)
-
 	_root.add_child(UiArt.make_background())
-
-	## 与选关 / 带队人页同一套安全区：逻辑画布 720×1560 整体缩进刘海 / 底部横条安全区内。
 	_canvas = LogicalCanvas.new()
 	_canvas.name = "CollectionCanvas"
 	_root.add_child(_canvas)
@@ -65,13 +57,11 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	var vp := _root.get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_apply_safe_insets):
 		vp.size_changed.connect(_apply_safe_insets)
-
 	_content = Control.new()
 	_content.name = "CollectionContent"
 	_content.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_content.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_canvas.add_child(_content)
-
 	_build_header()
 	CodexFilter.wire_button(self)
 	CodexSearch.wire_button(self)
@@ -81,14 +71,11 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_build_scroll()
 	_build_tab_bar()
 	_build_legacy_back()
-
 	_skill_panel = SkillInfoPanel.new()
 	_skill_panel.name = "CodexSkillInfo"
 	_content.add_child(_skill_panel)
-
 	_refresh_tabs()
 	_rebuild_list()
-	## 切页入场：上浮 12px + 淡入 0.24s（参数读 motion.json → page_transition）。
 	UiMotionAnimator.attach_rise(_content)
 	return _root
 
@@ -98,7 +85,6 @@ func current_tab() -> String:
 
 
 func unit_filter() -> String:
-	## 当前棋子分段稀有度筛选（"" = 全部；取值见 CodexFilter.RARITIES）。
 	return _unit_filter
 
 
@@ -120,9 +106,8 @@ func select_tab(tab: String) -> void:
 
 
 func apply_safe_insets(insets: Dictionary) -> void:
-	if _canvas == null:
-		return
-	_canvas.set_safe_insets(insets)
+	if _canvas != null:
+		_canvas.set_safe_insets(insets)
 
 
 func _apply_safe_insets() -> void:
@@ -180,7 +165,6 @@ func _show_all_units() -> void:
 
 
 func _jump_to_grid_unit(unit_id: String) -> void:
-	## 网格卡点击回跳：在当前筛选 / 搜索子集定位 index → 轮播选中 + 滚回顶部；未知 id 安全 no-op。
 	var subset := CodexSearch.filter_ids(
 		CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
 	)
@@ -201,83 +185,23 @@ func _open_skill_detail(unit_id: String) -> void:
 
 
 func _refresh_tabs() -> void:
-	for tab_id in TABS:
-		var btn: Button = _tab_buttons.get(tab_id, null)
-		if btn == null:
-			continue
-		var active := str(tab_id) == _current_tab
-		btn.text = _tab_text(str(tab_id))
-		btn.set_meta("tab_active", active)
-		var color := UiArt.COL_INK if active else UiArt.COL_WOOD_DK
-		for color_key in [
-			"font_color", "font_hover_color", "font_pressed_color", "font_focus_color"
-		]:
-			btn.add_theme_color_override(color_key, color)
-		btn.add_theme_font_override(
-			"font", HomeTabBar.bold_font() if active else HomeTabBar.regular_font()
-		)
-		if active:
-			var active_style := _flat(
-				UiArt.COL_PAPER_HI, 34, Color(UiArt.COL_SHADOW, 0.12), 10, Vector2(0, 3)
-			)
-			btn.add_theme_stylebox_override("normal", active_style)
-			btn.add_theme_stylebox_override("hover", active_style)
-			btn.add_theme_stylebox_override("pressed", _flat(UiArt.COL_PAPER_HI, 34))
-		else:
-			btn.add_theme_stylebox_override("normal", _transparent_style(34))
-			btn.add_theme_stylebox_override("hover", _flat(Color(UiArt.COL_PAPER_HI, 0.35), 34))
-			btn.add_theme_stylebox_override("pressed", _transparent_style(34))
-		btn.add_theme_stylebox_override("focus", _transparent_style(34))
+	CollectionTabs.refresh_tabs(self)
 
 
 static func tab_label(tab: String) -> String:
-	## 标签文案走 i18n 表（collection.tab_units|items|habits|journal）。
-	var key := "collection.tab_%s" % tab
-	return I18n.t(key) if I18n.has(key) else tab
+	return CollectionTabs.tab_label(tab)
 
 
 func _tab_text(tab: String) -> String:
-	## 手记标签显示「已解锁/总数」；其余标签显示「条目/总数」（设计稿 fraction 格式）。
-	if tab == "journal":
-		return (
-			I18n
-			. t(
-				"collection.tab_journal_count",
-				{
-					"label": tab_label(tab),
-					"unlocked": UnlockTable.unlocked_count(_meta),
-					"total": UnlockTable.entries().size(),
-				}
-			)
-		)
-	return (
-		I18n
-		. t(
-			"collection.tab_fraction",
-			{
-				"label": tab_label(tab),
-				"n": _tab_count(tab),
-				"total": _tab_total(tab),
-			}
-		)
-	)
+	return CollectionTabs.tab_text(self, tab)
 
 
 func _tab_count(tab: String) -> int:
-	match tab:
-		"units":
-			return RosterCatalog.pool_ids("pool_24").size()
-		"items":
-			return _items.all_ids().size()
-		"habits":
-			return _catalog.habit_ids().size()
-		"journal":
-			return UnlockTable.entries().size()
-	return 0
+	return CollectionTabs.tab_count(self, tab)
 
 
 func _tab_total(tab: String) -> int:
-	return _tab_count(tab)
+	return CollectionTabs.tab_total(self, tab)
 
 
 func _rebuild_list() -> void:
@@ -287,6 +211,9 @@ func _rebuild_list() -> void:
 	_units_view = null
 	if _current_tab == "units":
 		_units_view = CodexUnitsView.new()
+		var subset := CodexSearch.filter_ids(
+			CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
+		)
 		_units_view.build(
 			_list,
 			_catalog,
@@ -296,10 +223,7 @@ func _rebuild_list() -> void:
 				"on_grid_card_pressed": func(unit_id: String) -> void: _jump_to_grid_unit(unit_id),
 				"seen_units": CodexCollection.seen_ids(_meta),
 				"star3_units": CodexCollection.star3_ids(_meta),
-				"unit_ids":
-				CodexSearch.filter_ids(
-					CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
-				),
+				"unit_ids": subset,
 			}
 		)
 		return
