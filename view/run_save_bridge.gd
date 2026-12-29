@@ -163,10 +163,20 @@ func _record_seen_items(run: RunLoop, game_save: GameSave, snap: Dictionary) -> 
 	## 图鉴饰品收集：货架 item 报 / 场上 / 备战席骨架的 item_id + 快照 run_items（本局获得过的饰品）
 	## 记入 meta.seen_items，只计 data/items 池（CodexCollection.item_filter_pool）；只读 run / 快照，
 	## 不改规则、不动 run 槽语义；无新增不写盘（不走 GameSave public 方法，直调 GameSaveCollection）。
+	## 首次遇见的新增 id 交给 run_demo.queue_item_seen_toasts（结算屏不叠收集提示，只入册）。
 	var ids: Array = CodexCollection.item_filter_pool(_collect_seen_items(run, snap))
 	if ids.is_empty():
 		return
-	GameSaveCollection.record_seen_items(game_save, ids)
+	var added: Array = GameSaveCollection.record_seen_items(game_save, ids)
+	if added.is_empty():
+		return
+	var phase := int(run.snapshot().get("phase", -1))
+	if phase == RunLoop.Phase.RUN_CLEAR or phase == RunLoop.Phase.RUN_OVER:
+		## 结算屏不叠收集提示（「新解锁」短条在那时播），照常入册。
+		return
+	if _demo == null or not _demo.has_method("queue_item_seen_toasts"):
+		return
+	_demo.queue_item_seen_toasts(added)
 
 
 func _collect_seen_items(run, snap: Dictionary) -> Array:

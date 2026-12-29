@@ -277,8 +277,8 @@ func test_i18n_tables_and_key_count() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(str(zh.get("settle.next_stage", "")), "下一关：{name}")
 	assert_eq(str(en.get("settle.next_stage", "")), "Next stage: {name}")
-	assert_eq(zh.size(), 490, "双表 489 → 490")
-	assert_eq(en.size(), 490)
+	assert_eq(zh.size(), 493, "双表 490 + 图鉴饰品新遇见 3 = 493")
+	assert_eq(en.size(), 493)
 
 
 func test_real_flow_run_clear_shows_next_stage_and_not_blocking() -> void:

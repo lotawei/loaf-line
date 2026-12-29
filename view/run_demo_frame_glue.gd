@@ -170,6 +170,40 @@ static func queue_seen_toasts(demo: Node, ids: Array) -> void:
 	)
 
 
+static func queue_item_seen_toasts(demo: Node, ids: Array) -> void:
+	## 图鉴饰品收集：首次遇见新饰品提示（与 queue_seen_toasts 对称，复用叙事节拍短条）。
+	## 一次 breakpoint 只弹一条：1 件报名字、多件报数量；名字只读数据内容文本，不改规则。
+	if demo._story_beat_toast == null or ids.is_empty():
+		return
+	var line := ""
+	if ids.size() == 1:
+		line = I18n.t("story.item_seen_line", {"name": _seen_item_name(str(ids[0]))})
+	else:
+		line = I18n.t("story.item_seen_line_many", {"count": ids.size()})
+	var key_ids := ", ".join(PackedStringArray(ids))
+	(
+		demo
+		. _story_beat_toast
+		. show_beat(
+			{
+				"key": "item_seen:%s" % key_ids,
+				"speaker": I18n.t("story.item_seen_speaker"),
+				"line": line,
+			},
+			story_beat_top_y(demo)
+		)
+	)
+
+
+static func _seen_item_name(item_id: String) -> String:
+	## 饰品显示名：data/items/<id>.json 原文作 fallback，内容文本覆盖（与图鉴饰品卡同源）。
+	var raw := item_id
+	var path := "res://data/items/%s.json" % item_id
+	if GameAssets.exists(path):
+		raw = str(GameAssets.json(path).get("name", item_id))
+	return I18n.content_text("items", item_id, "name", raw)
+
+
 static func _seen_unit_name(demo: Node, unit_id: String) -> String:
 	var catalog: Variant = demo.get("_catalog")
 	if catalog != null and catalog is UnitCatalog:

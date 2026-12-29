@@ -236,8 +236,8 @@ func test_wear_hint_i18n_tables_and_source_contract() -> void:
 	)
 	assert_eq(
 		zh.size(),
-		490,
-		"界面文案 key 数 474 + leader v2 10 + 结算本局金币 2 + 摊位气泡轮换 2 + 结算已解锁新关卡 1 + 结算下一关入口 1 = 490"
+		493,
+		"界面文案 key 数 474 + leader v2 10 + 结算本局金币 2 + 摊位气泡轮换 2 + 结算已解锁新关卡 1 + 结算下一关入口 1 + 图鉴饰品新遇见 3 = 493"
 	)
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 	var bar_src := FileAccess.get_file_as_string("res://view/title_screen_bar.gd")

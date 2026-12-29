@@ -205,6 +205,11 @@ func queue_seen_toasts(ids: Array) -> void:
 	RunDemoFrameGlue.queue_seen_toasts(self, ids)
 
 
+func queue_item_seen_toasts(ids: Array) -> void:
+	## 图鉴新遇见饰品短条接线：委托到 view/run_demo_frame_glue.gd（只提示，不改规则）。
+	RunDemoFrameGlue.queue_item_seen_toasts(self, ids)
+
+
 func _story_beat_top_y() -> float:
 	return RunDemoFrameGlue.story_beat_top_y(self)
 
