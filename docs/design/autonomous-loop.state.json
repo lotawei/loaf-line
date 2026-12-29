@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T12:45:24+08:00",
+  "updated_at": "2026-12-29T13:34:17+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ux-profile-v2",
+    "id": "ux-home-v2",
     "status": "completed",
-    "commit": "146090c",
-    "at": "2026-12-29T12:45:24+08:00"
+    "commit": "c5de62d",
+    "at": "2026-12-29T13:34:17+08:00"
   },
   "items": [
     {
@@ -2535,9 +2535,13 @@
       "order": 191,
       "title": "UX refresh · 首页 v2（顶部栏统一 64 高 + 统计条 + TitlePlaque 纸卡）",
       "acceptance": "按 docs/design/ui-redesign/ux-refresh.md §1 实现 Home 首页 v2：view/title_screen*.gd 顶部栏三件统一 64 高（HomeProfilePill 纸底圆角胶囊+52 头像+Lv 22 号；HomeCoinPill 64 高；BtnSettings 64×64 圆形纯图标，右侧组 gap 12 贴右、en_US 不撑宽）；底部统计条 HomeStats 三张等宽 210×100 卡（上排标签+32 圆底图标、下排 32 号等宽数值，仍由 _home_data() 真实数据驱动、HomeValueRoller 保留）；TitlePlaque 改纸卡 276×88 圆角 26 柔影替代重木框；保留契约节点名（HomeTopBar/HomeAvatar/HomeLevelLabel/HomeCoinPill/HomeCoinsLabel/BtnSettings/HomeStatCard_*/TitlePlaque）与 HomeTitleBadge；无描边；新/改测试（三件高度=64、统计卡等宽、TitlePlaque 尺寸、无描边、en_US 不溢出、空 meta 态）；golden 合法 --update --only=title（余 5 屏零差异）+ 真渲染抽帧 OCR 复核存 artifacts/；不改 sim/；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
+      "status": "done",
       "attempts": 0,
-      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）"
+      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）",
+      "commit": "c5de62d",
+      "done_at": "2026-12-29T13:34:17+08:00",
+      "note": "首页 v2：顶栏三件 64 高 + HomeStats 等宽 210×100 统计条 + TitlePlaque 纸卡 + trophy/flag 图标；golden title 重拍，余 5 屏零差异",
+      "tests": 2186
     },
     {
       "id": "ux-leader-v2",
@@ -2550,13 +2554,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T12:44:55+08:00",
-      "id": "habit-effects-halves-extract",
-      "status": "done",
-      "commit": "d92d914",
-      "tests": 1787
-    },
     {
       "at": "2026-12-27T13:29:39+08:00",
       "id": "ui-art-styles-extract",
@@ -2969,6 +2966,13 @@
       "status": "done",
       "commit": "146090c",
       "tests": 2178
+    },
+    {
+      "at": "2026-12-29T13:34:17+08:00",
+      "id": "ux-home-v2",
+      "status": "done",
+      "commit": "c5de62d",
+      "tests": 2186
     }
   ]
 }
