@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 188 | `codex-star3-progress` | 图鉴 3★ 收集进度可见化（Header 副标计数 + 轮播中卡 / 墙卡 3★ 角标） | Header 副标带 `3★ M`（zh「24 位伙伴 · 已收集 N · 3★ M」/ en 对齐）；中卡 `CarouselCenterStar3`、墙卡 `WallStar3_<id>` 仅达成建橙金胶囊（复用 `make_star3_chip`、无描边不遮立绘不遮名字、与 `WallUnseen` 同 badges 行）；双表 `collection.subtitle/subtitle_full` 加 `{star3}` + 新增 `collection.star3_short`（458→459）、三处 i18n 计数同步；en_US 副标 500 宽不溢出；新 `tests/unit/test_codex_star3_progress.gd` ≥5 条；不改 sim/存档/golden 6/6 零像素差异 | in_progress |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
