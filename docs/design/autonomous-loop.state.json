@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T17:49:48+08:00",
+  "updated_at": "2026-12-29T18:32:04+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "leader-parts-split",
+    "id": "codex-units-grid-split",
     "status": "completed",
-    "commit": "bb5eaec",
-    "at": "2026-12-29T17:49:42+08:00"
+    "commit": "defb9cb",
+    "at": "2026-12-29T18:31:32+08:00"
   },
   "items": [
     {
@@ -2597,18 +2597,23 @@
       "order": 196,
       "title": "技术债：view/codex_units_view.gd（471 行）网格块拆分",
       "acceptance": "技术债：view/codex_units_view.gd 471 行（codex-carousel/units-parts 拆后仍最大 view）→ 把下方 24 只网格块 _build_grid/_make_unit_card/_skill_label + 网格常量 GRID_MARGIN（及仅网格用到的样式/尺寸常量）拆到 view/codex_units_grid.gd（CodexUnitsGrid，全 static、host 为 CodexUnitsView 实例动态读 host._catalog/_ids/_page/_index 并调 host._place/_bold_font/select_index，不反向引用 CodexUnitsView 避免 class_name 循环）；codex_units_view.gd 保留同名薄委托与常量别名、471 → ≤340 行（test_codex_carousel 既有行数锁 480 保留）、helper ≤200 行；零画面变化（golden 6/6 零像素差异；真渲染抽帧 scripts/capture_codex_search.gd 与 capture_codex_star3.gd 逐字节一致 + OCR 复核）；新 tests/unit/test_codex_units_grid.gd（薄委托同源 + 网格 UnitCard_<id> 节点/坐标基线 + 源码契约 ≤340/≤200 + 不反向引用 + 全 static）；既有 test_codex_carousel/test_codex_redesign/test_codex_units_parts/test_codex_search/test_codex_star3_progress/test_codex_star3_mark 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
+      "status": "done",
+      "attempts": 0,
+      "commit": "defb9cb",
+      "done_at": "2026-12-29T18:31:32+08:00",
+      "note": "codex_units_view 网格块拆 codex_units_grid（338+154 行），零画面变化",
+      "tests": 2215
+    },
+    {
+      "id": "codex-grid-tap-jump",
+      "order": 197,
+      "title": "特色：图鉴下方网格卡点击 → 轮播选中该棋子并滚回顶部",
+      "acceptance": "特色小切片（view/ 只读表现层，不改 sim/存档/RNG）：图鉴「棋子」分段下方 24 只网格卡（view/codex_units_grid.gd make_unit_card）可点击——卡 mouse_filter 保持 MOUSE_FILTER_PASS 不新建按钮节点、不改节点名/尺寸/配色/无描边，gui_input 判断鼠标左键（且 ScreenTouch）松开（卡内 Label/TextureRect mouse_filter=IGNORE 不抢事件）→ 调 host hook（CodexUnitsView hooks.on_grid_card_pressed 传 unit_id，缺省/空/未知 id 安全 no-op，不崩）；view/codex_units_view.gd 只透传 hook（不新增 public 方法外门面，保持 338 行 ≤340 与现有薄委托）；view/collection_screen.gd 传 hook：在当前过滤子集（unit_ids / 搜索 / 稀有度）里定位 index → _units_view.select_index(index)（轮播/圆点/详情/图鉴墙同源切到该棋子）+ _scroll.scroll_vertical = 0 滚回上方 hero（轮播/详情可见）；不命中索引不滚；若加 tooltip/hint 文案必须走 i18n 双表并同步 i18n 计数台账，否则 key 数不变；新 tests/unit/test_codex_grid_tap.gd（点击网格卡切轮播+详情同步、ScrollContainer 真滚回 0、空/未知 id/无 hook 不崩、网格卡节点·样式·无描边不变、源码契约）；既有 test_codex_* 断言不改；零画面变化静帧（golden 6/6 零像素差异，图鉴不在 golden；capture_codex_search/capture_codex_star3 抽帧逐字节一致）；门槛：全量 GUT 2215+新增、lint ok、validate ok、python tools 全过、提交无 .import/.uid/.translation",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T16:15:48+08:00",
-      "id": "title-screen-parts-halves-extract",
-      "status": "done",
-      "commit": "7c622ed",
-      "tests": 1817
-    },
     {
       "at": "2026-12-27T17:05:27+08:00",
       "id": "debug-motion-lab-extract",
@@ -3021,6 +3026,13 @@
       "status": "done",
       "commit": "bb5eaec",
       "tests": 2210
+    },
+    {
+      "at": "2026-12-29T18:31:32+08:00",
+      "id": "codex-units-grid-split",
+      "status": "done",
+      "commit": "defb9cb",
+      "tests": 2215
     }
   ]
 }
