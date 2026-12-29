@@ -197,6 +197,16 @@ func show_settle() -> void:
 	_demo._settle_note.text = RunDemoCopy.settle_note(note, hearts, max_hearts, wins, wins_to_clear)
 	RunBattleAwards.refresh(_demo._settle_panel, _demo._run.last_battle_report)
 	RunItemCosts.refresh(_demo._settle_panel, _demo._run)
+	## 首次刷新发生在 save_breakpoint() 之前（那边才把新解锁 id 写进 _run_new_stage_unlocks），
+	## 这里先按 pre_meta 预览同口径的新解锁关卡，随后落盘结果保持一致。
+	var new_stage_ids: Array = _demo._run_new_stage_unlocks
+	if new_stage_ids.is_empty() and int(snap["phase"]) == RunLoop.Phase.RUN_CLEAR:
+		new_stage_ids = _demo._save_bridge._new_stage_unlocks(_demo._run)
+	SettleStageUnlock.refresh(
+		_demo._settle_panel,
+		_demo._run,
+		{"daily_date": str(_demo._daily_date), "new_stage_ids": new_stage_ids}
+	)
 	SettleCoinReward.refresh(
 		_demo._settle_panel,
 		_demo._run,

@@ -246,6 +246,7 @@ static func _enter_prebuilt_run(host, demo, resuming: bool) -> bool:
 			demo._run.load_stage_tables(host._pending_stage_id)
 			demo._run.start_run(1)
 			demo._run_end_recorded = false
+			demo._run_new_stage_unlocks = []
 		if host._pending_leader_id != "":
 			demo._run.apply_leader(host._pending_leader_id)
 		if demo.has_method("_refresh_phase"):

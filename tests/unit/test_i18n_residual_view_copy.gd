@@ -91,13 +91,13 @@ func test_en_us_tables_aligned_and_no_cjk_on_new_keys() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(
 		en.size(),
-		488,
+		489,
 		(
 			"界面文案表 310 + 32 + 38 - title.daily 去重 + 首页 13 + 图鉴重设计 9"
 			+ " + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14 + 摊位 16 + 结算本局代价 1 + 关卡规则 5"
 			+ " + 每日分享 11 + 图鉴收集 2 + 战斗双方羁绊 2 + 图鉴新遇见 3 + 设置动效 1 + 图鉴搜索 4 + 选关已通关 1"
 			+ " + 图鉴羁绊携带者 1 + 图鉴全分段搜索 2 + 技能面板升星提示 2 + 图鉴 3★ 标记 1 + 摊位佩戴提示 1"
-			+ " + 结算本局金币 2 + 摊位气泡轮换 2"
+			+ " + 结算本局金币 2 + 摊位气泡轮换 2 + 结算已解锁新关卡 1"
 		)
 	)
 	var zh_keys: Array = zh.keys()

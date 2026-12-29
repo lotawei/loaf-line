@@ -63,6 +63,7 @@ static func _build_settle_card(demo: Node, callbacks: Dictionary) -> void:
 	RunBattleAwards.build(panel)
 	StorySettlePanel.build(panel)
 	RunItemCosts.build(panel)
+	SettleStageUnlock.build(panel)
 	SettleCoinReward.build(panel)
 	DailyShareCard.build(panel, {"on_toast": callbacks.get("on_toast", Callable())})
 	var btn := Button.new()

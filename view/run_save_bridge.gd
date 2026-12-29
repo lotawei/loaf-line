@@ -31,6 +31,7 @@ func start_or_resume(snapshot: Dictionary, leader_id: String) -> void:
 	## 新开一趟（start_run + 可选带队人），或从断点快照恢复；两者最后都刷新相位。
 	## 每日挑战按日期 seed 开局（DailyChallenge.seed_for_date），主线仍固定 seed 1。
 	_demo._run_end_recorded = false
+	_demo._run_new_stage_unlocks = []
 	if not snapshot.is_empty() and RunSnapshot.restore(_demo._run, snapshot):
 		_reset_transient()
 		_restore_story_beats(snapshot)
@@ -59,6 +60,7 @@ func restore(snapshot: Dictionary) -> bool:
 	if not RunSnapshot.restore(_demo._run, snapshot):
 		return false
 	_demo._run_end_recorded = false
+	_demo._run_new_stage_unlocks = []
 	_reset_transient()
 	_restore_story_beats(snapshot)
 	_demo._refresh_phase()
@@ -97,6 +99,9 @@ func save_breakpoint() -> void:
 		if bool(_demo._run_end_recorded):
 			return
 		_demo._run_end_recorded = true
+		if phase == RunLoop.Phase.RUN_CLEAR:
+			## 新解锁关卡：必须在 finish_run 写入 meta 之前按 pre_meta 判定（只读展示用）。
+			_demo._run_new_stage_unlocks = _new_stage_unlocks(run, game_save)
 		var new_ids: Array = game_save.finish_run(
 			phase == RunLoop.Phase.RUN_CLEAR,
 			int(snap.get("round_index", 1)),
@@ -104,6 +109,25 @@ func save_breakpoint() -> void:
 			int(snap.get("wins", 0))
 		)
 		_notify_unlocks(new_ids)
+
+
+func _new_stage_unlocks(run, game_save: GameSave = null) -> Array:
+	## 本次通关新解锁的关卡 id：StageService.stages_unlocked_by(stage_id) 里 pre_meta 尚未解锁的。
+	## 只读判定（不改存档 / run 快照 / 规则）；每日挑战不解锁关卡；非 RUN_CLEAR 返回空。
+	if run == null:
+		return []
+	if _daily_date() != "":
+		return []
+	var snap: Dictionary = run.snapshot()
+	if int(snap.get("phase", -1)) != RunLoop.Phase.RUN_CLEAR:
+		return []
+	var save_obj: GameSave = game_save if game_save != null else GameSave.new()
+	var pre_meta: Dictionary = save_obj.load_meta()
+	var out: Array = []
+	for stage_key in StageService.stages_unlocked_by(str(snap.get("stage_id", run._stage_id))):
+		if not StageService.is_unlocked(stage_key, pre_meta):
+			out.append(stage_key)
+	return out
 
 
 func _record_seen_units(run: RunLoop, game_save: GameSave) -> void:

@@ -47,6 +47,9 @@ var _catalog: UnitCatalog
 var _run: RunLoop
 var _save_bridge: RunSaveBridge
 var _run_end_recorded: bool = false
+## 本次通关（RUN_CLEAR）新解锁的关卡 id：save_breakpoint 在 finish_run 前按 pre_meta 算好，
+## 结算卡 SettleStageUnlock 只读展示；开新趟 / 恢复 / 切关时清空。
+var _run_new_stage_unlocks: Array = []
 var _hooks: AnimHooks
 var _feedback: FeedbackScheduler
 var _shell: IosShell
