@@ -445,6 +445,7 @@
     "stall.equip_success": "Now wearing · {name}",
     "stall.insufficient": "Not enough coins",
     "stall.empty": "The shelf is empty for now. Come back later.",
+    "stall.wear_hint": "Worn titles show on Home and Me pages",
     "daily.share.tag": "#LoafLine Daily Challenge #{date}",
     "daily.share.tag_plain": "#LoafLine Daily Challenge",
     "daily.share.date": "Date: {date}",

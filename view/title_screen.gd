@@ -19,6 +19,9 @@ var _tab_bar: HomeTabBar
 var _boss: BossLady
 var _level_label: Label
 var _coins_label: Label
+var _coin_pill: Control
+var _title_badge: Panel
+var _title_badge_label: Label
 var _stage_tag_label: Label
 var _wins_label: Label
 var _codex_label: Label
@@ -167,6 +170,7 @@ func refresh_home(data: Dictionary) -> void:
 	var streak := maxi(int(data.get("daily_streak", 0)), 0)
 	_streak_badge.visible = streak > 0
 	_streak_label.text = I18n.t("home.streak_days", {"n": streak})
+	TitleScreenBadge.refresh(self, data)
 
 
 func _roll_value(roller: HomeValueRoller, label: Label, value: int, final_text: String) -> void:

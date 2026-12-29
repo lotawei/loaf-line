@@ -242,7 +242,7 @@ func test_thin_delegates_match_helpers_and_source_contract() -> void:
 	assert_lte(parts_src.split("\n").size(), 90, "title_screen_parts.gd ≤ 90 行（薄委托）")
 	assert_lte(bar_src.split("\n").size(), 240, "title_screen_bar.gd 行数上限")
 	assert_lte(main_src.split("\n").size(), 230, "title_screen_main.gd 行数上限")
-	var bar_body := bar_src.replace("TitleScreenBar", "")
+	var bar_body := bar_src.replace("TitleScreenBar", "").replace("TitleScreenBadge", "")
 	assert_true(bar_body.find("TitleScreen") < 0, "bar 不反向引用宿主类/parts")
 	assert_true(bar_body.find("TitleScreenMain") < 0, "bar 不引用 main（单向依赖）")
 	var main_body := main_src.replace("TitleScreenMain", "").replace("TitleScreenBar", "")

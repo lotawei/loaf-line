@@ -89,6 +89,7 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_build_bubble()
 	_build_shelf()
 	_build_cta()
+	StallScreenBuild.build_wear_hint(self)
 	_build_toast()
 	_build_tab_bar()
 	_populate_shelf(StallOffers.offers())

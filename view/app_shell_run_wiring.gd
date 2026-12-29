@@ -38,6 +38,8 @@ static func home_data(_host) -> Dictionary:
 		"deepest": int(meta.get("best_round", 0)),
 		"daily_streak":
 		DailyChallenge.streak_days(meta.get("daily_best", {}), DailyChallenge.today_date_key()),
+		## 当前佩戴称号明文（摊位佩戴后回首页 TopBar 胶囊可见；未佩戴空串 → 不显示不占位）。
+		"title": GameSave.new().stall_equipped_title(),
 	}
 
 

@@ -24,6 +24,8 @@ const TOAST_POS := Vector2(48, 1300)
 const TOAST_SIZE := Vector2(624, 36)
 const TOAST_HOLD_S := 1.4
 const TOAST_FADE_S := 0.35
+const WEAR_HINT_POS := Vector2(48, 1348)
+const WEAR_HINT_SIZE := Vector2(624, 32)
 
 
 static func initial_meta(hooks: Dictionary) -> Dictionary:
@@ -177,6 +179,21 @@ static func build_shelf(host) -> void:
 
 static func build_cta(host) -> void:
 	StallScreenParts.build_cta(host)
+
+
+static func build_wear_hint(host) -> void:
+	## 佩戴说明常驻一行（队列 `stall-title-wear-visible`）：CTA 下、toast 下、底部 tab 之上。
+	var hint := Label.new()
+	hint.name = "StallWearHint"
+	hint.text = I18n.t("stall.wear_hint")
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hint.position = WEAR_HINT_POS
+	hint.size = WEAR_HINT_SIZE
+	hint.add_theme_font_size_override("font_size", 18)
+	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.62))
+	host._content.add_child(hint)
 
 
 static func build_toast(host) -> void:

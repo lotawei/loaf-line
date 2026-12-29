@@ -73,7 +73,7 @@ static func build_top_bar(host, content: Control) -> void:
 	host._level_label.add_theme_font_size_override("font_size", 24)
 	host._level_label.add_theme_color_override("font_color", UiArt.COL_INK)
 	host._level_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	place(bar, host._level_label, Vector2(78, 14), Vector2(240, 42))
+	place(bar, host._level_label, Vector2(78, 14), Vector2(240, 32))
 
 	## 金币胶囊：coin 图标 + 数字（数字为真实存档值，缺省 0）。
 	var coin_pill := Panel.new()
@@ -84,6 +84,7 @@ static func build_top_bar(host, content: Control) -> void:
 		flat(Color(UiArt.COL_PAPER_HI, 0.92), 24, Color(UiArt.COL_SHADOW, 0.12), 8, Vector2(0, 3))
 	)
 	place(bar, coin_pill, Vector2(392, 12), Vector2(156, 48))
+	host._coin_pill = coin_pill
 	var coin_icon := TextureRect.new()
 	coin_icon.name = "HomeCoinIcon"
 	coin_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -117,6 +118,8 @@ static func build_top_bar(host, content: Control) -> void:
 	settings.pressed.connect(host.hooks_callback("on_settings"))
 	place(bar, settings, Vector2(560, 12), Vector2(104, 48))
 	fit_settings_row(bar, coin_pill, settings)
+	## 当前佩戴称号纸胶囊（未佩戴隐藏不占位）：标题木牌之上、昵称行右侧或下方第二行。
+	TitleScreenBadge.build(host, bar)
 
 
 static func fit_settings_row(bar: Control, coin_pill: Control, settings: Control) -> void:

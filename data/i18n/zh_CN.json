@@ -445,6 +445,7 @@
     "stall.equip_success": "已佩戴 · {name}",
     "stall.insufficient": "金币不足",
     "stall.empty": "货架暂时空了，过几天再来看看。",
+    "stall.wear_hint": "佩戴后会显示在首页与我的页",
     "daily.share.tag": "#趴趴战线 今日挑战 #{date}",
     "daily.share.tag_plain": "#趴趴战线 今日挑战",
     "daily.share.date": "日期：{date}",
