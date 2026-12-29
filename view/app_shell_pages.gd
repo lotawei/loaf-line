@@ -26,6 +26,7 @@ static func build_static_pages(host) -> void:
 				"on_collection": host._on_open_collection,
 				"on_profile": host._on_open_profile,
 				"on_stall": host._on_open_stall,
+				"on_stage_select": host._show_stage_select,
 				"on_daily": host._on_open_daily_challenge,
 				"on_home": Callable(),
 			},

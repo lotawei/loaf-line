@@ -157,6 +157,7 @@ static func build_stats(host, content: Control) -> void:
 			"icon": "trophy",
 			"color": UiArt.COL_ACCENT,
 			"tint": Color("FFE3CC"),
+			"hook": "on_profile",
 		},
 		{
 			"id": "codex",
@@ -164,6 +165,7 @@ static func build_stats(host, content: Control) -> void:
 			"icon": "book_open",
 			"color": UiArt.COL_TEAL,
 			"tint": Color("DCEBE8"),
+			"hook": "on_collection",
 		},
 		{
 			"id": "deepest",
@@ -171,6 +173,7 @@ static func build_stats(host, content: Control) -> void:
 			"icon": "flag",
 			"color": UiArt.COL_WOOD,
 			"tint": Color(UiArt.COL_PAPER_HI, 0.8),
+			"hook": "on_stage_select",
 		},
 	]
 	var card_w := (656.0 - 12.0 * 2.0) / 3.0
@@ -180,7 +183,8 @@ static func build_stats(host, content: Control) -> void:
 		var id := str(def["id"])
 		var card := Panel.new()
 		card.name = "HomeStatCard_%s" % id
-		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.gui_input.connect(TitleScreenMain.on_card_gui_input.bind(host, str(def["hook"])))
 		card.add_theme_stylebox_override(
 			"panel",
 			TitleScreenBar.flat(
@@ -252,3 +256,19 @@ static func build_stats(host, content: Control) -> void:
 					value,
 					func(n: int) -> String: return I18n.t("home.stat.deepest_value", {"n": n})
 				)
+
+
+static func on_card_gui_input(event: InputEvent, host, hook_key: String) -> void:
+	## 统计卡点击跳转：左键 / 触摸松开才触发（按下不拦事件、右键无效），走 host.hooks_callback(key)。
+	if not is_tap_release(event):
+		return
+	host.hooks_callback(hook_key).call()
+
+
+static func is_tap_release(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed
+	if event is InputEventScreenTouch:
+		return not (event as InputEventScreenTouch).pressed
+	return false
