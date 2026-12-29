@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T18:32:04+08:00",
+  "updated_at": "2026-12-29T19:15:33+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-units-grid-split",
+    "id": "codex-grid-tap-jump",
     "status": "completed",
-    "commit": "defb9cb",
-    "at": "2026-12-29T18:31:32+08:00"
+    "commit": "99ec6ea",
+    "at": "2026-12-29T19:15:04+08:00"
   },
   "items": [
     {
@@ -2609,18 +2609,23 @@
       "order": 197,
       "title": "特色：图鉴下方网格卡点击 → 轮播选中该棋子并滚回顶部",
       "acceptance": "特色小切片（view/ 只读表现层，不改 sim/存档/RNG）：图鉴「棋子」分段下方 24 只网格卡（view/codex_units_grid.gd make_unit_card）可点击——卡 mouse_filter 保持 MOUSE_FILTER_PASS 不新建按钮节点、不改节点名/尺寸/配色/无描边，gui_input 判断鼠标左键（且 ScreenTouch）松开（卡内 Label/TextureRect mouse_filter=IGNORE 不抢事件）→ 调 host hook（CodexUnitsView hooks.on_grid_card_pressed 传 unit_id，缺省/空/未知 id 安全 no-op，不崩）；view/codex_units_view.gd 只透传 hook（不新增 public 方法外门面，保持 338 行 ≤340 与现有薄委托）；view/collection_screen.gd 传 hook：在当前过滤子集（unit_ids / 搜索 / 稀有度）里定位 index → _units_view.select_index(index)（轮播/圆点/详情/图鉴墙同源切到该棋子）+ _scroll.scroll_vertical = 0 滚回上方 hero（轮播/详情可见）；不命中索引不滚；若加 tooltip/hint 文案必须走 i18n 双表并同步 i18n 计数台账，否则 key 数不变；新 tests/unit/test_codex_grid_tap.gd（点击网格卡切轮播+详情同步、ScrollContainer 真滚回 0、空/未知 id/无 hook 不崩、网格卡节点·样式·无描边不变、源码契约）；既有 test_codex_* 断言不改；零画面变化静帧（golden 6/6 零像素差异，图鉴不在 golden；capture_codex_search/capture_codex_star3 抽帧逐字节一致）；门槛：全量 GUT 2215+新增、lint ok、validate ok、python tools 全过、提交无 .import/.uid/.translation",
+      "status": "done",
+      "attempts": 0,
+      "commit": "99ec6ea",
+      "done_at": "2026-12-29T19:15:04+08:00",
+      "note": "网格卡左键/触摸松开 → hooks on_grid_card_pressed → collection_screen 过滤/搜索子集定位 select_index + 滚回顶部；零画面变化",
+      "tests": 2220
+    },
+    {
+      "id": "codex-empty-extract",
+      "order": 198,
+      "title": "技术债：codex_units_view 空态构建块拆出（338 行测锁 ≤340 只剩 2 行余量）",
+      "acceptance": "view/codex_units_view.gd 的 _build_empty（CodexEmpty/CodexEmptyCard/CodexEmptyMargin/CodexEmptyCol/CodexEmptyTitle/CodexEmptyHint）原样迁到 view/codex_units_parts.gd 的 static build_empty(host)（或独立 helper），view 留同名薄委托；节点名/文案/尺寸/样式逐字不变；新 tests/unit/test_codex_empty_state.gd；既有 codex 测试断言不改；view 行数明显下降（≤320）；零静帧画面变化（golden 6/6 + capture_codex_search 空态帧 sha256 逐字节一致）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T17:05:27+08:00",
-      "id": "debug-motion-lab-extract",
-      "status": "done",
-      "commit": "db5c2af",
-      "tests": 1823
-    },
     {
       "at": "2026-12-27T17:44:24+08:00",
       "id": "debug-vfx-lab-extract",
@@ -3033,6 +3038,13 @@
       "status": "done",
       "commit": "defb9cb",
       "tests": 2215
+    },
+    {
+      "at": "2026-12-29T19:15:04+08:00",
+      "id": "codex-grid-tap-jump",
+      "status": "done",
+      "commit": "99ec6ea",
+      "tests": 2220
     }
   ]
 }
