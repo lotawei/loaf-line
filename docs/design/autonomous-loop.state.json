@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T13:34:17+08:00",
+  "updated_at": "2026-12-29T15:04:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ux-home-v2",
+    "id": "ux-leader-v2",
     "status": "completed",
-    "commit": "c5de62d",
-    "at": "2026-12-29T13:34:17+08:00"
+    "commit": "5dd329d",
+    "at": "2026-12-29T15:04:59+08:00"
   },
   "items": [
     {
@@ -2548,19 +2548,16 @@
       "order": 192,
       "title": "UX refresh · 带队人页 v2（664×356 卡 + 阶段小格 + 底部悬浮栏）",
       "acceptance": "按 docs/design/ui-redesign/ux-refresh.md §2 实现 Leader 带队人页 v2：view/leader*.gd 三张带队人卡 664×356（y=166/538/910 间距 16 圆角 36；未选纸底 / 已选暖橙纸底+#FFEAD9 无描边+已选橙胶囊）；左列 LeaderSpritePlate 196×220 纸底 + 184 精灵（不透明不压暗 modulate 1）+ 起始/推荐胶囊；右列名字 40 ZCOOL + 定位短句 + 被动框 + 成长阶段框（3 个回合小格 leader.stage_round 摘要 + 阶段详情展开 SkillInfoCopy.leader_stage_rows 完整文案，toggle leader.stages_toggle/collapse）；Header 加 LeaderCountPill（leader.count_pill，3 位可选）；BtnLeaderContinue 断点入口（仅有存档显示）；底部 LeaderBottomBar（BtnLeaderBack 112×96 + BtnLeaderGo 渐变 CTA，未选禁用态不触发、选中恢复）；保留契约节点名（LeaderCardList/LeaderCard_*/LeaderSprite_*/LeaderStages*/LeaderStagesToggle_*/LeaderStagesDetail_*/BtnLeaderBack/BtnLeaderGo/BtnLeaderContinue）；文案双表新增 leader.* key 同步计数断言；720×1560 与 720×1400 无溢出；无描边；golden 合法 --update --only=leader（余 5 屏零差异）+ 真渲染抽帧 OCR 存 artifacts/；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
+      "status": "done",
       "attempts": 0,
-      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）"
+      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）",
+      "commit": "5dd329d",
+      "done_at": "2026-12-29T15:04:59+08:00",
+      "note": "带队人页 v2（Header/CountPill + 664×356 纸卡 + 阶段小格 + 底部栏），i18n 484 key",
+      "tests": 2189
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T13:29:39+08:00",
-      "id": "ui-art-styles-extract",
-      "status": "done",
-      "commit": "6a06088",
-      "tests": 1792
-    },
     {
       "at": "2026-12-27T14:13:10+08:00",
       "id": "combatant-resources-extract",
@@ -2973,6 +2970,13 @@
       "status": "done",
       "commit": "c5de62d",
       "tests": 2186
+    },
+    {
+      "at": "2026-12-29T15:04:59+08:00",
+      "id": "ux-leader-v2",
+      "status": "done",
+      "commit": "5dd329d",
+      "tests": 2189
     }
   ]
 }
