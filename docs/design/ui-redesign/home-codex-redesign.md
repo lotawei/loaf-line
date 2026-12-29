@@ -81,3 +81,7 @@
 ## 8. 2026-12-29 更新：看板娘换森系精灵
 
 `BossLady` 已按龙伟拍板（A：先精修再接入）将本体从手写 `_draw` 几何件替换为 Blender 5.2 程序化建模渲染的三层贴图：`art/ui/elf_lady_base.png`（本体）、`elf_lady_eyes.png`（眼睛+睫毛+眉，眨眼层）、`elf_lady_hair.png`（后发，点击轻摆层），同画幅 600×880 透明底、无描边；仍 300×440 落位 x:158,y:214，`BossEyes` / `BossTail` 两 Control 子层与呼吸/眨眼/点击动效契约不变；生成脚本 `/Users/work/loaf-line-artifacts/elf-lady-blender/elf_lady.py`。
+
+## 9. 2026-12-29 更新：莉拉变形动效（idle 动画）
+
+精灵定名「莉拉」（森林乐师 · 莉拉 / Forest Bard · Lyra）。看板娘拆出 `elf_lady_{head,lyre,hand}.png` 三新层（+ base/hair/eyes 共六层），`view/boss_lady_anim.gd` 用 `AnimationPlayer` 跑 `idle`（4s 循环：点头 / 琴轻摆浮沉 / 拨弦手每拍拨弦 / 金色音符飘出）与 `tap`（0.55s 拨弦爆发后自动回 idle）；根呼吸、眨眼、后发摆动仍由 `UiMotion` 代码驱动；`UiMotion.enabled=false` 或暂停树（golden）停播复位静止姿态。

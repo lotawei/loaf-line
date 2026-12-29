@@ -166,9 +166,15 @@ func test_title_screen_home_layout_nodes_and_boss_is_vector_drawn() -> void:
 	var boss := title.find_child("BossLady", true, false) as BossLady
 	assert_not_null(boss, "老板娘用 BossLady 自绘组件")
 	if boss != null:
-		assert_eq(boss.get_child_count(), 2, "老板娘 = 本体自绘 + BossTail/BossEyes 两个自绘分层")
+		assert_eq(
+			boss.get_child_count(),
+			6,
+			"看板娘 = 本体 + BossTail/BossLyre/BossHead/BossHand/BossNotes/BossAnim"
+		)
+		for layer_name in ["BossTail", "BossLyre", "BossHead", "BossHand", "BossNotes", "BossEyes"]:
+			assert_not_null(boss.find_child(layer_name, true, false), "看板娘分层：%s" % layer_name)
 		for child in boss.get_children():
-			assert_false(child is TextureRect, "老板娘子节点不是位图（纯自绘）")
+			assert_false(child is TextureRect, "看板娘分层是 Control 自绘贴图层（非 TextureRect）")
 		assert_eq(boss.size, BossLady.DESIGN_SIZE, "老板娘按设计稿 300×440 落位")
 	var bubble := title.find_child("BossBubbleLabel", true, false) as Label
 	assert_eq(bubble.text, I18n.t("home.bubble"), "气泡走 i18n key")
