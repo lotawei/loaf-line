@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T16:12:03+08:00",
+  "updated_at": "2026-12-29T17:06:30+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "settle-coin-reward",
+    "id": "profile-parts-split",
     "status": "completed",
-    "commit": "cc3dfa7",
-    "at": "2026-12-29T16:12:03+08:00"
+    "commit": "0eba61d",
+    "at": "2026-12-29T17:06:01+08:00"
   },
   "items": [
     {
@@ -2573,18 +2573,23 @@
       "order": 194,
       "title": "技术债：view/profile_screen_parts.gd（751 行）拆分",
       "acceptance": "技术债：view/profile_screen_parts.gd 751 行超过 420 红线 → 拆 view/profile_screen_chrome.gd（flat/paper_card/text_width/build_header/build_title_badge/section_title/stat_tile/attach_roller/display_value/as_int 等样式与 Header 块）+ view/profile_screen_cards.gd（build_battle_card/build_daily_card/build_journal_card/build_tab_bar 三张纸卡与 tab），host 为 ProfileScreen 实例动态读写 _content/_meta/_values/_card_index/_rollers 并调 host._on_back_hook；profile_screen_parts.gd 保留同名 static 薄委托与常量别名（TILE_H/TILE_H_TWO_LINE/TITLES_CARD_H 等真值迁 helper）、不反向引用 ProfileScreen；零画面变化（profile 不在 golden，抽帧对比 scripts/capture_profile.gd 的 profile_zh/profile_en 逐字节一致）；新 tests/unit/test_profile_parts_split.gd（薄委托同源 + 源码契约 ≤470/≤470 + 不反向引用 + 行数锁）+ 既有 test_profile_v2/test_profile_screen_parts 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
+      "status": "done",
+      "attempts": 0,
+      "commit": "0eba61d",
+      "done_at": "2026-12-29T17:06:01+08:00",
+      "note": "profile_screen_parts 751→308 拆 chrome(432)+cards(269)，薄委托+称号卡留 parts；抽帧逐字节一致；2202 全绿",
+      "tests": 2202
+    },
+    {
+      "id": "leader-parts-split",
+      "order": 195,
+      "title": "技术债：view/leader_parts.gd（714 行）拆分",
+      "acceptance": "技术债：view/leader_parts.gd 714 行（ux-leader-v2 刚落地）是仓内最大脚本 → 拆 view/leader_chrome.gd（常量真值 + flat/transparent_style/pill_label_style/place/text_width/build_chrome/build_header/build_card_list/build_continue/build_bottom_bar）+ view/leader_cards.gd（make_card/build_sprite_column/build_habit_row/leader_affinity_habit/habit_display_name/build_info_column/build_passive_box/build_stage_box/make_stage_step，单向复用 chrome）；leader_parts.gd 保留同名 static 薄委托（preload 转发，不出现 LeaderScreen 类名以免命中既有测试「去掉 LeaderParts 后不得含 LeaderScreen」思路）+ 常量别名（真值迁 chrome）、不反向引用 LeaderScreen；leader_screen.gd 零改动；零画面变化（leader 不在部分 golden？golden 有 leader 屏 → visual_check 6/6 零像素差异，另真渲染抽帧 scripts/capture_leader*.gd 或 capture_i18n_en_us 的 leader 屏逐字节/OCR 复核）；新 tests/unit/test_leader_parts_split.gd（薄委托同源 + 节点/坐标基线 + 源码契约行数锁 ≤470/≤420 + 不反向引用 + 全 static）；既有 test_leader_parts（行数锁 760 保留、函数名断言薄委托满足）/test_leader_layout 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T14:57:33+08:00",
-      "id": "stage-schema-checks-extract",
-      "status": "done",
-      "commit": "912ef23",
-      "tests": 1807
-    },
     {
       "at": "2026-12-27T15:35:38+08:00",
       "id": "game-save-parts-extract",
@@ -2997,6 +3002,13 @@
       "status": "done",
       "commit": "cc3dfa7",
       "tests": 2197
+    },
+    {
+      "at": "2026-12-29T17:06:01+08:00",
+      "id": "profile-parts-split",
+      "status": "done",
+      "commit": "0eba61d",
+      "tests": 2202
     }
   ]
 }
