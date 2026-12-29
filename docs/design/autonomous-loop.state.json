@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T05:46:59+08:00",
+  "updated_at": "2026-12-30T05:54:30+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "settle-next-stage",
+    "id": "stage-select-route-depart",
     "status": "completed",
-    "commit": "1dc85da",
-    "at": "2026-12-30T05:15:46+08:00"
+    "commit": "e1c1523",
+    "at": "2026-12-30T05:54:30+08:00"
   },
   "items": [
     {
@@ -2777,18 +2777,25 @@
       "order": 211,
       "title": "特色：选关路由页「出发」接通主壳开局（结算下一关→出发直接进带队人页，选完即开该关）",
       "acceptance": "特色：选关路由页「出发」接通主壳开局（结算「下一关」→选关页预选→出发 → 回主壳直接进带队人页，选完带队人即按该关开局，修「出发只回标题」断头）——`view/stage_select.gd:_on_depart(stage_id)` 仍校验 has_stage + is_unlocked 并 `StageService.select(stage_id)`，改为 `GameRouter.to_scene(GameRouter.ROUTE_MAIN, {\"action\": \"depart\", \"stage_id\": stage_id})`；`view/app_shell_run_wiring.gd:apply_route_action(host, args)` 增 `action == \"depart\"` 分支 → 新 static `begin_stage_depart(host, stage_id)`（关卡不存在/未解锁/空串安全 no-op；设 `_pending_stage_id = stage_id`、`_pending_daily_date = \"\"`、`_daily_mode = false`、`_pending_resume_snapshot = {}`、`StageService.select(stage_id)`，再 `host._show_leader()`）；`view/app_shell.gd:_on_leader_depart(leader_id)` 增分支：`_daily_mode` 原逻辑优先 → 否则 `_pending_stage_id != \"\"` 时直接 `_on_stage_depart(_pending_stage_id)`（跳二次选关，走既有校验 + record_run_started + story intro），否则 `_show_stage_select()` 原样；`_on_leader_back` / `_on_stage_back` / `on_exit_to_title` / `on_replay_requested` 清 `_pending_stage_id` 不残留下一趟；主流程 标题→开始冒险→带队人→选关→出发（`_pending_stage_id == \"\"`）与每日挑战支路行为零变化；新 `tests/unit/test_stage_select_route_depart.gd` ≥6 条（route page 出发带 action/stage_id 回 main、`apply_route_action` depart 校验与置态并进带队人页、带队人选完直开该关 run（`_run._stage_id` 正确）且 story intro 仍弹、锁定/未知/空 no-op、leader back 清 pending 回标题、主流程无 pending 仍走选关页、未知 action 仍 no-op、源码契约）；不改 sim 规则 / 存档字段 / i18n key（0 新 key）；golden 6/6 零像素差异；全门槛",
+      "status": "done",
+      "attempts": 1,
+      "branch": "auto/stage-select-route-depart",
+      "started_at": "2026-12-30T05:47:28+08:00",
+      "commit": "e1c1523",
+      "done_at": "2026-12-30T05:54:30+08:00",
+      "note": "选关路由页出发→main action=depart→带队人页→选完直开该关（跳二次选关）",
+      "tests": 2319
+    },
+    {
+      "id": "codex-item-collection",
+      "order": 212,
+      "title": "特色：图鉴饰品收集（seen_items 存档 + 饰品卡未遇见角标 + 收集计数）",
+      "acceptance": "特色：图鉴饰品收集目标（与棋子 `seen_units` 同款，补齐 12 饰品收集）——`platform/game_save_meta.gd` `DEFAULT_META` 新增 `seen_items: []`（`_normalize_meta` 走 `GameSaveNormalize.as_sorted_id_list`，老存档缺字段/坏值回落 `[]`）；`platform/game_save_collection.gd` 新增 `seen_items(host)` / `record_seen_items(host, ids) -> Array`（去重排序并入、只返回新增、无新增不写盘、不动 run 槽；不新增 `GameSave` public 方法，仍 40）；`sim/codex_collection.gd` 新增 `item_pool_ids()`（读 `data/items/*.json` 的 12 件 id 排序）/`item_total()`/`item_collected_count(meta)`/`item_is_seen(meta, item_id)`/`item_is_full(meta)`（只计 12 件池）；`view/run_save_bridge.gd:save_breakpoint` 调 `_record_seen_items`（扫 `run.shop_offers` 里 item 报的 item_id + 场上/备战席 `item_id` + 快照 `run_items`，只读 run）；图鉴：`view/collection_list.gd` 把 `seen_items` / `is_item_seen` 传 `CollectionCards.populate_list`，`view/collection_cards.gd:make_item_card` 未遇见饰品在卡右上建 `ItemUnseen_<id>` 纸胶囊角标（复用 `CodexUnitsParts.make_unseen_chip`，文案 `collection.unseen`，无描边、不隐藏图标不压暗）；饰品分段标题/计数在 `view/collection_tabs.gd` 的 `tab_count` 若现为固定件数 → 改 `item_collected_count`（full 走 full 文案，双表按需 1 key，若新增同步五处计数）；新 `tests/unit/test_codex_item_collection.gd` ≥6 条（空存档 0/12、record 只增写盘、池外注入不算、真实 save_breakpoint 记入、饰品卡未遇见角标与已遇见无角标、en_US 无中文、老存档缺字段回落）；不改 sim 规则 / 平衡 / RNG；golden 6/6 零像素差异；抽帧 `scripts/capture_codex_items_seen.gd`（artifacts `codex-item-collection/`）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T06:01:05+08:00",
-      "id": "synergy-bar-popovers-extract",
-      "status": "done",
-      "commit": "f3449de",
-      "tests": 1905
-    },
     {
       "at": "2026-12-28T06:46:25+08:00",
       "id": "star-aura-norm-extract",
@@ -3201,6 +3208,13 @@
       "status": "done",
       "commit": "1dc85da",
       "tests": 2311
+    },
+    {
+      "at": "2026-12-30T05:54:30+08:00",
+      "id": "stage-select-route-depart",
+      "status": "done",
+      "commit": "e1c1523",
+      "tests": 2319
     }
   ]
 }
