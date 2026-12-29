@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T01:47:00+08:00",
+  "updated_at": "2026-12-30T02:26:22+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-journal-tap",
+    "id": "profile-daily-tap",
     "status": "completed",
-    "commit": "639418c",
-    "at": "2026-12-30T01:46:21+08:00"
+    "commit": "6b80fe0",
+    "at": "2026-12-30T02:26:22+08:00"
   },
   "items": [
     {
@@ -2717,18 +2717,23 @@
       "order": 206,
       "title": "特色：我的页每日挑战卡可点→首页今日挑战入口（每日挑战入口闭环）",
       "acceptance": "我的页每日挑战卡 ProfileCard_daily 改可点（与首页统计卡/顶栏胶囊/称号牌/手记卡同一点击风格）：view/profile_screen_cards.gd:build_daily_card 里 card.mouse_filter=STOP + card.gui_input.connect(ProfileScreenChrome.on_card_tap.bind(host, \"_on_daily_pressed\"))（复用既有 ProfileScreenChrome.on_card_tap(event, host, method)：左键 / 触摸松开才触发，按下·右键·中键·非指针无效，host null / method 未实现安全 no-op）；卡内子节点保持 IGNORE；卡样式/坐标(28,580 664×300)/节点名/文案逐字不变，cards ≤280 行锁维持；view/profile_screen.gd 新增 _on_daily_pressed()：优先 _hooks.on_daily（Callable 才调），否则 GameRouter.switch_tab(GameRouter.ROUTE_MAIN, {\"action\": \"daily\"})（同级 tab 不压历史栈）；profile_screen ≤260 行锁维持；view/app_shell_run_wiring.gd 新增 static apply_route_action(host, args: Dictionary)：str(args.get(\"action\",\"\")) == \"daily\" 时调 on_open_daily_challenge(host)（进每日挑战带队人选择），其它值 no-op；view/app_shell.gd:_ready 在 _build_static_pages(); _show_title() 之后、cli_route 分支之前调 AppShellRunWiring.apply_route_action(self, route_args)；app_shell ≤520 行锁；0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_profile_daily_tap.gd ≥6 条（每日卡 STOP+子节点 ignore+样式·坐标·节点名基线、左键/触摸松开→ROUTE_MAIN 且 route_args_for(ROUTE_MAIN).get(\"action\")==\"daily\" 且 history 空、按下/右键/中键/触摸按下/非指针不触发不写 args、_hooks.on_daily Callable 优先且不切路由、apply_route_action fake host 的 daily 置 _daily_mode=true+调 _show_leader 且缺省/未知 action no-op、真实 profile 路由页点每日卡→main+args、源码契约与行数锁 chrome ≤470/cards ≤280/profile_screen ≤260/app_shell ≤520）；golden 6/6 零像素差异（profile 不在 golden）；全门槛（tests 2270+新增、lint ok、validate ok、python tools 21）",
+      "status": "done",
+      "attempts": 0,
+      "commit": "6b80fe0",
+      "done_at": "2026-12-30T02:26:22+08:00",
+      "note": "我的页每日挑战卡可点→首页今日挑战入口（统一 on_card_tap + main action=daily）",
+      "tests": 2278
+    },
+    {
+      "id": "stall-bubble-rotate",
+      "order": 207,
+      "title": "特色：摊位莉拉气泡 3 句轮流（与首页同款气泡轮换）",
+      "acceptance": "特色：摊位莉拉气泡 3 句轮流（与首页同一 HomeBubbleRotator + 同一 6s 周期）——双表 +2 key `stall.bubble_2`/`stall.bubble_3`（双表 key 486→488，`test_i18n_daily_title_source.gd` / `test_i18n_residual_scan.gd` / `test_i18n_residual_view_copy.gd` 三处计数同步 488）；`view/home_bubble_rotator.gd` 泛化：新增 `keys` 字段 + `static func attach(label, pop, keys: Array[String] = KEYS) -> HomeBubbleRotator`，`current_key()` 读 `keys[index % keys.size()]`，默认仍 home 3 句（不改 class_name），空 keys 回落 `KEYS`；`view/stall_screen_build.gd:build_bubble` 建完 `StallBubbleLabel` 后挂 `HomeBubbleRotator.attach(label, host._bubble_anim, BUBBLE_KEYS)`，`BUBBLE_KEYS := [\"stall.bubble\", \"stall.bubble_2\", \"stall.bubble_3\"]`（首帧仍 `stall.bubble`；`UiMotion.enabled=false` 不轮换；`on_keeper_tapped` 仍只重弹当前句不切句）；气泡几何 BUBBLE_POS/SIZE 与文案布局逐字不变（zh/en 三句在 396×88 内 ≤2 行不溢出，en_US 无中文残留）；新 `tests/unit/test_stall_bubble_rotate.gd` ≥6 条（默认 home 3 句不回归 / stall 三句轮换顺序 / 切句重弹 / UiMotion.enabled=false / 点摊主不换句 / 三句文案布局不溢出 / 源码契约与行数锁）；行数锁 stall_screen_build ≤150 / home_bubble_rotator ≤130；不改 sim/data 数值/layout；golden 6/6 零像素差异（stall 不在 golden）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T23:17:33+08:00",
-      "id": "battle-loop-extract",
-      "status": "done",
-      "commit": "03f6afc",
-      "tests": 1877
-    },
     {
       "at": "2026-12-27T23:58:45+08:00",
       "id": "run-snapshot-sanitize-extract",
@@ -3141,6 +3146,13 @@
       "status": "done",
       "commit": "639418c",
       "tests": 2270
+    },
+    {
+      "at": "2026-12-30T02:26:22+08:00",
+      "id": "profile-daily-tap",
+      "status": "done",
+      "commit": "6b80fe0",
+      "tests": 2278
     }
   ]
 }
