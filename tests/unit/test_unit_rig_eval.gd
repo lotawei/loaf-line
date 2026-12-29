@@ -1,14 +1,15 @@
 extends GutTest
 
 ## view/unit_rig_eval.gd（UnitRigEval：从 view/unit_rig_anim.gd 拆出的关键帧求值纯函数块）直测 +
-## UnitRigAnim 同名薄委托 / 常量别名契约。24 只 × 5 态 × 8 时刻 evaluate sha256 基线锁定求值数学不变。
+## UnitRigAnim 同名薄委托 / 常量别名契约。24 只 × 5 态 × 8 时刻 evaluate 规范串 sha256 基线锁定求值数学不变。
+## 规范串 = 字典按键排序 + 浮点 snappedf 1e-4 后固定 "%.4f"（跨平台：原 var_to_str 在 Linux CI 上末位差 1 字符）。
 
 const EVAL_SCRIPT := preload("res://view/unit_rig_eval.gd")
 const ANIM_PATH := "res://view/unit_rig_anim.gd"
 const EVAL_PATH := "res://view/unit_rig_eval.gd"
 const STATES := ["idle", "attack", "skill", "hit", "faint"]
 const TIMES := [0.0, 60.0, 120.0, 200.0, 340.0, 500.0, 800.0, 1200.0]
-const EVAL_SHA256 := "5ed774722f14cfc36d4d875c32ad3727214ad3d95f22099ff8dce3a5020d2c8f"
+const EVAL_SHA256 := "24c38fb12db58f8e98d66f9b9070055be0cb92c3d7842fc2628c79e494ce7610"
 const MOVED := [
 	"ease_value",
 	"time_in_state",
@@ -29,6 +30,45 @@ func _script_method_names(script: Script) -> Array:
 	return names
 
 
+func _fmt_f(x: float) -> String:
+	## 跨平台：Linux/macOS 的 float→string 末位可能差 1e-15，var_to_str 直接拼串会让基线在 CI 上差 1 个字符。
+	## 统一量化到 1e-4 再用固定格式输出，数学回归仍能抓（1e-4 以上任何漂移都会改串）。
+	var q := snappedf(x, 0.0001)
+	if q == 0.0:
+		q = 0.0  # 把 -0.0 归一成 0.0
+	return "%.4f" % q
+
+
+func _canon(v: Variant) -> String:
+	var out := ""
+	match typeof(v):
+		TYPE_DICTIONARY:
+			var keys: Array = (v as Dictionary).keys()
+			keys.sort()
+			out = "{"
+			for k in keys:
+				out += "%s=%s;" % [str(k), _canon((v as Dictionary)[k])]
+			out += "}"
+		TYPE_ARRAY:
+			out = "["
+			for item in v as Array:
+				out += _canon(item) + ","
+			out += "]"
+		TYPE_FLOAT:
+			out = _fmt_f(float(v))
+		TYPE_VECTOR2:
+			var vv: Vector2 = v
+			out = "v2(%s,%s)" % [_fmt_f(vv.x), _fmt_f(vv.y)]
+		TYPE_TRANSFORM2D:
+			var tt: Transform2D = v
+			out = "t2(%s,%s,%s)" % [_canon(tt.x), _canon(tt.y), _canon(tt.origin)]
+		TYPE_BOOL:
+			out = "true" if bool(v) else "false"
+		_:
+			out = var_to_str(v)
+	return out
+
+
 func test_evaluate_sha256_baseline_24x5x8() -> void:
 	var units: Array = GameAssets.json("res://data/roster/pool_24.json").get("units", [])
 	assert_eq(units.size(), 24, "24 只池全员")
@@ -39,11 +79,11 @@ func test_evaluate_sha256_baseline_24x5x8() -> void:
 			for t in TIMES:
 				var d := UnitRigAnim.evaluate(str(uid), st, t)
 				assert_false(d.is_empty(), "%s/%s@%d 有输出" % [str(uid), st, int(t)])
-				acc += var_to_str(d)
+				acc += _canon(d)
 				evaluated += 1
 	assert_eq(evaluated, 24 * 5 * 8, "24×5×8 次求值")
-	assert_eq(acc.length(), 2161333, "累计字符数与拆分前一致")
-	assert_eq(acc.sha256_text(), EVAL_SHA256, "evaluate 输出 sha256 与拆分前逐字节一致")
+	assert_eq(acc.length(), 1865842, "累计字符数与基线一致（量化 1e-4 规范串）")
+	assert_eq(acc.sha256_text(), EVAL_SHA256, "evaluate 规范串 sha256 与基线逐字节一致")
 
 
 func test_moved_delegates_forward_and_are_single_source() -> void:
