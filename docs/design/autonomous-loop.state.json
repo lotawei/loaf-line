@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T11:40:03+08:00",
+  "updated_at": "2026-12-29T12:45:24+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-title-wear-visible",
+    "id": "ux-profile-v2",
     "status": "completed",
-    "commit": "f66b4d4",
-    "at": "2026-12-29T11:12:20+08:00"
+    "commit": "146090c",
+    "at": "2026-12-29T12:45:24+08:00"
   },
   "items": [
     {
@@ -2522,9 +2522,13 @@
       "order": 190,
       "title": "UX refresh · 我的页 v2（四卡填满 + 新增「我的称号」卡）",
       "acceptance": "按 docs/design/ui-redesign/ux-refresh.md §3 实现 Profile 我的 v2：view/profile_screen.gd/profile_screen_parts.gd 重排为四张主卡（ProfileCard_battle 392 / ProfileCard_daily 300 / ProfileCard_journal 204 / 新增 ProfileCard_titles 248）均分页面高度，消除 892→1396 约 500px 空白；新增「我的称号」卡读真实 StallOffers.offers() + meta.stall_owned/stall_equipped（已佩戴 #FFE3CC / 已拥有 / 未解锁 三态、已拥有 N / M、说明 profile.titles_hint，空存档 0/3 不写死示例）；每日挑战加连签条 profile.daily_streak_strip（0 连签显示引导 profile.daily_streak_empty 不显示假数字）；手记加进度条 + profile.journal_hint/journal_all_done；Header 保留 ProfileTitleBadge 佩戴称号胶囊；数值仍走 HomeValueRoller(profile_roll)、卡片 card_enter stagger 动效保留；文案双表新增 profile.* key（en_US 无中文残留）并同步 i18n 计数断言（test_i18n_daily_title_source / test_i18n_residual_scan / test_i18n_residual_view_copy 等）；新/改测试覆盖节点尺寸间距、无描边（StyleBoxFlat border 全 0）、空数据态、读真实 meta、en_US 不溢出；profile 不在 golden；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
+      "status": "done",
       "attempts": 0,
-      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）"
+      "approved_by": "龙伟 2026-12-29（要求把 feat/ux-refresh 的 UX 改造合入；该分支仅设计稿 45adb80 已在 main，按 docs/design/ui-redesign/ux-refresh.md 规格实现，非待拍板）",
+      "commit": "146090c",
+      "done_at": "2026-12-29T12:45:24+08:00",
+      "note": "四卡填满 168→1372 + 我的称号卡（三态）+ 连签条 + 手记进度条；UiIcons 33 图标 crown/lock",
+      "tests": 2178
     },
     {
       "id": "ux-home-v2",
@@ -2546,13 +2550,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T12:00:59+08:00",
-      "id": "feedback-scheduler-parts-extract",
-      "status": "done",
-      "commit": "c712d7c",
-      "tests": 1782
-    },
     {
       "at": "2026-12-27T12:44:55+08:00",
       "id": "habit-effects-halves-extract",
@@ -2965,6 +2962,13 @@
       "status": "done",
       "commit": "f66b4d4",
       "tests": 2166
+    },
+    {
+      "at": "2026-12-29T12:45:24+08:00",
+      "id": "ux-profile-v2",
+      "status": "done",
+      "commit": "146090c",
+      "tests": 2178
     }
   ]
 }
