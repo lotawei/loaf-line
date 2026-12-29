@@ -266,9 +266,4 @@ static func on_card_gui_input(event: InputEvent, host, hook_key: String) -> void
 
 
 static func is_tap_release(event: InputEvent) -> bool:
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		return mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed
-	if event is InputEventScreenTouch:
-		return not (event as InputEventScreenTouch).pressed
-	return false
+	return TitleScreenBar.is_tap_release(event)

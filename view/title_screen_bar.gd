@@ -78,7 +78,9 @@ static func build_top_bar(host, content: Control) -> void:
 
 	var pill := Panel.new()
 	pill.name = "HomeProfilePill"
-	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	## 可点跳转「我的」：左键 / 触摸松开才触发（与统计卡同一套点击风格）。
+	pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	pill.gui_input.connect(TitleScreenBar.on_pill_gui_input.bind(host, "on_profile"))
 	pill.add_theme_stylebox_override("panel", pill_style(Color(UiArt.COL_PAPER_HI, PILL_ALPHA)))
 	place(bar, pill, Vector2(0, 4), Vector2(220, TOP_ROW_H))
 	host._profile_pill = pill
@@ -114,7 +116,9 @@ static func build_top_bar(host, content: Control) -> void:
 
 	var coin_pill := Panel.new()
 	coin_pill.name = "HomeCoinPill"
-	coin_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	## 可点跳转「摊位」：左键 / 触摸松开才触发（与统计卡同一套点击风格）。
+	coin_pill.mouse_filter = Control.MOUSE_FILTER_STOP
+	coin_pill.gui_input.connect(TitleScreenBar.on_pill_gui_input.bind(host, "on_stall"))
 	coin_pill.add_theme_stylebox_override(
 		"panel", pill_style(Color(UiArt.COL_PAPER_HI, PILL_ALPHA))
 	)
@@ -180,6 +184,22 @@ static func build_top_bar(host, content: Control) -> void:
 	## 当前佩戴称号纸胶囊（未佩戴隐藏不占位）：昵称行右侧、贴等级胶囊之后。
 	TitleScreenBadge.build(host, bar)
 	layout_top_bar(host)
+
+
+static func on_pill_gui_input(event: InputEvent, host, hook_key: String) -> void:
+	## 顶栏胶囊点击跳转：左键 / 触摸松开才触发（按下不拦事件、右键无效），走 host.hooks_callback(key)。
+	if not is_tap_release(event):
+		return
+	host.hooks_callback(hook_key).call()
+
+
+static func is_tap_release(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed
+	if event is InputEventScreenTouch:
+		return not (event as InputEventScreenTouch).pressed
+	return false
 
 
 static func pill_style(fill: Color) -> StyleBoxFlat:
