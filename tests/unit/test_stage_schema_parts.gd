@@ -10,6 +10,7 @@ extends GutTest
 
 const SCHEMA_SRC := "res://sim/stage_schema.gd"
 const PARTS_SRC := "res://sim/stage_schema_parts.gd"
+const EVENTS_SRC := "res://sim/stage_schema_events.gd"
 const STAGE_PATH := "res://data/stages/runs/stage_1.json"
 const LEADER_PATH := "res://data/leaders/bath_lifeguard.json"
 const ROSTER_PATH := "res://data/roster/pool_24.json"
@@ -211,8 +212,16 @@ func test_real_data_clean_and_source_contract() -> void:
 	var schema_text := FileAccess.get_file_as_string(SCHEMA_SRC)
 	var parts_text := FileAccess.get_file_as_string(PARTS_SRC)
 	assert_lte(schema_text.split("\n").size(), 221, "stage_schema.gd 必须 ≤220 行（不含末尾空行）")
-	# 迁移实现只在 parts，宿主不留重复实现
-	assert_true(parts_text.find("禁止按关覆盖") >= 0)
+	# 经济·事件·关卡规则块在 StageSchemaEvents（parts 只留薄委托与常量别名）
+	var events_text := FileAccess.get_file_as_string(EVENTS_SRC)
+	assert_lte(parts_text.split("\n").size(), 280, "stage_schema_parts.gd 必须 ≤279 行")
+	assert_lte(events_text.split("\n").size(), 180, "stage_schema_events.gd 必须 ≤179 行")
+	assert_eq(StageSchemaEvents.ECONOMY_OVERRIDE_KEYS, StageSchemaParts.ECONOMY_OVERRIDE_KEYS)
+	assert_eq(StageSchemaEvents.FORBIDDEN_OVERRIDE_KEYS, StageSchemaParts.FORBIDDEN_OVERRIDE_KEYS)
+	assert_eq(StageSchemaEvents.MODIFIER_FIELDS, StageSchemaParts.MODIFIER_FIELDS)
+	assert_eq(StageSchemaEvents.MODIFIER_PARAM_FIELDS, StageSchemaParts.MODIFIER_PARAM_FIELDS)
+	assert_true(events_text.find("禁止按关覆盖") >= 0)
+	assert_true(parts_text.find("禁止按关覆盖") < 0, "经济校验实现已迁 StageSchemaEvents")
 	assert_true(schema_text.find("禁止按关覆盖") < 0)
 	assert_true(schema_text.find("_validate_economy(raw, source, errors)") >= 0)
 	for name in [

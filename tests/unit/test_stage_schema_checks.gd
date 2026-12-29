@@ -11,6 +11,7 @@ extends GutTest
 const SCHEMA_SRC := "res://sim/stage_schema.gd"
 const CHECKS_SRC := "res://sim/stage_schema_checks.gd"
 const PARTS_SRC := "res://sim/stage_schema_parts.gd"
+const EVENTS_SRC := "res://sim/stage_schema_events.gd"
 const _SAMPLE_SHA := "3d5d03b132d7264a703453a077c7f2457849d17ca35ec580b63baf103848292e"
 const _SAMPLE_COUNT := 102
 const STAGE_FILES: Array[String] = ["stage_1", "stage_2", "stage_1_hard"]
@@ -222,7 +223,8 @@ func test_source_contract_static_and_no_reverse_ref() -> void:
 		)
 		assert_true(checks_text.find("static func %s(" % name) >= 0, "checks 需有 %s" % name)
 	# 校验实现只在 helper，不在宿主
-	assert_true(checks_text.find("禁止按关覆盖") >= 0 or parts_text.find("禁止按关覆盖") >= 0)
+	var events_text := FileAccess.get_file_as_string(EVENTS_SRC)
+	assert_true(checks_text.find("禁止按关覆盖") >= 0 or events_text.find("禁止按关覆盖") >= 0)
 	assert_true(schema_text.find("禁止按关覆盖") < 0)
 	assert_true(schema_text.find("必须与文件名一致") < 0, "validate_* 实现已迁出宿主")
 	assert_true(checks_text.find("必须与文件名一致") >= 0)
