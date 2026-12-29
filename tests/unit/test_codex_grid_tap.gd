@@ -215,10 +215,12 @@ func test_source_contract_and_card_style_unchanged() -> void:
 		assert_true(grid_src.find(needle) >= 0, "grid helper 含 %s" % needle)
 	assert_true(grid_src.find("CodexUnitsView") < 0, "helper 不反向引用宿主类")
 	assert_true(grid_src.find("\nfunc ") < 0, "helper 全部为 static func")
-	for needle in [
-		"on_grid_card_pressed", "_jump_to_grid_unit", "select_index", "scroll_vertical = 0"
-	]:
+	for needle in ["_jump_to_grid_unit", "select_index", "scroll_vertical = 0"]:
 		assert_true(screen_src.find(needle) >= 0, "collection_screen 含 %s" % needle)
+	var list_src := FileAccess.get_file_as_string("res://view/collection_list.gd")
+	assert_true(
+		list_src.find("on_grid_card_pressed") >= 0, "列表重建块 collection_list 含 on_grid_card_pressed"
+	)
 	assert_true(view_src.find("on_grid_card_pressed") < 0, "hook 分发在 grid helper，view 行数不变")
 
 	## 卡样式零变化：仍是 wood_frame_style(14, 1.0)、0 描边

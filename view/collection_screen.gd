@@ -205,43 +205,7 @@ func _tab_total(tab: String) -> int:
 
 
 func _rebuild_list() -> void:
-	for child in _list.get_children():
-		_list.remove_child(child)
-		child.queue_free()
-	_units_view = null
-	if _current_tab == "units":
-		_units_view = CodexUnitsView.new()
-		var subset := CodexSearch.filter_ids(
-			CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
-		)
-		_units_view.build(
-			_list,
-			_catalog,
-			{
-				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
-				"on_show_all": func() -> void: _show_all_units(),
-				"on_grid_card_pressed": func(unit_id: String) -> void: _jump_to_grid_unit(unit_id),
-				"seen_units": CodexCollection.seen_ids(_meta),
-				"star3_units": CodexCollection.star3_ids(_meta),
-				"unit_ids": subset,
-			}
-		)
-		return
-	var margin := MarginContainer.new()
-	margin.name = "CollectionCardsMargin"
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_%s" % side, 28)
-	margin.add_theme_constant_override("margin_top", 4)
-	margin.add_theme_constant_override("margin_bottom", 32)
-	_list.add_child(margin)
-	var cards := VBoxContainer.new()
-	cards.name = "CollectionCards"
-	cards.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	margin.add_child(cards)
-	match _current_tab:
-		"items", "habits", "journal":
-			CollectionCards.populate_list(self, cards)
+	CollectionList.rebuild_list(self)
 
 
 func _make_journal_card(entry: Dictionary) -> Control:

@@ -235,11 +235,11 @@ func test_journal_empty_entries_degrade_without_crash() -> void:
 	var page_card := CollectionCards.make_journal_card(host, {})
 	add_child_autofree(page_card)
 	assert_not_null(page_card.find_child("JournalTitle_", true, false), "缺字段仍按空 id 建卡不崩")
-	var src := FileAccess.get_file_as_string(VIEW_SRC)
+	var src := FileAccess.get_file_as_string("res://view/collection_list.gd")
 	assert_ne(
-		src.find("CollectionCards.populate_list(self, cards)"),
+		src.find("CollectionCards.populate_list(host, cards)"),
 		-1,
-		"非棋子分段列表（含空手记表降级）走 CollectionCards.populate_list"
+		"非棋子分段列表（含空手记表降级）走 CollectionCards.populate_list（列表重建块在 collection_list.gd）"
 	)
 	var cards_src := FileAccess.get_file_as_string(CARDS_SRC)
 	assert_ne(cards_src.find("JournalEmpty"), -1, "空手记表降级节点仍在 CollectionCards.populate_list")

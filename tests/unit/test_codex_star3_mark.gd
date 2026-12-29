@@ -189,7 +189,6 @@ func test_source_contract_and_public_method_budget() -> void:
 	var coll_src := FileAccess.get_file_as_string("res://platform/game_save_collection.gd")
 	var codex_src := FileAccess.get_file_as_string("res://sim/codex_collection.gd")
 	var bridge_src := FileAccess.get_file_as_string("res://view/run_save_bridge.gd")
-	var screen_src := FileAccess.get_file_as_string("res://view/collection_screen.gd")
 	var view_src := FileAccess.get_file_as_string("res://view/codex_units_view.gd")
 	var parts_src := FileAccess.get_file_as_string("res://view/codex_units_parts.gd")
 	assert_ne(save_src, "", "读 game_save.gd")
@@ -209,9 +208,10 @@ func test_source_contract_and_public_method_budget() -> void:
 	for fn in ["static func star3_ids(", "static func is_star3(", "static func star3_count("]:
 		assert_true(codex_src.find(fn) >= 0, "CodexCollection 含 %s" % fn)
 	assert_true(bridge_src.find("record_star3_units") >= 0, "RunSaveBridge 写入 star3_units")
+	var list_src := FileAccess.get_file_as_string("res://view/collection_list.gd")
 	assert_true(
-		screen_src.find('"star3_units": CodexCollection.star3_ids(_meta)') >= 0,
-		"图鉴 hooks 传 star3_units"
+		list_src.find('"star3_units": CodexCollection.star3_ids(host._meta)') >= 0,
+		"图鉴 hooks 传 star3_units（列表重建块在 collection_list.gd）"
 	)
 	assert_true(view_src.find("func is_star3(") >= 0, "CodexUnitsView.is_star3")
 	assert_true(view_src.find("CodexDetailStar3") >= 0, "详情卡建 CodexDetailStar3")
