@@ -43,6 +43,7 @@ static func make_unit_card(host, unit_id: String) -> Control:
 	card.name = "UnitCard_%s" % unit_id
 	card.mouse_filter = Control.MOUSE_FILTER_PASS
 	card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
+	card.gui_input.connect(CodexUnitsGrid.on_card_gui_input.bind(host, unit_id))
 
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
@@ -152,3 +153,29 @@ static func skill_label(node_name: String, text: String, color: Color) -> Label:
 	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
 	label.add_theme_color_override("font_color", color)
 	return label
+
+
+static func on_card_gui_input(event: InputEvent, host, unit_id: String) -> void:
+	## 网格卡点击回跳：左键 / 触摸松开才触发（按下不拦，滚动手势照常）。
+	if not is_tap_release(event):
+		return
+	on_grid_card_pressed(host, unit_id)
+
+
+static func is_tap_release(event: InputEvent) -> bool:
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		return mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed
+	if event is InputEventScreenTouch:
+		return not (event as InputEventScreenTouch).pressed
+	return false
+
+
+static func on_grid_card_pressed(host, unit_id: String) -> void:
+	## hooks.on_grid_card_pressed(unit_id) 交外层（collection_screen 定位索引 + select_index + 滚回顶部）；
+	## 未知 id / 无 hook / 非 Callable hook 安全 no-op。
+	if unit_id == "" or not host._ids.has(unit_id):
+		return
+	var cb: Variant = host._hooks.get("on_grid_card_pressed", null)
+	if cb is Callable and (cb as Callable).is_valid():
+		(cb as Callable).call(unit_id)

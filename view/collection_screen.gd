@@ -179,6 +179,18 @@ func _show_all_units() -> void:
 		_scroll.scroll_vertical = _units_view.grid_scroll_target()
 
 
+func _jump_to_grid_unit(unit_id: String) -> void:
+	## 网格卡点击回跳：在当前筛选 / 搜索子集定位 index → 轮播选中 + 滚回顶部；未知 id 安全 no-op。
+	var subset := CodexSearch.filter_ids(
+		CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search
+	)
+	var idx := subset.find(unit_id)
+	if idx < 0 or _units_view == null:
+		return
+	_units_view.select_index(idx)
+	_scroll.scroll_vertical = 0
+
+
 func _open_skill_detail(unit_id: String) -> void:
 	if _skill_panel == null or _skill_panel.get_card() == null:
 		return
@@ -281,6 +293,7 @@ func _rebuild_list() -> void:
 			{
 				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
 				"on_show_all": func() -> void: _show_all_units(),
+				"on_grid_card_pressed": func(unit_id: String) -> void: _jump_to_grid_unit(unit_id),
 				"seen_units": CodexCollection.seen_ids(_meta),
 				"star3_units": CodexCollection.star3_ids(_meta),
 				"unit_ids":
