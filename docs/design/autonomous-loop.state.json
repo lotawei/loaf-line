@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T03:08:26+08:00",
+  "updated_at": "2026-12-30T03:49:18+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stall-bubble-rotate",
+    "id": "profile-battle-tap",
     "status": "completed",
-    "commit": "78b63c1",
-    "at": "2026-12-30T03:07:50+08:00"
+    "commit": "8839f3b",
+    "at": "2026-12-30T03:48:50+08:00"
   },
   "items": [
     {
@@ -2741,18 +2741,23 @@
       "order": 208,
       "title": "特色：我的页战绩卡可点→选关页（关卡进度入口闭环）",
       "acceptance": "特色：我的页「战绩」卡可点 → 选关页（关卡进度入口闭环，与首页「最深回合」统计卡同目的地 `on_stage_select`）——`view/profile_screen_cards.gd:build_battle_card` 的 `ProfileCard_battle` 改 `mouse_filter=STOP` + `gui_input` → `ProfileScreenChrome.on_card_tap.bind(host, \"_on_battle_pressed\")`（复用 `TitleScreenBar.is_tap_release`：左键 / 触摸松开才触发；按下 / 右键 / 中键 / 非指针不触发；子节点保持 IGNORE；卡样式 / 坐标 (28,168) 664×392 / 节点名 / 文案逐字不变）；`view/profile_screen.gd` 新增 `_on_battle_pressed()`：优先 `_hooks.on_stage_select`，否则 `GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT)`（层级页压历史栈，back 回我的页）；新 `tests/unit/test_profile_battle_tap.gd` ≥6 条（左键松开触发 / 按下不触发 / 右键·中键·触摸按下不触发 / 子节点 IGNORE / 走 hook 或 ROUTE_STAGE_SELECT 且压历史 / 真实页面回 main 路径 / 样式坐标节点名不变 / 源码契约与行数锁 profile_screen ≤260、chrome ≤470、cards ≤290）；0 新 i18n key；不改 sim/data/layout；golden 6/6 零像素差异；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "8839f3b",
+      "done_at": "2026-12-30T03:48:50+08:00",
+      "note": "战绩卡 STOP + on_card_tap → _on_battle_pressed（hook on_stage_select 或 to_scene 选关页压 history）；+6 用例 test_profile_battle_tap",
+      "tests": 2293
+    },
+    {
+      "id": "settle-stage-unlock",
+      "order": 209,
+      "title": "特色：结算卡「已解锁新关卡」提示（通关第一关后看得见下一关入口）",
+      "acceptance": "特色：结算卡「已解锁新关卡」提示（新手通关第一关后看得见下一关入口）——新增 `view/settle_stage_unlock.gd`（`SettleStageUnlock`，全 static、host 为结算卡 VBoxContainer、不反向引用宿主类）：`build(panel)` 建 `SettleStageUnlock` 纸胶囊行（复用 `UiArt.chip_style(Color(UiArt.COL_LEAF, 0.22))` 无描边、圆角 8、内边距 8×4；`SettleStageUnlockIcon` = `UiIcons.texture(\"flag\", UiArt.COL_LEAF_DK)` 22×22 + `SettleStageUnlockLabel` 19 号粗体 `COL_LEAF_DK`，默认 `visible=false`）、`compute(run, opts)` 返回 `{visible, ids, text}`、`refresh(panel, run, opts)` 刷文案与显隐；`visible` 三条件：phase == RUN_CLEAR、`opts.daily_date == \"\"`（每日挑战不解锁关卡）、`opts.new_stage_ids` 非空；`text` = `I18n.t(\"settle.stage_unlock\")` + 分隔（zh「：」/en \": \"）连接每个 id 的 `I18n.content_text(\"stages\", id, \"name\", raw)`（raw 取 `StageService.load_stage(id).get(\"name\", id)`，与选关页 `stage_name` 同源）；新解锁来源：`view/run_save_bridge.gd:save_breakpoint` 主线 RUN_CLEAR 分支在 `finish_run` **之前** 读 pre_meta 算 `StageService.stages_unlocked_by(stage_id)` 里 `not StageService.is_unlocked(id, pre_meta)` 的 id 写 `_demo._run_new_stage_unlocks`（`run_demo` 加字段默认 `[]`，`start_or_resume`/`start_daily`/restore 清空；只读展示，不改 sim 规则 / run 快照 / 存档字段）；接线：`RunDemoModals._build_settle_card` 在 `RunItemCosts.build(panel)` 之后 / `SettleCoinReward` 之前调 `SettleStageUnlock.build`，`RunDemoPhase.show_settle` 携 `_daily_date` / `_run_new_stage_unlocks` 调 `refresh`；双表 +1 key `settle.stage_unlock`（zh「已解锁新关卡」/ en「New stages unlocked」，488→489，五处 i18n 计数测试同步）；新 `tests/unit/test_settle_stage_unlock.gd` ≥7 条（RUN_CLEAR 首次通关 stage_1 显示两关名字 / 重复通关无新解锁隐藏 / RUN_OVER 隐藏 / 每日挑战隐藏 / 空 ids 隐藏 / en_US 无中文残留且长文本不溢出 540 宽 / 真实流程可见且不挡主按钮）；不改 sim/data 规则与平衡；golden 6/6 零像素差异（若 settle golden 受影响则抽帧 OCR 复核后合法 `--update --only=settle` 并写明）；抽帧 `scripts/capture_settle_stage_unlock.gd`（artifacts `settle-stage-unlock/`）；提交无 `.import/.uid/.translation`；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T03:57:42+08:00",
-      "id": "item-art-draw-extract",
-      "status": "done",
-      "commit": "9bf3190",
-      "tests": 1888
-    },
     {
       "at": "2026-12-28T04:41:10+08:00",
       "id": "shop-sheet-build-extract",
@@ -3165,6 +3170,13 @@
       "status": "done",
       "commit": "78b63c1",
       "tests": 2287
+    },
+    {
+      "at": "2026-12-30T03:48:50+08:00",
+      "id": "profile-battle-tap",
+      "status": "done",
+      "commit": "8839f3b",
+      "tests": 2293
     }
   ]
 }
