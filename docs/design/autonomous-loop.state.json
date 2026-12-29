@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T19:15:33+08:00",
+  "updated_at": "2026-12-29T19:59:17+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-grid-tap-jump",
+    "id": "codex-empty-extract",
     "status": "completed",
-    "commit": "99ec6ea",
-    "at": "2026-12-29T19:15:04+08:00"
+    "commit": "1ebf5ea",
+    "at": "2026-12-29T19:58:01+08:00"
   },
   "items": [
     {
@@ -2621,18 +2621,23 @@
       "order": 198,
       "title": "技术债：codex_units_view 空态构建块拆出（338 行测锁 ≤340 只剩 2 行余量）",
       "acceptance": "view/codex_units_view.gd 的 _build_empty（CodexEmpty/CodexEmptyCard/CodexEmptyMargin/CodexEmptyCol/CodexEmptyTitle/CodexEmptyHint）原样迁到 view/codex_units_parts.gd 的 static build_empty(host)（或独立 helper），view 留同名薄委托；节点名/文案/尺寸/样式逐字不变；新 tests/unit/test_codex_empty_state.gd；既有 codex 测试断言不改；view 行数明显下降（≤320）；零静帧画面变化（golden 6/6 + capture_codex_search 空态帧 sha256 逐字节一致）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "1ebf5ea",
+      "done_at": "2026-12-29T19:58:01+08:00",
+      "note": "空态构建块迁 CodexUnitsParts.build_empty(host)，view 338→293；新 test_codex_empty_state 5 条；capture_codex_search 11 张 sha256 逐字节一致",
+      "tests": 2225
+    },
+    {
+      "id": "collection-tabs-extract",
+      "order": 199,
+      "title": "技术债：collection_screen.gd 分段 tab 刷新/文案块拆出（336 行测锁 ≤340 只剩 4 行余量）",
+      "acceptance": "view/collection_screen.gd 的分段 tab 块（_refresh_tabs / _tab_text / _tab_count / _tab_total 与 static tab_label）原样迁到新 view/collection_tabs.gd（CollectionTabs，全 static、host 为 CollectionScreen 实例动态读 host._tab_buttons / host._current_tab / host._meta / host._items / host._catalog，不反向引用宿主类）：refresh_tabs(host) / tab_label(tab) / tab_text(host, tab) / tab_count(host, tab) / tab_total(host, tab)；view 留同名薄委托（含 static tab_label 委托）与常量别名；节点名 BtnTab_* / tab_active meta / 文案 key（collection.tab_*、tab_journal_count、tab_fraction）/ 配色粗体选中纸底样式逐字不变；新 tests/unit/test_collection_tabs.gd（全 static/不反向引用/tab 文案四分段与 journal 计数/fraction 计数/刷新 tab_active·文案·样式/薄委托同源 + 源码契约 view ≤260 行、helper ≤140 行）；既有 collection codex 测试断言不改；零静帧画面变化（golden 6/6 + capture_codex_search 11 张 sha256 逐字节一致）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T17:44:24+08:00",
-      "id": "debug-vfx-lab-extract",
-      "status": "done",
-      "commit": "0237f4a",
-      "tests": 1829
-    },
     {
       "at": "2026-12-27T18:26:59+08:00",
       "id": "skill-runtime-cast-extract",
@@ -3045,6 +3050,13 @@
       "status": "done",
       "commit": "99ec6ea",
       "tests": 2220
+    },
+    {
+      "at": "2026-12-29T19:58:01+08:00",
+      "id": "codex-empty-extract",
+      "status": "done",
+      "commit": "1ebf5ea",
+      "tests": 2225
     }
   ]
 }

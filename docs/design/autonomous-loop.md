@@ -57,7 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
-| 198 | `codex-empty-extract` | 技术债：图鉴空态构建块拆出（codex_units_view 338 行测锁只剩 2 行余量） | `view/codex_units_view.gd` 的 `_build_empty`（CodexEmpty/CodexEmptyCard/CodexEmptyMargin/CodexEmptyCol/CodexEmptyTitle/CodexEmptyHint）原样迁到 `view/codex_units_parts.gd` static `build_empty(host)` + view 同名薄委托；节点名/文案/尺寸/样式逐字不变；view ≤320 行；新 `tests/unit/test_codex_empty_state.gd`；既有 codex 断言不改；零静帧画面变化（golden 6/6 + capture_codex_search 空态帧 sha256 逐字节一致）；全门槛 | queued |
+| 199 | `collection-tabs-extract` | 技术债：collection_screen.gd 分段 tab 刷新/文案块拆出（336 行测锁 ≤340 只剩 4 行余量） | `_refresh_tabs`/`_tab_text`/`_tab_count`/`_tab_total` + static `tab_label` 原样迁新 `view/collection_tabs.gd`（`CollectionTabs` 全 static、host 动态读字段，不反向引用），view 留同名薄委托与常量别名；节点名/`tab_active`/文案/样式逐字不变；view ≤260 行、helper ≤140 行；新 `tests/unit/test_collection_tabs.gd`；既有断言不改；零画面变化（golden 6/6 + capture_codex_search 11 张 sha256 逐字节一致）；全门槛 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
@@ -92,5 +92,5 @@
 
 | 日期 | ID | 分支 / commit | 内容 | 门槛 | 备注 |
 |---|---|---|---|---|---|
-| 2026-12-29 | codex-units-grid-split | `defb9cb` (+本 docs) | 技术债：`view/codex_units_view.gd` 471→338 行——网格块 `_build_grid`/`_make_unit_card`/`_skill_label` + `GRID_MARGIN` 迁 `view/codex_units_grid.gd`（`CodexUnitsGrid`，154 行，全 static、host 动态读 `host._catalog`/`_ids`/`_page` 调 `host._bold_font`，不反向引用）；view 留 3 同名薄委托 + 常量别名；零画面变化（golden 6/6 + capture_codex_search 11 张 + capture_codex_star3 3 张 sha256 逐字节一致）；新 `test_codex_units_grid.gd` 5 条 | Tests 2215（2210+5）/ lint ok（621 文件）/ golden 6/6 / validate ok / python tools 21 / 提交 3 文件无噪声 | 纯重构无画面变化；队列下一项 197 `codex-grid-tap-jump` |
 | 2026-12-29 | codex-grid-tap-jump | `99ec6ea` (+本 docs) | 特色：图鉴下方 24 只网格卡点击回跳轮播——`view/codex_units_grid.gd` 卡 `gui_input` 左键/触摸松开 → hooks `on_grid_card_pressed(unit_id)`（未知 id / 无 hook 安全 no-op）；`view/collection_screen.gd` `_jump_to_grid_unit` 在筛选/搜索子集定位 index → `select_index` + `scroll_vertical = 0`；卡节点名/样式/无描边不变；新 `test_codex_grid_tap.gd` 5 条 | Tests 2220（2215+5）/ lint ok（622 文件）/ golden 6/6 零像素差异 / validate ok / python tools 21 / 提交 3 文件无噪声 | 零静帧画面变化（抽帧 14 张 sha256 逐字节一致）；队列下一项 198 `codex-empty-extract` |
+| 2026-12-29 | codex-empty-extract | `1ebf5ea` (+本 docs) | 技术债：`view/codex_units_view.gd` 338→293 行——空态块 `_build_empty`（CodexEmpty/CodexEmptyCard/CodexEmptyMargin/CodexEmptyCol/CodexEmptyTitle/CodexEmptyHint）原样迁 `view/codex_units_parts.gd` `static build_empty(host)`，view 留同名薄委托；节点名/文案/尺寸/样式逐字不变；零画面变化（golden 6/6 + capture_codex_search 11 张 sha256 逐字节一致）；新 `test_codex_empty_state.gd` 5 条 | Tests 2225（2220+5）/ lint ok（623 文件）/ golden 6/6 / validate ok / python tools 21 / 提交 3 文件无噪声 | 纯重构无画面变化；队列下一项 199 `collection-tabs-extract` |
