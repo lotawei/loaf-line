@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T23:49:01+08:00",
+  "updated_at": "2026-12-30T01:06:19+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "home-topbar-tap",
+    "id": "profile-title-tap",
     "status": "completed",
-    "commit": "b607d9f",
-    "at": "2026-12-29T23:48:43+08:00"
+    "commit": "8c37273",
+    "at": "2026-12-30T01:06:05+08:00"
   },
   "items": [
     {
@@ -2693,18 +2693,23 @@
       "order": 204,
       "title": "特色：我的页三张称号牌可点→摊位页（换/佩戴称号入口闭环）",
       "acceptance": "我的页「我的称号」卡三张 ProfileTitleTile_<id> 改可点（与首页统计卡/顶栏胶囊同一点击风格）：view/profile_screen_parts.gd:build_title_tile 里 tile.mouse_filter=STOP + gui_input 左键 / 触摸松开才触发（复用 TitleScreenBar.is_tap_release 单一判定）→ host 回调（ProfileScreen 提供 _on_title_tile_pressed：优先 _hooks.on_stall，否则 GameRouter.switch_tab(GameRouter.ROUTE_STALL)）；右键 / 按下 / 中键 / 非指针事件不触发；三张牌内子节点（ProfileTitleTileIcon_/ProfileTitleTileState_/ProfileTitleTileName_）保持 MOUSE_FILTER_IGNORE 不吞事件；称号牌三态（equipped/owned/locked）样式、配色、坐标、尺寸、节点名、ProfileTitlesHint 文案逐字不变，0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_profile_title_tap.gd ≥5 条（三牌各自触发 on_stall / 缺 hook 回落 GameRouter.switch_tab 到 stall、按下/右键/触摸按下不触发、触摸松开触发、子节点 ignore + 三态样式·节点基线、真实 profile 路由页点击进 stall、源码契约）；golden 6/6 零像素差异；套件 2256 + 新增；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "8c37273",
+      "done_at": "2026-12-30T01:06:05+08:00",
+      "note": "我的页称号牌可点→摊位页（复用 TitleScreenBar.is_tap_release；on_stall hook 否则 switch_tab(stall)）；test_profile_title_tap 7 条",
+      "tests": 2263
+    },
+    {
+      "id": "profile-journal-tap",
+      "order": 205,
+      "title": "特色：我的页手记卡可点→图鉴手记标签（收集入口闭环）",
+      "acceptance": "我的页手记卡 ProfileCard_journal 改可点（与首页统计卡/顶栏胶囊/称号牌同一点击风格）：view/profile_screen_chrome.gd 新增 static on_card_tap(event, host, method)（复用 TitleScreenBar.is_tap_release：左键 / 触摸松开才触发，右键·按下·中键·非指针无效，host null 安全 no-op，调 host.call(method)；不写宿主类名字面量）；view/profile_screen_cards.gd:build_journal_card 里 card.mouse_filter=STOP + card.gui_input.connect(ProfileScreenChrome.on_card_tap.bind(host, \"_on_journal_pressed\"))（卡内子节点保持 IGNORE；卡样式/坐标/节点名/文案逐字不变，cards ≤280 行锁）；view/profile_screen.gd 新增 _on_journal_pressed()：GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION, {\"tab\": \"journal\"})（同级 tab 不压历史栈）；view/collection.gd:_on_route_enter(args) 把 str(args.get(\"tab\",\"\")) 传给 _build_screen(tab)（未知/无参数保持 units，locale 切换重建仍保留当前 tab）；0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_profile_journal_tap.gd ≥5 条（卡 STOP+子节点 ignore+样式·坐标·节点名基线、左键/触摸松开→collection+args tab=journal、按下/右键/中键/触摸按下/非指针不触发、真实 collection 路由带 {\"tab\":\"journal\"} 进入后 current_tab==\"journal\" 且 BtnTab_journal tab_active、真实 profile 路由页点手记卡→current_route collection 且 pending args tab=journal、源码契约与行数锁 chrome ≤470/cards ≤280/profile_screen ≤260）；golden 6/6 零像素差异；套件 2263 + 新增；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T21:46:29+08:00",
-      "id": "star-aura-spec-extract",
-      "status": "done",
-      "commit": "ee08143",
-      "tests": 1863
-    },
     {
       "at": "2026-12-27T22:34:28+08:00",
       "id": "battle-fx-transients-extract",
@@ -3117,6 +3122,13 @@
       "status": "done",
       "commit": "b607d9f",
       "tests": 2256
+    },
+    {
+      "at": "2026-12-30T01:06:05+08:00",
+      "id": "profile-title-tap",
+      "status": "done",
+      "commit": "8c37273",
+      "tests": 2263
     }
   ]
 }
