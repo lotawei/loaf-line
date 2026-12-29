@@ -174,15 +174,21 @@ func _after_leader_pick() -> void:
 
 
 func _on_leader_back() -> void:
+	## 返回标题丢掉选关路由页带来的 pending 关（下趟重新选关）。
+	_pending_stage_id = ""
 	_show_title()
 
 
 func _on_leader_depart(leader_id: String) -> void:
 	## 选完带队人 → 选关页（标题 → 带队人 → 选关 → run）；真正开局在 _on_stage_depart。
+	## 选关路由页「出发」带来的关（_pending_stage_id 非空）：跳过二次选关，直接按该关开局。
 	_pending_leader_id = leader_id
 	_pending_resume_snapshot = {}
 	if _daily_mode:
 		_start_daily_run()
+		return
+	if _pending_stage_id != "":
+		_on_stage_depart(_pending_stage_id)
 		return
 	_show_stage_select()
 
@@ -199,6 +205,7 @@ func _start_daily_run() -> void:
 func _on_stage_back() -> void:
 	## 选关页返回带队人页：不保留上次选择（与带队人页返回标题同规则）。
 	_pending_leader_id = ""
+	_pending_stage_id = ""
 	_show_leader()
 
 

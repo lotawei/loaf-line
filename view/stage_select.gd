@@ -31,4 +31,5 @@ func _on_depart(stage_id: String) -> void:
 	if not StageService.has_stage(stage_id) or not StageService.is_unlocked(stage_id, meta):
 		return
 	StageService.select(stage_id)
-	GameRouter.to_scene(GameRouter.ROUTE_MAIN)
+	## 回主壳并带 depart 动作：外壳直接进带队人页，选完带队人即按该关开局（不再停在标题页断头）。
+	GameRouter.to_scene(GameRouter.ROUTE_MAIN, {"action": "depart", "stage_id": stage_id})

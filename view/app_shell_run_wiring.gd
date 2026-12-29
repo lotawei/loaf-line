@@ -131,10 +131,33 @@ static func on_open_daily_challenge(host) -> void:
 
 static func apply_route_action(host, args: Dictionary) -> void:
 	## 路由参数携带的首页动作（我的页每日挑战卡 → main `action=daily`）：进带队人每日挑战流程；
+	## 选关路由页「出发」→ main `action=depart` + `stage_id`：进带队人页，选完直接按该关开局；
 	## 缺省 / 未知 action 安全 no-op。
-	if str(args.get("action", "")) != "daily":
+	var action := str(args.get("action", ""))
+	if action == "daily":
+		on_open_daily_challenge(host)
 		return
-	on_open_daily_challenge(host)
+	if action == "depart":
+		begin_stage_depart(host, str(args.get("stage_id", "")))
+
+
+static func begin_stage_depart(host, stage_id: String) -> void:
+	## 选关路由页「出发」带来的关：校验已解锁后记下 pending 并进带队人页（选完带队人直接开局）。
+	## 关卡不存在 / 未解锁 / 空串安全 no-op（停在当前页）。
+	var meta: Dictionary = GameSave.new().load_meta()
+	if (
+		stage_id == ""
+		or not StageService.has_stage(stage_id)
+		or not StageService.is_unlocked(stage_id, meta)
+	):
+		return
+	host._pending_stage_id = stage_id
+	host._pending_leader_id = ""
+	host._pending_daily_date = ""
+	host._pending_resume_snapshot = {}
+	host._daily_mode = false
+	StageService.select(stage_id)
+	host._show_leader()
 
 
 static func start_daily_run(host) -> void:
