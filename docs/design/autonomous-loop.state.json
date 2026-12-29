@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T21:41:32+08:00",
+  "updated_at": "2026-12-29T22:25:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "shop-sheet-event-extract",
+    "id": "collection-list-extract",
     "status": "completed",
-    "commit": "bf5f897",
-    "at": "2026-12-29T21:41:32+08:00"
+    "commit": "0ae1ba0",
+    "at": "2026-12-29T22:24:44+08:00"
   },
   "items": [
     {
@@ -2657,18 +2657,23 @@
       "order": 201,
       "title": "技术债：collection_screen.gd 260 行恰贴锁，列表重建块拆出",
       "acceptance": "view/collection_screen.gd 恰 260 行贴锁：_rebuild_list 整段（清 _list 子节点 + units 分支 CodexUnitsView.build(host._list, host._catalog, {on_skill_detail/on_show_all/on_grid_card_pressed/seen_units/star3_units/unit_ids}) + 非棋子分支 CollectionCardsMargin/CollectionCards + CollectionCards.populate_list）原样迁新 view/collection_list.gd（CollectionList，全 static、host 为 CollectionScreen 实例动态读 host._list/host._current_tab/host._catalog/host._unit_filter/host._unit_search/host._meta，并调 host._open_skill_detail/_show_all_units/_jump_to_grid_unit，不反向引用 CollectionScreen 避免 class_name 循环）：rebuild_list(host)（+ 需要时 margin_cards(host, list) 等私有 helper）；view/collection_screen.gd 留同名薄委托，260 → ≤225 行、helper ≤70 行；节点名 CollectionCardsMargin/CollectionCards、hooks 键、尺寸/间距逐字不变；既有 test_collection* / test_codex_* 断言不改；新 tests/unit/test_collection_list.gd ≥5 条（节点基线+units hooks 接线、非棋子三分段 populate、薄委托同源、源码契约全 static 不反向引用 + 行数锁）；零静帧画面变化（golden 6/6 + capture_codex_search 11 张 sha256 一致）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "0ae1ba0",
+      "done_at": "2026-12-29T22:24:44+08:00",
+      "note": "collection_screen 260→224 行，列表重建块迁 CollectionList（55 行）",
+      "tests": 2242
+    },
+    {
+      "id": "home-stat-tap",
+      "order": 202,
+      "title": "特色：首页三张统计卡可点跳转（胜场→我的页 / 图鉴→图鉴 / 最深→选关页）",
+      "acceptance": "首页 v2 三张统计卡可点跳转：view/title_screen_main.gd:build_stats 里 HomeStatCard_<id> 改可点（mouse_filter=STOP + gui_input 左键 / 触摸松开才触发 → on_card_gui_input → host.hooks_callback(key)()；右键 / 按下不触发；子节点 HomeStatTop/Caption/IconBg/Icon/Value 保持 MOUSE_FILTER_IGNORE 不吞事件）；键映射 wins→on_profile、codex→on_collection、deepest→on_stage_select；view/app_shell_pages.gd:build_static_pages 的 title hooks 增 \"on_stage_select\": host._show_stage_select（on_profile/on_collection 复用既有）；卡片样式（圆角 26 / 纸底 0.92 / 柔影 14+(0,6)）、坐标 (32,1274) 656×100、三张等宽 100 高与所有节点名逐字不变，0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_home_stat_tap.gd ≥5 条（三卡点击各自调对应 hook、右键 / 按下不触发、无 hook 或空 Callable 安全 no-op、子节点 ignore 不吞 + 节点·坐标·样式基线、源码契约）；golden 6/6 零像素差异（title 若有差即回退，不得改写样式）；套件 2242 + 新增；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T19:44:41+08:00",
-      "id": "run-loop-debug-extract",
-      "status": "done",
-      "commit": "4852def",
-      "tests": 1846
-    },
     {
       "at": "2026-12-27T20:23:37+08:00",
       "id": "skill-info-panel-paint-extract",
@@ -3081,6 +3086,13 @@
       "status": "done",
       "commit": "bf5f897",
       "tests": 2236
+    },
+    {
+      "at": "2026-12-29T22:24:44+08:00",
+      "id": "collection-list-extract",
+      "status": "done",
+      "commit": "0ae1ba0",
+      "tests": 2242
     }
   ]
 }
