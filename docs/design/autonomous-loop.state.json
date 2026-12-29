@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T19:59:17+08:00",
+  "updated_at": "2026-12-29T20:59:15+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-empty-extract",
+    "id": "collection-tabs-extract",
     "status": "completed",
-    "commit": "1ebf5ea",
-    "at": "2026-12-29T19:58:01+08:00"
+    "commit": "96b105c",
+    "at": "2026-12-29T20:58:44+08:00"
   },
   "items": [
     {
@@ -2633,18 +2633,23 @@
       "order": 199,
       "title": "技术债：collection_screen.gd 分段 tab 刷新/文案块拆出（336 行测锁 ≤340 只剩 4 行余量）",
       "acceptance": "view/collection_screen.gd 的分段 tab 块（_refresh_tabs / _tab_text / _tab_count / _tab_total 与 static tab_label）原样迁到新 view/collection_tabs.gd（CollectionTabs，全 static、host 为 CollectionScreen 实例动态读 host._tab_buttons / host._current_tab / host._meta / host._items / host._catalog，不反向引用宿主类）：refresh_tabs(host) / tab_label(tab) / tab_text(host, tab) / tab_count(host, tab) / tab_total(host, tab)；view 留同名薄委托（含 static tab_label 委托）与常量别名；节点名 BtnTab_* / tab_active meta / 文案 key（collection.tab_*、tab_journal_count、tab_fraction）/ 配色粗体选中纸底样式逐字不变；新 tests/unit/test_collection_tabs.gd（全 static/不反向引用/tab 文案四分段与 journal 计数/fraction 计数/刷新 tab_active·文案·样式/薄委托同源 + 源码契约 view ≤260 行、helper ≤140 行）；既有 collection codex 测试断言不改；零静帧画面变化（golden 6/6 + capture_codex_search 11 张 sha256 逐字节一致）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "96b105c",
+      "done_at": "2026-12-29T20:58:44+08:00",
+      "note": "分段 tab 刷新/文案/计数块迁 CollectionTabs；view 260 行、helper 99 行；新测 6 条；golden 6/6 + capture_codex_search 11 张 sha256 一致",
+      "tests": 2231
+    },
+    {
+      "id": "shop-sheet-event-extract",
+      "order": 200,
+      "title": "技术债：shop_sheet_build.gd 事件条块拆出（200 行测锁 ≤200 零余量）",
+      "acceptance": "view/shop_sheet_build.gd 的事件条块（event_band / refresh_event_label_scroll / apply_event_action_style / event_action_button / event_style 与常量 EVENT_ACTION_SIZE / EVENT_SKIP_SIZE 真值）原样迁到新 view/shop_sheet_event.gd（ShopSheetEvent，全 static、host 为 ShopSheet 实例动态读写 host.body / host.event_panel / host.event_row / host.event_scroll / host.event_label / host.accept / host.skip，不反向引用 ShopSheet 避免 class_name 循环）：event_band(host, hooks) / refresh_event_label_scroll(host) / apply_event_action_style(btn) / event_action_button(text, min_size, icon) / event_style()；view/shop_sheet_build.gd 留 5 个同名 static 薄委托 + 常量别名，200 → ≤150 行、helper ≤120 行；既有 test_shop_sheet_build.gd 断言不改（宿主 shop_sheet.gd 仍直调 ShopSheetBuild.*、helper 直调经薄委托走通）；节点名 EventBand/EventTextScroll/EventLabel、文案 key shop.accept|skip、配色/尺寸/信号接线逐字不变；新 tests/unit/test_shop_sheet_event.gd ≥5 条（节点/文案/样式基线、event_label 横滑宽度与归零、apply_event_action_style 无描边与按下边距一致、薄委托同源、源码契约全 static 不反向引用 + 行数锁）；零静帧画面变化（golden 6/6 + capture 抽帧 sha256 一致）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T18:26:59+08:00",
-      "id": "skill-runtime-cast-extract",
-      "status": "done",
-      "commit": "98dcfd5",
-      "tests": 1835
-    },
     {
       "at": "2026-12-27T19:06:52+08:00",
       "id": "run-loop-battle-flow-extract",
@@ -3057,6 +3062,13 @@
       "status": "done",
       "commit": "1ebf5ea",
       "tests": 2225
+    },
+    {
+      "at": "2026-12-29T20:58:44+08:00",
+      "id": "collection-tabs-extract",
+      "status": "done",
+      "commit": "96b105c",
+      "tests": 2231
     }
   ]
 }
