@@ -77,6 +77,7 @@ func test_source_contract_thin_delegates_and_line_locks() -> void:
 			"stall_owned",
 			"stall_equipped",
 			"seen_units",
+			"star3_units",
 		],
 		"DEFAULT_META 键顺序不变"
 	)
@@ -138,7 +139,7 @@ func test_load_meta_and_save_meta_normalization_baseline() -> void:
 	)
 	assert_eq(save_ret, OK)
 	var raw: Dictionary = store.load("meta")
-	assert_eq(raw.keys(), GameSave.DEFAULT_META.keys(), "落盘键收敛为 13 个")
+	assert_eq(raw.keys(), GameSave.DEFAULT_META.keys(), "落盘键收敛为 14 个")
 	assert_eq(int(raw["coins"]), 99)
 	assert_eq(int(raw["runs_cleared"]), 2)
 	assert_eq(int(raw["runs_started"]), 0, "缺字段回落 0")

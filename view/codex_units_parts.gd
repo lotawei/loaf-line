@@ -63,6 +63,34 @@ static func make_unseen_chip(text: String, node_name: String) -> PanelContainer:
 	return chip
 
 
+static func make_star3_chip(text: String, node_name: String) -> PanelContainer:
+	## 图鉴「曾升到 3★」星标胶囊（收集目标第二维）：橙金扁平胶囊、无描边；不压暗立绘。
+	var chip := PanelContainer.new()
+	chip.name = node_name
+	chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	chip.set_meta("star3_badge", true)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(UiArt.COL_YELLOW, 0.92)
+	sb.set_corner_radius_all(14)
+	sb.set_border_width_all(0)
+	sb.anti_aliasing = true
+	sb.content_margin_left = 10.0
+	sb.content_margin_right = 10.0
+	sb.content_margin_top = 2.0
+	sb.content_margin_bottom = 2.0
+	chip.add_theme_stylebox_override("panel", sb)
+	var label := Label.new()
+	label.name = "Star3Label"
+	label.text = text
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label.add_theme_font_size_override("font_size", 16)
+	label.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
+	chip.add_child(label)
+	return chip
+
+
 static func build_detail(host, hero: Control) -> void:
 	var card := Panel.new()
 	card.name = "CodexDetailCard"

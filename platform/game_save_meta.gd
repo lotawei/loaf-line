@@ -19,6 +19,7 @@ const DEFAULT_META := {
 	"stall_owned": [],
 	"stall_equipped": "",
 	"seen_units": [],
+	"star3_units": [],
 }
 
 
@@ -96,5 +97,6 @@ static func _normalize_meta(src: Dictionary) -> Dictionary:
 		StallOffers.META_EQUIPPED:
 		StallOffers.normalize_equipped(owned, src.get(StallOffers.META_EQUIPPED, "")),
 		"seen_units": GameSaveNormalize.as_sorted_id_list(src.get("seen_units", [])),
+		"star3_units": GameSaveNormalize.as_sorted_id_list(src.get("star3_units", [])),
 	}
 	return out

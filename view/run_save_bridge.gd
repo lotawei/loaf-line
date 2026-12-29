@@ -74,6 +74,7 @@ func save_breakpoint() -> void:
 	var phase := int(snap.get("phase", -1))
 	var game_save := GameSave.new()
 	_record_seen_units(run, game_save)
+	_record_star3_units(run, game_save)
 	var daily_date := _daily_date()
 	if daily_date != "":
 		## 每日挑战独立于主线存档：不写/不清 run 槽，只在整趟通关/失败时合并当日最佳。
@@ -122,6 +123,32 @@ func _record_seen_units(run: RunLoop, game_save: GameSave) -> void:
 	if _demo == null or not _demo.has_method("queue_seen_toasts"):
 		return
 	_demo.queue_seen_toasts(added)
+
+
+func _record_star3_units(run: RunLoop, game_save: GameSave) -> void:
+	## 图鉴 3★ 达成收集：场上 / 备战席里 star>=3 的棋子记入 meta.star3_units（只计 pool_24）；
+	## 只读 run 棋子，不改规则、不动 run 快照语义；无新增不写盘。
+	var ids: Array = CodexCollection.filter_pool(_collect_star3_units(run))
+	if ids.is_empty():
+		return
+	GameSaveCollection.record_star3_units(game_save, ids)
+
+
+func _collect_star3_units(run: RunLoop) -> Array:
+	var out: Array = []
+	for slot in Board.SLOT_COUNT:
+		_push_star3_id(out, run.field_piece(slot))
+	for index in run.bench_count():
+		_push_star3_id(out, run.bench_piece(index))
+	return out
+
+
+func _push_star3_id(out: Array, piece: Dictionary) -> void:
+	if int(piece.get("star", 1)) < 3:
+		return
+	var uid := str(piece.get("unit_id", ""))
+	if uid != "":
+		out.append(uid)
 
 
 func _collect_seen_units(run: RunLoop) -> Array:

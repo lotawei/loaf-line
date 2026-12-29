@@ -282,6 +282,7 @@ func _rebuild_list() -> void:
 				"on_skill_detail": func(unit_id: String) -> void: _open_skill_detail(unit_id),
 				"on_show_all": func() -> void: _show_all_units(),
 				"seen_units": CodexCollection.seen_ids(_meta),
+				"star3_units": CodexCollection.star3_ids(_meta),
 				"unit_ids":
 				CodexSearch.filter_ids(
 					CodexFilter.filtered_ids(_catalog, _unit_filter), _catalog, _unit_search

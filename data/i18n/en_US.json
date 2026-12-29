@@ -115,6 +115,7 @@
     "collection.filter_tooltip": "Filter",
     "collection.filter_all": "All",
     "collection.unseen": "Not met",
+    "collection.star3": "Reached 3★",
     "tutorial.skip": "Skip",
     "tutorial.skip_tooltip": "Skip the tutorial (won't show again)",
     "stage.title": "Select Stage",

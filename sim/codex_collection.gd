@@ -48,3 +48,19 @@ static func is_seen(meta: Dictionary, unit_id: String) -> bool:
 static func is_full(meta: Dictionary) -> bool:
 	var count := total()
 	return count > 0 and collected_count(meta) >= count
+
+
+static func star3_ids(meta: Dictionary) -> Array:
+	## 曾升到 3★ 且仍在池内的棋子 id（排序）；坏字段 / 老存档 → []。
+	var raw: Variant = meta.get("star3_units", [])
+	if typeof(raw) != TYPE_ARRAY:
+		return []
+	return filter_pool(raw as Array)
+
+
+static func star3_count(meta: Dictionary) -> int:
+	return star3_ids(meta).size()
+
+
+static func is_star3(meta: Dictionary, unit_id: String) -> bool:
+	return star3_ids(meta).has(unit_id)

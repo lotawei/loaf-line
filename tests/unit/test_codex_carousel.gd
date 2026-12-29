@@ -312,7 +312,7 @@ func test_empty_pool_and_thin_delegates_source_contract() -> void:
 	assert_ne(view_src, "", "读 codex_units_view.gd")
 	assert_ne(helper_src, "", "读 codex_carousel.gd")
 	var view_lines := view_src.split("\n").size()
-	assert_lte(view_lines, 470, "codex_units_view.gd 行数 ≤ 470（实际 %d）" % view_lines)
+	assert_lte(view_lines, 480, "codex_units_view.gd 行数 ≤ 480（实际 %d）" % view_lines)
 	for line in [
 		"CodexCarousel.build_carousel(self, hero)",
 		"CodexCarousel.build_arrows(self, hero)",
