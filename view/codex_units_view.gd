@@ -9,7 +9,6 @@ extends RefCounted
 ## 交给外层已有 SkillInfoPanel。「全部 N ›」经 hooks.on_show_all 滚到网格。
 ## 拖动（`CodexCarouselDrag`，每 120px 一格 + 松手 snap 0.32s cubic-bezier + 侧卡 2.5D rotate/scale/opacity）
 ## 在队列 ui-motion-pass 落地；参数读 data/ui/motion.json → UiMotion。
-## 首尾循环（取模），24 只全员可达。
 ## 只读表现层：不改 sim 规则。
 
 const PAGE_W := CodexCarousel.PAGE_W
@@ -36,7 +35,7 @@ const WALL_SHELF_POS := Vector2(28, 912)
 const WALL_SHELF_SIZE := Vector2(664, 228)
 const WALL_SLICE := 4
 const DOTS_Y := CodexCarousel.DOTS_Y
-const GRID_MARGIN := 28
+const GRID_MARGIN := CodexUnitsGrid.GRID_MARGIN
 
 var _catalog: UnitCatalog
 var _ids: Array[String] = []
@@ -327,145 +326,13 @@ func _refresh_detail() -> void:
 
 
 func _build_grid() -> void:
-	var margin := MarginContainer.new()
-	margin.name = "CodexGridSection"
-	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", GRID_MARGIN)
-	margin.add_theme_constant_override("margin_right", GRID_MARGIN)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 40)
-	_page.add_child(margin)
-
-	var col := VBoxContainer.new()
-	col.name = "CodexGridList"
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	margin.add_child(col)
-
-	var title := Label.new()
-	title.name = "CodexGridTitle"
-	title.text = I18n.t("collection.grid_title")
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_font_override("font", _bold_font())
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(title)
-
-	for uid in _ids:
-		col.add_child(_make_unit_card(uid))
+	## 薄委托：网格块迁到 CodexUnitsGrid（节点名/文案/样式不变）。
+	CodexUnitsGrid.build_grid(self)
 
 
 func _make_unit_card(unit_id: String) -> Control:
-	## 完整棋子卡（沿用旧图鉴卡结构：UnitCard_<id> + 立绘/名字/稀有度价格/羁绊/台词/1★2★3★）。
-	var def: Dictionary = _catalog.get_unit(unit_id)
-	var card := PanelContainer.new()
-	card.name = "UnitCard_%s" % unit_id
-	card.mouse_filter = Control.MOUSE_FILTER_PASS
-	card.add_theme_stylebox_override("panel", UiArt.wood_frame_style(14, 1.0))
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
-	card.add_child(row)
-
-	var sprite := TextureRect.new()
-	sprite.name = "UnitSprite_%s" % unit_id
-	sprite.custom_minimum_size = Vector2(92, 92)
-	sprite.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	sprite.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var tex := UnitSprites.load_idle_texture(unit_id)
-	sprite.texture_filter = UnitArtFlat.filter_for(tex)
-	if tex != null:
-		sprite.texture = tex
-	row.add_child(sprite)
-
-	var col := VBoxContainer.new()
-	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", UiThemeConfig.spacing("xs"))
-	row.add_child(col)
-
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", UiThemeConfig.spacing("sm"))
-	col.add_child(head)
-
-	var name_l := Label.new()
-	name_l.name = "UnitName_%s" % unit_id
-	name_l.text = I18n.content_text("units", unit_id, "name", str(def.get("name", unit_id)))
-	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	name_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("h2"))
-	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
-	head.add_child(name_l)
-
-	var rarity := str(def.get("rarity", "common"))
-	var price := Balance.rarity_price(rarity, 1)
-	var meta_l := Label.new()
-	meta_l.name = "UnitMeta_%s" % unit_id
-	meta_l.text = I18n.t(
-		"collection.meta_price", {"kind": SkillInfoCopy.rarity_label(rarity), "price": price}
-	)
-	meta_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	meta_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	head.add_child(meta_l)
-
-	var habit_names: PackedStringArray = PackedStringArray()
-	for hid in def.get("habits", []):
-		var habit_id := str(hid)
-		var hdef: Dictionary = _catalog.get_habit(habit_id)
-		habit_names.append(
-			I18n.content_text("habits", habit_id, "name", str(hdef.get("name", habit_id)))
-		)
-	var habit_l := Label.new()
-	habit_l.name = "UnitHabit_%s" % unit_id
-	habit_l.text = I18n.t("collection.habit_line", {"names": " · ".join(habit_names)})
-	habit_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	habit_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	habit_l.add_theme_color_override("font_color", UiArt.COL_TEAL_DK)
-	col.add_child(habit_l)
-
-	var line_text := StoryCopy.roster_line(unit_id)
-	if line_text != "":
-		var line_l := Label.new()
-		line_l.name = "UnitLine_%s" % unit_id
-		line_l.text = line_text
-		line_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		line_l.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-		line_l.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.92))
-		col.add_child(line_l)
-
-	var model := SkillInfoCopy.build(_catalog, unit_id, 1)
-	var skill_name := str(model.get("skill_name", ""))
-	var body := str(model.get("skill_body", ""))
-	var skill1_text := I18n.t("collection.skill_plain", {"star": 1, "text": body})
-	if skill_name != "":
-		skill1_text = I18n.t(
-			"collection.skill_named", {"star": 1, "name": skill_name, "body": body}
-		)
-	col.add_child(_skill_label("UnitSkill_%s_1" % unit_id, skill1_text, Color(UiArt.COL_INK, 0.86)))
-	var star2 := str(model.get("star2", ""))
-	if star2 != "":
-		col.add_child(
-			_skill_label(
-				"UnitSkill_%s_2" % unit_id,
-				I18n.t("collection.skill_plain", {"star": 2, "text": star2}),
-				Color(UiArt.COL_INK, 0.72)
-			)
-		)
-	var star3 := str(model.get("star3", ""))
-	if star3 != "":
-		col.add_child(
-			_skill_label(
-				"UnitSkill_%s_3" % unit_id,
-				I18n.t("collection.skill_plain", {"star": 3, "text": star3}),
-				UiArt.COL_ACCENT_DK
-			)
-		)
-	return card
+	return CodexUnitsGrid.make_unit_card(self, unit_id)
 
 
 func _skill_label(node_name: String, text: String, color: Color) -> Label:
-	var label := Label.new()
-	label.name = node_name
-	label.text = text
-	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override("font_size", UiThemeConfig.font_size("caption"))
-	label.add_theme_color_override("font_color", color)
-	return label
+	return CodexUnitsGrid.skill_label(node_name, text, color)
