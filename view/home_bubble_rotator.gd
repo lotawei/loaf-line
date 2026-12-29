@@ -11,17 +11,22 @@ const KEYS: Array[String] = ["home.bubble", "home.bubble_2", "home.bubble_3"]
 
 var target: Label
 var animator: UiMotionAnimator
+var keys: Array[String] = KEYS
 var index: int = 0
 var _elapsed: float = 0.0
 var _period: float = 6.0
 
 
 ## 挂到气泡 Label 上：pop 传同一个 UiMotionAnimator，切句时 restart 重弹。
-static func attach(label: Label, pop: UiMotionAnimator) -> HomeBubbleRotator:
+## `keys` 缺省用首页 3 句；传自定义句表（如摊位 stall.bubble*）即复用同一轮换器，空表回落 KEYS。
+static func attach(
+	label: Label, pop: UiMotionAnimator, keys: Array[String] = KEYS
+) -> HomeBubbleRotator:
 	var rot := HomeBubbleRotator.new()
 	rot.name = "BubbleRotator"
 	rot.target = label
 	rot.animator = pop
+	rot.keys = keys.duplicate() if not keys.is_empty() else KEYS.duplicate()
 	rot._period = UiMotion.bubble_rotate_period_s()
 	label.add_child(rot)
 	return rot
@@ -32,14 +37,14 @@ func period_s() -> float:
 
 
 func current_key() -> String:
-	return KEYS[index % KEYS.size()]
+	return keys[index % keys.size()]
 
 
 ## 切下一句并重弹（_process 满周期时调；测试可直接调）。
 func advance() -> void:
 	if not UiMotion.enabled:
 		return
-	index = (index + 1) % KEYS.size()
+	index = (index + 1) % keys.size()
 	if target != null and is_instance_valid(target):
 		target.text = I18n.t(current_key())
 	if animator != null and is_instance_valid(animator):

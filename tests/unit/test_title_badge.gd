@@ -234,7 +234,7 @@ func test_wear_hint_i18n_tables_and_source_contract() -> void:
 		"Worn titles show on Home and Me pages",
 		"en stall.wear_hint"
 	)
-	assert_eq(zh.size(), 486, "界面文案 key 数 474 + leader v2 10 + 结算本局金币 2 = 486")
+	assert_eq(zh.size(), 488, "界面文案 key 数 474 + leader v2 10 + 结算本局金币 2 + 摊位气泡轮换 2 = 488")
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 	var bar_src := FileAccess.get_file_as_string("res://view/title_screen_bar.gd")
 	assert_true(bar_src.contains("TitleScreenBadge.build"), "顶栏块挂 HomeTitleBadge")

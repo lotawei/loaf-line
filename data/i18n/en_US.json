@@ -434,6 +434,8 @@
     "stall.title": "General Store",
     "stall.subtitle": "Lyra's General Store · Cosmetics only",
     "stall.bubble": "What would you like to take home today?",
+    "stall.bubble_2": "Take your time — Lyra's stall never runs away~",
+    "stall.bubble_3": "Cute little trinkets, pick whichever you like~",
     "stall.keeper": "Bard · Lyra",
     "stall.balance": "Coins",
     "stall.price": "{price} coins",

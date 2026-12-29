@@ -19,6 +19,7 @@ const KEEPER_PLATE_POS := Vector2(22, 430)
 const KEEPER_PLATE_SIZE := Vector2(220, 36)
 const BUBBLE_POS := Vector2(256, 176)
 const BUBBLE_SIZE := Vector2(436, 116)
+const BUBBLE_KEYS: Array[String] = ["stall.bubble", "stall.bubble_2", "stall.bubble_3"]
 const SHELF_POS := Vector2(28, 500)
 const TOAST_POS := Vector2(48, 1300)
 const TOAST_SIZE := Vector2(624, 36)
@@ -166,6 +167,7 @@ static func build_bubble(host) -> void:
 	label.size = Vector2(396, 88)
 	bubble.add_child(label)
 	host._bubble_anim = UiMotionAnimator.attach_pop(bubble)
+	HomeBubbleRotator.attach(label, host._bubble_anim, BUBBLE_KEYS)
 
 
 static func build_shelf(host) -> void:
