@@ -270,7 +270,7 @@ func test_source_contract_and_line_budget() -> void:
 	)
 	assert_true(cards_src.find("ProfileScreenChrome.on_card_tap") >= 0, "cards 走统一 on_card_tap")
 	assert_true(cards_src.find("_on_daily_pressed") >= 0, "cards 绑定 host._on_daily_pressed")
-	assert_eq(cards_src.count("MOUSE_FILTER_STOP"), 2, "手记卡 + 每日挑战卡两处 STOP")
+	assert_eq(cards_src.count("MOUSE_FILTER_STOP"), 3, "战绩卡 + 手记卡 + 每日挑战卡三处 STOP")
 	assert_true(screen_src.find("func _on_daily_pressed") >= 0, "宿主提供 _on_daily_pressed")
 	assert_true(
 		screen_src.find('_hooks.get("on_daily"') >= 0, "_on_daily_pressed 优先 hooks.on_daily"

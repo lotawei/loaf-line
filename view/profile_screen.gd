@@ -204,6 +204,14 @@ func _on_title_tile_pressed() -> void:
 	GameRouter.switch_tab(GameRouter.ROUTE_STALL)
 
 
+func _on_battle_pressed() -> void:
+	var hook: Variant = _hooks.get("on_stage_select", null)
+	if hook is Callable:
+		(hook as Callable).call()
+		return
+	GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT)
+
+
 func _on_journal_pressed() -> void:
 	GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION, {"tab": "journal"})
 

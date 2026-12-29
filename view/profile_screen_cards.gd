@@ -15,6 +15,9 @@ static func build_battle_card(host) -> void:
 		Vector2(ProfileScreenChrome.CARD_POS_X, ProfileScreenChrome.CARDS_TOP),
 		Vector2(ProfileScreenChrome.CARD_WIDTH, ProfileScreenChrome.BATTLE_CARD_H)
 	)
+	## 战绩卡可点 → 选关页（队列 `profile-battle-tap`）：STOP + 统一 on_card_tap 判定。
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(ProfileScreenChrome.on_card_tap.bind(host, "_on_battle_pressed"))
 	ProfileScreenChrome.section_header(
 		card,
 		"battle",
