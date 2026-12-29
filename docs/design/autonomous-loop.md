@@ -57,6 +57,9 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 190 | `ux-profile-v2` | UX refresh · 我的页 v2（四卡填满 + 新增「我的称号」卡） | 按 `docs/design/ui-redesign/ux-refresh.md` §3：`view/profile_screen.gd` / `profile_screen_parts.gd` 四张主卡（战绩 392 / 每日挑战 300 / 手记 204 / 新增 `ProfileCard_titles` 248）填满 892→1396 空白；称号卡读真实 `StallOffers.offers()` + `meta.stall_owned/stall_equipped`（已佩戴/已拥有/未解锁三态、`已拥有 N / M`、`profile.titles_hint`，空存档 0/3）；每日挑战连签条 `profile.daily_streak_strip`（0 连签引导文案不显示假数字）；手记进度条 + `profile.journal_hint/journal_all_done`；Header 保留 `ProfileTitleBadge`；`HomeValueRoller(profile_roll)` + 卡片 stagger 保留；双表新增 `profile.*` + 同步 i18n 计数断言；新/改测试（节点尺寸间距、无描边、空数据态、读真实 meta、en_US 不溢出）；profile 不在 golden；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 `.import/.uid/.translation`；docs+AGENTS 同步。 | queued |
+| 191 | `ux-home-v2` | UX refresh · 首页 v2（顶部栏统一 64 高 + 统计条 + TitlePlaque 纸卡） | 按 `docs/design/ui-redesign/ux-refresh.md` §1：顶部栏三件统一 64 高（`HomeProfilePill` 纸底胶囊+52 头像+Lv 22 / `HomeCoinPill` 64 / `BtnSettings` 64×64 圆钮，右侧组 gap 12 贴右、en_US 不撑宽）；底部统计条 `HomeStats` 三张等宽 210×100 卡（上排标签+32 圆底图标、下排 32 号等宽数值，`_home_data()` 真实数据 + `HomeValueRoller` 保留）；`TitlePlaque` 纸卡 276×88 圆角 26 柔影；保留契约节点名与 `HomeTitleBadge`；无描边；新/改测试（高度=64、统计卡等宽、TitlePlaque 尺寸、无描边、en_US 不溢出、空 meta）；golden 合法 `--update --only=title`（余 5 屏零差异）+ 真渲染抽帧 OCR；不改 sim/；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 `.import/.uid/.translation`；docs+AGENTS 同步。 | queued |
+| 192 | `ux-leader-v2` | UX refresh · 带队人页 v2（664×356 卡 + 阶段小格 + 底部悬浮栏） | 按 `docs/design/ui-redesign/ux-refresh.md` §2：三张带队人卡 664×356（y=166/538/910 间距 16 圆角 36；未选纸底 / 已选暖橙纸底 + 已选橙胶囊，无描边）；左列 `LeaderSpritePlate` 196×220 纸底 + 184 精灵（不透明不压暗）+ 起始/推荐胶囊；右列名字 40 + 定位短句 + 被动框 + 成长阶段框（3 回合小格 `leader.stage_round` 摘要 + 展开 `SkillInfoCopy.leader_stage_rows`）；Header `LeaderCountPill`（`leader.count_pill`）；`BtnLeaderContinue` 断点入口（仅有存档）；底部 `LeaderBottomBar`（`BtnLeaderBack` 112×96 + `BtnLeaderGo` 渐变 CTA，未选禁用不触发）；保留契约节点名；双表新增 `leader.*` + 同步计数断言；720×1560 与 720×1400 无溢出；无描边；golden 合法 `--update --only=leader`（余 5 屏零差异）+ 真渲染抽帧 OCR；全量 GUT 无加载失败脚本、lint ok、validate ok、python tools 全过、提交无 `.import/.uid/.translation`；docs+AGENTS 同步。 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 
@@ -66,6 +69,7 @@
 - **已拍板（2026-12-22 龙伟）**：摊位「阿橘的杂货摊」= 纯外观收集 + 局外金币（不进场内数值、不做锻造/养成/卖饰品）——队列 64 `stall-coins` → 65 `stall-store` → 66 `stall-page` → 67 `stall-title-wear`，不算待拍板；规格见 `docs/design/stall/README.md`。
 - **已拍板（2026-12-28 龙伟）**：战斗画面双方羁绊条（HUD 下简洁图标+个数，点图标才出羁绊面板；只做 BATTLE 相位展示、不改 `sim/` 规则）——队列 166 `battle-synergy-data` → 167 `battle-synergy-strip`，不算待拍板；规格见 `docs/design/battle-synergy/README.md`。
 - **已拍板（2026-12-28 龙伟）**：摊位佩戴效果 = 纯外观展示位（称号先显示在首页 TopBar + 我的页 + 摊位提示；看板娘配饰/头像框/唱片/明信片仍待拍板）——队列 189 `stall-title-wear-visible`，规格 `docs/design/stall/wear-effects.md`。
+- **已拍板（2026-12-29 龙伟）**：UX refresh v1 三屏改造（`docs/design/ui-redesign/ux-refresh.md`，原 `feat/ux-refresh` 分支只含设计稿 45adb80 已在 main）由自主循环落地——队列 190 `ux-profile-v2` → 191 `ux-home-v2` → 192 `ux-leader-v2`，不算待拍板。
 
 - 首页/图鉴/我的 底部 HomeTabBar 的「摊位」tab：**已拍板（2026-12-22 龙伟：「按推荐的来，如果做不好还不如不做」）** = 「阿橘的杂货摊」纯外观收集 + 局外金币，不带局内数值；队列 64 `stall-coins` → 65 `stall-store` → 66 `stall-page` → 67 `stall-title-wear`，不算待拍板；规格见 `docs/design/stall/README.md`。皮肤包 / IAP 仍待拍板。
 - 试玩切分 + IAP（StoreKit / Play Billing 或直接付费下载）、定价
