@@ -77,3 +77,7 @@
 - 不引入新位图字体/下载字体：ZCOOL 缺就用已有字体兜底（`UiArt` 现用字体表）。
 - 抽帧复核：`scripts/capture_*.gd` 非 headless，`root.content_scale_mode = DISABLED`，720×1560 1:1。
 - 设计稿里的数值是**目标**，实现时允许因字体/引擎差异 ±10%；但**层级关系（谁大谁小、谁主谁次、无描边）不能变**。
+
+## 8. 2026-12-29 更新：看板娘换森系精灵
+
+`BossLady` 已按龙伟拍板（A：先精修再接入）将本体从手写 `_draw` 几何件替换为 Blender 5.2 程序化建模渲染的三层贴图：`art/ui/elf_lady_base.png`（本体）、`elf_lady_eyes.png`（眼睛+睫毛+眉，眨眼层）、`elf_lady_hair.png`（后发，点击轻摆层），同画幅 600×880 透明底、无描边；仍 300×440 落位 x:158,y:214，`BossEyes` / `BossTail` 两 Control 子层与呼吸/眨眼/点击动效契约不变；生成脚本 `/Users/work/loaf-line-artifacts/elf-lady-blender/elf_lady.py`。
