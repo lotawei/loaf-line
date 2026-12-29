@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T10:18:14+08:00",
+  "updated_at": "2026-12-29T11:12:20+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-star3-progress",
+    "id": "stall-title-wear-visible",
     "status": "completed",
-    "commit": "69f1cff",
-    "at": "2026-12-29T10:18:14+08:00"
+    "commit": "f66b4d4",
+    "at": "2026-12-29T11:12:20+08:00"
   },
   "items": [
     {
@@ -2509,19 +2509,16 @@
       "order": 189,
       "title": "摊位佩戴看得见：称号胶囊显示在首页 TopBar + 摊位佩戴提示（stall.wear_hint）",
       "acceptance": "按 docs/design/stall/wear-effects.md §3：`view/title_screen_bar.gd` 在昵称 `Lv.N 小老板` 行旁/下显示当前佩戴称号纸胶囊 `HomeTitleBadge`（文案 `GameSave.stall_equipped_title()`；未佩戴空串不显示不占位；无描边；en_US 长称号不溢出/超宽省略；`app_shell._home_data()` 加 title 字段并在刷新/从摊位返回首页读真实 meta）；`view/stall_screen*.gd` 加 `stall.wear_hint` 提示「佩戴后会显示在首页与我的页」（选中/佩戴后可见，双表补 key 并同步 i18n key 计数断言）；`ProfileTitleBadge`（我的页）不动；新 `tests/unit/test_title_badge.gd` ≥5 条（未佩戴不显示、佩戴后在首页显示正确明文、en_US 不溢出无中文残留、无描边、从摊位佩戴后回首页可见）；golden 按真实画面合法 `--update --only=title`（其余 5 屏零像素差异；若金局无佩戴无变化则说明）；新 `scripts/capture_title_badge.gd`（非 headless、`CaptureWindow.configure(root, Vector2i(720,1560))`、MemorySaveStore meta 含 stall_equipped，出 badge_zh/badge_en.png 到 /Users/work/loaf-line-artifacts/stall-wear/）OCR+像素采样复核；不改 sim/；全量 2157+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 .import/.uid/.translation；docs+AGENTS 同步。",
-      "status": "queued",
+      "status": "done",
       "attempts": 0,
-      "approved_by": "龙伟 2026-12-28（反馈摊位佩戴后不知道能干啥；规格 docs/design/stall/wear-effects.md，纯外观不碰数值）"
+      "approved_by": "龙伟 2026-12-28（反馈摊位佩戴后不知道能干啥；规格 docs/design/stall/wear-effects.md，纯外观不碰数值）",
+      "commit": "f66b4d4",
+      "done_at": "2026-12-29T11:12:20+08:00",
+      "note": "首页 TopBar 称号纸胶囊 + 摊位 stall.wear_hint；2166 用例全绿",
+      "tests": 2166
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T11:22:27+08:00",
-      "id": "tutorial-overlay-flow-extract",
-      "status": "done",
-      "commit": "f1b4b1a",
-      "tests": 1775
-    },
     {
       "at": "2026-12-27T12:00:59+08:00",
       "id": "feedback-scheduler-parts-extract",
@@ -2934,6 +2931,13 @@
       "status": "done",
       "commit": "69f1cff",
       "tests": 2157
+    },
+    {
+      "at": "2026-12-29T11:12:20+08:00",
+      "id": "stall-title-wear-visible",
+      "status": "done",
+      "commit": "f66b4d4",
+      "tests": 2166
     }
   ]
 }
