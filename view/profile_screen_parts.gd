@@ -221,6 +221,7 @@ static func build_titles_card(host) -> void:
 		elif StallOffers.is_owned(host._meta, offer_id):
 			state = "owned"
 		build_title_tile(
+			host,
 			card,
 			offer_id,
 			StallOffers.text_of(offer, "name"),
@@ -242,7 +243,18 @@ static func build_titles_card(host) -> void:
 	card.add_child(hint)
 
 
+## 称号牌点击（队列 `profile-title-tap`）：左键 / 触摸松开才触发（沿用 TitleScreenBar.is_tap_release
+## 单一判定），走宿主 `_on_title_tile_pressed`（优先 on_stall hook，否则 switch_tab 到 stall）。
+static func on_title_tile_gui_input(event: InputEvent, host) -> void:
+	if not TitleScreenBar.is_tap_release(event):
+		return
+	if host == null:
+		return
+	host._on_title_tile_pressed()
+
+
 static func build_title_tile(
+	host,
 	card: Panel,
 	offer_id: String,
 	title_name: String,
@@ -272,7 +284,8 @@ static func build_title_tile(
 		name_fg = UiArt.COL_INK
 	var tile := Panel.new()
 	tile.name = "ProfileTitleTile_%s" % offer_id
-	tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	tile.gui_input.connect(on_title_tile_gui_input.bind(host))
 	tile.add_theme_stylebox_override("panel", flat(fill, TITLE_TILE_RADIUS))
 	tile.position = pos
 	tile.size = tile_size

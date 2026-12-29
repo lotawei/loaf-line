@@ -196,6 +196,14 @@ func _build_tab_bar() -> void:
 	ProfileScreenParts.build_tab_bar(self)
 
 
+func _on_title_tile_pressed() -> void:
+	var hook: Variant = _hooks.get("on_stall", null)
+	if hook is Callable:
+		(hook as Callable).call()
+		return
+	GameRouter.switch_tab(GameRouter.ROUTE_STALL)
+
+
 func _on_back_hook() -> void:
 	if _hooks.has("on_back"):
 		_hooks["on_back"].call()
