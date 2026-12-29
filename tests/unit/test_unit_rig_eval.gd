@@ -1,15 +1,15 @@
 extends GutTest
 
 ## view/unit_rig_eval.gd（UnitRigEval：从 view/unit_rig_anim.gd 拆出的关键帧求值纯函数块）直测 +
-## UnitRigAnim 同名薄委托 / 常量别名契约。24 只 × 5 态 × 8 时刻 evaluate 规范串 sha256 基线锁定求值数学不变。
-## 规范串 = 字典按键排序 + 浮点 snappedf 1e-4 后固定 "%.4f"（跨平台：原 var_to_str 在 Linux CI 上末位差 1 字符）。
+## UnitRigAnim 同名薄委托 / 常量别名契约。24 只 × 5 态 × 8 时刻 evaluate 基线锁定求值数学不变。
+## 基线 = tests/fixtures/unit_rig_eval_baseline.json：结构串 sha256 精确比 + 浮点个数/和/平方和容差比（跨平台 ULP 差不断言）。
 
 const EVAL_SCRIPT := preload("res://view/unit_rig_eval.gd")
 const ANIM_PATH := "res://view/unit_rig_anim.gd"
 const EVAL_PATH := "res://view/unit_rig_eval.gd"
 const STATES := ["idle", "attack", "skill", "hit", "faint"]
 const TIMES := [0.0, 60.0, 120.0, 200.0, 340.0, 500.0, 800.0, 1200.0]
-const EVAL_SHA256 := "24c38fb12db58f8e98d66f9b9070055be0cb92c3d7842fc2628c79e494ce7610"
+const BASELINE_PATH := "res://tests/fixtures/unit_rig_eval_baseline.json"
 const MOVED := [
 	"ease_value",
 	"time_in_state",
@@ -30,16 +30,30 @@ func _script_method_names(script: Script) -> Array:
 	return names
 
 
-func _fmt_f(x: float) -> String:
-	## 跨平台：Linux/macOS 的 float→string 末位可能差 1e-15，var_to_str 直接拼串会让基线在 CI 上差 1 个字符。
-	## 统一量化到 1e-4 再用固定格式输出，数学回归仍能抓（1e-4 以上任何漂移都会改串）。
-	var q := snappedf(x, 0.0001)
-	if q == 0.0:
-		q = 0.0  # 把 -0.0 归一成 0.0
-	return "%.4f" % q
+func _eval_floats(v: Variant, acc: Array) -> void:
+	match typeof(v):
+		TYPE_DICTIONARY:
+			for k in (v as Dictionary).keys():
+				_eval_floats((v as Dictionary)[k], acc)
+		TYPE_ARRAY:
+			for item in v as Array:
+				_eval_floats(item, acc)
+		TYPE_FLOAT:
+			acc.append(float(v))
+		TYPE_VECTOR2:
+			acc.append((v as Vector2).x)
+			acc.append((v as Vector2).y)
+		TYPE_TRANSFORM2D:
+			var tt: Transform2D = v
+			acc.append(tt.x.x)
+			acc.append(tt.x.y)
+			acc.append(tt.y.x)
+			acc.append(tt.y.y)
+			acc.append(tt.origin.x)
+			acc.append(tt.origin.y)
 
 
-func _canon(v: Variant) -> String:
+func _eval_struct(v: Variant) -> String:
 	var out := ""
 	match typeof(v):
 		TYPE_DICTIONARY:
@@ -47,43 +61,61 @@ func _canon(v: Variant) -> String:
 			keys.sort()
 			out = "{"
 			for k in keys:
-				out += "%s=%s;" % [str(k), _canon((v as Dictionary)[k])]
+				out += "%s=%s," % [str(k), _eval_struct((v as Dictionary)[k])]
 			out += "}"
 		TYPE_ARRAY:
 			out = "["
 			for item in v as Array:
-				out += _canon(item) + ","
+				out += _eval_struct(item) + ","
 			out += "]"
-		TYPE_FLOAT:
-			out = _fmt_f(float(v))
-		TYPE_VECTOR2:
-			var vv: Vector2 = v
-			out = "v2(%s,%s)" % [_fmt_f(vv.x), _fmt_f(vv.y)]
-		TYPE_TRANSFORM2D:
-			var tt: Transform2D = v
-			out = "t2(%s,%s,%s)" % [_canon(tt.x), _canon(tt.y), _canon(tt.origin)]
 		TYPE_BOOL:
 			out = "true" if bool(v) else "false"
+		TYPE_FLOAT, TYPE_VECTOR2, TYPE_TRANSFORM2D:
+			out = "#"
 		_:
-			out = var_to_str(v)
+			out = str(v)
 	return out
 
 
+## 24×5×8 求值基线：结构/整数/字符串精确比对（结构串 sha256），浮点用容差（个数 / 和 / 平方和）。
+## 不再对浮点文本取 sha：Linux CI 与 macOS 的 ULP 差会让 216 万字符的串偶发差 1 个字符。
 func test_evaluate_sha256_baseline_24x5x8() -> void:
+	var base: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BASELINE_PATH))
+	assert_eq(typeof(base), TYPE_DICTIONARY, "基线 JSON 可解析")
+	var recs: Dictionary = base.get("records", {})
+	assert_eq(recs.size(), 24 * 5 * 8, "基线 960 条")
 	var units: Array = GameAssets.json("res://data/roster/pool_24.json").get("units", [])
 	assert_eq(units.size(), 24, "24 只池全员")
-	var acc := ""
+	var struct_lines: Array = []
 	var evaluated := 0
 	for uid in units:
 		for st in STATES:
 			for t in TIMES:
 				var d := UnitRigAnim.evaluate(str(uid), st, t)
 				assert_false(d.is_empty(), "%s/%s@%d 有输出" % [str(uid), st, int(t)])
-				acc += _canon(d)
+				var key := "%s/%s@%d" % [str(uid), st, int(t)]
+				var exp: Array = recs.get(key, [])
+				assert_eq(exp.size(), 3, "%s 基线记录存在" % key)
+				var fl: Array = []
+				_eval_floats(d, fl)
+				var s := 0.0
+				var ss := 0.0
+				for x in fl:
+					s += float(x)
+					ss += float(x) * float(x)
+				assert_eq(fl.size(), int(exp[0]), "%s 浮点个数" % key)
+				var exp_s := float(exp[1])
+				var exp_ss := float(exp[2])
+				assert_almost_eq(s, exp_s, maxf(0.001, absf(exp_s) * 0.00001), "%s 浮点和" % key)
+				assert_almost_eq(ss, exp_ss, maxf(0.01, absf(exp_ss) * 0.00001), "%s 浮点平方和" % key)
+				struct_lines.append(key + ":" + _eval_struct(d))
 				evaluated += 1
 	assert_eq(evaluated, 24 * 5 * 8, "24×5×8 次求值")
-	assert_eq(acc.length(), 1865842, "累计字符数与基线一致（量化 1e-4 规范串）")
-	assert_eq(acc.sha256_text(), EVAL_SHA256, "evaluate 规范串 sha256 与基线逐字节一致")
+	assert_eq(
+		"\n".join(struct_lines).sha256_text(),
+		str(base.get("struct_sha", "")),
+		"evaluate 结构串 sha256 与基线逐字节一致"
+	)
 
 
 func test_moved_delegates_forward_and_are_single_source() -> void:
