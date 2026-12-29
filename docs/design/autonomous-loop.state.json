@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T07:17:13+08:00",
+  "updated_at": "2026-12-30T07:56:42+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "codex-item-seen-toast",
+    "id": "stage-schema-parts-split",
     "status": "completed",
-    "commit": "e33f9df",
-    "at": "2026-12-30T07:16:38+08:00"
+    "commit": "8c922d2",
+    "at": "2026-12-30T07:56:12+08:00"
   },
   "items": [
     {
@@ -2815,18 +2815,23 @@
       "order": 214,
       "title": "技术债：sim/stage_schema_parts.gd（415 行）经济/事件/关卡规则校验块拆到 sim/stage_schema_events.gd",
       "acceptance": "技术债（与 stage-schema-validators-extract / stage-schema-checks-extract 同模式）：`sim/stage_schema_parts.gd`（415 行）按 经济·事件·关卡规则 / 回合·奖励·带队人·池配比 二分——新增 `sim/stage_schema_events.gd`（`StageSchemaEvents`，全 static、入参只有 Variant/字符串/字典/数组与 errors: Array[String]、不碰节点树、不反向引用 StageSchema/StageSchemaParts）：`_validate_economy`/`_validate_events`/`_validate_modifier`/`_validate_modifier_rounds`/`_validate_modifier_wet_beats` 5 函数原样搬迁（函数体逐字节一致），常量真值 `ECONOMY_OVERRIDE_KEYS`/`FORBIDDEN_OVERRIDE_KEYS`/`MODIFIER_FIELDS`/`MODIFIER_PARAM_FIELDS` 前移、helper 内留同名私有薄包装保证调用体不变；`sim/stage_schema_parts.gd` 保留 5 个同名 static 薄委托（`const Events := preload(\"res://sim/stage_schema_events.gd\")` 转调）+ 常量别名，只留 `_is_int`/`_validate_rounds`/`_validate_round_enemy`/`_validate_weights`/`_validate_rewards`/`_validate_leader_stages`/`_validate_roster_mix`/`_check_combo_refs`，**415 → ≤270 行**（测锁 ≤280）；helper ≤180 行；`sim/stage_schema_checks.gd` 8 个薄委托与 `StageSchema.validate_stage/validate_leader/validate_roster` 调用路径不变（不新增 public 方法）；102 组坏数据样本 errors JSON sha256 与拆分前逐字节一致（`test_stage_schema_parts.gd` 现有基线 `3d5d03b1…`）；新 `tests/unit/test_stage_schema_events.gd` ≥5 条（5 薄委托/源码契约/行数锁/全 static 不反向引用、经济 override 白名单与禁改键、事件条校验、modifier type/rounds/wet_beats 边界、helper 直调与宿主薄委托同源 + sha 基线）；`test_stage_schema_parts.gd` 仅行数锁与常量真值归属断言改指 helper；不改校验语义 / 不改任何 stage 数据 / 不碰 balance；golden 6/6 零像素差异；套件 2333 + 新增",
+      "status": "done",
+      "attempts": 0,
+      "commit": "8c922d2",
+      "done_at": "2026-12-30T07:56:12+08:00",
+      "note": "stage_schema_parts 415→278 行：经济/事件/modifier 5 校验块 + 4 常量真值迁 StageSchemaEvents（177 行），parts 留 5 薄委托+常量别名，sha 基线不变",
+      "tests": 2339
+    },
+    {
+      "id": "codex-chips-extract",
+      "order": 215,
+      "title": "技术债：view/codex_units_parts.gd（348 行）样式/角标块拆到 view/codex_chips.gd",
+      "acceptance": "技术债（与 codex-view-extract / codex-units-grid-split 同模式）：`view/codex_units_parts.gd`（348 行）把样式 + 角标块迁到新 `view/codex_chips.gd`（`CodexChips`，全 static、入参只有 Color/int/Vector2/String，不碰节点树、不反向引用 CodexUnitsParts / CodexUnitsView 避免 class_name 循环）：`flat`/`transparent_style`/`make_unseen_chip`/`make_star3_chip` 4 函数原样搬迁（函数体逐字节一致：`unseen_badge`/`star3_badge` meta、`UnseenLabel`/`Star3Label` 节点名、纸底 0.92 / 橙金 0.92、圆角 14、内边距 10×2、字号 16、无描边逐字不变）；`view/codex_units_parts.gd` 只留 4 个同名 static 薄委托（`return CodexChips.flat(...)` 等，内部 build_detail/build_wall/make_wall_card 调用体与外部 `CodexUnitsParts.flat/transparent_style/make_unseen_chip/make_star3_chip`（codex_carousel.gd / collection_cards.gd / codex_units_view.gd 薄委托 / 测试）路径不变）+ 其余 build_empty/build_detail/build_wall/make_wall_card/on_wall_card_pressed/on_show_all_pressed/on_skill_detail_pressed，**348 → ≤300 行**（测锁 ≤310）；helper ≤130 行（测锁 ≤140）；节点/尺寸/配色/文案/信号接线零变化（golden 6/6 零像素差异 + capture_codex_search 11 张 sha256 逐字节一致）；新 `tests/unit/test_codex_chips.gd` ≥5 条（薄委托/源码契约/行数锁/全 static 不反向引用不碰宿主类、flat/transparent_style 属性基线、make_unseen_chip/make_star3_chip 节点·meta·配色·无描边基线、helper 直调与宿主薄委托同源、CodexUnitsParts 内薄委托仍可被 codex_carousel 调用）；`test_codex_units_parts.gd` / `test_codex_carousel.gd` / `test_codex_star3*.gd` / `test_codex_item_collection.gd` 仅行数锁与 needle 归属改指 helper；不改 sim/数据/i18n/golden",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T08:08:32+08:00",
-      "id": "run-shop-roll-extract",
-      "status": "done",
-      "commit": "11b640a",
-      "tests": 1923
-    },
     {
       "at": "2026-12-28T08:47:09+08:00",
       "id": "unit-card-build-extract",
@@ -3239,6 +3244,13 @@
       "status": "done",
       "commit": "e33f9df",
       "tests": 2333
+    },
+    {
+      "at": "2026-12-30T07:56:12+08:00",
+      "id": "stage-schema-parts-split",
+      "status": "done",
+      "commit": "8c922d2",
+      "tests": 2339
     }
   ]
 }
