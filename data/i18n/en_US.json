@@ -177,6 +177,8 @@
     "settle.kicker": "Battle Results",
     "settle.awards_title": "Best of the Match",
     "settle.item_costs_title": "Run Costs",
+    "settle.coin_label": "Run coins",
+    "settle.coin_amount": "+{reward} · Balance {balance}",
     "settle.fallback_action": "Back to Shop",
     "settle.title.win": "Victory",
     "settle.title.lose": "Defeat",

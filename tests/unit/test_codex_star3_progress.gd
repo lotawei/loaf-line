@@ -203,5 +203,5 @@ func test_source_contract_and_i18n_keys() -> void:
 		assert_true(str(en.get(key, "")).find("{star3}") >= 0, "en %s 含 {star3}" % key)
 	assert_eq(str(zh.get("collection.star3_short", "")), "3★")
 	assert_eq(str(en.get("collection.star3_short", "")), "3★")
-	assert_eq(zh.size(), 484, "zh_CN 界面 key 484")
-	assert_eq(en.size(), 484, "en_US 界面 key 484")
+	assert_eq(zh.size(), 486, "zh_CN 界面 key 486")
+	assert_eq(en.size(), 486, "en_US 界面 key 486")
