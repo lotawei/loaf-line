@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T10:05:32+08:00",
+  "updated_at": "2026-12-29T10:18:14+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
     "id": "codex-star3-progress",
-    "status": "running",
-    "at": "2026-12-29T10:05:32+08:00"
+    "status": "completed",
+    "commit": "69f1cff",
+    "at": "2026-12-29T10:18:14+08:00"
   },
   "items": [
     {
@@ -2494,20 +2495,17 @@
       "order": 188,
       "title": "图鉴 3★ 收集进度可见化（Header 副标计数 + 轮播中卡/墙卡 3★ 角标）",
       "acceptance": "CodexCollection.star3_count 进图鉴 Header 副标（zh「24 位伙伴 · 已收集 N · 3★ M」/ en「24 companions · Collected N · 3★ M」，full 同理带 3★）；轮播中卡 CarouselCenterStar3 与墙卡 WallStar3_<id> 仅在 is_star3 时建橙金 3★ 胶囊（复用 make_star3_chip、无描边、不压暗立绘、不遮名字、badges 行与 Unseen 并排）；双表 collection.subtitle/subtitle_full 加 {star3} + 新增 collection.star3_short（458→459），三处 i18n 计数同步 459；en_US 副标不溢出 500 宽；新 tests/unit/test_codex_star3_progress.gd（≥5 条）+ 改既有 subtitle 断言；不改 sim 规则/存档/RNG、不新增 GameSave public 方法；golden 6/6 零像素差异（图鉴不在 golden）；抽帧 scripts/capture_codex_star3.gd 扩墙卡/顶栏帧 + OCR 复核",
-      "status": "in_progress",
+      "status": "done",
       "attempts": 1,
       "branch": "auto/codex-star3-progress",
-      "started_at": "2026-12-29T10:05:32+08:00"
+      "started_at": "2026-12-29T10:05:32+08:00",
+      "commit": "69f1cff",
+      "done_at": "2026-12-29T10:18:14+08:00",
+      "note": "图鉴 Header 副标带 3★ 计数 + 中卡/墙卡 3★ 角标，双表 458→459",
+      "tests": 2157
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T10:45:18+08:00",
-      "id": "unit-card-arena-layout-extract",
-      "status": "done",
-      "commit": "8995e39",
-      "tests": 1769
-    },
     {
       "at": "2026-12-27T11:22:27+08:00",
       "id": "tutorial-overlay-flow-extract",
@@ -2920,6 +2918,13 @@
       "status": "done",
       "commit": "c005f55",
       "tests": 2151
+    },
+    {
+      "at": "2026-12-29T10:18:14+08:00",
+      "id": "codex-star3-progress",
+      "status": "done",
+      "commit": "69f1cff",
+      "tests": 2157
     }
   ]
 }
