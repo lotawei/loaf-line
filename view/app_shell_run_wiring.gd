@@ -129,6 +129,14 @@ static func on_open_daily_challenge(host) -> void:
 	host._show_leader()
 
 
+static func apply_route_action(host, args: Dictionary) -> void:
+	## 路由参数携带的首页动作（我的页每日挑战卡 → main `action=daily`）：进带队人每日挑战流程；
+	## 缺省 / 未知 action 安全 no-op。
+	if str(args.get("action", "")) != "daily":
+		return
+	on_open_daily_challenge(host)
+
+
 static func start_daily_run(host) -> void:
 	host._daily_mode = false
 	var stage_id := DailyChallenge.stage_id()

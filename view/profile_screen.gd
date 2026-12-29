@@ -208,6 +208,14 @@ func _on_journal_pressed() -> void:
 	GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION, {"tab": "journal"})
 
 
+func _on_daily_pressed() -> void:
+	var hook: Variant = _hooks.get("on_daily", null)
+	if hook is Callable:
+		(hook as Callable).call()
+		return
+	GameRouter.switch_tab(GameRouter.ROUTE_MAIN, {"action": "daily"})
+
+
 func _on_back_hook() -> void:
 	if _hooks.has("on_back"):
 		_hooks["on_back"].call()

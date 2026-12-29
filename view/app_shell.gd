@@ -42,6 +42,8 @@ func _ready() -> void:
 	add_child(_run_host)
 	_build_static_pages()
 	_show_title()
+	## 我的页每日挑战卡 → main `action=daily`（BaseScene 已消费 route_args）；无 action 安全 no-op。
+	AppShellRunWiring.apply_route_action(self, route_args)
 	## 命令行 `-- --route=<id>`：显式要求进调试页时不预热主流程重资产，直接切路由。
 	var cli_route := GameRouter.cli_route()
 	if cli_route != "" and cli_route != GameRouter.ROUTE_MAIN:

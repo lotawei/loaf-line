@@ -72,6 +72,9 @@ static func build_daily_card(host) -> void:
 		pos,
 		Vector2(ProfileScreenChrome.CARD_WIDTH, ProfileScreenChrome.DAILY_CARD_H)
 	)
+	## 每日挑战卡可点 → 首页今日挑战入口（队列 `profile-daily-tap`）：STOP + 统一 on_card_tap 判定。
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(ProfileScreenChrome.on_card_tap.bind(host, "_on_daily_pressed"))
 	ProfileScreenChrome.section_header(
 		card,
 		"daily",
