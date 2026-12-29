@@ -61,7 +61,16 @@ jobs:
       - name: Import project
         run: |
           GODOT="${{ runner.temp }}/godot/Godot_v4.7.2-stable_linux.x86_64"
+          # Godot 4.7.2 headless 在导入完成后退出阶段偶发 "double free or corruption"（exit 134/139），
+          # 第二次执行通常干净退出；所以非零只重试一次，两次都失败才让 job 挂。
+          set +e
           "$GODOT" --headless --path "$GITHUB_WORKSPACE" --import
+          RC=$?
+          set -e
+          if [ "$RC" -ne 0 ]; then
+            echo "::warning::Godot --import exited $RC (known 4.7.2 shutdown crash); retrying once"
+            "$GODOT" --headless --path "$GITHUB_WORKSPACE" --import
+          fi
 
       - name: Run GUT
         run: |
