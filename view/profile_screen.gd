@@ -204,6 +204,10 @@ func _on_title_tile_pressed() -> void:
 	GameRouter.switch_tab(GameRouter.ROUTE_STALL)
 
 
+func _on_journal_pressed() -> void:
+	GameRouter.switch_tab(GameRouter.ROUTE_COLLECTION, {"tab": "journal"})
+
+
 func _on_back_hook() -> void:
 	if _hooks.has("on_back"):
 		_hooks["on_back"].call()

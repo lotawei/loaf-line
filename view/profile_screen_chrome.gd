@@ -430,3 +430,14 @@ static func attach_roller(host, key: String, label: Label, final_text: String) -
 	)
 	roller.set_value(to, final_text)
 	host._rollers[key] = roller
+
+
+## 纸卡点击（队列 `profile-journal-tap`）：与称号牌 / 首页统计卡 / 顶栏胶囊同一点击风格——
+## 左键 / 触摸松开才触发（复用 TitleScreenBar.is_tap_release 单一判定），右键·按下·中键·非指针无效；
+## host 为空 / method 未实现安全 no-op；`method` 是宿主实例上的回调方法名（动态 call，不写宿主类名）。
+static func on_card_tap(event: InputEvent, host, method: String) -> void:
+	if not TitleScreenBar.is_tap_release(event):
+		return
+	if host == null or not host.has_method(method):
+		return
+	host.call(method)

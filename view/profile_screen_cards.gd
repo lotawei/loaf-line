@@ -173,6 +173,9 @@ static func build_journal_card(host) -> void:
 		Vector2(ProfileScreenChrome.CARD_POS_X, ProfileScreenChrome.CARDS_TOP + offset),
 		Vector2(ProfileScreenChrome.CARD_WIDTH, ProfileScreenChrome.JOURNAL_CARD_H)
 	)
+	## 手记卡可点 → 图鉴手记标签（队列 `profile-journal-tap`）：STOP + 统一 on_card_tap 判定。
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.gui_input.connect(ProfileScreenChrome.on_card_tap.bind(host, "_on_journal_pressed"))
 	ProfileScreenChrome.section_header(
 		card,
 		"journal",
