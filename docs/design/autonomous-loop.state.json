@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T23:04:48+08:00",
+  "updated_at": "2026-12-29T23:49:01+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "home-stat-tap",
+    "id": "home-topbar-tap",
     "status": "completed",
-    "commit": "38bdbac",
-    "at": "2026-12-29T23:04:25+08:00"
+    "commit": "b607d9f",
+    "at": "2026-12-29T23:48:43+08:00"
   },
   "items": [
     {
@@ -2681,18 +2681,23 @@
       "order": 203,
       "title": "特色：首页顶栏金币胶囊→摊位 / 头像等级胶囊→我的页",
       "acceptance": "首页 v2 顶栏两枚纸胶囊可点跳转（与 202 统计卡同一点击风格）：view/title_screen_bar.gd:build_top_bar 里 HomeCoinPill 改 mouse_filter=STOP + gui_input 左键 / 触摸松开才触发 → 走 host.hooks_callback(\\\"on_stall\\\")；HomeProfilePill 同样走 host.hooks_callback(\\\"on_profile\\\")；右键 / 按下 / 中键 / 非指针事件不触发；两胶囊内子节点（HomeAvatar/HomeAvatarIcon/HomeLevelLabel/HomeCoinIcon/HomeCoinsLabel）与 HomeTopBar/HomeTopRight 保持 MOUSE_FILTER_IGNORE 不吞事件；hooks 复用既有 on_stall/on_profile（app_shell_pages title hooks 已接，不改）；胶囊样式（pill_style 纸底 PILL_ALPHA / 圆角 32 / 柔影 12+(0,4)）、坐标、尺寸、节点名、TitleScreenBadge 称号胶囊与三件 64 高布局逐字不变，0 新 i18n key、不改 sim/data/layout、title_screen_bar.gd 行数 ≤360 锁不得撞破（当前 323）；新 tests/unit/test_home_topbar_tap.gd ≥5 条（两胶囊各自触发 on_stall/on_profile、按下/右键/触摸按下不触发、触摸松开触发、缺 hook / 空 Callable 安全 no-op、子节点 ignore + 节点·样式基线、源码契约 + 真实 AppShell 点击进 stall / profile 路由）；golden 6/6 零像素差异（title 有差即回退）；套件 2249 + 新增；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "b607d9f",
+      "done_at": "2026-12-29T23:48:43+08:00",
+      "note": "首页顶栏金币胶囊→摊位 / 头像等级胶囊→我的页，与统计卡同一点击风格",
+      "tests": 2256
+    },
+    {
+      "id": "profile-title-tap",
+      "order": 204,
+      "title": "特色：我的页三张称号牌可点→摊位页（换/佩戴称号入口闭环）",
+      "acceptance": "我的页「我的称号」卡三张 ProfileTitleTile_<id> 改可点（与首页统计卡/顶栏胶囊同一点击风格）：view/profile_screen_parts.gd:build_title_tile 里 tile.mouse_filter=STOP + gui_input 左键 / 触摸松开才触发（复用 TitleScreenBar.is_tap_release 单一判定）→ host 回调（ProfileScreen 提供 _on_title_tile_pressed：优先 _hooks.on_stall，否则 GameRouter.switch_tab(GameRouter.ROUTE_STALL)）；右键 / 按下 / 中键 / 非指针事件不触发；三张牌内子节点（ProfileTitleTileIcon_/ProfileTitleTileState_/ProfileTitleTileName_）保持 MOUSE_FILTER_IGNORE 不吞事件；称号牌三态（equipped/owned/locked）样式、配色、坐标、尺寸、节点名、ProfileTitlesHint 文案逐字不变，0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_profile_title_tap.gd ≥5 条（三牌各自触发 on_stall / 缺 hook 回落 GameRouter.switch_tab 到 stall、按下/右键/触摸按下不触发、触摸松开触发、子节点 ignore + 三态样式·节点基线、真实 profile 路由页点击进 stall、源码契约）；golden 6/6 零像素差异；套件 2256 + 新增；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T21:07:20+08:00",
-      "id": "i18n-coverage-collect-extract",
-      "status": "done",
-      "commit": "9a85cea",
-      "tests": 1857
-    },
     {
       "at": "2026-12-27T21:46:29+08:00",
       "id": "star-aura-spec-extract",
@@ -3105,6 +3110,13 @@
       "status": "done",
       "commit": "38bdbac",
       "tests": 2249
+    },
+    {
+      "at": "2026-12-29T23:48:43+08:00",
+      "id": "home-topbar-tap",
+      "status": "done",
+      "commit": "b607d9f",
+      "tests": 2256
     }
   ]
 }
