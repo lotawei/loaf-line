@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T03:49:18+08:00",
+  "updated_at": "2026-12-30T04:28:52+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-battle-tap",
+    "id": "settle-stage-unlock",
     "status": "completed",
-    "commit": "8839f3b",
-    "at": "2026-12-30T03:48:50+08:00"
+    "commit": "537e6f6",
+    "at": "2026-12-30T04:28:41+08:00"
   },
   "items": [
     {
@@ -2753,18 +2753,23 @@
       "order": 209,
       "title": "特色：结算卡「已解锁新关卡」提示（通关第一关后看得见下一关入口）",
       "acceptance": "特色：结算卡「已解锁新关卡」提示（新手通关第一关后看得见下一关入口）——新增 `view/settle_stage_unlock.gd`（`SettleStageUnlock`，全 static、host 为结算卡 VBoxContainer、不反向引用宿主类）：`build(panel)` 建 `SettleStageUnlock` 纸胶囊行（复用 `UiArt.chip_style(Color(UiArt.COL_LEAF, 0.22))` 无描边、圆角 8、内边距 8×4；`SettleStageUnlockIcon` = `UiIcons.texture(\"flag\", UiArt.COL_LEAF_DK)` 22×22 + `SettleStageUnlockLabel` 19 号粗体 `COL_LEAF_DK`，默认 `visible=false`）、`compute(run, opts)` 返回 `{visible, ids, text}`、`refresh(panel, run, opts)` 刷文案与显隐；`visible` 三条件：phase == RUN_CLEAR、`opts.daily_date == \"\"`（每日挑战不解锁关卡）、`opts.new_stage_ids` 非空；`text` = `I18n.t(\"settle.stage_unlock\")` + 分隔（zh「：」/en \": \"）连接每个 id 的 `I18n.content_text(\"stages\", id, \"name\", raw)`（raw 取 `StageService.load_stage(id).get(\"name\", id)`，与选关页 `stage_name` 同源）；新解锁来源：`view/run_save_bridge.gd:save_breakpoint` 主线 RUN_CLEAR 分支在 `finish_run` **之前** 读 pre_meta 算 `StageService.stages_unlocked_by(stage_id)` 里 `not StageService.is_unlocked(id, pre_meta)` 的 id 写 `_demo._run_new_stage_unlocks`（`run_demo` 加字段默认 `[]`，`start_or_resume`/`start_daily`/restore 清空；只读展示，不改 sim 规则 / run 快照 / 存档字段）；接线：`RunDemoModals._build_settle_card` 在 `RunItemCosts.build(panel)` 之后 / `SettleCoinReward` 之前调 `SettleStageUnlock.build`，`RunDemoPhase.show_settle` 携 `_daily_date` / `_run_new_stage_unlocks` 调 `refresh`；双表 +1 key `settle.stage_unlock`（zh「已解锁新关卡」/ en「New stages unlocked」，488→489，五处 i18n 计数测试同步）；新 `tests/unit/test_settle_stage_unlock.gd` ≥7 条（RUN_CLEAR 首次通关 stage_1 显示两关名字 / 重复通关无新解锁隐藏 / RUN_OVER 隐藏 / 每日挑战隐藏 / 空 ids 隐藏 / en_US 无中文残留且长文本不溢出 540 宽 / 真实流程可见且不挡主按钮）；不改 sim/data 规则与平衡；golden 6/6 零像素差异（若 settle golden 受影响则抽帧 OCR 复核后合法 `--update --only=settle` 并写明）；抽帧 `scripts/capture_settle_stage_unlock.gd`（artifacts `settle-stage-unlock/`）；提交无 `.import/.uid/.translation`；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "537e6f6",
+      "done_at": "2026-12-30T04:28:41+08:00",
+      "note": "结算卡显示已解锁新关卡（首次通关 stage_1 列出 stage_2 / stage_1_hard），只读展示不改规则",
+      "tests": 2301
+    },
+    {
+      "id": "settle-next-stage",
+      "order": 210,
+      "title": "特色：结算卡「下一关」入口（通关后一键去下一关并预选）",
+      "acceptance": "特色：结算卡「下一关」入口（通关 stage_1 后一键去下一关并预选）——新增 `view/settle_next_stage.gd`（`SettleNextStage`，全 static、host 为结算卡 VBoxContainer、不反向引用宿主类）：`build(panel, callbacks)` 建 `SettleNextStageRow`（CenterContainer）内 `SettleNextStageBtn`（`UiArt.style_button(btn, \"paper\")` + `UiArt.set_button_icon(btn, \"go\")`，默认 `visible=false`，信号接 callbacks[\"on_next_stage\"]）；`compute(run, opts)` 返回 `{visible, next_id, text}`：仅 phase == RUN_CLEAR、`opts.daily_date == \"\"`、`next_id = StageService.next_stage_id(snap.stage_id)` 非空、且 `StageService.is_unlocked(next_id, meta)`（meta 取 `opts.meta` 否则 `GameSave.new().load_meta()`）时显示，否则隐藏；`text = I18n.t(\"settle.next_stage\", {\"name\": 关卡名})`，关卡名走 `I18n.content_text(\"stages\", next_id, \"name\", raw)`（raw = `StageService.load_stage(next_id).get(\"name\", next_id)`，与选关页 `stage_name` 同源）；`refresh(panel, run, opts)` 刷文案/显隐/失败回退；接线：`RunDemoModals._build_settle_card` 在 `SettleCoinReward.build(panel)` 之后 / `SettlePrimaryBtn` 之前建并给 callbacks 加 `on_next_stage`，`RunDemoPhase.show_settle` 携 `_daily_date` 刷新；点击走 `AppShellRunWiring`/RunDemoModals 已有路由模式 `GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT, {\"stage_id\": next_id})`（层级页压历史栈）；`view/stage_select.gd:_on_route_enter(args)` 读取 `args.get(\"stage_id\", \"\")`，`StageSelectScreen` 新增公开 `select_stage(stage_id) -> bool`（已解锁关卡选中并点亮 CTA，锁定/未知/空返回 false no-op），`refresh` 后应用预选、locale 重建保留预选；双表 +1 key `settle.next_stage`（zh「下一关：{name}」/ en「Next stage: {name}」，489→490，五处 i18n 计数同步）；新 `tests/unit/test_settle_next_stage.gd` ≥8 条（compute 规则：RUN_CLEAR+已解锁下一关显示 / 每日隐藏 / RUN_OVER·SETTLE 隐藏 / 下一关为空隐藏 / 未解锁隐藏 / en_US 无中文且 540 宽不溢出 / 真实流程通关后按钮可见且不挡主按钮 / 点击进选关页并预选 stage_2 且 back 回结算或首页 / 重复通关仍然可见可点）；不改 sim 规则 / run 快照 / 存档字段 / 平衡；golden 6/6 零像素差异（若 settle golden 受影响则抽帧 OCR 复核后合法 `--update --only=settle` 并写明）；抽帧 `scripts/capture_settle_next_stage.gd`（artifacts `settle-next-stage/`）；提交无 `.import/.uid/.translation`；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T04:41:10+08:00",
-      "id": "shop-sheet-build-extract",
-      "status": "done",
-      "commit": "12c32be",
-      "tests": 1893
-    },
     {
       "at": "2026-12-28T05:19:26+08:00",
       "id": "game-save-meta-extract",
@@ -3177,6 +3182,13 @@
       "status": "done",
       "commit": "8839f3b",
       "tests": 2293
+    },
+    {
+      "at": "2026-12-30T04:28:41+08:00",
+      "id": "settle-stage-unlock",
+      "status": "done",
+      "commit": "537e6f6",
+      "tests": 2301
     }
   ]
 }
