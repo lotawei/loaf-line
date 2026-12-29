@@ -104,53 +104,8 @@ func build(parent: Control, catalog: UnitCatalog, hooks: Dictionary = {}) -> Con
 
 
 func _build_empty() -> void:
-	## 搜索 / 筛选无命中：不建轮播，只给空态纸卡（CodexEmptyTitle + CodexEmptyHint）。
-	var box := Control.new()
-	box.name = "CodexEmpty"
-	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	box.custom_minimum_size = Vector2(PAGE_W, 360.0)
-	_page.add_child(box)
-
-	var card := PanelContainer.new()
-	card.name = "CodexEmptyCard"
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.add_theme_stylebox_override("panel", UiArt.paper_style(18, 0.98))
-	_place(box, card, Vector2(28, 120), Vector2(664, 200))
-
-	var margin := MarginContainer.new()
-	margin.name = "CodexEmptyMargin"
-	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_%s" % side, 24)
-	margin.add_theme_constant_override("margin_top", 36)
-	margin.add_theme_constant_override("margin_bottom", 36)
-	card.add_child(margin)
-
-	var col := VBoxContainer.new()
-	col.name = "CodexEmptyCol"
-	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_theme_constant_override("separation", 12)
-	margin.add_child(col)
-
-	var title := Label.new()
-	title.name = "CodexEmptyTitle"
-	title.text = I18n.t("collection.search_empty")
-	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size", 30)
-	title.add_theme_font_override("font", _bold_font())
-	title.add_theme_color_override("font_color", UiArt.COL_INK)
-	col.add_child(title)
-
-	var hint := Label.new()
-	hint.name = "CodexEmptyHint"
-	hint.text = I18n.t("collection.search_empty_hint")
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 22)
-	hint.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
-	col.add_child(hint)
+	## 薄委托：空态构建块迁到 CodexUnitsParts（节点名/文案/尺寸/样式不变）。
+	CodexUnitsParts.build_empty(self)
 
 
 func unit_count() -> int:
