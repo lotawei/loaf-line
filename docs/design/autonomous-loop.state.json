@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T20:59:15+08:00",
+  "updated_at": "2026-12-29T21:41:32+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "collection-tabs-extract",
+    "id": "shop-sheet-event-extract",
     "status": "completed",
-    "commit": "96b105c",
-    "at": "2026-12-29T20:58:44+08:00"
+    "commit": "bf5f897",
+    "at": "2026-12-29T21:41:32+08:00"
   },
   "items": [
     {
@@ -2645,18 +2645,23 @@
       "order": 200,
       "title": "技术债：shop_sheet_build.gd 事件条块拆出（200 行测锁 ≤200 零余量）",
       "acceptance": "view/shop_sheet_build.gd 的事件条块（event_band / refresh_event_label_scroll / apply_event_action_style / event_action_button / event_style 与常量 EVENT_ACTION_SIZE / EVENT_SKIP_SIZE 真值）原样迁到新 view/shop_sheet_event.gd（ShopSheetEvent，全 static、host 为 ShopSheet 实例动态读写 host.body / host.event_panel / host.event_row / host.event_scroll / host.event_label / host.accept / host.skip，不反向引用 ShopSheet 避免 class_name 循环）：event_band(host, hooks) / refresh_event_label_scroll(host) / apply_event_action_style(btn) / event_action_button(text, min_size, icon) / event_style()；view/shop_sheet_build.gd 留 5 个同名 static 薄委托 + 常量别名，200 → ≤150 行、helper ≤120 行；既有 test_shop_sheet_build.gd 断言不改（宿主 shop_sheet.gd 仍直调 ShopSheetBuild.*、helper 直调经薄委托走通）；节点名 EventBand/EventTextScroll/EventLabel、文案 key shop.accept|skip、配色/尺寸/信号接线逐字不变；新 tests/unit/test_shop_sheet_event.gd ≥5 条（节点/文案/样式基线、event_label 横滑宽度与归零、apply_event_action_style 无描边与按下边距一致、薄委托同源、源码契约全 static 不反向引用 + 行数锁）；零静帧画面变化（golden 6/6 + capture 抽帧 sha256 一致）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "bf5f897",
+      "done_at": "2026-12-29T21:41:32+08:00",
+      "note": "ShopSheetBuild 事件条块迁 ShopSheetEvent（125/105 行，5 薄委托+常量别名）；新增 test_shop_sheet_event 5 条；golden 6/6 + 商店抽帧 sha256 一致",
+      "tests": 2236
+    },
+    {
+      "id": "collection-list-extract",
+      "order": 201,
+      "title": "技术债：collection_screen.gd 260 行恰贴锁，列表重建块拆出",
+      "acceptance": "view/collection_screen.gd 恰 260 行贴锁：_rebuild_list 整段（清 _list 子节点 + units 分支 CodexUnitsView.build(host._list, host._catalog, {on_skill_detail/on_show_all/on_grid_card_pressed/seen_units/star3_units/unit_ids}) + 非棋子分支 CollectionCardsMargin/CollectionCards + CollectionCards.populate_list）原样迁新 view/collection_list.gd（CollectionList，全 static、host 为 CollectionScreen 实例动态读 host._list/host._current_tab/host._catalog/host._unit_filter/host._unit_search/host._meta，并调 host._open_skill_detail/_show_all_units/_jump_to_grid_unit，不反向引用 CollectionScreen 避免 class_name 循环）：rebuild_list(host)（+ 需要时 margin_cards(host, list) 等私有 helper）；view/collection_screen.gd 留同名薄委托，260 → ≤225 行、helper ≤70 行；节点名 CollectionCardsMargin/CollectionCards、hooks 键、尺寸/间距逐字不变；既有 test_collection* / test_codex_* 断言不改；新 tests/unit/test_collection_list.gd ≥5 条（节点基线+units hooks 接线、非棋子三分段 populate、薄委托同源、源码契约全 static 不反向引用 + 行数锁）；零静帧画面变化（golden 6/6 + capture_codex_search 11 张 sha256 一致）；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T19:06:52+08:00",
-      "id": "run-loop-battle-flow-extract",
-      "status": "done",
-      "commit": "7f24bc6",
-      "tests": 1841
-    },
     {
       "at": "2026-12-27T19:44:41+08:00",
       "id": "run-loop-debug-extract",
@@ -3069,6 +3074,13 @@
       "status": "done",
       "commit": "96b105c",
       "tests": 2231
+    },
+    {
+      "at": "2026-12-29T21:41:32+08:00",
+      "id": "shop-sheet-event-extract",
+      "status": "done",
+      "commit": "bf5f897",
+      "tests": 2236
     }
   ]
 }
