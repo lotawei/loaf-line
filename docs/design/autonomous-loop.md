@@ -56,6 +56,7 @@
 > 主文档只保留未完成的行；完成后从下表移除（机器状态/commit 在 state JSON，历史验收见 `docs/design/loop-queue-archive.md`）。
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
+| 189 | `stall-title-wear-visible` | 摊位佩戴看得见：称号显示在首页 TopBar + 摊位佩戴提示 | 按 `docs/design/stall/wear-effects.md` §3（龙伟 2026-12-28 反馈佩戴后不知道能干啥，非待拍板）：`view/title_screen_bar.gd` 昵称旁/下显示当前佩戴称号纸胶囊 `HomeTitleBadge`（`GameSave.stall_equipped_title()`；未佩戴不显示不占位；无描边；en_US 不溢出；`app_shell._home_data()` 带 title 并读真实 meta）；`view/stall_screen*.gd` 加 `stall.wear_hint` 提示（双表补 key + 同步计数断言）；`ProfileTitleBadge` 不动；新 `tests/unit/test_title_badge.gd` ≥5 条；golden 合法 `--update --only=title`（余 5 屏零差异）；`scripts/capture_title_badge.gd` 真渲染 zh/en OCR 复核到 `/Users/work/loaf-line-artifacts/stall-wear/`；不改 sim/；全量 2157+新增全绿无加载失败脚本、lint ok、validate ok、python tools 15 过、提交无 `.import/.uid/.translation`；docs+AGENTS 同步。 | queued |
 |---|---|---|---|---|
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
@@ -65,6 +66,7 @@
 - **已拍板（2026-12-22 龙伟）**：首页 / 图鉴 pen.dev 重设计稿（`docs/design/ui-redesign/`）由自主循环落地——队列 29 `ui-home-redesign` → 30 `ui-codex-redesign` → 31 `ui-motion-pass`，不算待拍板；规格见 `docs/design/ui-redesign/home-codex-redesign.md`。
 - **已拍板（2026-12-22 龙伟）**：摊位「阿橘的杂货摊」= 纯外观收集 + 局外金币（不进场内数值、不做锻造/养成/卖饰品）——队列 64 `stall-coins` → 65 `stall-store` → 66 `stall-page` → 67 `stall-title-wear`，不算待拍板；规格见 `docs/design/stall/README.md`。
 - **已拍板（2026-12-28 龙伟）**：战斗画面双方羁绊条（HUD 下简洁图标+个数，点图标才出羁绊面板；只做 BATTLE 相位展示、不改 `sim/` 规则）——队列 166 `battle-synergy-data` → 167 `battle-synergy-strip`，不算待拍板；规格见 `docs/design/battle-synergy/README.md`。
+- **已拍板（2026-12-28 龙伟）**：摊位佩戴效果 = 纯外观展示位（称号先显示在首页 TopBar + 我的页 + 摊位提示；看板娘配饰/头像框/唱片/明信片仍待拍板）——队列 189 `stall-title-wear-visible`，规格 `docs/design/stall/wear-effects.md`。
 
 - 首页/图鉴/我的 底部 HomeTabBar 的「摊位」tab：**已拍板（2026-12-22 龙伟：「按推荐的来，如果做不好还不如不做」）** = 「阿橘的杂货摊」纯外观收集 + 局外金币，不带局内数值；队列 64 `stall-coins` → 65 `stall-store` → 66 `stall-page` → 67 `stall-title-wear`，不算待拍板；规格见 `docs/design/stall/README.md`。皮肤包 / IAP 仍待拍板。
 - 试玩切分 + IAP（StoreKit / Play Billing 或直接付费下载）、定价
