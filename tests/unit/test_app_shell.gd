@@ -271,16 +271,22 @@ func test_selected_leader_card_has_clear_selected_look() -> void:
 	var picked := _card_style(shell, "park_ranger")
 	var other := _card_style(shell, "bath_lifeguard")
 	assert_true(picked is StyleBoxFlat, "扁平皮肤样式是圆角 StyleBoxFlat")
-	assert_eq(_flat_name(picked), "card_selected", "选中卡换肚皮暖底 + 柔影")
-	assert_eq(_flat_name(other), "panel_wood", "未选中卡是普通亮卡面板")
+	assert_eq((picked as StyleBoxFlat).bg_color, Color("FFEAD9"), "选中卡换暖橙纸底")
+	assert_eq((other as StyleBoxFlat).bg_color, Color(UiArt.COL_PAPER_HI, 0.95), "未选中卡是纸底")
 	assert_ne((picked as StyleBoxFlat).bg_color, (other as StyleBoxFlat).bg_color, "选中态靠换底色，不描边")
 	## 改选另一位：旧的选中表现要收回
 	(shell.find_child("LeaderCard_bath_lifeguard", true, false) as Control).gui_input.emit(
 		_fake_click()
 	)
 	await get_tree().process_frame
-	assert_eq(_flat_name(_card_style(shell, "bath_lifeguard")), "card_selected")
-	assert_ne(_flat_name(_card_style(shell, "park_ranger")), "card_selected", "改选后原卡不再是选中态")
+	assert_eq(
+		(_card_style(shell, "bath_lifeguard") as StyleBoxFlat).bg_color,
+		Color("FFEAD9"),
+		"改选后新卡选中暖橙纸底"
+	)
+	assert_ne(
+		(_card_style(shell, "park_ranger") as StyleBoxFlat).bg_color, Color("FFEAD9"), "改选后原卡不再是选中态"
+	)
 
 
 func test_replay_returns_to_leader_picker_without_previous_selection() -> void:
@@ -299,7 +305,11 @@ func test_replay_returns_to_leader_picker_without_previous_selection() -> void:
 	var go: Button = shell.find_child("BtnLeaderGo", true, false) as Button
 	assert_true(go.disabled, "再来一局后没重新选，不能出发")
 	for leader_id in ["warm_pad_keeper", "park_ranger", "bath_lifeguard"]:
-		assert_ne(_flat_name(_card_style(shell, leader_id)), "card_selected", "再来一局后不保留上次选中")
+		assert_ne(
+			(_card_style(shell, leader_id) as StyleBoxFlat).bg_color,
+			Color("FFEAD9"),
+			"再来一局后不保留上次选中"
+		)
 
 
 func test_leader_back_then_start_again_clears_selection() -> void:

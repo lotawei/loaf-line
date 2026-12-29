@@ -33,7 +33,7 @@
     "leader.back": "Back",
     "leader.go": "Set Off",
     "leader.continue": "Continue",
-    "leader.stages_toggle": "Show",
+    "leader.stages_toggle": "Details",
     "leader.stages_collapse": "Hide",
     "settle.caption": "Post-Match Line",
     "settle.quote": "“{text}”",
@@ -476,6 +476,16 @@
     "profile.title_equipped": "Worn",
     "profile.title_owned": "Owned",
     "profile.title_locked": "Locked",
-    "profile.titles_hint": "Buy titles at the stall - worn ones show on the Home and Me pages"
+    "profile.titles_hint": "Buy titles at the stall - worn ones show on the Home and Me pages",
+    "leader.subtitle": "Pick a partner, set your opening rhythm",
+    "leader.count_pill": "{count} available",
+    "leader.passive_prefix": "Passive: ",
+    "leader.recommend_habit": "Try · {habit}",
+    "leader.stage_round": "Round {round}",
+    "leader.stages_label": "Growth Stages",
+    "leader.selected": "Selected",
+    "leader.blurb.warm_pad_keeper": "Guaranteed snack or trinket",
+    "leader.blurb.park_ranger": "Back-row first-beat lead",
+    "leader.blurb.bath_lifeguard": "Wet line from beat one"
   }
 }

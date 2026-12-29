@@ -33,7 +33,7 @@
     "leader.back": "返回",
     "leader.go": "出发",
     "leader.continue": "继续上一局",
-    "leader.stages_toggle": "展开",
+    "leader.stages_toggle": "阶段详情",
     "leader.stages_collapse": "收起",
     "settle.caption": "赛后一句",
     "settle.quote": "「{text}」",
@@ -476,6 +476,16 @@
     "profile.title_equipped": "佩戴中",
     "profile.title_owned": "已拥有",
     "profile.title_locked": "未解锁",
-    "profile.titles_hint": "在杂货摊购买称号，佩戴后展示在首页与我的页"
+    "profile.titles_hint": "在杂货摊购买称号，佩戴后展示在首页与我的页",
+    "leader.subtitle": "选一位搭档，开启不同的开局节奏",
+    "leader.count_pill": "{count} 位可选",
+    "leader.passive_prefix": "被动：",
+    "leader.recommend_habit": "推荐 · {habit}",
+    "leader.stage_round": "第 {round} 回合",
+    "leader.stages_label": "成长阶段",
+    "leader.selected": "已选",
+    "leader.blurb.warm_pad_keeper": "货架保底零食小饰品",
+    "leader.blurb.park_ranger": "后排首拍先手",
+    "leader.blurb.bath_lifeguard": "湿漉漉开局即转"
   }
 }

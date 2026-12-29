@@ -1,8 +1,9 @@
 class_name LeaderScreen
 extends RefCounted
 
-## 带队人选择页：三张木框卡 + 返回/出发。卡上用起始宠物待机精灵，不要剪影/预留文案。
-## 静态构建 / 带队人卡 / 样式块已迁到 view/leader_parts.gd（宿主留同名薄委托）。
+## 带队人选择页 v2（`ux-leader-v2`）：三张纸卡（精灵纸底 + 名字/短句/被动/成长阶段小格）+
+## 底部悬浮栏（返回 + 渐变出发 CTA）+ 有断点时的继续入口。
+## 静态构建 / 带队人卡 / 样式块在 view/leader_parts.gd（宿主留同名薄委托）。
 
 const LEADER_ORDER := LeaderParts.LEADER_ORDER
 
@@ -12,6 +13,7 @@ var _content: Control
 var _selected: String = ""
 var _cards: Dictionary = {}
 var _btn_go: Button
+var _btn_go_gradient: UiGradientRect
 var _btn_continue: Button
 var _hooks: Dictionary = {}
 
@@ -49,9 +51,11 @@ func clear_selection() -> void:
 func _select(leader_id: String) -> void:
 	_selected = leader_id
 	_btn_go.disabled = _selected == ""
+	if _btn_go_gradient != null:
+		_btn_go_gradient.visible = not _btn_go.disabled
 	for id in _cards.keys():
 		var card: PanelContainer = _cards[id]
-		card.add_theme_stylebox_override("panel", _card_style(str(id) == leader_id))
+		LeaderParts.set_card_selected(card, str(id), str(id) == leader_id)
 
 
 static func _card_style(selected: bool) -> StyleBox:
