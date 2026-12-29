@@ -328,6 +328,11 @@ func _on_settle_pressed() -> void:
 	RunEndChrome.handle_settle_pressed(self)
 
 
+func _on_next_stage_pressed() -> void:
+	## 结算卡「下一关」入口：委托到 view/run_demo_modals.gd（GameRouter 去选关页并预选）。
+	RunDemoModals.on_next_stage_pressed(self)
+
+
 func _toggle_log() -> void:
 	RunDemoLogCard.toggle(self)
 

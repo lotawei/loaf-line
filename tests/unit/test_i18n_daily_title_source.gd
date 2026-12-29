@@ -49,13 +49,13 @@ func test_interface_tables_no_longer_duplicate_title_daily() -> void:
 	assert_false(en.has("title.daily"), "en_US 不再重复 title.daily")
 	assert_eq(
 		zh.size(),
-		489,
+		490,
 		(
 			"界面文案表 379 - 1（去重 title.daily）+ 首页 13 + 图鉴重设计 9 + 带队人阶段折叠 2"
 			+ " + 气泡轮换 2 + 我的页 14 + 摊位 16 + 结算本局代价 1 + 关卡规则 5 + 每日分享 11 + 图鉴收集 2"
 			+ " + 战斗双方羁绊 2 + 图鉴新遇见 3 + 设置动效 1 + 图鉴搜索 4 + 选关已通关 1"
 			+ " + 图鉴羁绊携带者 1 + 图鉴全分段搜索 2 + 技能面板升星提示 2 + 图鉴 3★ 标记 1 + 摊位佩戴提示 1"
-			+ " + 结算本局金币 2 + 摊位气泡轮换 2 + 结算已解锁新关卡 1"
+			+ " + 结算本局金币 2 + 摊位气泡轮换 2 + 结算已解锁新关卡 1 + 结算下一关入口 1"
 		)
 	)
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")

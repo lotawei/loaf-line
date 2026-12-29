@@ -12,6 +12,9 @@ var _canvas: LogicalCanvas
 var _content: Control
 var _list: VBoxContainer
 var _selected: String = ""
+## 预选关卡（结算卡「下一关」带路由参数进来）：refresh 重建卡片后自动重新选中；
+## 锁定 / 未知时丢预选；用户点卡 (_select) 或 clear_selection 会清掉。
+var _preselect: String = ""
 var _cards: Dictionary = {}
 var _locked: Dictionary = {}
 var _btn_go: Button
@@ -26,7 +29,10 @@ func build(parent: Control, hooks: Dictionary) -> Control:
 
 func refresh(meta: Dictionary) -> void:
 	## 按存档 meta 重画关卡卡：默认关必解锁，其余看 meta.unlocked_stages。
+	## 重建后按 _preselect 重新选中（切语言 / 二次 refresh 保留预选；锁定则丢）。
+	var keep_preselect := _preselect
 	_clear_selection()
+	_preselect = keep_preselect
 	_cards.clear()
 	_locked.clear()
 	for child in _list.get_children():
@@ -36,6 +42,17 @@ func refresh(meta: Dictionary) -> void:
 	for i in metas.size():
 		var entry: Dictionary = metas[i]
 		_list.add_child(_make_card(entry, metas, i))
+	_apply_preselect()
+
+
+func select_stage(stage_id: String) -> bool:
+	## 预选已解锁关卡（结算卡「下一关」入口带路由参数进来）：选中并点亮出发 CTA；
+	## 锁定 / 未知 / 空串返回 false 且不改当前选中（no-op）。
+	if stage_id == "" or bool(_locked.get(stage_id, true)):
+		return false
+	_select(stage_id)
+	_preselect = stage_id
+	return true
 
 
 func apply_safe_insets(insets: Dictionary) -> void:
@@ -67,6 +84,7 @@ func _apply_safe_insets() -> void:
 
 func _clear_selection() -> void:
 	_selected = ""
+	_preselect = ""
 	if _btn_go != null:
 		_btn_go.disabled = true
 	for id in _cards.keys():
@@ -78,9 +96,20 @@ func _make_card(entry: Dictionary, metas: Array, index: int) -> Control:
 	return StageSelectParts.make_card(self, entry, metas, index)
 
 
+func _apply_preselect() -> void:
+	## refresh（含切语言重建）后把预选关卡重新选中；预选关卡在 meta 里已锁则丢预选。
+	if _preselect == "":
+		return
+	if bool(_locked.get(_preselect, true)):
+		_preselect = ""
+		return
+	select_stage(_preselect)
+
+
 func _select(stage_id: String) -> void:
 	if bool(_locked.get(stage_id, true)):
 		return
+	_preselect = ""
 	_selected = stage_id
 	_btn_go.disabled = false
 	for id in _cards.keys():

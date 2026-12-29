@@ -212,6 +212,11 @@ func show_settle() -> void:
 		_demo._run,
 		{"daily_date": str(_demo._daily_date), "recorded": bool(_demo._run_end_recorded)}
 	)
+	SettleNextStage.refresh(
+		_demo._settle_panel,
+		_demo._run,
+		{"daily_date": str(_demo._daily_date), "meta": _next_stage_meta_preview(new_stage_ids)}
+	)
 	_refresh_daily_share(int(snap["phase"]))
 	StorySettlePanel.refresh(
 		_demo._settle_panel,
@@ -243,6 +248,15 @@ func show_settle() -> void:
 func play_settle_fx(won: bool) -> void:
 	SettleFx.play(_demo, _demo._settle_card, _demo._settle_title, won)
 	_demo._sfx.play("win" if won else "lose")
+
+
+func _next_stage_meta_preview(new_stage_ids: Array) -> Dictionary:
+	## 结算卡「下一关」读 meta 判解锁：首次刷新早于 save_breakpoint（finish_run 才写 unlocked_stages），
+	## 这里先按 pre_meta + 本次新解锁关做预览，落盘后读到的结果一致（同 SettleStageUnlock 口径）。
+	var meta: Dictionary = GameSave.new().load_meta()
+	for raw_id in new_stage_ids:
+		meta = StageService.unlock_stage(meta, str(raw_id))
+	return meta
 
 
 func _refresh_daily_share(phase: int) -> void:

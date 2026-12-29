@@ -180,6 +180,7 @@
     "settle.coin_label": "Run coins",
     "settle.coin_amount": "+{reward} · Balance {balance}",
     "settle.stage_unlock": "New stages unlocked",
+    "settle.next_stage": "Next stage: {name}",
     "settle.fallback_action": "Back to Shop",
     "settle.title.win": "Victory",
     "settle.title.lose": "Defeat",

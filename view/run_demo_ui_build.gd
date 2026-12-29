@@ -35,6 +35,7 @@ static func build_ui(demo: Node) -> void:
 			canvas,
 			{
 				"on_settle": Callable(demo, "_on_settle_pressed"),
+				"on_next_stage": Callable(demo, "_on_next_stage_pressed"),
 				"on_back_to_title": Callable(demo, "_on_back_to_title"),
 				"on_resume": RunDemoModals.resume_from_pause.bind(demo),
 				"on_forfeit": RunDemoModals.forfeit_battle.bind(demo),

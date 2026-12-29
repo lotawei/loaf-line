@@ -8,11 +8,15 @@ var _screen: StageSelectScreen
 var _screen_root: Control
 
 
-func _on_route_enter(_args: Dictionary) -> void:
+func _on_route_enter(args: Dictionary) -> void:
 	_screen = StageSelectScreen.new()
 	_screen_root = _screen.build(self, {"on_back": _on_back, "on_depart": _on_depart})
 	_screen_root.visible = true
 	_screen.refresh(GameSave.new().load_meta())
+	## 路由参数 `stage_id`（结算卡「下一关」入口带来的）：已解锁则预选并点亮出发，锁定 / 未知忽略。
+	var preselect := str(args.get("stage_id", ""))
+	if preselect != "":
+		_screen.select_stage(preselect)
 
 
 func _on_back() -> void:

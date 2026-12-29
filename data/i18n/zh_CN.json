@@ -180,6 +180,7 @@
     "settle.coin_label": "本局金币",
     "settle.coin_amount": "+{reward} · 余额 {balance}",
     "settle.stage_unlock": "已解锁新关卡",
+    "settle.next_stage": "下一关：{name}",
     "settle.fallback_action": "回商店",
     "settle.title.win": "本场胜利",
     "settle.title.lose": "本场落败",

@@ -259,8 +259,8 @@ func test_i18n_tables_and_key_count() -> void:
 	var en := GameAssets.json("res://data/i18n/en_US.json").get("strings", {}) as Dictionary
 	assert_eq(str(zh.get("settle.stage_unlock", "")), "已解锁新关卡")
 	assert_eq(str(en.get("settle.stage_unlock", "")), "New stages unlocked")
-	assert_eq(zh.size(), 489, "双表 488 → 489")
-	assert_eq(en.size(), 489)
+	assert_eq(zh.size(), 490, "双表 +1 结算下一关入口后 490")
+	assert_eq(en.size(), 490)
 
 
 func test_real_flow_run_clear_shows_unlocked_stages_and_not_blocking() -> void:

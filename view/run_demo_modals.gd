@@ -65,6 +65,7 @@ static func _build_settle_card(demo: Node, callbacks: Dictionary) -> void:
 	RunItemCosts.build(panel)
 	SettleStageUnlock.build(panel)
 	SettleCoinReward.build(panel)
+	SettleNextStage.build(panel, callbacks)
 	DailyShareCard.build(panel, {"on_toast": callbacks.get("on_toast", Callable())})
 	var btn := Button.new()
 	btn.name = "SettlePrimaryBtn"
@@ -115,6 +116,14 @@ static func _build_pause_card(demo: Node, callbacks: Dictionary) -> void:
 	panel.add_child(btn_forfeit)
 	demo._pause_card = card
 	demo._pause_panel = panel
+
+
+static func on_next_stage_pressed(demo: Node) -> void:
+	## 结算卡「下一关」：带 stage_id 路由参数去选关页（层级页压历史栈；选关页读参预选下一关）。
+	var next_id := SettleNextStage.current_next_id(demo._settle_panel)
+	if next_id == "":
+		return
+	GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT, {"stage_id": next_id})
 
 
 static func toggle_pause(demo: Node) -> void:
