@@ -69,6 +69,10 @@ static func paint(host, model: Dictionary, portrait: Texture2D) -> void:
 		ladder_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.70))
 		stats.add_child(ladder_l)
 
+	var mh: Variant = model.get("merge_hint", null)
+	if typeof(mh) == TYPE_DICTIONARY:
+		host._body.add_child(MergeHint.make_line(mh))
+
 	var skill_name := str(model.get("skill_name", ""))
 	if skill_name != "":
 		var sk_title := Label.new()

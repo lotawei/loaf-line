@@ -170,6 +170,8 @@
     "skill_info.habit_one_short_suffix": " · 差1",
     "skill_info.side_player": "我方",
     "skill_info.side_enemy": "敌方",
+    "skill_info.merge_hint": "同队已有 {copies} 张 · 再买 {need} 张升 {star}★",
+    "skill_info.merge_max": "同队已有 {copies} 张 · 已满 3★",
     "settle.kicker": "战斗结算",
     "settle.awards_title": "本场之最",
     "settle.item_costs_title": "本局代价",

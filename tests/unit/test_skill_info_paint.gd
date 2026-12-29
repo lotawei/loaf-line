@@ -162,7 +162,7 @@ func test_thin_delegates_source_contract_and_line_locks() -> void:
 	)
 	assert_ne(paint_src, "", "读到 view/skill_info_paint.gd 源码")
 	var paint_lines := _wc_lines(paint_src)
-	assert_true(paint_lines <= 280, "skill_info_paint.gd 应 ≤280 行（现 %d）" % paint_lines)
+	assert_true(paint_lines <= 290, "skill_info_paint.gd 应 ≤290 行（现 %d）" % paint_lines)
 	var paint_code := _code_lines(paint_src)
 	assert_false(paint_code.contains("SkillInfoPanel"), "helper 不反向引用 SkillInfoPanel(View)")
 	assert_false(view_src.contains("SkillInfoPaint.new()"), "宿主不 new helper")

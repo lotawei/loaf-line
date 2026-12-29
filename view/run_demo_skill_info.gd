@@ -103,8 +103,18 @@ func open_shop_offer(index: int) -> void:
 	var model: Dictionary
 	var tex: Texture2D = null
 	if unit_id != "":
-		model = SkillInfoCopy.build(
-			_demo._catalog, unit_id, 1, {"price": price, "habit_progress": _habit_progress()}
+		model = (
+			SkillInfoCopy
+			. build(
+				_demo._catalog,
+				unit_id,
+				1,
+				{
+					"price": price,
+					"habit_progress": _habit_progress(),
+					"merge_hint": MergeHint.progress(MergeHint.owned_star_counts(run, unit_id)),
+				}
+			)
 		)
 		tex = _demo._idle_textures.get(unit_id, null)
 	elif item_id != "":

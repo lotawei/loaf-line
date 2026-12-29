@@ -206,12 +206,12 @@ func test_tables_aligned_and_new_keys_placeholders_match() -> void:
 	assert_eq(en.size(), zh.size(), "zh/en key 数一致")
 	assert_eq(
 		zh.size(),
-		455,
+		457,
 		(
 			"界面文案表 342 + 37 个残留静态 key - title.daily 去重 + 首页 13 + 图鉴重设计 9"
 			+ " + 带队人阶段折叠 2 + 气泡轮换 2 + 我的页 14 + 摊位 16 + 结算本局代价 1 + 关卡规则 5"
 			+ " + 每日分享 11 + 图鉴收集 2 + 战斗双方羁绊 2 + 图鉴新遇见 3 + 设置动效 1 + 图鉴搜索 4 + 选关已通关 1"
-			+ " + 图鉴羁绊携带者 1 + 图鉴全分段搜索 2"
+			+ " + 图鉴羁绊携带者 1 + 图鉴全分段搜索 2 + 技能面板升星提示 2"
 		)
 	)
 	var re := RegEx.new()

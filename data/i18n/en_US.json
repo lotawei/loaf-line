@@ -170,6 +170,8 @@
     "skill_info.habit_one_short_suffix": " · 1 short",
     "skill_info.side_player": "Ally",
     "skill_info.side_enemy": "Enemy",
+    "skill_info.merge_hint": "Owned: {copies} · {need} more for {star}★",
+    "skill_info.merge_max": "Owned: {copies} · max 3★",
     "settle.kicker": "Battle Results",
     "settle.awards_title": "Best of the Match",
     "settle.item_costs_title": "Run Costs",

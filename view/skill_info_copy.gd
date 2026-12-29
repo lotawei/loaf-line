@@ -131,6 +131,8 @@ static func build(
 		out["side_label"] = str(opts["side_label"])
 	if opts.has("price"):
 		out["price"] = int(opts["price"])
+	if opts.has("merge_hint"):
+		out["merge_hint"] = opts["merge_hint"]
 	var item_id := str(opts.get("item_id", ""))
 	if item_id != "":
 		var items := ItemCatalog.new()
