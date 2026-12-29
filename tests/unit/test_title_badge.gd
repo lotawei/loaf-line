@@ -97,9 +97,12 @@ func test_badge_hidden_when_not_equipped_and_keeps_layout() -> void:
 	if badge != null:
 		assert_false(badge.visible, "未佩戴不显示称号胶囊")
 		assert_eq((_badge_label(title) as Label).text, "", "未佩戴不留明文")
-	## 不占位：设置钮 / 金币胶囊坐标与 golden 基线一致。
-	assert_eq((title.find_child("HomeCoinPill", true, false) as Control).position, Vector2(392, 12))
-	assert_eq((title.find_child("BtnSettings", true, false) as Control).position, Vector2(560, 12))
+	## 不占位：顶栏三件保持首页 v2 稳态（金币胶囊高 64 / 设置圆钮 64×64 右缘 692）。
+	assert_eq((title.find_child("HomeCoinPill", true, false) as Control).size.y, 64.0)
+	assert_eq((title.find_child("BtnSettings", true, false) as Control).size, Vector2(64, 64))
+	assert_eq(
+		(title.find_child("BtnSettings", true, false) as Control).get_global_rect().end.x, 692.0
+	)
 
 
 func test_badge_shows_equipped_title_zh_flat_paper_pill() -> void:

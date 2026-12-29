@@ -48,6 +48,8 @@ static func names() -> Array:
 		"chevron_right",
 		"crown",
 		"lock",
+		"trophy",
+		"flag",
 	]
 
 

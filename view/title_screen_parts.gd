@@ -36,8 +36,8 @@ static func build_top_bar(host, content: Control) -> void:
 	BAR.build_top_bar(host, content)
 
 
-static func fit_settings_row(bar: Control, coin_pill: Control, settings: Control) -> void:
-	BAR.fit_settings_row(bar, coin_pill, settings)
+static func layout_top_bar(host) -> void:
+	BAR.layout_top_bar(host)
 
 
 static func build_title_plaque(content: Control) -> void:

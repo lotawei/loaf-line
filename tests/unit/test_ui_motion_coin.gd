@@ -75,7 +75,7 @@ func test_coin_icon_bounces_and_spins_then_settles() -> void:
 	assert_not_null(icon, "金币图标存在")
 	var label := title.find_child("HomeCoinsLabel", true, false) as Label
 	assert_eq(label.text, "1,260", "首帧前（暂停态）Label 已是真实值")
-	assert_eq(icon.position, Vector2(14, 10), "首帧前图标在稳态原位")
+	assert_eq(icon.position, Vector2(18, 18), "首帧前图标在稳态原位（首页 v2 胶囊 64 高）")
 	assert_almost_eq(icon.rotation_degrees, 0.0, 0.0001, "首帧前无旋转")
 	assert_eq(icon.pivot_offset, Vector2(14, 14), "绕图标自身中心旋转")
 	var anim := icon.find_child("CoinAnimator", true, false) as UiMotionAnimator
@@ -84,15 +84,15 @@ func test_coin_icon_bounces_and_spins_then_settles() -> void:
 		return
 	anim.set_process(false)
 	anim._process(0.1)
-	assert_lt(icon.position.y, 10.0, "弹起时向上位移（transform）")
+	assert_lt(icon.position.y, 18.0, "弹起时向上位移（transform）")
 	assert_gt(icon.rotation_degrees, 0.0, "弹起时旋转")
-	assert_almost_eq(icon.position.x, 14.0, 0.0001, "只上下弹、不横向漂移")
+	assert_almost_eq(icon.position.x, 18.0, 0.0001, "只上下弹、不横向漂移")
 	var mid_rot := icon.rotation_degrees
 	anim._process(0.15)
 	assert_gt(icon.rotation_degrees, mid_rot, "旋转持续到 360°")
 	anim._process(1.0)
 	assert_true(anim.is_done(), "0.5s 后结束")
-	assert_eq(icon.position, Vector2(14, 10), "结束后回到原位")
+	assert_eq(icon.position, Vector2(18, 18), "结束后回到原位")
 	assert_almost_eq(icon.rotation_degrees, 0.0, 0.0001, "结束后旋转归零（整圈视觉等价）")
 
 
@@ -161,7 +161,7 @@ func test_roll_can_be_disabled_and_zero_values_stay_steady() -> void:
 	var anim := icon.find_child("CoinAnimator", true, false) as UiMotionAnimator
 	anim.set_process(false)
 	anim._process(0.1)
-	assert_eq(icon.position, Vector2(14, 10), "enabled=false 金币不弹起")
+	assert_eq(icon.position, Vector2(18, 18), "enabled=false 金币不弹起")
 	assert_almost_eq(icon.rotation_degrees, 0.0, 0.0001, "enabled=false 金币不旋转")
 	assert_true(anim.is_done())
 	var wins_roller := _roller(title, "HomeStatValue_wins")

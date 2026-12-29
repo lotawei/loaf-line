@@ -144,41 +144,98 @@ static func build_secondary(host, content: Control) -> void:
 
 
 static func build_stats(host, content: Control) -> void:
+	## 首页 v2 统计条（ux-refresh.md §1.2）：HomeStats (32,1274) 656×100，三张等宽纸卡
+	## 上排「标签 19 号 + 32 圆底 18 图标」、下排 32 号数值；数据仍由 _home_data() 真实值驱动。
+	var stats := Control.new()
+	stats.name = "HomeStats"
+	stats.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	TitleScreenBar.place(content, stats, Vector2(32, 1274), Vector2(656, 100))
 	var defs := [
-		{"id": "wins", "caption_key": "home.stat.wins"},
-		{"id": "codex", "caption_key": "home.stat.codex"},
-		{"id": "deepest", "caption_key": "home.stat.deepest"},
+		{
+			"id": "wins",
+			"caption_key": "home.stat.wins",
+			"icon": "trophy",
+			"color": UiArt.COL_ACCENT,
+			"tint": Color("FFE3CC"),
+		},
+		{
+			"id": "codex",
+			"caption_key": "home.stat.codex",
+			"icon": "book_open",
+			"color": UiArt.COL_TEAL,
+			"tint": Color("DCEBE8"),
+		},
+		{
+			"id": "deepest",
+			"caption_key": "home.stat.deepest",
+			"icon": "flag",
+			"color": UiArt.COL_WOOD,
+			"tint": Color(UiArt.COL_PAPER_HI, 0.8),
+		},
 	]
+	var card_w := (656.0 - 12.0 * 2.0) / 3.0
+	var inner_w := card_w - 24.0
 	for i in defs.size():
 		var def: Dictionary = defs[i]
+		var id := str(def["id"])
 		var card := Panel.new()
-		card.name = "HomeStatCard_%s" % str(def["id"])
+		card.name = "HomeStatCard_%s" % id
 		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		card.add_theme_stylebox_override(
 			"panel",
 			TitleScreenBar.flat(
-				Color(UiArt.COL_PAPER_HI, 0.86), 22, Color(UiArt.COL_SHADOW, 0.10), 8, Vector2(0, 4)
+				Color(UiArt.COL_PAPER_HI, 0.92),
+				26,
+				Color(UiArt.COL_SHADOW, 0.10),
+				14,
+				Vector2(0, 6)
 			)
 		)
 		TitleScreenBar.place(
-			content, card, Vector2(32.0 + 228.0 * float(i), 1282), Vector2(200, 92)
+			stats, card, Vector2(float(i) * (card_w + 12.0), 0), Vector2(card_w, 100)
 		)
+		var top := Control.new()
+		top.name = "HomeStatTop_%s" % id
+		top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		TitleScreenBar.place(card, top, Vector2(12, 10), Vector2(inner_w, 32))
+
 		var caption := Label.new()
-		caption.name = "HomeStatCaption_%s" % str(def["id"])
+		caption.name = "HomeStatCaption_%s" % id
 		caption.text = I18n.t(str(def["caption_key"]))
-		caption.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		caption.clip_text = true
+		caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		caption.add_theme_font_override("font", HomeTabBar.bold_font())
 		caption.add_theme_font_size_override("font_size", 19)
-		caption.add_theme_color_override("font_color", UiArt.COL_WOOD_DK)
+		caption.add_theme_color_override("font_color", Color(UiArt.COL_WOOD_DK, 0.95))
 		caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		TitleScreenBar.place(card, caption, Vector2(0, 8), Vector2(200, 28))
+		TitleScreenBar.place(top, caption, Vector2(0, 0), Vector2(inner_w - 40.0, 32))
+
+		var icon_bg := Panel.new()
+		icon_bg.name = "HomeStatIconBg_%s" % id
+		icon_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_bg.add_theme_stylebox_override("panel", TitleScreenBar.flat(def["tint"] as Color, 16))
+		TitleScreenBar.place(top, icon_bg, Vector2(inner_w - 32.0, 0), Vector2(32, 32))
+		var icon := TextureRect.new()
+		icon.name = "HomeStatIcon_%s" % id
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		icon.texture = UiIcons.texture(str(def["icon"]), def["color"] as Color)
+		TitleScreenBar.place(icon_bg, icon, Vector2(7, 7), Vector2(18, 18))
+
 		var value := Label.new()
-		value.name = "HomeStatValue_%s" % str(def["id"])
-		value.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		value.add_theme_font_size_override("font_size", 28)
+		value.name = "HomeStatValue_%s" % id
+		value.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		value.clip_text = true
+		value.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		value.add_theme_font_override("font", HomeTabBar.bold_font())
+		value.add_theme_font_size_override("font_size", 32)
 		value.add_theme_color_override("font_color", UiArt.COL_INK)
 		value.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		TitleScreenBar.place(card, value, Vector2(0, 40), Vector2(200, 40))
-		match str(def["id"]):
+		TitleScreenBar.place(card, value, Vector2(12, 46), Vector2(inner_w, 42))
+		match id:
 			"wins":
 				host._wins_label = value
 				host._wins_roller = HomeValueRoller.attach(

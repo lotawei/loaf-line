@@ -1,7 +1,7 @@
 class_name UiIconGlyphsMisc
 extends RefCounted
 
-## UiIcons 的其他图标形状（8 个：flame/search/filter/cat/chevron_left/chevron_right/crown/lock）。
+## UiIcons 的其他图标形状（10 个：flame/search/filter/cat/chevron_left/chevron_right/crown/lock/trophy/flag）。
 ## 全 static 纯函数 Vector2→float，函数体逐字节原样迁自 UiIconShapes；图元走 UiIconPrims 前向依赖
 ## （本文件保留 8 个同名私有薄包装），不反向引用 UiIconShapes/UiIcons。
 
@@ -132,3 +132,35 @@ static func lock(p: Vector2) -> float:
 	var shackle := _arc(p, Vector2(0.0, -0.06), 0.26, PI, TAU, STROKE)
 	var keyhole := _circle(p, Vector2(0.0, 0.26), 0.075)
 	return _sub(_union(body, shackle), keyhole)
+
+
+static func trophy(p: Vector2) -> float:
+	## 奖杯（首页胜场统计）：杯身 + 双耳 + 杯茎 + 底座。
+	var cup := (
+		_poly(
+			p,
+			[
+				Vector2(-0.44, -0.54),
+				Vector2(0.44, -0.54),
+				Vector2(0.40, -0.10),
+				Vector2(0.22, 0.20),
+				Vector2(-0.22, 0.20),
+				Vector2(-0.40, -0.10),
+			]
+		)
+		- 0.02
+	)
+	var handle_l := _arc(p, Vector2(-0.40, -0.30), 0.18, PI * 0.5, PI * 1.5, STROKE * 0.9)
+	var handle_r := _arc(p, Vector2(0.40, -0.30), 0.18, -PI * 0.5, PI * 0.5, STROKE * 0.9)
+	var stem := _box(p, Vector2(0.0, 0.38), Vector2(0.09, 0.14), 0.04)
+	var base := _box(p, Vector2(0.0, 0.60), Vector2(0.30, 0.10), 0.06)
+	return _union(_union(cup, _union(handle_l, handle_r)), _union(stem, base))
+
+
+static func flag(p: Vector2) -> float:
+	## 小旗（首页最深回合统计）：旗杆 + 三角旗面。
+	var pole := _seg(p, Vector2(-0.40, -0.64), Vector2(-0.40, 0.64), STROKE)
+	var pennant := (
+		_poly(p, [Vector2(-0.32, -0.58), Vector2(0.58, -0.28), Vector2(-0.32, 0.04)]) - 0.02
+	)
+	return _union(pole, pennant)

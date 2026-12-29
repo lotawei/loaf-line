@@ -222,18 +222,20 @@ func test_run_end_is_full_page_not_dimmed_modal() -> void:
 
 
 func test_title_uses_wood_plaque_without_reserved_footer() -> void:
+	## 首页 v2（ux-home-v2）：标题牌从重木框改纸卡 276×88 圆角 26 + 柔影（纸底无描边）。
 	var shell: Node = APP_SHELL.instantiate()
 	add_child_autofree(shell)
 	await get_tree().process_frame
 	var plaque: PanelContainer = shell.find_child("TitlePlaque", true, false) as PanelContainer
-	assert_not_null(plaque, "标题牌须单独木框 TitlePlaque")
+	assert_not_null(plaque, "标题牌须单独 TitlePlaque 容器")
 	if plaque == null:
 		return
 	var style := plaque.get_theme_stylebox("panel")
 	assert_true(style is StyleBoxFlat, "标题牌须是扁平圆角面板")
 	var flat := style as StyleBoxFlat
-	assert_eq(str(flat.get_meta("flat", "")), "panel_wood")
-	assert_eq(flat.corner_radius_top_left, UiThemeConfig.radius("lg"))
+	assert_eq(flat.bg_color, Color(UiArt.COL_PAPER_HI, 0.95), "纸卡底 #FFF6E6F2")
+	assert_eq(flat.corner_radius_top_left, 26, "圆角 26")
+	assert_eq(flat.shadow_size, 16, "柔影 blur 16")
 	assert_eq(flat.border_width_left + flat.border_width_top, 0, "标题牌无描边")
 	var tree_text := _collect_label_text(shell)
 	assert_true(tree_text.find("预留") < 0)

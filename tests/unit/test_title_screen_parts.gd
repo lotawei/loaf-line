@@ -49,18 +49,19 @@ func test_title_screen_parts_build_nodes_and_coordinates_baseline() -> void:
 	if top_bar != null:
 		assert_eq(top_bar.position, Vector2(28, 44), "TopBar 坐标")
 		assert_eq(top_bar.size, Vector2(664, 72), "TopBar 尺寸")
-	assert_eq(_node(title, "HomeAvatar").position, Vector2(0, 3), "头像方形")
-	assert_eq(_node(title, "HomeAvatar").size, Vector2(66, 66))
+	assert_eq(_node(title, "HomeProfilePill").size.y, 64.0, "等级纸胶囊高 64")
+	assert_eq(_node(title, "HomeAvatar").position, Vector2(16, 6), "头像在纸胶囊内 (16,6)")
+	assert_eq(_node(title, "HomeAvatar").size, Vector2(52, 52), "头像 52×52")
 	var coin_pill := _node(title, "HomeCoinPill")
-	assert_eq(coin_pill.position, Vector2(392, 12), "金币胶囊坐标（zh_CN 不位移）")
-	assert_eq(coin_pill.size, Vector2(156, 48))
-	assert_eq(_node(title, "HomeCoinIcon").position, Vector2(14, 10))
-	assert_eq(_node(title, "HomeCoinsLabel").position, Vector2(46, 4))
+	assert_eq(coin_pill.size.y, 64.0, "金币胶囊高 64")
+	assert_eq(_node(title, "HomeCoinIcon").position, Vector2(18, 18), "金币图标 (18,18)")
+	assert_eq(_node(title, "HomeCoinsLabel").position, Vector2(54, 17), "金币数字在图标右")
 	var settings := _node(title, "BtnSettings") as Button
 	assert_not_null(settings, "设置钮节点")
 	if settings != null:
-		assert_eq(settings.position, Vector2(560, 12), "设置钮坐标（zh_CN 不位移）")
-		assert_true(settings.size.x >= 104.0 - 0.5, "设置钮宽度不小于 104（%s）" % str(settings.size))
+		assert_eq(settings.size, Vector2(64, 64), "设置圆钮 64×64")
+		assert_eq(settings.position.y, 0.0, "在 HomeTopRight 内垂直居中（组高 64）")
+		assert_eq(settings.get_global_rect().end.x, 692.0, "设置钮右缘贴右 692")
 		assert_eq(settings.text, I18n.t("title.settings"))
 	var plaque := _node(title, "TitlePlaque")
 	assert_eq(plaque.position, Vector2(222, 120), "标题木牌坐标")
@@ -107,13 +108,17 @@ func test_title_screen_parts_build_nodes_and_coordinates_baseline() -> void:
 		assert_not_null(card, "数据条卡片 %s" % id)
 		cards[id] = card
 		if card != null:
-			assert_eq(card.position, Vector2(32.0 + 228.0 * float(i), 1282), "数据条 %s 坐标" % id)
-			assert_eq(card.size, Vector2(200, 92), "数据条 %s 尺寸" % id)
+			var card_w := (656.0 - 24.0) / 3.0
+			assert_eq(card.get_parent().name, "HomeStats", "统计卡在 HomeStats 内")
+			assert_almost_eq(card.position.x, float(i) * (card_w + 12.0), 0.01, "数据条 %s 坐标" % id)
+			assert_eq(card.position.y, 0.0)
+			assert_almost_eq(card.size.x, card_w, 0.01, "数据条 %s 等宽" % id)
+			assert_eq(card.size.y, 100.0, "数据条 %s 高 100" % id)
 		var caption := _node(title, "HomeStatCaption_%s" % id) as Label
 		assert_eq(caption.text, I18n.t("home.stat.%s" % id), "数据条 %s 标题 key" % id)
-		assert_eq(caption.position, Vector2(0, 8))
+		assert_eq(caption.position, Vector2(0, 0), "标题在 HomeStatTop 内左上")
 		var value := _node(title, "HomeStatValue_%s" % id) as Label
-		assert_eq(value.position, Vector2(0, 40))
+		assert_eq(value.position, Vector2(12, 46))
 	for card in cards.values():
 		var sb := (card as Panel).get_theme_stylebox("panel") as StyleBoxFlat
 		assert_not_null(sb)
@@ -128,7 +133,7 @@ func test_title_screen_parts_build_nodes_and_coordinates_baseline() -> void:
 				0,
 				"数据条纸卡无描边"
 			)
-			assert_eq(sb.shadow_size, 8, "数据条轻投影")
+			assert_eq(sb.shadow_size, 14, "数据条柔影 14")
 
 
 func test_title_screen_parts_signal_wiring_and_refresh_home() -> void:
@@ -165,27 +170,24 @@ func test_title_screen_parts_signal_wiring_and_refresh_home() -> void:
 
 
 func test_title_screen_parts_settings_row_fits_en_us_and_zh_unchanged() -> void:
-	## en_US「Settings」比 104 窄位宽 → 仅越界时整组左移；zh_CN 坐标不变。
-	assert_true(I18n.set_locale("en_US"), "盘上英文表可切换")
-	var title := _title()
-	var settings := _node(title, "BtnSettings") as Button
-	var coin_pill := _node(title, "HomeCoinPill")
-	assert_not_null(settings)
-	assert_not_null(coin_pill)
-	if settings == null or coin_pill == null:
-		return
-	assert_true(
-		settings.position.x + settings.size.x + 28.0 <= 720.0,
-		"en_US 设置钮右缘不出屏（%s）" % str(settings.position)
-	)
-	assert_true(coin_pill.position.x < 392.0, "越界时金币胶囊同步左移")
-	assert_true(coin_pill.position.x + coin_pill.size.x <= settings.position.x, "金币胶囊与设置钮不重叠")
+	## 首页 v2：设置钮固定 64×64 纯图标圆钮，en_US「Settings」不再撑宽 → 右缘恒 692、与金币 gap 12。
+	for locale in ["zh_CN", "en_US"]:
+		I18n.reset()
+		if locale == "en_US":
+			assert_true(I18n.set_locale("en_US"), "盘上英文表可切换")
+		var title := _title()
+		var settings := _node(title, "BtnSettings") as Button
+		var coin_pill := _node(title, "HomeCoinPill")
+		assert_not_null(settings)
+		assert_not_null(coin_pill)
+		if settings == null or coin_pill == null:
+			continue
+		assert_eq(settings.size, Vector2(64, 64), "[%s] 设置圆钮 64×64" % locale)
+		assert_eq(settings.get_global_rect().end.x, 692.0, "[%s] 设置钮右缘 692" % locale)
+		var cr: Rect2 = coin_pill.get_global_rect()
+		var sr: Rect2 = settings.get_global_rect()
+		assert_almost_eq(sr.position.x - cr.end.x, 12.0, 0.01, "[%s] 金币与设置 gap 12" % locale)
 	I18n.reset()
-	var zh := _title()
-	var zh_settings := _node(zh, "BtnSettings") as Button
-	var zh_pill := _node(zh, "HomeCoinPill")
-	assert_eq(zh_settings.position.x, 560.0, "zh_CN 设置钮坐标不变")
-	assert_eq(zh_pill.position.x, 392.0, "zh_CN 金币胶囊坐标不变")
 
 
 func test_title_screen_parts_styles_and_constant_aliases() -> void:
@@ -262,7 +264,7 @@ func test_thin_delegates_and_source_contract() -> void:
 		"TitleScreenParts.build_cta(self, content)",
 		"TitleScreenParts.build_secondary(self, content)",
 		"TitleScreenParts.build_stats(self, content)",
-		"TitleScreenParts.fit_settings_row(bar, coin_pill, settings)",
+		"TitleScreenParts.layout_top_bar(self)",
 		"TitleScreenParts.secondary_visual(btn, icon_name, icon_color, label_text)",
 		"TitleScreenParts.place(parent, node, pos, node_size)",
 		"TitleScreenParts.flat(fill, radius, shadow_color, shadow_size, shadow_offset)",
@@ -279,7 +281,7 @@ func test_thin_delegates_and_source_contract() -> void:
 		"static func transparent_button_style(",
 		"static func place(",
 		"static func build_top_bar(",
-		"static func fit_settings_row(",
+		"static func layout_top_bar(",
 		"static func build_title_plaque(",
 		"static func build_boss(",
 		"static func build_bubble(",

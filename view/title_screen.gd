@@ -20,6 +20,10 @@ var _boss: BossLady
 var _level_label: Label
 var _coins_label: Label
 var _coin_pill: Control
+var _top_bar: Control
+var _profile_pill: Control
+var _top_right: Control
+var _settings_btn: Control
 var _title_badge: Panel
 var _title_badge_label: Label
 var _stage_tag_label: Label
@@ -110,8 +114,8 @@ func _build_top_bar(content: Control) -> void:
 	TitleScreenParts.build_top_bar(self, content)
 
 
-func _fit_settings_row(bar: Control, coin_pill: Control, settings: Control) -> void:
-	TitleScreenParts.fit_settings_row(bar, coin_pill, settings)
+func _layout_top_bar() -> void:
+	TitleScreenParts.layout_top_bar(self)
 
 
 func _build_title_plaque(content: Control) -> void:
@@ -170,6 +174,8 @@ func refresh_home(data: Dictionary) -> void:
 	var streak := maxi(int(data.get("daily_streak", 0)), 0)
 	_streak_badge.visible = streak > 0
 	_streak_label.text = I18n.t("home.streak_days", {"n": streak})
+	## 等级 / 金币文案变了要按新文字宽重排顶栏（胶囊量宽自动伸缩、右侧组仍贴右），再摆称号胶囊。
+	_layout_top_bar()
 	TitleScreenBadge.refresh(self, data)
 
 

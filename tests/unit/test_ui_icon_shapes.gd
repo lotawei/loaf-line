@@ -26,7 +26,7 @@ func _has_method(script: Script, method_name: String) -> bool:
 
 func test_all_33_shapes_callable_and_have_interior() -> void:
 	var all := UiIcons.names()
-	assert_eq(all.size(), 33, "33 个图标名")
+	assert_eq(all.size(), 35, "35 个图标名")
 	for n in all:
 		var name := str(n)
 		var min_d := 1.0e9

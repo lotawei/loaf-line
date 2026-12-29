@@ -52,16 +52,20 @@ func test_bar_blocks_nodes_coordinates_and_wiring_baseline() -> void:
 	if top_bar != null:
 		assert_eq(top_bar.position, Vector2(28, 44))
 		assert_eq(top_bar.size, Vector2(664, 72))
-	assert_eq(_node(title, "HomeAvatar").position, Vector2(0, 3))
-	assert_eq(_node(title, "HomeAvatar").size, Vector2(66, 66))
-	assert_eq(_node(title, "HomeCoinPill").position, Vector2(392, 12))
-	assert_eq(_node(title, "HomeCoinPill").size, Vector2(156, 48))
-	assert_eq(_node(title, "HomeCoinIcon").position, Vector2(14, 10))
-	assert_eq(_node(title, "HomeCoinsLabel").position, Vector2(46, 4))
+	assert_eq(_node(title, "HomeProfilePill").position, Vector2(0, 4), "等级纸胶囊 (0,4) 高 64")
+	assert_eq(_node(title, "HomeProfilePill").size.y, 64.0)
+	assert_eq(_node(title, "HomeAvatar").position, Vector2(16, 6))
+	assert_eq(_node(title, "HomeAvatar").size, Vector2(52, 52))
+	assert_eq(_node(title, "HomeCoinPill").size.y, 64.0, "金币胶囊高 64")
+	assert_eq(_node(title, "HomeCoinPill").position, Vector2(0, 0), "在 HomeTopRight 内左上")
+	assert_eq(_node(title, "HomeCoinIcon").position, Vector2(18, 18))
+	assert_eq(_node(title, "HomeCoinsLabel").position, Vector2(54, 17))
 	var settings := _node(title, "BtnSettings") as Button
 	assert_not_null(settings)
 	if settings != null:
-		assert_eq(settings.position, Vector2(560, 12))
+		assert_eq(settings.size, Vector2(64, 64), "设置圆钮 64×64")
+		assert_eq(settings.position.y, 0.0, "在 HomeTopRight 内")
+		assert_eq(settings.get_global_rect().end.x, 692.0)
 		assert_eq(settings.text, I18n.t("title.settings"))
 	var plaque := _node(title, "TitlePlaque")
 	assert_eq(plaque.position, Vector2(222, 120))
@@ -125,17 +129,21 @@ func test_main_blocks_nodes_coordinates_and_signals_baseline() -> void:
 	var badge := _node(title, "HomeStreakBadge")
 	assert_eq(badge.position, Vector2(590, 1148))
 	assert_eq(badge.size, Vector2(76, 32))
+	var card_w := (656.0 - 24.0) / 3.0
 	for i in 3:
 		var id: String = ["wins", "codex", "deepest"][i]
 		var card := _node(title, "HomeStatCard_%s" % id)
 		assert_not_null(card, "数据条卡片 %s" % id)
 		if card != null:
-			assert_eq(card.position, Vector2(32.0 + 228.0 * float(i), 1282))
-			assert_eq(card.size, Vector2(200, 92))
+			assert_eq(card.get_parent().name, "HomeStats")
+			assert_almost_eq(card.position.x, float(i) * (card_w + 12.0), 0.01)
+			assert_eq(card.position.y, 0.0)
+			assert_almost_eq(card.size.x, card_w, 0.01)
+			assert_eq(card.size.y, 100.0)
 		var caption := _node(title, "HomeStatCaption_%s" % id) as Label
 		assert_eq(caption.text, I18n.t("home.stat.%s" % id))
-		assert_eq(caption.position, Vector2(0, 8))
-		assert_eq((_node(title, "HomeStatValue_%s" % id) as Label).position, Vector2(0, 40))
+		assert_eq(caption.position, Vector2(0, 0))
+		assert_eq((_node(title, "HomeStatValue_%s" % id) as Label).position, Vector2(12, 46))
 	start.pressed.emit()
 	cont.pressed.emit()
 	daily.pressed.emit()
@@ -179,19 +187,22 @@ func test_refresh_home_values_and_en_us_settings_fit() -> void:
 	assert_not_null(en_settings)
 	assert_not_null(en_pill)
 	if en_settings != null and en_pill != null:
-		assert_true(en_settings.position.x + en_settings.size.x + 28.0 <= 720.0, "en_US 不出屏")
-		assert_true(en_pill.position.x < 392.0, "越界时金币胶囊同步左移")
-		assert_true(en_pill.position.x + en_pill.size.x <= en_settings.position.x, "金币胶囊与设置钮不重叠")
+		assert_eq(en_settings.size, Vector2(64, 64), "en_US 设置圆钮仍 64×64 不撑宽")
+		assert_true(en_settings.get_global_rect().end.x <= 692.5, "en_US 不出屏")
+		assert_almost_eq(
+			en_settings.get_global_rect().position.x - en_pill.get_global_rect().end.x,
+			12.0,
+			0.01,
+			"en_US 金币与设置 gap 12"
+		)
 	I18n.reset()
 	var zh_screen := TitleScreen.new()
 	var zh_content := Control.new()
 	add_child_autofree(zh_content)
 	TitleScreenBar.build_top_bar(zh_screen, zh_content)
-	assert_eq(
-		(zh_content.find_child("BtnSettings", true, false) as Button).position.x,
-		560.0,
-		"zh_CN 设置钮坐标不变"
-	)
+	var zh_settings := zh_content.find_child("BtnSettings", true, false) as Button
+	assert_eq(zh_settings.size, Vector2(64, 64), "zh_CN 设置圆钮 64×64")
+	assert_eq(zh_settings.get_global_rect().end.x, 692.0, "zh_CN 设置钮右缘 692")
 
 
 func test_thin_delegates_match_helpers_and_source_contract() -> void:
@@ -240,8 +251,8 @@ func test_thin_delegates_match_helpers_and_source_contract() -> void:
 	assert_ne(bar_src, "")
 	assert_ne(main_src, "")
 	assert_lte(parts_src.split("\n").size(), 90, "title_screen_parts.gd ≤ 90 行（薄委托）")
-	assert_lte(bar_src.split("\n").size(), 240, "title_screen_bar.gd 行数上限")
-	assert_lte(main_src.split("\n").size(), 230, "title_screen_main.gd 行数上限")
+	assert_lte(bar_src.split("\n").size(), 360, "title_screen_bar.gd 行数上限（首页 v2 顶栏 + 纸卡）")
+	assert_lte(main_src.split("\n").size(), 280, "title_screen_main.gd 行数上限（首页 v2 统计条）")
 	var bar_body := bar_src.replace("TitleScreenBar", "").replace("TitleScreenBadge", "")
 	assert_true(bar_body.find("TitleScreen") < 0, "bar 不反向引用宿主类/parts")
 	assert_true(bar_body.find("TitleScreenMain") < 0, "bar 不引用 main（单向依赖）")
@@ -250,7 +261,8 @@ func test_thin_delegates_match_helpers_and_source_contract() -> void:
 	for src in [bar_src, main_src, parts_src]:
 		assert_true(src.find("\nfunc ") < 0, "helper 全部为 static func")
 	assert_true(bar_src.find("static func build_top_bar(") >= 0, "bar 提供 build_top_bar")
-	assert_true(bar_src.find("static func fit_settings_row(") >= 0, "bar 提供 fit_settings_row")
+	assert_true(bar_src.find("static func layout_top_bar(") >= 0, "bar 提供 layout_top_bar")
+	assert_true(bar_src.find("static func build_top_bar(") >= 0, "bar 提供 build_top_bar")
 	assert_true(bar_src.find("static func build_boss(") >= 0, "bar 提供 build_boss")
 	assert_true(bar_src.find("static func build_bubble(") >= 0, "bar 提供 build_bubble")
 	assert_true(main_src.find("static func build_cta(") >= 0, "main 提供 build_cta")

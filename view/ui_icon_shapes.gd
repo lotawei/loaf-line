@@ -78,6 +78,10 @@ static func shape(name: String, p: Vector2) -> float:
 			return UiIconGlyphsMisc.crown(p)
 		"lock":
 			return UiIconGlyphsMisc.lock(p)
+		"trophy":
+			return UiIconGlyphsMisc.trophy(p)
+		"flag":
+			return UiIconGlyphsMisc.flag(p)
 	return 1.0e9
 
 
