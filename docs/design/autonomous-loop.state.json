@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T04:28:52+08:00",
+  "updated_at": "2026-12-30T05:46:59+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "settle-stage-unlock",
+    "id": "settle-next-stage",
     "status": "completed",
-    "commit": "537e6f6",
-    "at": "2026-12-30T04:28:41+08:00"
+    "commit": "1dc85da",
+    "at": "2026-12-30T05:15:46+08:00"
   },
   "items": [
     {
@@ -2765,18 +2765,23 @@
       "order": 210,
       "title": "特色：结算卡「下一关」入口（通关后一键去下一关并预选）",
       "acceptance": "特色：结算卡「下一关」入口（通关 stage_1 后一键去下一关并预选）——新增 `view/settle_next_stage.gd`（`SettleNextStage`，全 static、host 为结算卡 VBoxContainer、不反向引用宿主类）：`build(panel, callbacks)` 建 `SettleNextStageRow`（CenterContainer）内 `SettleNextStageBtn`（`UiArt.style_button(btn, \"paper\")` + `UiArt.set_button_icon(btn, \"go\")`，默认 `visible=false`，信号接 callbacks[\"on_next_stage\"]）；`compute(run, opts)` 返回 `{visible, next_id, text}`：仅 phase == RUN_CLEAR、`opts.daily_date == \"\"`、`next_id = StageService.next_stage_id(snap.stage_id)` 非空、且 `StageService.is_unlocked(next_id, meta)`（meta 取 `opts.meta` 否则 `GameSave.new().load_meta()`）时显示，否则隐藏；`text = I18n.t(\"settle.next_stage\", {\"name\": 关卡名})`，关卡名走 `I18n.content_text(\"stages\", next_id, \"name\", raw)`（raw = `StageService.load_stage(next_id).get(\"name\", next_id)`，与选关页 `stage_name` 同源）；`refresh(panel, run, opts)` 刷文案/显隐/失败回退；接线：`RunDemoModals._build_settle_card` 在 `SettleCoinReward.build(panel)` 之后 / `SettlePrimaryBtn` 之前建并给 callbacks 加 `on_next_stage`，`RunDemoPhase.show_settle` 携 `_daily_date` 刷新；点击走 `AppShellRunWiring`/RunDemoModals 已有路由模式 `GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT, {\"stage_id\": next_id})`（层级页压历史栈）；`view/stage_select.gd:_on_route_enter(args)` 读取 `args.get(\"stage_id\", \"\")`，`StageSelectScreen` 新增公开 `select_stage(stage_id) -> bool`（已解锁关卡选中并点亮 CTA，锁定/未知/空返回 false no-op），`refresh` 后应用预选、locale 重建保留预选；双表 +1 key `settle.next_stage`（zh「下一关：{name}」/ en「Next stage: {name}」，489→490，五处 i18n 计数同步）；新 `tests/unit/test_settle_next_stage.gd` ≥8 条（compute 规则：RUN_CLEAR+已解锁下一关显示 / 每日隐藏 / RUN_OVER·SETTLE 隐藏 / 下一关为空隐藏 / 未解锁隐藏 / en_US 无中文且 540 宽不溢出 / 真实流程通关后按钮可见且不挡主按钮 / 点击进选关页并预选 stage_2 且 back 回结算或首页 / 重复通关仍然可见可点）；不改 sim 规则 / run 快照 / 存档字段 / 平衡；golden 6/6 零像素差异（若 settle golden 受影响则抽帧 OCR 复核后合法 `--update --only=settle` 并写明）；抽帧 `scripts/capture_settle_next_stage.gd`（artifacts `settle-next-stage/`）；提交无 `.import/.uid/.translation`；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "1dc85da",
+      "done_at": "2026-12-30T05:15:46+08:00",
+      "note": "结算卡「下一关」入口：RunDemoModals.on_next_stage_pressed → GameRouter.to_scene(stage_select,{stage_id})，选关页读参预选",
+      "tests": 2311
+    },
+    {
+      "id": "stage-select-route-depart",
+      "order": 211,
+      "title": "特色：选关路由页「出发」接通主壳开局（结算下一关→出发直接进带队人页，选完即开该关）",
+      "acceptance": "特色：选关路由页「出发」接通主壳开局（结算「下一关」→选关页预选→出发 → 回主壳直接进带队人页，选完带队人即按该关开局，修「出发只回标题」断头）——`view/stage_select.gd:_on_depart(stage_id)` 仍校验 has_stage + is_unlocked 并 `StageService.select(stage_id)`，改为 `GameRouter.to_scene(GameRouter.ROUTE_MAIN, {\"action\": \"depart\", \"stage_id\": stage_id})`；`view/app_shell_run_wiring.gd:apply_route_action(host, args)` 增 `action == \"depart\"` 分支 → 新 static `begin_stage_depart(host, stage_id)`（关卡不存在/未解锁/空串安全 no-op；设 `_pending_stage_id = stage_id`、`_pending_daily_date = \"\"`、`_daily_mode = false`、`_pending_resume_snapshot = {}`、`StageService.select(stage_id)`，再 `host._show_leader()`）；`view/app_shell.gd:_on_leader_depart(leader_id)` 增分支：`_daily_mode` 原逻辑优先 → 否则 `_pending_stage_id != \"\"` 时直接 `_on_stage_depart(_pending_stage_id)`（跳二次选关，走既有校验 + record_run_started + story intro），否则 `_show_stage_select()` 原样；`_on_leader_back` / `_on_stage_back` / `on_exit_to_title` / `on_replay_requested` 清 `_pending_stage_id` 不残留下一趟；主流程 标题→开始冒险→带队人→选关→出发（`_pending_stage_id == \"\"`）与每日挑战支路行为零变化；新 `tests/unit/test_stage_select_route_depart.gd` ≥6 条（route page 出发带 action/stage_id 回 main、`apply_route_action` depart 校验与置态并进带队人页、带队人选完直开该关 run（`_run._stage_id` 正确）且 story intro 仍弹、锁定/未知/空 no-op、leader back 清 pending 回标题、主流程无 pending 仍走选关页、未知 action 仍 no-op、源码契约）；不改 sim 规则 / 存档字段 / i18n key（0 新 key）；golden 6/6 零像素差异；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T05:19:26+08:00",
-      "id": "game-save-meta-extract",
-      "status": "done",
-      "commit": "6042e43",
-      "tests": 1899
-    },
     {
       "at": "2026-12-28T06:01:05+08:00",
       "id": "synergy-bar-popovers-extract",
@@ -3189,6 +3194,13 @@
       "status": "done",
       "commit": "537e6f6",
       "tests": 2301
+    },
+    {
+      "at": "2026-12-30T05:15:46+08:00",
+      "id": "settle-next-stage",
+      "status": "done",
+      "commit": "1dc85da",
+      "tests": 2311
     }
   ]
 }
