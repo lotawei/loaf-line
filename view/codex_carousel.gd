@@ -261,6 +261,12 @@ static func make_center_card(host: RefCounted, unit_id: String) -> Control:
 	name_l.add_theme_font_override("font", host._bold_font())
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	host._place(card, name_l, Vector2(12, 398), Vector2(376, 58))
+	if host.is_star3(unit_id):
+		## 3★ 达成角标：卡左上角橙金胶囊（与未遇见角标左右分置、不遮名字/立绘、无描边）。
+		var star3: PanelContainer = CodexUnitsParts.make_star3_chip(
+			I18n.t("collection.star3_short"), "CarouselCenterStar3"
+		)
+		host._place(card, star3, Vector2(14, 14), Vector2(52, 28))
 	if not host.is_seen(unit_id):
 		## 「未遇见」角标：卡右上角（不遮名字/立绘、不压暗、不描边）。
 		var unseen: PanelContainer = CodexUnitsParts.make_unseen_chip(

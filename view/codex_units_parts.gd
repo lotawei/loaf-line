@@ -256,12 +256,23 @@ static func make_wall_card(host, unit_id: String) -> Control:
 	name_l.add_theme_font_size_override("font_size", 19)
 	name_l.add_theme_color_override("font_color", UiArt.COL_INK)
 	col.add_child(name_l)
-	if not host.is_seen(unit_id):
-		var unseen: PanelContainer = CodexUnitsParts.make_unseen_chip(
-			I18n.t("collection.unseen"), "WallUnseen_%s" % unit_id
+	var badges := HBoxContainer.new()
+	badges.name = "WallBadges_%s" % unit_id
+	badges.alignment = BoxContainer.ALIGNMENT_CENTER
+	badges.add_theme_constant_override("separation", 4)
+	badges.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if host.is_star3(unit_id):
+		badges.add_child(
+			CodexUnitsParts.make_star3_chip(
+				I18n.t("collection.star3_short"), "WallStar3_%s" % unit_id
+			)
 		)
-		unseen.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		col.add_child(unseen)
+	if not host.is_seen(unit_id):
+		badges.add_child(
+			CodexUnitsParts.make_unseen_chip(I18n.t("collection.unseen"), "WallUnseen_%s" % unit_id)
+		)
+	if badges.get_child_count() > 0:
+		col.add_child(badges)
 	return btn
 
 

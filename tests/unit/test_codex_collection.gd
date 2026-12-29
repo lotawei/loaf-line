@@ -160,19 +160,19 @@ func test_header_real_count_and_full_collection_copy() -> void:
 	var pool := _pool()
 	var page := _build()
 	var sub := page.find_child("CollectionSubtitle", true, false) as Label
-	assert_eq(sub.text, "24 位伙伴 · 已收集 0", "旧存档 / 空 meta → 0/24")
+	assert_eq(sub.text, "24 位伙伴 · 已收集 0 · 3★ 0", "旧存档 / 空 meta → 0/24")
 	page.queue_free()
 	## 部分收集（含池外 id 不计）
 	page = _build({"seen_units": [str(pool[0]), str(pool[1]), "not_a_unit"]})
 	sub = page.find_child("CollectionSubtitle", true, false) as Label
-	assert_eq(sub.text, "24 位伙伴 · 已收集 2", "真实 seen_units ∩ pool_24")
+	assert_eq(sub.text, "24 位伙伴 · 已收集 2 · 3★ 0", "真实 seen_units ∩ pool_24")
 	var c := page.find_child("CarouselCenterUnseen", true, false)
 	assert_null(c, "当前（已遇见）棋子不显示未遇见角标")
 	page.queue_free()
 	## 全收集：满收集文案
 	page = _build({"seen_units": pool.duplicate()})
 	sub = page.find_child("CollectionSubtitle", true, false) as Label
-	assert_eq(sub.text, "24 位伙伴 · 全部收集", "满收集文案")
+	assert_eq(sub.text, "24 位伙伴 · 全部收集 · 3★ 0", "满收集文案")
 	page.queue_free()
 
 
@@ -249,7 +249,7 @@ func test_en_us_copy_aligned_and_720x1560_layout_clean() -> void:
 	var page := _build({"seen_units": [str(pool[0])]})
 	await get_tree().process_frame
 	var sub := page.find_child("CollectionSubtitle", true, false) as Label
-	assert_eq(sub.text, "24 companions · Collected 1", "英文副标无中文残留")
+	assert_eq(sub.text, "24 companions · Collected 1 · 3★ 0", "英文副标无中文残留")
 	assert_false(_has_cjk(sub.text))
 	var badge := page.find_child("CarouselSideNextUnseen", true, false) as PanelContainer
 	assert_not_null(badge)
@@ -279,5 +279,5 @@ func test_en_us_copy_aligned_and_720x1560_layout_clean() -> void:
 	page = _build({"seen_units": pool.duplicate()})
 	await get_tree().process_frame
 	sub = page.find_child("CollectionSubtitle", true, false) as Label
-	assert_eq(sub.text, "24 companions · Collection complete", "英文满收集文案")
+	assert_eq(sub.text, "24 companions · Collection complete · 3★ 0", "英文满收集文案")
 	assert_false(_has_cjk(sub.text))

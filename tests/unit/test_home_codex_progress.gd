@@ -83,7 +83,9 @@ func test_home_codex_label_matches_codex_header_count() -> void:
 	save.save_meta(meta)
 	var shell := await _shell()
 	var label := shell.find_child("HomeStatValue_codex", true, false) as Label
-	var expected := I18n.t("collection.subtitle", {"total": pool.size(), "collected": 3})
+	var expected := I18n.t(
+		"collection.subtitle", {"total": pool.size(), "collected": 3, "star3": 0}
+	)
 	var header := Control.new()
 	header.size = Vector2(720, 1560)
 	add_child_autofree(header)
