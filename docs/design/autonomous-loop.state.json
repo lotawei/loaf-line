@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T17:06:30+08:00",
+  "updated_at": "2026-12-29T17:49:48+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-parts-split",
+    "id": "leader-parts-split",
     "status": "completed",
-    "commit": "0eba61d",
-    "at": "2026-12-29T17:06:01+08:00"
+    "commit": "bb5eaec",
+    "at": "2026-12-29T17:49:42+08:00"
   },
   "items": [
     {
@@ -2585,18 +2585,23 @@
       "order": 195,
       "title": "技术债：view/leader_parts.gd（714 行）拆分",
       "acceptance": "技术债：view/leader_parts.gd 714 行（ux-leader-v2 刚落地）是仓内最大脚本 → 拆 view/leader_chrome.gd（常量真值 + flat/transparent_style/pill_label_style/place/text_width/build_chrome/build_header/build_card_list/build_continue/build_bottom_bar）+ view/leader_cards.gd（make_card/build_sprite_column/build_habit_row/leader_affinity_habit/habit_display_name/build_info_column/build_passive_box/build_stage_box/make_stage_step，单向复用 chrome）；leader_parts.gd 保留同名 static 薄委托（preload 转发，不出现 LeaderScreen 类名以免命中既有测试「去掉 LeaderParts 后不得含 LeaderScreen」思路）+ 常量别名（真值迁 chrome）、不反向引用 LeaderScreen；leader_screen.gd 零改动；零画面变化（leader 不在部分 golden？golden 有 leader 屏 → visual_check 6/6 零像素差异，另真渲染抽帧 scripts/capture_leader*.gd 或 capture_i18n_en_us 的 leader 屏逐字节/OCR 复核）；新 tests/unit/test_leader_parts_split.gd（薄委托同源 + 节点/坐标基线 + 源码契约行数锁 ≤470/≤420 + 不反向引用 + 全 static）；既有 test_leader_parts（行数锁 760 保留、函数名断言薄委托满足）/test_leader_layout 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
+      "status": "done",
+      "attempts": 0,
+      "commit": "bb5eaec",
+      "done_at": "2026-12-29T17:49:42+08:00",
+      "note": "leader_parts.gd 714→157 薄委托；拆 leader_chrome.gd(347) + leader_cards.gd(394)，零画面变化",
+      "tests": 2210
+    },
+    {
+      "id": "codex-units-grid-split",
+      "order": 196,
+      "title": "技术债：view/codex_units_view.gd（471 行）网格块拆分",
+      "acceptance": "技术债：view/codex_units_view.gd 471 行（codex-carousel/units-parts 拆后仍最大 view）→ 把下方 24 只网格块 _build_grid/_make_unit_card/_skill_label + 网格常量 GRID_MARGIN（及仅网格用到的样式/尺寸常量）拆到 view/codex_units_grid.gd（CodexUnitsGrid，全 static、host 为 CodexUnitsView 实例动态读 host._catalog/_ids/_page/_index 并调 host._place/_bold_font/select_index，不反向引用 CodexUnitsView 避免 class_name 循环）；codex_units_view.gd 保留同名薄委托与常量别名、471 → ≤340 行（test_codex_carousel 既有行数锁 480 保留）、helper ≤200 行；零画面变化（golden 6/6 零像素差异；真渲染抽帧 scripts/capture_codex_search.gd 与 capture_codex_star3.gd 逐字节一致 + OCR 复核）；新 tests/unit/test_codex_units_grid.gd（薄委托同源 + 网格 UnitCard_<id> 节点/坐标基线 + 源码契约 ≤340/≤200 + 不反向引用 + 全 static）；既有 test_codex_carousel/test_codex_redesign/test_codex_units_parts/test_codex_search/test_codex_star3_progress/test_codex_star3_mark 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T15:35:38+08:00",
-      "id": "game-save-parts-extract",
-      "status": "done",
-      "commit": "8567969",
-      "tests": 1812
-    },
     {
       "at": "2026-12-27T16:15:48+08:00",
       "id": "title-screen-parts-halves-extract",
@@ -3009,6 +3014,13 @@
       "status": "done",
       "commit": "0eba61d",
       "tests": 2202
+    },
+    {
+      "at": "2026-12-29T17:49:42+08:00",
+      "id": "leader-parts-split",
+      "status": "done",
+      "commit": "bb5eaec",
+      "tests": 2210
     }
   ]
 }
