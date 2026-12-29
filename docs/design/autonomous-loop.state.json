@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T15:06:57+08:00",
+  "updated_at": "2026-12-29T16:12:03+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "ux-leader-v2",
+    "id": "settle-coin-reward",
     "status": "completed",
-    "commit": "5dd329d",
-    "at": "2026-12-29T15:04:59+08:00"
+    "commit": "cc3dfa7",
+    "at": "2026-12-29T16:12:03+08:00"
   },
   "items": [
     {
@@ -2561,8 +2561,12 @@
       "order": 193,
       "title": "结算卡显示本局金币奖励（局外金币反馈闭环）",
       "acceptance": "特色：结算卡新增「本局金币 +N · 余额 M」行，把局外金币（摊位）反馈闭环补齐——RunSaveBridge 已在 RUN_CLEAR/RUN_OVER 调 GameSave.finish_run → StallCoins.run_reward(cleared, wins) 入账 meta.coins，但结算界面从不显示。要求：新建 view/settle_coin_reward.gd（或等价 helper，全 static，host 为结算卡/模组宿主动态读写节点，不反向引用宿主类）在 RunDemoModals 结算区（RunItemCosts 之后 / 主按钮之前，参考 view/run_item_costs.gd 的 build/refresh 模式）建 SettleCoinReward 行（节点名 SettleCoinReward / SettleCoinIcon / SettleCoinLabel / SettleCoinAmount，无描边纸胶囊，coin 图标走 UiIcons）+ RunDemoPhase.show_settle 里 refresh；数值口径：主线/困难关按 StallCoins.run_reward(cleared, wins)（cleared = RUN_CLEAR；wins 取 run 快照/run 真实 wins）与 GameSave.new().load_meta() 的 coins 余额，金额 0 不占位；每日挑战（_daily_date 非空）不产金币 → 不显示该行（或在行内说明不产金币，二选一并测）；文案走双表 +1~2 个 settle.* key（zh/en），同步 test_i18n_daily_title_source / test_i18n_residual_scan / test_i18n_residual_view_copy 计数断言；en_US 无中文残留且 720×1560 不溢出；新 tests/unit/test_settle_coin_reward.gd（主线通关 +N 与余额、主线失败仍按 wins 计、每日挑战不产金币、0 金不占位、en_US 文案、节点无描边、源码契约）；真渲染抽帧 scripts/capture_settle_coin_reward.gd（非 headless、content_scale_mode=DISABLED）→ /Users/work/loaf-line-artifacts/settle-coin-reward/ + OCR 复核；不改 sim 规则/存档字段/RNG/平衡基线；golden 若 settle 屏变化需合法 --update --only=settle 并写明；全量 GUT 计数达标无加载失败脚本 + lint ok + validate_stage_data ok + python tools 全过 + 提交无 .import/.uid/.translation",
-      "status": "queued",
-      "attempts": 0
+      "status": "done",
+      "attempts": 0,
+      "commit": "cc3dfa7",
+      "done_at": "2026-12-29T16:12:03+08:00",
+      "note": "结算卡「本局金币 +N · 余额 M」行（SettleCoinReward），双表 +2 key 486，golden 6/6 零差异",
+      "tests": 2197
     },
     {
       "id": "profile-parts-split",
@@ -2574,13 +2578,6 @@
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T14:13:10+08:00",
-      "id": "combatant-resources-extract",
-      "status": "done",
-      "commit": "71ccc00",
-      "tests": 1801
-    },
     {
       "at": "2026-12-27T14:57:33+08:00",
       "id": "stage-schema-checks-extract",
@@ -2993,6 +2990,13 @@
       "status": "done",
       "commit": "5dd329d",
       "tests": 2189
+    },
+    {
+      "at": "2026-12-29T16:12:03+08:00",
+      "id": "settle-coin-reward",
+      "status": "done",
+      "commit": "cc3dfa7",
+      "tests": 2197
     }
   ]
 }
