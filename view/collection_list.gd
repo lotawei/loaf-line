@@ -52,4 +52,13 @@ static func margin_cards(host) -> void:
 	cards.add_theme_constant_override("separation", UiThemeConfig.spacing("md"))
 	margin.add_child(cards)
 	if host._current_tab in ["items", "habits", "journal"]:
-		CollectionCards.populate_list(host, cards)
+		var opts := {
+			"seen_items": CodexCollection.item_seen_ids(host._meta),
+			"is_item_seen": is_item_seen.bind(host._meta),
+		}
+		CollectionCards.populate_list(host, cards, opts)
+
+
+static func is_item_seen(item_id: String, meta: Dictionary) -> bool:
+	## populate_list 的 is_item_seen 回调（bind(meta) 后只吃 item_id）。
+	return CodexCollection.item_is_seen(meta, item_id)

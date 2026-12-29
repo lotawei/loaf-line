@@ -78,7 +78,7 @@ static func make_journal_card(host, entry: Dictionary) -> Control:
 	return card
 
 
-static func make_item_card(host, item_id: String) -> Control:
+static func make_item_card(host, item_id: String, unseen: bool = false) -> Control:
 	var items: ItemCatalog = host._items
 	var def: Dictionary = items.get_item(item_id)
 	var card := PanelContainer.new()
@@ -133,6 +133,11 @@ static func make_item_card(host, item_id: String) -> Control:
 	meta_l.add_theme_color_override("font_color", Color(UiArt.COL_INK, 0.72))
 	head.add_child(meta_l)
 
+	if unseen:
+		head.add_child(
+			CodexUnitsParts.make_unseen_chip(I18n.t("collection.unseen"), "ItemUnseen_%s" % item_id)
+		)
+
 	var benefit_l := body_label("ItemBenefit_%s" % item_id)
 	benefit_l.text = I18n.content_text("items", item_id, "benefit", str(def.get("benefit", "")))
 	col.add_child(benefit_l)
@@ -146,10 +151,11 @@ static func make_item_card(host, item_id: String) -> Control:
 	return card
 
 
-static func populate_list(host, cards: VBoxContainer) -> void:
+static func populate_list(host, cards: VBoxContainer, opts: Dictionary = {}) -> void:
 	## 非棋子分段卡片列表（饰品 / 羁绊 / 手记）：按 host._unit_search（CodexSearch query）过滤；
 	## 搜索生效且无命中 -> `CodexSearchEmpty` 纸卡空态（与棋子分段 CodexEmpty 同款无描边）。
 	## 全 static：host 动态读写 _items / _catalog / _current_tab / _unit_search（不反向引用宿主类）。
+	## opts 可带 seen_items / is_item_seen（饰品收集目标：未遇见卡右上角标 ItemUnseen_<id>）。
 	var query := str(host._unit_search)
 	match str(host._current_tab):
 		"items":
@@ -159,8 +165,12 @@ static func populate_list(host, cards: VBoxContainer) -> void:
 			if item_ids.is_empty() and CodexSearch.is_active(host):
 				cards.add_child(search_empty_card())
 				return
+			var seen: Array = opts.get("seen_items", [])
+			var is_seen: Variant = opts.get("is_item_seen", null)
 			for item_id in item_ids:
-				cards.add_child(make_item_card(host, str(item_id)))
+				var sid := str(item_id)
+				var met := bool(is_seen.call(sid)) if is_seen is Callable else seen.has(sid)
+				cards.add_child(make_item_card(host, sid, not met))
 		"habits":
 			var habit_ids: Array = CodexSearch.filter_habit_ids(
 				host._catalog.habit_ids(), host._catalog, query

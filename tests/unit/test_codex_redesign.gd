@@ -74,7 +74,11 @@ func test_header_tabs_and_bottom_tab_bar_use_real_counts() -> void:
 	assert_eq(
 		(page.find_child("BtnTab_units", true, false) as Button).text, "棋子 24/24", "棋子分段带分数计数"
 	)
-	assert_eq((page.find_child("BtnTab_items", true, false) as Button).text, "饰品 12/12")
+	assert_eq(
+		(page.find_child("BtnTab_items", true, false) as Button).text,
+		"饰品 0/12",
+		"饰品分段读真实已收集（空存档 0/12）"
+	)
 	assert_eq((page.find_child("BtnTab_habits", true, false) as Button).text, "羁绊 9/9")
 	assert_eq((page.find_child("BtnTab_journal", true, false) as Button).text, "手记 0/5")
 	var bar := page.find_child("HomeTabBar", true, false) as HomeTabBar

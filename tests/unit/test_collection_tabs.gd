@@ -59,14 +59,19 @@ func test_tab_count_and_total_for_each_tab() -> void:
 	var host := _bare_host()
 	assert_eq(CollectionTabs.tab_count(host, "units"), RosterCatalog.pool_ids("pool_24").size())
 	assert_eq(CollectionTabs.tab_count(host, "units"), 24)
-	assert_eq(CollectionTabs.tab_count(host, "items"), host._items.all_ids().size())
-	assert_eq(CollectionTabs.tab_count(host, "items"), 12)
+	assert_eq(CollectionTabs.tab_total(host, "units"), 24)
+	## 饰品分段：count = 真实已收集（seen_items ∩ data/items 池），total = 池内 12 件
+	assert_eq(CollectionTabs.tab_count(host, "items"), 0, "空 meta 饰品已收集 0")
+	assert_eq(CollectionTabs.tab_total(host, "items"), 12, "饰品总数 12")
+	host._meta = {"seen_items": ["bow", "not_an_item"]}
+	assert_eq(CollectionTabs.tab_count(host, "items"), 1, "只计池内已遇见")
+	assert_eq(CollectionTabs.tab_total(host, "items"), 12)
 	assert_eq(CollectionTabs.tab_count(host, "habits"), host._catalog.habit_ids().size())
 	assert_eq(CollectionTabs.tab_count(host, "habits"), 9)
 	assert_eq(CollectionTabs.tab_count(host, "journal"), UnlockTable.entries().size())
 	assert_eq(CollectionTabs.tab_count(host, "journal"), 5)
 	assert_eq(CollectionTabs.tab_count(host, "nope"), 0, "未知分段计 0")
-	for tab in ["units", "items", "habits", "journal", "nope"]:
+	for tab in ["units", "habits", "journal", "nope"]:
 		assert_eq(
 			CollectionTabs.tab_total(host, tab),
 			CollectionTabs.tab_count(host, tab),
@@ -82,7 +87,8 @@ func test_tab_text_fraction_and_journal_count() -> void:
 	)
 	assert_eq(
 		CollectionTabs.tab_text(host, "items"),
-		I18n.t("collection.tab_fraction", {"label": "饰品", "n": 12, "total": 12})
+		I18n.t("collection.tab_fraction", {"label": "饰品", "n": 0, "total": 12}),
+		"饰品分段按真实已收集显示（空 meta 0/12）"
 	)
 	assert_eq(
 		CollectionTabs.tab_text(host, "habits"),

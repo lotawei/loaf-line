@@ -9,40 +9,44 @@ extends RefCounted
 
 static func seen_units(host: Variant) -> Array:
 	## 已遇见棋子 id（已规范化排序；老存档缺字段 → []）。
-	var raw: Variant = host.load_meta().get("seen_units", [])
-	if typeof(raw) != TYPE_ARRAY:
-		return []
-	return GameSaveNormalize.as_sorted_id_list(raw as Array)
+	return _field_ids(host, "seen_units")
 
 
 static func record_seen_units(host: Variant, ids: Array) -> Array:
 	## 并入新遇见的棋子：有真正新增才落盘，返回本次新增 id（排序）；无新增 → [] 不写盘。
-	var meta: Dictionary = host.load_meta()
-	var current: Array = meta.get("seen_units", [])
-	var merged := GameSaveNormalize.as_sorted_id_list(current + ids)
-	if merged == current:
-		return []
-	var added: Array = []
-	for uid in merged:
-		if not current.has(uid):
-			added.append(uid)
-	meta["seen_units"] = merged
-	host.save_meta(meta)
-	return added
+	return _record_ids(host, "seen_units", ids)
 
 
 static func star3_units(host: Variant) -> Array:
 	## 曾升到 3★ 的棋子 id（已规范化排序；老存档缺字段 → []）。
-	var raw: Variant = host.load_meta().get("star3_units", [])
+	return _field_ids(host, "star3_units")
+
+
+static func record_star3_units(host: Variant, ids: Array) -> Array:
+	## 并入曾升到 3★ 的棋子：有真正新增才落盘，返回本次新增 id（排序）；无新增 → [] 不写盘。
+	return _record_ids(host, "star3_units", ids)
+
+
+static func seen_items(host: Variant) -> Array:
+	## 已遇见饰品 id（已规范化排序；老存档缺字段 → []）。
+	return _field_ids(host, "seen_items")
+
+
+static func record_seen_items(host: Variant, ids: Array) -> Array:
+	## 并入新遇见的饰品：有真正新增才落盘，返回本次新增 id（排序）；无新增 → [] 不写盘。
+	return _record_ids(host, "seen_items", ids)
+
+
+static func _field_ids(host: Variant, field: String) -> Array:
+	var raw: Variant = host.load_meta().get(field, [])
 	if typeof(raw) != TYPE_ARRAY:
 		return []
 	return GameSaveNormalize.as_sorted_id_list(raw as Array)
 
 
-static func record_star3_units(host: Variant, ids: Array) -> Array:
-	## 并入曾升到 3★ 的棋子：有真正新增才落盘，返回本次新增 id（排序）；无新增 → [] 不写盘。
+static func _record_ids(host: Variant, field: String, ids: Array) -> Array:
 	var meta: Dictionary = host.load_meta()
-	var current: Array = meta.get("star3_units", [])
+	var current: Array = meta.get(field, [])
 	var merged := GameSaveNormalize.as_sorted_id_list(current + ids)
 	if merged == current:
 		return []
@@ -50,6 +54,6 @@ static func record_star3_units(host: Variant, ids: Array) -> Array:
 	for uid in merged:
 		if not current.has(uid):
 			added.append(uid)
-	meta["star3_units"] = merged
+	meta[field] = merged
 	host.save_meta(meta)
 	return added

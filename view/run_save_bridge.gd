@@ -77,6 +77,7 @@ func save_breakpoint() -> void:
 	var game_save := GameSave.new()
 	_record_seen_units(run, game_save)
 	_record_star3_units(run, game_save)
+	_record_seen_items(run, game_save, snap)
 	var daily_date := _daily_date()
 	if daily_date != "":
 		## 每日挑战独立于主线存档：不写/不清 run 槽，只在整趟通关/失败时合并当日最佳。
@@ -156,6 +157,32 @@ func _record_star3_units(run: RunLoop, game_save: GameSave) -> void:
 	if ids.is_empty():
 		return
 	GameSaveCollection.record_star3_units(game_save, ids)
+
+
+func _record_seen_items(run: RunLoop, game_save: GameSave, snap: Dictionary) -> void:
+	## 图鉴饰品收集：货架 item 报 / 场上 / 备战席骨架的 item_id + 快照 run_items（本局获得过的饰品）
+	## 记入 meta.seen_items，只计 data/items 池（CodexCollection.item_filter_pool）；只读 run / 快照，
+	## 不改规则、不动 run 槽语义；无新增不写盘（不走 GameSave public 方法，直调 GameSaveCollection）。
+	var ids: Array = CodexCollection.item_filter_pool(_collect_seen_items(run, snap))
+	if ids.is_empty():
+		return
+	GameSaveCollection.record_seen_items(game_save, ids)
+
+
+func _collect_seen_items(run, snap: Dictionary) -> Array:
+	var out: Array = []
+	for raw_offer in run.shop_offers():
+		if typeof(raw_offer) == TYPE_DICTIONARY:
+			_push_seen_id(out, (raw_offer as Dictionary).get("item_id", ""))
+	for slot in Board.SLOT_COUNT:
+		_push_seen_id(out, run.field_piece(slot).get("item_id", ""))
+	for index in run.bench_count():
+		_push_seen_id(out, run.bench_piece(index).get("item_id", ""))
+	var run_items: Variant = snap.get("run_items", [])
+	if typeof(run_items) == TYPE_ARRAY:
+		for raw in run_items as Array:
+			_push_seen_id(out, raw)
+	return out
 
 
 func _collect_star3_units(run: RunLoop) -> Array:

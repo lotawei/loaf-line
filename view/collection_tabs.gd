@@ -87,7 +87,7 @@ static func tab_count(host, tab: String) -> int:
 		"units":
 			return RosterCatalog.pool_ids("pool_24").size()
 		"items":
-			return host._items.all_ids().size()
+			return CodexCollection.item_collected_count(host._meta)
 		"habits":
 			return host._catalog.habit_ids().size()
 		"journal":
@@ -96,4 +96,6 @@ static func tab_count(host, tab: String) -> int:
 
 
 static func tab_total(host, tab: String) -> int:
+	if tab == "items":
+		return CodexCollection.item_total()
 	return tab_count(host, tab)
