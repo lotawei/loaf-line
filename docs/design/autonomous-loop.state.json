@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T22:25:32+08:00",
+  "updated_at": "2026-12-29T23:04:48+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "collection-list-extract",
+    "id": "home-stat-tap",
     "status": "completed",
-    "commit": "0ae1ba0",
-    "at": "2026-12-29T22:24:44+08:00"
+    "commit": "38bdbac",
+    "at": "2026-12-29T23:04:25+08:00"
   },
   "items": [
     {
@@ -2669,18 +2669,23 @@
       "order": 202,
       "title": "特色：首页三张统计卡可点跳转（胜场→我的页 / 图鉴→图鉴 / 最深→选关页）",
       "acceptance": "首页 v2 三张统计卡可点跳转：view/title_screen_main.gd:build_stats 里 HomeStatCard_<id> 改可点（mouse_filter=STOP + gui_input 左键 / 触摸松开才触发 → on_card_gui_input → host.hooks_callback(key)()；右键 / 按下不触发；子节点 HomeStatTop/Caption/IconBg/Icon/Value 保持 MOUSE_FILTER_IGNORE 不吞事件）；键映射 wins→on_profile、codex→on_collection、deepest→on_stage_select；view/app_shell_pages.gd:build_static_pages 的 title hooks 增 \"on_stage_select\": host._show_stage_select（on_profile/on_collection 复用既有）；卡片样式（圆角 26 / 纸底 0.92 / 柔影 14+(0,6)）、坐标 (32,1274) 656×100、三张等宽 100 高与所有节点名逐字不变，0 新 i18n key、不改 sim/data/layout；新 tests/unit/test_home_stat_tap.gd ≥5 条（三卡点击各自调对应 hook、右键 / 按下不触发、无 hook 或空 Callable 安全 no-op、子节点 ignore 不吞 + 节点·坐标·样式基线、源码契约）；golden 6/6 零像素差异（title 若有差即回退，不得改写样式）；套件 2242 + 新增；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "38bdbac",
+      "done_at": "2026-12-29T23:04:25+08:00",
+      "note": "首页三张统计卡可点跳转（wins→我的/ codex→图鉴/ deepest→选关），on_stage_select hook 接线",
+      "tests": 2249
+    },
+    {
+      "id": "home-topbar-tap",
+      "order": 203,
+      "title": "特色：首页顶栏金币胶囊→摊位 / 头像等级胶囊→我的页",
+      "acceptance": "首页 v2 顶栏两枚纸胶囊可点跳转（与 202 统计卡同一点击风格）：view/title_screen_bar.gd:build_top_bar 里 HomeCoinPill 改 mouse_filter=STOP + gui_input 左键 / 触摸松开才触发 → 走 host.hooks_callback(\\\"on_stall\\\")；HomeProfilePill 同样走 host.hooks_callback(\\\"on_profile\\\")；右键 / 按下 / 中键 / 非指针事件不触发；两胶囊内子节点（HomeAvatar/HomeAvatarIcon/HomeLevelLabel/HomeCoinIcon/HomeCoinsLabel）与 HomeTopBar/HomeTopRight 保持 MOUSE_FILTER_IGNORE 不吞事件；hooks 复用既有 on_stall/on_profile（app_shell_pages title hooks 已接，不改）；胶囊样式（pill_style 纸底 PILL_ALPHA / 圆角 32 / 柔影 12+(0,4)）、坐标、尺寸、节点名、TitleScreenBadge 称号胶囊与三件 64 高布局逐字不变，0 新 i18n key、不改 sim/data/layout、title_screen_bar.gd 行数 ≤360 锁不得撞破（当前 323）；新 tests/unit/test_home_topbar_tap.gd ≥5 条（两胶囊各自触发 on_stall/on_profile、按下/右键/触摸按下不触发、触摸松开触发、缺 hook / 空 Callable 安全 no-op、子节点 ignore + 节点·样式基线、源码契约 + 真实 AppShell 点击进 stall / profile 路由）；golden 6/6 零像素差异（title 有差即回退）；套件 2249 + 新增；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T20:23:37+08:00",
-      "id": "skill-info-panel-paint-extract",
-      "status": "done",
-      "commit": "7e7992c",
-      "tests": 1851
-    },
     {
       "at": "2026-12-27T21:07:20+08:00",
       "id": "i18n-coverage-collect-extract",
@@ -3093,6 +3098,13 @@
       "status": "done",
       "commit": "0ae1ba0",
       "tests": 2242
+    },
+    {
+      "at": "2026-12-29T23:04:25+08:00",
+      "id": "home-stat-tap",
+      "status": "done",
+      "commit": "38bdbac",
+      "tests": 2249
     }
   ]
 }
