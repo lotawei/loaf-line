@@ -1,12 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T09:20:30+08:00",
+  "updated_at": "2026-12-29T09:25:53+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
     "id": "codex-star3-mark",
-    "status": "running",
-    "at": "2026-12-29T09:20:30+08:00"
+    "status": "completed",
+    "commit": "c005f55",
+    "at": "2026-12-29T09:25:53+08:00"
   },
   "items": [
     {
@@ -2480,20 +2481,17 @@
       "order": 187,
       "title": "图鉴 3★ 达成收集标记",
       "acceptance": "图鉴收集目标第二维：meta.star3_units（DEFAULT_META 默认 []，load/save 走 as_sorted_id_list 去重排序，老存档/坏值回落 []；GameSaveCollection.record_star3_units(host, ids) 只并入新增、无新增不写盘、不动 run 槽，不新增 GameSave public 方法避免 40 上限）；CodexCollection.star3_ids/is_star3/star3_count 仅计 pool_24；RunSaveBridge.save_breakpoint 扫 run.field_piece/bench_piece 里 star>=3 的 unit_id 入册（不改 sim 规则/快照/RNG）；CodexUnitsView 读 hooks.star3_units + is_star3，详情卡 chips 加 CodexDetailStar3 橙金胶囊「曾升到 3★」（无描边、不压暗立绘、未知/未达成不建节点）；双表 +1 key collection.star3（457→458）+ 三处 i18n 计数同步；新 tests/unit/test_codex_star3_mark.gd 6 条；不改 golden（图鉴不在 golden）；抽帧 scripts/capture_codex_star3.gd 复核 zh/en",
-      "status": "in_progress",
+      "status": "done",
       "attempts": 1,
       "branch": "auto/codex-star3-mark",
-      "started_at": "2026-12-29T09:20:30+08:00"
+      "started_at": "2026-12-29T09:20:30+08:00",
+      "commit": "c005f55",
+      "done_at": "2026-12-29T09:25:53+08:00",
+      "note": "图鉴 3★ 达成收集标记：meta.star3_units + record_star3_units + 桥接扫 star>=3 + 详情卡 CodexDetailStar3 橙金胶囊 + collection.star3 458 key",
+      "tests": 2151
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T10:05:51+08:00",
-      "id": "run-memory-battle-extract",
-      "status": "done",
-      "commit": "b85554d",
-      "tests": 1763
-    },
     {
       "at": "2026-12-27T10:45:18+08:00",
       "id": "unit-card-arena-layout-extract",
@@ -2906,6 +2904,13 @@
       "status": "done",
       "commit": "920cf7e",
       "tests": 2145
+    },
+    {
+      "at": "2026-12-29T09:25:53+08:00",
+      "id": "codex-star3-mark",
+      "status": "done",
+      "commit": "c005f55",
+      "tests": 2151
     }
   ]
 }
