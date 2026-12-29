@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T02:26:22+08:00",
+  "updated_at": "2026-12-30T03:08:26+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "profile-daily-tap",
+    "id": "stall-bubble-rotate",
     "status": "completed",
-    "commit": "6b80fe0",
-    "at": "2026-12-30T02:26:22+08:00"
+    "commit": "78b63c1",
+    "at": "2026-12-30T03:07:50+08:00"
   },
   "items": [
     {
@@ -2729,18 +2729,23 @@
       "order": 207,
       "title": "特色：摊位莉拉气泡 3 句轮流（与首页同款气泡轮换）",
       "acceptance": "特色：摊位莉拉气泡 3 句轮流（与首页同一 HomeBubbleRotator + 同一 6s 周期）——双表 +2 key `stall.bubble_2`/`stall.bubble_3`（双表 key 486→488，`test_i18n_daily_title_source.gd` / `test_i18n_residual_scan.gd` / `test_i18n_residual_view_copy.gd` 三处计数同步 488）；`view/home_bubble_rotator.gd` 泛化：新增 `keys` 字段 + `static func attach(label, pop, keys: Array[String] = KEYS) -> HomeBubbleRotator`，`current_key()` 读 `keys[index % keys.size()]`，默认仍 home 3 句（不改 class_name），空 keys 回落 `KEYS`；`view/stall_screen_build.gd:build_bubble` 建完 `StallBubbleLabel` 后挂 `HomeBubbleRotator.attach(label, host._bubble_anim, BUBBLE_KEYS)`，`BUBBLE_KEYS := [\"stall.bubble\", \"stall.bubble_2\", \"stall.bubble_3\"]`（首帧仍 `stall.bubble`；`UiMotion.enabled=false` 不轮换；`on_keeper_tapped` 仍只重弹当前句不切句）；气泡几何 BUBBLE_POS/SIZE 与文案布局逐字不变（zh/en 三句在 396×88 内 ≤2 行不溢出，en_US 无中文残留）；新 `tests/unit/test_stall_bubble_rotate.gd` ≥6 条（默认 home 3 句不回归 / stall 三句轮换顺序 / 切句重弹 / UiMotion.enabled=false / 点摊主不换句 / 三句文案布局不溢出 / 源码契约与行数锁）；行数锁 stall_screen_build ≤150 / home_bubble_rotator ≤130；不改 sim/data 数值/layout；golden 6/6 零像素差异（stall 不在 golden）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "78b63c1",
+      "done_at": "2026-12-30T03:07:50+08:00",
+      "note": "摊位气泡 3 句轮流（HomeBubbleRotator keys 泛化 + stall.bubble_2/3，tests 2287）",
+      "tests": 2287
+    },
+    {
+      "id": "profile-battle-tap",
+      "order": 208,
+      "title": "特色：我的页战绩卡可点→选关页（关卡进度入口闭环）",
+      "acceptance": "特色：我的页「战绩」卡可点 → 选关页（关卡进度入口闭环，与首页「最深回合」统计卡同目的地 `on_stage_select`）——`view/profile_screen_cards.gd:build_battle_card` 的 `ProfileCard_battle` 改 `mouse_filter=STOP` + `gui_input` → `ProfileScreenChrome.on_card_tap.bind(host, \"_on_battle_pressed\")`（复用 `TitleScreenBar.is_tap_release`：左键 / 触摸松开才触发；按下 / 右键 / 中键 / 非指针不触发；子节点保持 IGNORE；卡样式 / 坐标 (28,168) 664×392 / 节点名 / 文案逐字不变）；`view/profile_screen.gd` 新增 `_on_battle_pressed()`：优先 `_hooks.on_stage_select`，否则 `GameRouter.to_scene(GameRouter.ROUTE_STAGE_SELECT)`（层级页压历史栈，back 回我的页）；新 `tests/unit/test_profile_battle_tap.gd` ≥6 条（左键松开触发 / 按下不触发 / 右键·中键·触摸按下不触发 / 子节点 IGNORE / 走 hook 或 ROUTE_STAGE_SELECT 且压历史 / 真实页面回 main 路径 / 样式坐标节点名不变 / 源码契约与行数锁 profile_screen ≤260、chrome ≤470、cards ≤290）；0 新 i18n key；不改 sim/data/layout；golden 6/6 零像素差异；全门槛",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-27T23:58:45+08:00",
-      "id": "run-snapshot-sanitize-extract",
-      "status": "done",
-      "commit": "e8d8fa3",
-      "tests": 1883
-    },
     {
       "at": "2026-12-28T03:57:42+08:00",
       "id": "item-art-draw-extract",
@@ -3153,6 +3158,13 @@
       "status": "done",
       "commit": "6b80fe0",
       "tests": 2278
+    },
+    {
+      "at": "2026-12-30T03:07:50+08:00",
+      "id": "stall-bubble-rotate",
+      "status": "done",
+      "commit": "78b63c1",
+      "tests": 2287
     }
   ]
 }
