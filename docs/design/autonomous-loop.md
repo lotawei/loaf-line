@@ -57,6 +57,7 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 186 | skill-merge-hint | 特色：技能说明面板显示同队已有张数 / 再买 N 张升星（2 合 1 可见化） | `view/merge_hint.gd`（`MergeHint`：`owned_star_counts`/`progress`/`text`，copies=2^(star-1) 跨备战+场上）；`RunDemoSkillInfo.open_shop_offer` 传 `merge_hint` → `SkillInfoCopy.build` 透传 → `skill_info_paint` 加 `MergeHintLine`；双表 +2 key `skill_info.merge_hint|merge_max`（455→457）；不改 sim/存档/平衡/golden；抽帧复核不溢出 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 

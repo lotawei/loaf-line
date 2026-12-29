@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T07:29:13+08:00",
+  "updated_at": "2026-12-29T08:02:42+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -2463,6 +2463,14 @@
       "done_at": "2026-12-29T07:29:13+08:00",
       "note": "图鉴搜索扩展到饰品/羁绊/手记三段（CodexSearchFilters + populate_list + CodexSearchEmpty，双表 455）",
       "tests": 2137
+    },
+    {
+      "id": "skill-merge-hint",
+      "order": 186,
+      "title": "特色：技能说明面板显示同队已有张数 / 再买 N 张升星（2 合 1 升星可见化）",
+      "acceptance": "货架卡「?」/技能说明面板（shop 模式）对棋子展示「同队已有 N 张 · 再买 M 张升 K★」（按 2 合 1 跨备战/场上累计 copies=2^(star-1)，3★ 满显示已满）；新增 view/merge_hint.gd（MergeHint 全 static 纯函数：owned_star_counts(run, unit_id)/progress(counts)/text(counts)，不碰节点树、不反引宿主）；RunDemoSkillInfo.open_shop_offer 传 opts.merge_hint → SkillInfoCopy.build 透传 → skill_info_paint.paint 在属性行后加 MergeHintLine（无描边、caption 字号、i18n key skill_info.merge_hint/merge_max，zh/en 双表 +2，三处 i18n 计数 455→457）；不改 sim 规则/存档/平衡基线/golden（面板不在 golden）；抽帧 en_US/zh 复核不溢出不撞按钮；新 tests/unit/test_skill_merge_hint.gd ≥6 条",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
