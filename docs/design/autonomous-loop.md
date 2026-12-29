@@ -57,6 +57,8 @@
 
 | 顺序 | ID | 目标 | 验收要点 | 状态 |
 |---|---|---|---|---|
+| 193 | `settle-coin-reward` | 结算卡显示本局金币奖励（局外金币反馈闭环） | 结算卡新增 `SettleCoinReward` 行「本局金币 +N · 余额 M」（`StallCoins.run_reward(cleared, wins)` + `meta.coins`；主线/困难关显示、0 金不占位、每日挑战不产金币不显示）；双表 `settle.*` + 同步 3 处计数断言；新 `test_settle_coin_reward.gd` + 真渲染抽帧 OCR；不改 sim/存档/RNG；golden 若 settle 变按合法 `--update --only=settle` | queued |
+| 194 | `profile-parts-split` | 技术债：`view/profile_screen_parts.gd`（751 行）拆分 | 拆 `view/profile_screen_chrome.gd` + `view/profile_screen_cards.gd` + 同名 static 薄委托与常量别名；零画面变化（`capture_profile.gd` 抽帧逐字节一致）；新契约测试 + 既有断言不改；全门槛 | queued |
 
 队列空或全被阻塞时：读 `docs/design/commercial-plan.md` 的未完成项与代码 TODO，挑一个低风险、可验证的切片，先写进本队列（状态 `queued`）再进入下一周期执行；不要空转。
 

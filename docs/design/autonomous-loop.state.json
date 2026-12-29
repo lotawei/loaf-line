@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-29T15:04:59+08:00",
+  "updated_at": "2026-12-29T15:06:57+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
@@ -2555,6 +2555,22 @@
       "done_at": "2026-12-29T15:04:59+08:00",
       "note": "带队人页 v2（Header/CountPill + 664×356 纸卡 + 阶段小格 + 底部栏），i18n 484 key",
       "tests": 2189
+    },
+    {
+      "id": "settle-coin-reward",
+      "order": 193,
+      "title": "结算卡显示本局金币奖励（局外金币反馈闭环）",
+      "acceptance": "特色：结算卡新增「本局金币 +N · 余额 M」行，把局外金币（摊位）反馈闭环补齐——RunSaveBridge 已在 RUN_CLEAR/RUN_OVER 调 GameSave.finish_run → StallCoins.run_reward(cleared, wins) 入账 meta.coins，但结算界面从不显示。要求：新建 view/settle_coin_reward.gd（或等价 helper，全 static，host 为结算卡/模组宿主动态读写节点，不反向引用宿主类）在 RunDemoModals 结算区（RunItemCosts 之后 / 主按钮之前，参考 view/run_item_costs.gd 的 build/refresh 模式）建 SettleCoinReward 行（节点名 SettleCoinReward / SettleCoinIcon / SettleCoinLabel / SettleCoinAmount，无描边纸胶囊，coin 图标走 UiIcons）+ RunDemoPhase.show_settle 里 refresh；数值口径：主线/困难关按 StallCoins.run_reward(cleared, wins)（cleared = RUN_CLEAR；wins 取 run 快照/run 真实 wins）与 GameSave.new().load_meta() 的 coins 余额，金额 0 不占位；每日挑战（_daily_date 非空）不产金币 → 不显示该行（或在行内说明不产金币，二选一并测）；文案走双表 +1~2 个 settle.* key（zh/en），同步 test_i18n_daily_title_source / test_i18n_residual_scan / test_i18n_residual_view_copy 计数断言；en_US 无中文残留且 720×1560 不溢出；新 tests/unit/test_settle_coin_reward.gd（主线通关 +N 与余额、主线失败仍按 wins 计、每日挑战不产金币、0 金不占位、en_US 文案、节点无描边、源码契约）；真渲染抽帧 scripts/capture_settle_coin_reward.gd（非 headless、content_scale_mode=DISABLED）→ /Users/work/loaf-line-artifacts/settle-coin-reward/ + OCR 复核；不改 sim 规则/存档字段/RNG/平衡基线；golden 若 settle 屏变化需合法 --update --only=settle 并写明；全量 GUT 计数达标无加载失败脚本 + lint ok + validate_stage_data ok + python tools 全过 + 提交无 .import/.uid/.translation",
+      "status": "queued",
+      "attempts": 0
+    },
+    {
+      "id": "profile-parts-split",
+      "order": 194,
+      "title": "技术债：view/profile_screen_parts.gd（751 行）拆分",
+      "acceptance": "技术债：view/profile_screen_parts.gd 751 行超过 420 红线 → 拆 view/profile_screen_chrome.gd（flat/paper_card/text_width/build_header/build_title_badge/section_title/stat_tile/attach_roller/display_value/as_int 等样式与 Header 块）+ view/profile_screen_cards.gd（build_battle_card/build_daily_card/build_journal_card/build_tab_bar 三张纸卡与 tab），host 为 ProfileScreen 实例动态读写 _content/_meta/_values/_card_index/_rollers 并调 host._on_back_hook；profile_screen_parts.gd 保留同名 static 薄委托与常量别名（TILE_H/TILE_H_TWO_LINE/TITLES_CARD_H 等真值迁 helper）、不反向引用 ProfileScreen；零画面变化（profile 不在 golden，抽帧对比 scripts/capture_profile.gd 的 profile_zh/profile_en 逐字节一致）；新 tests/unit/test_profile_parts_split.gd（薄委托同源 + 源码契约 ≤470/≤470 + 不反向引用 + 行数锁）+ 既有 test_profile_v2/test_profile_screen_parts 断言不改；全量 GUT 计数达标无加载失败脚本 + lint ok + validate ok + python tools 全过 + 提交无 .import/.uid/.translation",
+      "status": "queued",
+      "attempts": 0
     }
   ],
   "history": [
