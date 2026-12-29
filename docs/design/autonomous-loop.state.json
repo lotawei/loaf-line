@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-30T05:54:30+08:00",
+  "updated_at": "2026-12-30T06:35:04+08:00",
   "max_consecutive_failures": 2,
   "consecutive_failures": 0,
   "last_cycle": {
-    "id": "stage-select-route-depart",
+    "id": "codex-item-collection",
     "status": "completed",
-    "commit": "e1c1523",
-    "at": "2026-12-30T05:54:30+08:00"
+    "commit": "0d05c4f",
+    "at": "2026-12-30T06:35:04+08:00"
   },
   "items": [
     {
@@ -2791,18 +2791,23 @@
       "order": 212,
       "title": "特色：图鉴饰品收集（seen_items 存档 + 饰品卡未遇见角标 + 收集计数）",
       "acceptance": "特色：图鉴饰品收集目标（与棋子 `seen_units` 同款，补齐 12 饰品收集）——`platform/game_save_meta.gd` `DEFAULT_META` 新增 `seen_items: []`（`_normalize_meta` 走 `GameSaveNormalize.as_sorted_id_list`，老存档缺字段/坏值回落 `[]`）；`platform/game_save_collection.gd` 新增 `seen_items(host)` / `record_seen_items(host, ids) -> Array`（去重排序并入、只返回新增、无新增不写盘、不动 run 槽；不新增 `GameSave` public 方法，仍 40）；`sim/codex_collection.gd` 新增 `item_pool_ids()`（读 `data/items/*.json` 的 12 件 id 排序）/`item_total()`/`item_collected_count(meta)`/`item_is_seen(meta, item_id)`/`item_is_full(meta)`（只计 12 件池）；`view/run_save_bridge.gd:save_breakpoint` 调 `_record_seen_items`（扫 `run.shop_offers` 里 item 报的 item_id + 场上/备战席 `item_id` + 快照 `run_items`，只读 run）；图鉴：`view/collection_list.gd` 把 `seen_items` / `is_item_seen` 传 `CollectionCards.populate_list`，`view/collection_cards.gd:make_item_card` 未遇见饰品在卡右上建 `ItemUnseen_<id>` 纸胶囊角标（复用 `CodexUnitsParts.make_unseen_chip`，文案 `collection.unseen`，无描边、不隐藏图标不压暗）；饰品分段标题/计数在 `view/collection_tabs.gd` 的 `tab_count` 若现为固定件数 → 改 `item_collected_count`（full 走 full 文案，双表按需 1 key，若新增同步五处计数）；新 `tests/unit/test_codex_item_collection.gd` ≥6 条（空存档 0/12、record 只增写盘、池外注入不算、真实 save_breakpoint 记入、饰品卡未遇见角标与已遇见无角标、en_US 无中文、老存档缺字段回落）；不改 sim 规则 / 平衡 / RNG；golden 6/6 零像素差异；抽帧 `scripts/capture_codex_items_seen.gd`（artifacts `codex-item-collection/`）；全门槛",
+      "status": "done",
+      "attempts": 0,
+      "commit": "0d05c4f",
+      "done_at": "2026-12-30T06:35:04+08:00",
+      "note": "图鉴饰品收集：meta.seen_items + 饰品卡未遇见角标 + 分段真实已收集 (N/12)",
+      "tests": 2327
+    },
+    {
+      "id": "codex-item-seen-toast",
+      "order": 213,
+      "title": "特色：图鉴饰品新遇见短条（复用叙事节拍短条）",
+      "acceptance": "特色：图鉴饰品收集续作「新遇见饰品短条」（与棋子 seen_units 的新遇见提示对称，补齐饰品收集闭环的可感知反馈）——`view/run_save_bridge.gd:_record_seen_items` 取 `GameSaveCollection.record_seen_items` 返回的新增 id → 非 RUN_CLEAR/RUN_OVER 相位调 `_demo.queue_item_seen_toasts(added)`（结算屏不叠收集提示，照常入册）；`view/run_demo.gd` 加薄委托 `queue_item_seen_toasts(ids)` → `RunDemoFrameGlue.queue_item_seen_toasts(demo, ids)`（复用 `StoryBeatToast.show_beat`，key 前缀 `item_seen:`，speaker `story.item_seen_speaker`，1 件 `story.item_seen_line({name})` / 多件 `story.item_seen_line_many({count})`，名字 `I18n.content_text(\"items\", id, \"name\", raw)` 与图鉴饰品卡同源，压在 `story_beat_top_y(demo)`，不改 sim 规则 / 快照）；双表 +3 key `story.item_seen_speaker/line/line_many`（zh/en，490→493，五处 i18n 计数同步）；新 `tests/unit/test_codex_item_seen_toast.gd` ≥6 条（单件报名字 / 多件报数量 / 结算相位不弹只入册 / en_US 无中文 / 无新增不弹 / 源码契约）；不改 sim 规则/平衡；golden 6/6 零像素差异",
       "status": "queued",
       "attempts": 0
     }
   ],
   "history": [
-    {
-      "at": "2026-12-28T06:46:25+08:00",
-      "id": "star-aura-norm-extract",
-      "status": "done",
-      "commit": "1350f77",
-      "tests": 1911
-    },
     {
       "at": "2026-12-28T07:40:00+08:00",
       "id": "vfx-recipe-query-extract",
@@ -3215,6 +3220,13 @@
       "status": "done",
       "commit": "e1c1523",
       "tests": 2319
+    },
+    {
+      "at": "2026-12-30T06:35:04+08:00",
+      "id": "codex-item-collection",
+      "status": "done",
+      "commit": "0d05c4f",
+      "tests": 2327
     }
   ]
 }
