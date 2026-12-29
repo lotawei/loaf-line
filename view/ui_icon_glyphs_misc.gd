@@ -1,7 +1,7 @@
 class_name UiIconGlyphsMisc
 extends RefCounted
 
-## UiIcons 的其他图标形状（6 个：flame/search/filter/cat/chevron_left/chevron_right）。
+## UiIcons 的其他图标形状（8 个：flame/search/filter/cat/chevron_left/chevron_right/crown/lock）。
 ## 全 static 纯函数 Vector2→float，函数体逐字节原样迁自 UiIconShapes；图元走 UiIconPrims 前向依赖
 ## （本文件保留 8 个同名私有薄包装），不反向引用 UiIconShapes/UiIcons。
 
@@ -108,3 +108,27 @@ static func chevron_right(p: Vector2) -> float:
 	var top := _seg(p, Vector2(-0.16, -0.46), Vector2(0.30, 0.0), STROKE)
 	var bottom := _seg(p, Vector2(0.30, 0.0), Vector2(-0.16, 0.46), STROKE)
 	return _union(top, bottom)
+
+
+static func crown(p: Vector2) -> float:
+	## 三尖皇冠：锯齿冠身 + 圆角冠带（我的页称号）。
+	var pts := [
+		Vector2(-0.58, 0.18),
+		Vector2(-0.66, -0.36),
+		Vector2(-0.30, -0.04),
+		Vector2(0.0, -0.58),
+		Vector2(0.30, -0.04),
+		Vector2(0.66, -0.36),
+		Vector2(0.58, 0.18),
+	]
+	var body := _poly(p, pts) - 0.03
+	var band := _box(p, Vector2(0.0, 0.44), Vector2(0.56, 0.14), 0.08)
+	return _union(body, band)
+
+
+static func lock(p: Vector2) -> float:
+	## 挂锁：圆角锁身 + 半圆锁梁 + 挖一个锁孔。
+	var body := _box(p, Vector2(0.0, 0.30), Vector2(0.44, 0.36), 0.12)
+	var shackle := _arc(p, Vector2(0.0, -0.06), 0.26, PI, TAU, STROKE)
+	var keyhole := _circle(p, Vector2(0.0, 0.26), 0.075)
+	return _sub(_union(body, shackle), keyhole)

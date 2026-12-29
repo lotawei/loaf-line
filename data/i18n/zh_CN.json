@@ -427,7 +427,7 @@
     "profile.stat_daily_cleared": "每日通关",
     "profile.stat_daily_streak": "当前连签",
     "profile.stat_journal": "手记解锁",
-    "profile.journal_fraction": "{unlocked}/{total}",
+    "profile.journal_fraction": "{unlocked} / {total}",
     "profile.empty_value": "—",
     "stall.title": "杂货摊",
     "stall.subtitle": "莉拉的杂货摊 · 纯外观收藏",
@@ -462,6 +462,20 @@
     "collection.search_clear": "清除",
     "collection.search_empty": "没有找到匹配的棋子",
     "collection.search_empty_hint": "换个关键词，或清除搜索",
-    "collection.search_empty_generic": "没有找到匹配的条目"
+    "collection.search_empty_generic": "没有找到匹配的条目",
+    "profile.battle_note": "每一局都算数",
+    "profile.daily_note": "每天同一套挑战",
+    "profile.stat_days": "{days} 天",
+    "profile.daily_streak_strip": "已连续打卡 {days} 天，明天继续～",
+    "profile.daily_streak_empty": "今天通关每日挑战，开启连续打卡",
+    "profile.journal_sub": "解锁的战场小故事",
+    "profile.journal_hint": "还差 {n} 篇解锁全部手记",
+    "profile.journal_all_done": "全部手记已解锁",
+    "profile.section_titles": "我的称号",
+    "profile.titles_owned": "已拥有 {owned} / {total}",
+    "profile.title_equipped": "佩戴中",
+    "profile.title_owned": "已拥有",
+    "profile.title_locked": "未解锁",
+    "profile.titles_hint": "在杂货摊购买称号，佩戴后展示在首页与我的页"
   }
 }

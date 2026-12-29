@@ -46,6 +46,8 @@ static func names() -> Array:
 		"cat",
 		"chevron_left",
 		"chevron_right",
+		"crown",
+		"lock",
 	]
 
 

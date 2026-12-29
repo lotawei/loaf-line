@@ -1,10 +1,9 @@
 class_name UiIconShapes
 extends RefCounted
 
-## UiIcons 的图标形状入口：shape(name, p) 分派（31 项映射不变、未知返 1.0e9）+ 31 个同名 static 薄委托
-## + 8 个 SDF 图元薄委托 + STROKE/THIN 别名。
-## 真值：图元在 view/ui_icon_prims.gd（UiIconPrims），导航/商店/战斗 25 形状在
-## view/ui_icon_glyphs_nav.gd（UiIconGlyphsNav），其他 6 形状在 view/ui_icon_glyphs_misc.gd（UiIconGlyphsMisc）。
+## UiIcons 图标形状入口：shape(name, p) 分派（33 项、未知返 1.0e9）+ 同名 static 薄委托 + 8 图元薄委托 + STROKE/THIN 别名。
+## 真值：图元在 view/ui_icon_prims.gd，导航/商店/战斗 25 形状在 view/ui_icon_glyphs_nav.gd，
+## 其他 8 形状（含 crown/lock）在 view/ui_icon_glyphs_misc.gd。
 ## 全 static 纯函数 Vector2→float，不反向引用 UiIcons；贴图缓存/光栅化留在 UiIcons。
 
 const STROKE := UiIconPrims.STROKE
@@ -75,6 +74,10 @@ static func shape(name: String, p: Vector2) -> float:
 			return _chevron_left(p)
 		"chevron_right":
 			return _chevron_right(p)
+		"crown":
+			return UiIconGlyphsMisc.crown(p)
+		"lock":
+			return UiIconGlyphsMisc.lock(p)
 	return 1.0e9
 
 

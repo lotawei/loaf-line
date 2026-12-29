@@ -38,7 +38,9 @@ const NAV_NAMES := [
 	"swords",
 	"rotate_ccw",
 ]
-const MISC_NAMES := ["flame", "search", "filter", "cat", "chevron_left", "chevron_right"]
+const MISC_NAMES := [
+	"flame", "search", "filter", "cat", "chevron_left", "chevron_right", "crown", "lock"
+]
 const PRIM_NAMES := ["_circle", "_ring", "_seg", "_box", "_arc", "_poly", "_union", "_sub"]
 const SAMPLES := [
 	Vector2(0.0, 0.0),
@@ -58,6 +60,7 @@ const MASK_HASHES := {
 	"cat": "f2f754e0b3241ae458d5f57fa617dbe51b703d0348cce1b4061d130743b8119b",
 	"chevron_left": "f49626ee35e6b44b2a37bbb7610a79caff6618afe20203ec1473ec85c877ae27",
 	"chevron_right": "d44d150808055019d84a1eb5b2e42924b01c7d3f918680c1b8a5cbe3444aa2c3",
+	"crown": "6e87b722dfbd2c744fddaee26650d9de813935ad0936e738d624f1db6feaeb64",
 	"coin": "b62778631fd2ddbbba4284e5f0e0459c72082fa2857df057d9a3c7e448a7d873",
 	"deploy": "a0125710f876468d8713be6b349a914f78e076accdf9f27a5255c280e9016965",
 	"exit": "9b3d155931012d2810d02a25fafc0da0f102e88a463b775743224173abca6b59",
@@ -68,6 +71,7 @@ const MASK_HASHES := {
 	"go": "8f933c032a211ebe3ecbdcf1a9155821128dcf39e70500921b9e119d57ee5d5a",
 	"home": "9c68addfcf74098c40ca42f9e9fcac4a1dd12c32a83e2b2a3340a06a650ad9bf",
 	"interest": "454e91973012865189d8a3b58c92a8918d57b787cbeeb80d70e06a683efbcd38",
+	"lock": "81d9a2448527b85d7107af0933360291205bf7346bdb3c0b4efdfff2d916a12e",
 	"log": "84f600f25166f3ab8698d6068beaa6541638af41947897c32d0c36c5b491c003",
 	"menu": "5f1bd56295e40db47023cd30fd742aa5cd79b0006ec0f0c5902498789a9ffdf3",
 	"pause": "e4487b81b85c39aeb17bd4ae81394972b0ac873993fc3cd94c61b13385a8ecf8",
@@ -93,6 +97,7 @@ const SHAPE_HASHES := {
 	"cat": "f144c3d7b143fbd12fa2723f50fcc4356c61dd1654fdfb13dff256e3346c0bb2",
 	"chevron_left": "803f7e9be747aba72ecdfe3c3715a5d94fe634af35d5e730b4c5b37594711ffc",
 	"chevron_right": "f646268edb5cf6fa47fc9402342df385dd31272b686fb5e519f829655685b47e",
+	"crown": "cae067abcfb9ad057f94c6db53abc5134fd2fb89a7c4ccb1f596c2f7e37d9e50",
 	"coin": "7f8d1dd7db72ea375095f7d67217155146b1ebdbf6d0c8f61c17b07894ca2528",
 	"deploy": "942b5c4d1676b3e058ccc2b73f66c129d9f46eca7893159efc0bbceda42dd557",
 	"exit": "e3413e0b12b54192ccac5d09235ecacba33feac0aa062ebe2ae3e341aeb79dd4",
@@ -103,6 +108,7 @@ const SHAPE_HASHES := {
 	"go": "10792b74436db432303fc7f9af5a525926f4421d3d112c4aeafb04460078a569",
 	"home": "7fbd77236d2b3cd8ff415cd99303485150609ea3d0922bf93e9a8ab815459e7a",
 	"interest": "dcef5e6d83ee7248207ad562c41eebeae6bab37e534da745440a163a844af1e4",
+	"lock": "13227bd87d041436d964807794dea1372a7ff52ceaa422435275c1cdd2846b07",
 	"log": "6116bcf812566d0e133ca5f39d991fb4fbcad4c31cd6e82f782faa8f38316b2d",
 	"menu": "ff367a41c8d5c0ff1d19dd1efb4263a5e2dcb2e5f646bd03586a146d04621a42",
 	"pause": "d8f7031a871232c5fc2b9af1ccf6883aedec9d7daeae28c5fbdddc0dcf7ab6c3",
@@ -148,8 +154,8 @@ func _method_names(script: Script, public_only: bool) -> Array:
 
 func test_shape_dispatch_maps_to_split_glyph_classes() -> void:
 	var all_names: Array = NAV_NAMES + MISC_NAMES
-	assert_eq(all_names.size(), 31, "拆分清单 25 + 6 = 31")
-	assert_eq(UiIcons.names().size(), 31, "UiIcons.names() 仍 31")
+	assert_eq(all_names.size(), 33, "拆分清单 25 + 8 = 33")
+	assert_eq(UiIcons.names().size(), 33, "UiIcons.names() 仍 33")
 	for n in UiIcons.names():
 		assert_true(all_names.has(str(n)), "%s 在拆分清单里" % n)
 	var p := Vector2(0.13, -0.21)
@@ -175,8 +181,8 @@ func test_shape_dispatch_maps_to_split_glyph_classes() -> void:
 
 
 func test_mask_and_shape_value_baselines_match_before_split() -> void:
-	assert_eq(MASK_HASHES.size(), 31, "31 个蒙版基线")
-	assert_eq(SHAPE_HASHES.size(), 31, "31 个形状值基线")
+	assert_eq(MASK_HASHES.size(), 33, "33 个蒙版基线")
+	assert_eq(SHAPE_HASHES.size(), 33, "33 个形状值基线")
 	for n in UiIcons.names():
 		var s := str(n)
 		var tex := UiIcons.texture(s)
@@ -238,7 +244,7 @@ func test_prims_alias_chain_and_host_delegates() -> void:
 
 func test_helper_class_sets_and_private_prim_wrappers() -> void:
 	assert_eq(_method_names(NAV_SCRIPT, true).size(), 25, "UiIconGlyphsNav 恰 25 个 public 形状")
-	assert_eq(_method_names(MISC_SCRIPT, true).size(), 6, "UiIconGlyphsMisc 恰 6 个 public 形状")
+	assert_eq(_method_names(MISC_SCRIPT, true).size(), 8, "UiIconGlyphsMisc 恰 8 个 public 形状")
 	for pname in PRIM_NAMES:
 		var s := str(pname)
 		assert_true(_method_names(NAV_SCRIPT, false).has(s), "nav 私有图元薄包装 %s" % s)

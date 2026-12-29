@@ -427,7 +427,7 @@
     "profile.stat_daily_cleared": "Daily Clears",
     "profile.stat_daily_streak": "Streak",
     "profile.stat_journal": "Journal Unlocked",
-    "profile.journal_fraction": "{unlocked}/{total}",
+    "profile.journal_fraction": "{unlocked} / {total}",
     "profile.empty_value": "—",
     "stall.title": "General Store",
     "stall.subtitle": "Lyra's General Store · Cosmetics only",
@@ -462,6 +462,20 @@
     "collection.search_clear": "Clear",
     "collection.search_empty": "No companions matched",
     "collection.search_empty_hint": "Try another keyword or clear the search",
-    "collection.search_empty_generic": "No entries matched"
+    "collection.search_empty_generic": "No entries matched",
+    "profile.battle_note": "Every run counts",
+    "profile.daily_note": "Same challenge every day",
+    "profile.stat_days": "{days} days",
+    "profile.daily_streak_strip": "Checked in {days} days in a row - keep going!",
+    "profile.daily_streak_empty": "Clear today's Daily Challenge to start a streak",
+    "profile.journal_sub": "Little stories from the front",
+    "profile.journal_hint": "{n} more to unlock every journal entry",
+    "profile.journal_all_done": "Every journal entry unlocked",
+    "profile.section_titles": "My Titles",
+    "profile.titles_owned": "Owned {owned} / {total}",
+    "profile.title_equipped": "Worn",
+    "profile.title_owned": "Owned",
+    "profile.title_locked": "Locked",
+    "profile.titles_hint": "Buy titles at the stall - worn ones show on the Home and Me pages"
   }
 }

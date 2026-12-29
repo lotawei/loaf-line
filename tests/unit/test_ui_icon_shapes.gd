@@ -12,6 +12,8 @@ const MASK_HASHES := {
 	"exit": "9b3d155931012d2810d02a25fafc0da0f102e88a463b775743224173abca6b59",
 	"chevron_left": "f49626ee35e6b44b2a37bbb7610a79caff6618afe20203ec1473ec85c877ae27",
 	"swords": "a9a1b5ae8e227afbdb5d704735c258c47c16e5ccf2e02336bc4db9b9ae0f893c",
+	"crown": "6e87b722dfbd2c744fddaee26650d9de813935ad0936e738d624f1db6feaeb64",
+	"lock": "81d9a2448527b85d7107af0933360291205bf7346bdb3c0b4efdfff2d916a12e",
 }
 
 
@@ -22,9 +24,9 @@ func _has_method(script: Script, method_name: String) -> bool:
 	return false
 
 
-func test_all_31_shapes_callable_and_have_interior() -> void:
+func test_all_33_shapes_callable_and_have_interior() -> void:
 	var all := UiIcons.names()
-	assert_eq(all.size(), 31, "31 个图标名")
+	assert_eq(all.size(), 33, "33 个图标名")
 	for n in all:
 		var name := str(n)
 		var min_d := 1.0e9

@@ -18,7 +18,7 @@ const CARD_GAP := ProfileScreenParts.CARD_GAP
 const CARD_RADIUS := ProfileScreenParts.CARD_RADIUS
 const TILE_RADIUS := ProfileScreenParts.TILE_RADIUS
 const TILE_GAP := ProfileScreenParts.TILE_GAP
-const TILE_H_TWO_LINE := ProfileScreenParts.TILE_H_TWO_LINE
+const TILE_H := ProfileScreenParts.TILE_H
 const TITLE_BADGE_GAP := ProfileScreenParts.TITLE_BADGE_GAP
 const TITLE_BADGE_H := ProfileScreenParts.TITLE_BADGE_H
 const TITLE_BADGE_FONT_SIZE := ProfileScreenParts.TITLE_BADGE_FONT_SIZE
@@ -27,6 +27,7 @@ const TITLE_BADGE_MIN_W := ProfileScreenParts.TITLE_BADGE_MIN_W
 const BATTLE_CARD_H := ProfileScreenParts.BATTLE_CARD_H
 const DAILY_CARD_H := ProfileScreenParts.DAILY_CARD_H
 const JOURNAL_CARD_H := ProfileScreenParts.JOURNAL_CARD_H
+const TITLES_CARD_H := ProfileScreenParts.TITLES_CARD_H
 const STAT_KEYS := ProfileScreenParts.STAT_KEYS
 const ROLL_KEYS := ProfileScreenParts.ROLL_KEYS
 
@@ -79,6 +80,7 @@ func build(parent: Control, hooks: Dictionary = {}) -> Control:
 	_build_battle_card()
 	_build_daily_card()
 	_build_journal_card()
+	_build_titles_card()
 	_build_tab_bar()
 	return _root
 
@@ -98,18 +100,28 @@ static func collect_values(meta: Dictionary) -> Dictionary:
 	var journal_unlocked := UnlockTable.unlocked_count(meta)
 	var journal_total := UnlockTable.entries().size()
 	var best_round := maxi(_as_int(meta.get("best_round", 0)), 0)
+	var streak_days := DailyChallenge.streak_days(
+		meta.get("daily_best", {}), DailyChallenge.today_date_key()
+	)
+	var offers := StallOffers.offers()
+	var titles_owned := 0
+	for offer in offers:
+		if StallOffers.is_owned(meta, str((offer as Dictionary).get("id", ""))):
+			titles_owned += 1
 	return {
 		"runs_cleared": str(maxi(_as_int(meta.get("runs_cleared", 0)), 0)),
 		"runs_lost": str(maxi(_as_int(meta.get("runs_lost", 0)), 0)),
 		"runs_started": str(maxi(_as_int(meta.get("runs_started", 0)), 0)),
 		"best_round": str(best_round) if best_round > 0 else I18n.t("profile.empty_value"),
 		"daily_cleared": str(UnlockTable.metric_value(UnlockTable.METRIC_DAILY_CLEARED, meta)),
-		"daily_streak":
-		str(
-			DailyChallenge.streak_days(meta.get("daily_best", {}), DailyChallenge.today_date_key())
-		),
+		"daily_streak": str(streak_days),
+		"daily_streak_days": str(streak_days),
+		"journal_unlocked": str(journal_unlocked),
+		"journal_total": str(journal_total),
 		"journal":
 		I18n.t("profile.journal_fraction", {"unlocked": journal_unlocked, "total": journal_total}),
+		"titles_owned": str(titles_owned),
+		"titles_total": str(offers.size()),
 	}
 
 
@@ -150,10 +162,6 @@ func _text_width(text: String, font_size: int) -> float:
 	return ProfileScreenParts.text_width(text, font_size)
 
 
-func _section_title(card: Panel, node_name: String, text_key: String) -> void:
-	ProfileScreenParts.section_title(card, node_name, text_key)
-
-
 func _stat_tile(
 	parent: Control, key: String, label_key: String, pos: Vector2, tile_size: Vector2
 ) -> void:
@@ -178,6 +186,10 @@ func _build_daily_card() -> void:
 
 func _build_journal_card() -> void:
 	ProfileScreenParts.build_journal_card(self)
+
+
+func _build_titles_card() -> void:
+	ProfileScreenParts.build_titles_card(self)
 
 
 func _build_tab_bar() -> void:

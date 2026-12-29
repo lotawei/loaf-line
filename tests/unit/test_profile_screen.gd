@@ -113,12 +113,18 @@ func test_real_meta_values_drive_all_stats() -> void:
 	assert_eq(_stat(root, "runs_started"), "7")
 	assert_eq(_stat(root, "best_round"), "5")
 	assert_eq(_stat(root, "daily_cleared"), "2", "每日通关天数 = daily_best 里 cleared 的日期数")
-	assert_eq(_stat(root, "daily_streak"), "2", "连签从今天（未通关则昨天）往前数 2 天")
 	assert_eq(
-		_stat(root, "journal"),
-		I18n.t("profile.journal_fraction", {"unlocked": unlocked, "total": total})
+		_stat(root, "daily_streak"),
+		I18n.t("profile.stat_days", {"days": 2}),
+		"连签从今天（未通关则昨天）往前数 2 天"
 	)
-	assert_true(_stat(root, "journal").ends_with("/%d" % total), "手记显示已解锁/总数")
+	var jv := root.find_child("ProfileJournalValue", true, false) as Label
+	assert_not_null(jv, "手记卡用 ProfileJournalValue（不再用数据块）")
+	if jv != null:
+		assert_eq(
+			jv.text, I18n.t("profile.journal_fraction", {"unlocked": unlocked, "total": total})
+		)
+		assert_true(jv.text.ends_with("/ %d" % total), "手记显示已解锁/总数")
 
 
 func test_empty_save_shows_zero_or_dash() -> void:
@@ -128,11 +134,16 @@ func test_empty_save_shows_zero_or_dash() -> void:
 	assert_eq(_stat(root, "runs_started"), "0")
 	assert_eq(_stat(root, "best_round"), "—", "空存档最深回合显示「—」")
 	assert_eq(_stat(root, "daily_cleared"), "0")
-	assert_eq(_stat(root, "daily_streak"), "0")
-	assert_eq(
-		_stat(root, "journal"),
-		I18n.t("profile.journal_fraction", {"unlocked": 0, "total": UnlockTable.entries().size()})
-	)
+	assert_eq(_stat(root, "daily_streak"), I18n.t("profile.stat_days", {"days": 0}))
+	var jv := root.find_child("ProfileJournalValue", true, false) as Label
+	assert_not_null(jv)
+	if jv != null:
+		assert_eq(
+			jv.text,
+			I18n.t(
+				"profile.journal_fraction", {"unlocked": 0, "total": UnlockTable.entries().size()}
+			)
+		)
 
 
 func test_en_us_copy_has_no_cjk() -> void:
@@ -208,7 +219,9 @@ func _build_sized(host_size: Vector2, meta: Dictionary = {}) -> Control:
 
 func _cards(root: Control) -> Array:
 	var out: Array = []
-	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+	for card_name in [
+		"ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal", "ProfileCard_titles"
+	]:
 		out.append(root.find_child(card_name, true, false) as Control)
 	return out
 
@@ -255,7 +268,7 @@ func _assert_card_layout_at_720(root: Control, ctx: String) -> void:
 			if value != null and caption != null:
 				var vr: Rect2 = value.get_global_rect()
 				var lr: Rect2 = caption.get_global_rect()
-				assert_lte(vr.end.y, lr.position.y + 0.5, "%s %s 数值不与标签纵向重叠" % [ctx, tile.name])
+				assert_lte(lr.end.y, vr.position.y + 0.5, "%s %s 标签在数值上方不重叠" % [ctx, tile.name])
 				assert_true(
 					tr.grow(0.5).encloses(vr),
 					"%s %s 数值在块内（v=%s t=%s）" % [ctx, tile.name, str(vr), str(tr)]
@@ -435,7 +448,10 @@ func test_profile_value_rollers_roll_from_zero_to_real_meta() -> void:
 		"runs_cleared", "runs_lost", "runs_started", "best_round", "daily_cleared", "daily_streak"
 	]:
 		assert_not_null(_roller_for(root, key), "数值块有滚动器：%s" % key)
-	assert_null(_roller_for(root, "journal"), "手记 N / M 分数不滚动")
+	var jv := root.find_child("ProfileJournalValue", true, false) as Label
+	assert_not_null(jv, "手记分数节点存在")
+	if jv != null:
+		assert_null(jv.find_child("ValueRoller", true, false), "手记 N / M 分数不滚动")
 	var roller := _roller_for(root, "runs_cleared")
 	roller.set_process(false)
 	roller._process(0.0)
@@ -449,15 +465,18 @@ func test_profile_value_rollers_roll_from_zero_to_real_meta() -> void:
 	assert_eq(_stat(root, "runs_started"), "7")
 	assert_eq(_stat(root, "best_round"), "5")
 	assert_eq(_stat(root, "daily_cleared"), "1")
-	assert_eq(_stat(root, "daily_streak"), "1")
+	assert_eq(_stat(root, "daily_streak"), I18n.t("profile.stat_days", {"days": 1}))
 
 
 func test_profile_dash_and_journal_do_not_roll() -> void:
 	var root := _build({})
 	assert_null(_roller_for(root, "best_round"), "空存档最深回合「—」不挂滚动器")
 	assert_eq(_stat(root, "best_round"), "—")
-	assert_null(_roller_for(root, "journal"), "手记分数不挂滚动器")
-	assert_true(_stat(root, "journal").ends_with("/%d" % UnlockTable.entries().size()))
+	var jv := root.find_child("ProfileJournalValue", true, false) as Label
+	assert_not_null(jv, "手记分数节点 ProfileJournalValue")
+	if jv != null:
+		assert_null(jv.find_child("ValueRoller", true, false), "手记分数不挂滚动器")
+		assert_true(jv.text.ends_with("/ %d" % UnlockTable.entries().size()))
 	var zero := _roller_for(root, "runs_cleared")
 	if zero != null:
 		zero.set_process(false)
@@ -496,7 +515,9 @@ func test_profile_cards_stagger_enter_without_page_rise() -> void:
 	assert_null(root.find_child("RiseAnimator", true, false), "整页 rise 已替换为纸卡交错入场")
 	var delays: Array = []
 	var anims: Array = []
-	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+	for card_name in [
+		"ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal", "ProfileCard_titles"
+	]:
 		var card := root.find_child(card_name, true, false) as Control
 		assert_not_null(card)
 		var anim := card.find_child("CardRiseAnimator", true, false) as UiMotionAnimator
@@ -505,7 +526,12 @@ func test_profile_cards_stagger_enter_without_page_rise() -> void:
 			anims.append(anim)
 			delays.append(anim._delay)
 	assert_true(
-		float(delays[0]) < float(delays[1]) and float(delays[1]) < float(delays[2]), "三张卡延迟递增"
+		(
+			float(delays[0]) < float(delays[1])
+			and float(delays[1]) < float(delays[2])
+			and float(delays[2]) < float(delays[3])
+		),
+		"四张卡延迟递增"
 	)
 	var card1 := root.find_child("ProfileCard_battle", true, false) as Control
 	var card2 := root.find_child("ProfileCard_daily", true, false) as Control

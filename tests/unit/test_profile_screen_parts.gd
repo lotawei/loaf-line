@@ -90,7 +90,7 @@ func test_constants_alias_and_header_cards_baseline() -> void:
 	assert_eq(ProfileScreen.CARD_RADIUS, ProfileScreenParts.CARD_RADIUS)
 	assert_eq(ProfileScreen.TILE_RADIUS, ProfileScreenParts.TILE_RADIUS)
 	assert_eq(ProfileScreen.TILE_GAP, ProfileScreenParts.TILE_GAP)
-	assert_eq(ProfileScreen.TILE_H_TWO_LINE, ProfileScreenParts.TILE_H_TWO_LINE)
+	assert_eq(ProfileScreen.TILE_H, ProfileScreenParts.TILE_H)
 	assert_eq(ProfileScreen.TITLE_BADGE_GAP, ProfileScreenParts.TITLE_BADGE_GAP)
 	assert_eq(ProfileScreen.TITLE_BADGE_H, ProfileScreenParts.TITLE_BADGE_H)
 	assert_eq(ProfileScreen.TITLE_BADGE_FONT_SIZE, ProfileScreenParts.TITLE_BADGE_FONT_SIZE)
@@ -99,12 +99,17 @@ func test_constants_alias_and_header_cards_baseline() -> void:
 	assert_eq(ProfileScreen.BATTLE_CARD_H, ProfileScreenParts.BATTLE_CARD_H)
 	assert_eq(ProfileScreen.DAILY_CARD_H, ProfileScreenParts.DAILY_CARD_H)
 	assert_eq(ProfileScreen.JOURNAL_CARD_H, ProfileScreenParts.JOURNAL_CARD_H)
+	assert_eq(ProfileScreen.TITLES_CARD_H, ProfileScreenParts.TITLES_CARD_H)
 	assert_eq(ProfileScreen.STAT_KEYS, ProfileScreenParts.STAT_KEYS)
 	assert_eq(ProfileScreen.ROLL_KEYS, ProfileScreenParts.ROLL_KEYS)
-	assert_eq(ProfileScreenParts.BATTLE_CARD_H, 300.0)
-	assert_eq(ProfileScreenParts.DAILY_CARD_H, 196.0)
-	assert_eq(ProfileScreenParts.JOURNAL_CARD_H, 184.0)
-	assert_eq(ProfileScreenParts.TILE_H_TWO_LINE, 104.0)
+	assert_eq(ProfileScreenParts.BATTLE_CARD_H, 392.0)
+	assert_eq(ProfileScreenParts.DAILY_CARD_H, 300.0)
+	assert_eq(ProfileScreenParts.JOURNAL_CARD_H, 204.0)
+	assert_eq(ProfileScreenParts.TITLES_CARD_H, 248.0)
+	assert_eq(ProfileScreenParts.TILE_H, 142.0)
+	assert_eq(ProfileScreenParts.HEADER_SIZE, Vector2(664, 108))
+	assert_eq(ProfileScreenParts.CARDS_TOP, 168.0)
+	assert_eq(ProfileScreenParts.CARD_GAP, 20.0)
 	assert_eq(ProfileScreenParts.STAT_KEYS.size(), 7)
 
 	var root := _build(Vector2.ZERO, _worn_meta("title_nap_master"))
@@ -132,6 +137,7 @@ func test_constants_alias_and_header_cards_baseline() -> void:
 		["ProfileCard_battle", "ProfileSection_battle", "profile.section_battle"],
 		["ProfileCard_daily", "ProfileSection_daily", "profile.section_daily"],
 		["ProfileCard_journal", "ProfileSection_journal", "profile.section_journal"],
+		["ProfileCard_titles", "ProfileSection_titles", "profile.section_titles"],
 	]:
 		var card := root.find_child(pair[0], true, false) as Panel
 		assert_not_null(card, "纸卡节点名：%s" % pair[0])
@@ -141,8 +147,12 @@ func test_constants_alias_and_header_cards_baseline() -> void:
 		assert_not_null(section, "分节标题节点名：%s" % pair[1])
 		if section != null:
 			assert_eq(section.text, I18n.t(pair[2]))
-			assert_eq(section.get_theme_font_size("font_size"), 26)
+			assert_eq(section.get_theme_font_size("font_size"), 28)
 	for key in ProfileScreenParts.STAT_KEYS:
+		if key == "journal":
+			assert_null(root.find_child("ProfileTile_journal", true, false), "手记不再用数据块")
+			assert_not_null(root.find_child("ProfileJournalValue", true, false), "手记卡数值")
+			continue
 		assert_not_null(root.find_child("ProfileTile_%s" % key, true, false), "数据块：%s" % key)
 		var stat := root.find_child("ProfileStat_%s" % key, true, false) as Label
 		var caption := root.find_child("ProfileStatLabel_%s" % key, true, false) as Label
@@ -170,7 +180,9 @@ func test_cards_tiles_fit_720x1560_and_en_us_text_fits_own_rect() -> void:
 			await get_tree().process_frame
 		_settle(root)
 		var prev_bottom := -1.0
-		for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+		for card_name in [
+			"ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal", "ProfileCard_titles"
+		]:
 			var card := root.find_child(card_name, true, false) as Control
 			assert_not_null(card, "%s %s 存在" % [locale, card_name])
 			if card == null:
@@ -193,7 +205,7 @@ func test_cards_tiles_fit_720x1560_and_en_us_text_fits_own_rect() -> void:
 					var vr: Rect2 = value.get_global_rect()
 					var lr: Rect2 = caption.get_global_rect()
 					assert_lte(
-						vr.end.y, lr.position.y + 0.5, "%s %s 数值不与标签重叠" % [locale, tile.name]
+						lr.end.y, vr.position.y + 0.5, "%s %s 标签在数值上方不重叠" % [locale, tile.name]
 					)
 					assert_true(tr.grow(0.5).encloses(vr), "%s %s 数值在块内" % [locale, tile.name])
 					assert_true(tr.grow(0.5).encloses(lr), "%s %s 标签在块内" % [locale, tile.name])
@@ -226,13 +238,23 @@ func test_cards_tiles_fit_720x1560_and_en_us_text_fits_own_rect() -> void:
 func test_cards_tiles_and_badge_have_no_border() -> void:
 	var root := _build(Vector2.ZERO, _worn_meta("title_nap_master"))
 	var targets: Array = []
-	for card_name in ["ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal"]:
+	for card_name in [
+		"ProfileCard_battle", "ProfileCard_daily", "ProfileCard_journal", "ProfileCard_titles"
+	]:
 		targets.append(root.find_child(card_name, true, false))
 	for node in root.find_children("ProfileTile_*", "Panel", true, false):
 		if (node as Control).is_visible_in_tree():
 			targets.append(node)
+	for node in root.find_children("ProfileTitleTile_*", "Panel", true, false):
+		if (node as Control).is_visible_in_tree():
+			targets.append(node)
+	for node in root.find_children("ProfileStatIconBg_*", "Panel", true, false):
+		targets.append(node)
 	targets.append(root.find_child("ProfileTitleBadge", true, false))
-	assert_gte(targets.size(), 11, "三卡 + 七数据块 + 称号胶囊")
+	targets.append(root.find_child("ProfileAvatar", true, false))
+	targets.append(root.find_child("ProfileDailyStreakStrip", true, false))
+	targets.append(root.find_child("ProfileJournalProgress", true, false))
+	assert_gte(targets.size(), 20, "四卡 + 数据块 + 称号小卡 + 圆底图标 + 胶囊/头像/连签条/进度条")
 	for node in targets:
 		var panel := node as Panel
 		assert_not_null(panel, "面板存在")
@@ -321,7 +343,8 @@ func test_source_contract_lines_and_helper_boundaries() -> void:
 		"const CARD_RADIUS := ProfileScreenParts.CARD_RADIUS",
 		"const TILE_RADIUS := ProfileScreenParts.TILE_RADIUS",
 		"const TILE_GAP := ProfileScreenParts.TILE_GAP",
-		"const TILE_H_TWO_LINE := ProfileScreenParts.TILE_H_TWO_LINE",
+		"const TILE_H := ProfileScreenParts.TILE_H",
+		"const TITLES_CARD_H := ProfileScreenParts.TITLES_CARD_H",
 		"const TITLE_BADGE_GAP := ProfileScreenParts.TITLE_BADGE_GAP",
 		"const TITLE_BADGE_H := ProfileScreenParts.TITLE_BADGE_H",
 		"const TITLE_BADGE_FONT_SIZE := ProfileScreenParts.TITLE_BADGE_FONT_SIZE",
@@ -337,13 +360,13 @@ func test_source_contract_lines_and_helper_boundaries() -> void:
 		"ProfileScreenParts.build_header(self)",
 		"ProfileScreenParts.build_title_badge(self, header, title)",
 		"ProfileScreenParts.text_width(text, font_size)",
-		"ProfileScreenParts.section_title(card, node_name, text_key)",
 		"ProfileScreenParts.stat_tile(self, parent, key, label_key, pos, tile_size)",
 		"ProfileScreenParts.display_value(self, key)",
 		"ProfileScreenParts.attach_roller(self, key, label, final_text)",
 		"ProfileScreenParts.build_battle_card(self)",
 		"ProfileScreenParts.build_daily_card(self)",
 		"ProfileScreenParts.build_journal_card(self)",
+		"ProfileScreenParts.build_titles_card(self)",
 		"ProfileScreenParts.build_tab_bar(self)",
 	]:
 		assert_true(view_src.find(line) >= 0, "薄委托 / 常量别名存在：%s" % line)
@@ -355,13 +378,16 @@ func test_source_contract_lines_and_helper_boundaries() -> void:
 		"static func build_header(",
 		"static func build_title_badge(",
 		"static func text_width(",
-		"static func section_title(",
+		"static func section_header(",
 		"static func stat_tile(",
 		"static func display_value(",
 		"static func attach_roller(",
 		"static func build_battle_card(",
 		"static func build_daily_card(",
 		"static func build_journal_card(",
+		"static func build_titles_card(",
+		"static func build_streak_strip(",
+		"static func build_title_tile(",
 		"static func build_tab_bar(",
 	]:
 		assert_true(parts_src.find(fn) >= 0, "helper 提供 %s" % fn)
