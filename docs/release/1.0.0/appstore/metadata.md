@@ -15,7 +15,7 @@
 | 平台 | iOS，仅 iPhone（`UIDeviceFamily = [1]`），竖屏，最低 iOS 15.0 |
 | 主类别 | 游戏 → 策略（Games > Strategy） |
 | 次类别 | 游戏 → 休闲（Games > Casual） |
-| 价格 | **免费**（建议首版，无内购） |
+| 价格 | **付费下载 US$2.99（约 ¥18）**；无内购 |
 | 年龄分级 | **9+**（Infrequent/Mild Cartoon or Fantasy Violence，轻度卡通打斗，无血腥） |
 | App 隐私 | **Data Not Collected（不收集数据）**；无第三方 SDK / 无跟踪 |
 | 出口合规 | 不使用非豁免加密（`ITSAppUsesNonExemptEncryption = false`） |
@@ -159,5 +159,5 @@ First public release 1.0.0: 24 little animals, 3 leaders, two stops plus a hard 
 - **App 隐私**：选「App 不收集数据（Data Not Collected）」，不需要填写任何数据类型；无 Tracking。
 - **年龄分级**：若问卷中「卡通或幻想暴力」选 Infrequent/Mild → 系统给 9+；游戏内为无血迹的轻打斗与技能特效。
 - **出口合规**：Info.plist 已写入 `ITSAppUsesNonExemptEncryption = false`，在 App Store Connect 选「否 / 豁免」即可。
-- **定价**：首版建议 **Free**（无需 Paid Apps 协议；最快送审）；以后加 IAP/付费下载再补协议与税务。
-- **中国区**：若勾选中国大陆 storefront，需确认 App 备案/软著等资质；只先海外试水则无需。
+- **定价**：已拍板 **付费下载 US$2.99（约 ¥18）**；无内购。需先完成 **Paid Applications Agreement、银行与税务**（App Store Connect → Business）；价格档以美国区 US$2.99 为基准，中国区若不在首发 storefront 可暂不调。
+- **首发区域**：已拍板先上**美国区等海外区**（避开大陆备案/软著）；Availability 不要勾中国大陆。

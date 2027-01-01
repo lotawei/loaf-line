@@ -33,7 +33,7 @@
   },
   "primary_category": "GAMES_STRATEGY",
   "secondary_category": "GAMES_CASUAL",
-  "price_tier": "free",
+  "price_tier": "paid",
   "age_rating": "9+",
   "app_privacy": "DATA_NOT_COLLECTED",
   "uses_non_exempt_encryption": false,
@@ -50,5 +50,12 @@
       "07_profile",
       "08_stall"
     ]
-  }
+  },
+  "price_usd": 2.99,
+  "price_cny_hint": 18,
+  "storefronts": [
+    "US",
+    "overseas_excluding_CN"
+  ],
+  "requires_paid_apps_agreement": true
 }
