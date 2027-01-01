@@ -1,11 +1,20 @@
-# 《趴趴战线 / Loaf Line》1.0.0 上架准备
+# Floppy Frontline（趴趴战线 / Loaf Line）1.0.0 上架记录
 
-> 目标：2027-01-02 可送审。本文只列「已经做完的」「需要你本人操作/拍板的」和「第一版已知薄弱项」。
-> 版本：1.0.0（Build 1） · Bundle ID：`com.lotawei.loafline` · Team：`ZHT99R3SEW` · iPhone 竖屏（iPhone 15.0+）
+> 状态（2027-01-02）：App Store 资料已通过 API + ego-browser 全部填写并上传构建，**只差你在 App Store Connect 确认 Paid Applications Agreement 后点 Add for Review 提交审核**。
+> App Store ID：`6855150923` · 商店名：Floppy Frontline（en-US）/ Floppy Frontline 趴趴战线（zh-Hans）· Bundle ID：`com.lotawei.loaflinenet` · SKU：`com.lotawei.loaflinenet` · Team：`ZHT99R3SEW` · 版本 1.0.0（Build 1）· 仅 iPhone，竖屏，iOS 15.0+
 
 ## 1. 当前状态（一句话）
 
-代码/图标/截图/隐私政策/商店文案/Release Archive 都已备好；**现在卡在 3 件必须你本人或你提供 Issuer ID 才能做的事**：① App Store Connect 建 App 记录；② 提供 App Store Connect API Key 的 **Issuer ID**（或在这台 Xcode 登录开发者账号）以便生成 App Store 分发证书/描述文件并上传；③ 确认定价（已拍板：**付费下载 US$2.99 / 约 ¥18**，无 IAP；需先完成 Paid Applications 协议 + 银行/税务，首发只上美国区等海外区，避开大陆备案/软著）。
+**已完成**（App Store Connect ID `6855150923`）：
+- 构建：1.0.0（Build 1，`com.lotawei.loaflinenet`）已上传并提示 `VALID / APP_STORE_ELIGIBLE`，已挂到 1.0.0 版本；签名 `Apple Distribution: wei long (ZHT99R3SEW)` + Store Profile；`ITSAppUsesNonExemptEncryption=false`；IPA 在 `/Users/work/game/build/export/LoafLine.ipa`（Delivery UUID `ae2816c2-f34c-402a-add2-ab756132a48f`）。
+- 商店页面：en-US + zh-Hans 描述/关键词/推广语/支持 URL/营销 URL 已填（`What's New` 首版页面暂不可编辑，App Store Connect 状态限制）；Name `Floppy Frontline` / `Floppy Frontline 趴趴战线`，副标题 `Cozy Animal Auto-Battler` / `萌宠自走棋，10 分钟一局`；隐私政策 URL `https://lotawei.github.io/loaf-line/privacy.html` 已上线。
+- 截图：zh_CN / en_US 各 8 张，6.9"（1320×2868，写入 `APP_IPHONE_67` 集）和 6.5"（1284×2778，写入 `APP_IPHONE_65` 集）全部 `UPLOAD_COMPLETE`。
+- App 信息：分类 Games > Strategy（子类 Strategy + Casual）、年龄分级 **9+**（卡通幻想暴力 Infrequent/Mild）、内容版权声明「不含第三方内容」、App 隐私 **Data Not Collected** 已 Publish。
+- 定价/可用性：**US$2.99**（手动价，proceeds $2.10）已保存；**174 个国家/地区可用，中国大陆不可用**。
+- 审核信息：不需要登录；联系人 Wei Long / +86 19938857381 / lotaweiamzing@gmail.com；Notes 已写离线单机走查路径。
+- 代码/素材：版本 `1.0.0`、1024 图标（无透明）、截图脚本 `scripts/capture_appstore.gd`、截图裁切工具仓库已更新 6.9" 预设与 CLI、隐私/支持页已通过 GitHub Pages 上线（HTTP 200）。
+
+**仍需你本人做的最后一公里**：确认 **Paid Applications Agreement + 银行/税务** 已在 Business 生效（付费 App 必须），然后在 App Store Connect 1.0.0 页面点 **Add for Review → Submit for Review**（提交审核涉及法律确认，按约定由你点）。
 
 ## 2. 已准备好（可直接用）
 
@@ -19,18 +28,16 @@
 | 商店文案 | `appstore/metadata.md`、`appstore/asc_metadata.json` | 中英文名称/副标题/描述/关键词/推广语/审核备注，全部按 Apple 字符上限核对 |
 | 隐私政策 / 支持页 | `docs/privacy.html`、`docs/support.html`、`docs/index.html` | 无数据收集；拟公开地址 `https://lotawei.github.io/loaf-line/privacy.html` / `support.html` |
 | 审核备注 | `appstore/review-notes.md` | 单机离线、无登录/内购/广告，审核复现路径 |
-| iOS Release Archive | `/Users/work/game/build/LoafLine-1.0.0.xcarchive` | 构建成功；`MARKETING_VERSION=1.0.0`、`CURRENT_PROJECT_VERSION=1`、iPhone-only、`ITSAppUsesNonExemptEncryption=false`；当前用开发证书签名（本机只有 Development profile，需改为 App Store 分发签名后导出 IPA） |
-| 上传工具 | `scripts/appstore_asc.py`（待 Issuer ID 填入后运行） | 使用 `AuthKey_6NGWZCHHFN.p8` 创建 JWT；可列出 App / 通过 altool 上传 IPA |
+| Release Archive / IPA | `/Users/work/game/build/LoafLine-1.0.0.xcarchive`、`/Users/work/game/build/export/LoafLine.ipa` | 1.0.0 Build 1，iPhone-only，App Store 分发签名，已上传 App Store Connect（VALID） |
+| 上传工具 | `scripts/appstore_asc.py` | 使用 `AuthKey_6NGWZCHHFN.p8` + Issuer `36807c1f-e988-4ee6-aaf3-f4b09fa8aaa9` 创建 JWT；列出 App / altool 上传 IPA |
 
-## 3. 明天送审前的操作顺序（你要做的 / 我能做的）
+## 3. 当前剩余动作（只差最后一步）
 
-1. **【你】在 App Store Connect 建 App 记录**：My Apps → + → New App → iOS，名称 `趴趴战线`（主语言简体中文；英文名 `Loaf Line` 可在本地化里填），Bundle ID 选 `com.lotawei.loafline`，SKU 建议 `loafline-ios-1`，User Access 全权限。
-2. **【你】确认协议/税务**：App Store Connect → Business：因为选**付费下载**，需先签 Paid Applications Agreement，并补齐银行账户与税务信息（美国区销售税务问卷）。免费 App 协议不等于付费协议，未生效前 App 不能设价/上架。
-3. **【你】给我 App Store Connect API Key 的 Issuer ID**（App Store Connect → 用户和访问 → 集成 → App Store Connect API → 发行商 ID；它不是 Key ID `6NGWZCHHFN`，也不是 Team ID `ZHT99R3SEW`），或在这台 Mac 的 Xcode → Settings → Accounts 登录你的 Apple ID。拿到后我执行：`xcodebuild -exportArchive` 自动创建 App Store 分发证书/描述文件 → 导出 IPA → 上传构建到 App Store Connect。
-4. **【我】/【你】上传素材**：App Store Connect 版本页填 `appstore/metadata.md` 文案，上传 `appstore/screenshots/...` 截图；**Pricing 选 Paid → US$2.99（约 ¥18）**，Availability 先勾美国区等海外区（避开大陆）；App 隐私选 **Data Not Collected**，年龄分级建议 **9+**（含轻度卡通打斗），出口合规选 **No/Exempt**（`ITSAppUsesNonExemptEncryption=false` 已在 Info.plist）。
-5. **【你】添加构建并送审**：等待处理后的 1.0.0 Build 1 → 选为版本构建 → 提交审核（对外提交、签署协议、付费/税务都只由你本人点）。
+1. **【你】确认 Paid Applications Agreement**：App Store Connect → Business → Agreements, Tax, and Banking，确认 Paid Applications Agreement 生效、银行账户与税务信息已填（付费下载 US$2.99 必须；若未生效，提交时会拦截）。
+2. **【你】提交审核**：打开 App Store Connect → Apps → Floppy Frontline → iOS App 1.0.0（Prepare for Submission）→ 检查页面无红色缺失 → 点 **Add for Review** → **Submit for Review**。
+3. 审核通过后按你选择的发布方式（当前 `AFTER_APPROVAL` 自动发布）上架；首发 storefront 为 174 个国家/地区（不含中国大陆）。
 
-> 中国区提示：若首发大陆区，App 备案/软著等合规件可能需要；若只先海外/美区试水可先跳过。请告诉我目标 storefront，我按对应要求补。
+> 已完成（不用再点）：App 记录（ID `6855150923`）、构建 1.0.0(1) 上传+挂载、8 张×中英×6.9"/6.5" 截图、中英文案、分类 Games>Strategy / Strategy+Casual、年龄分级 9+、内容版权声明、App 隐私 Published、定价 US$2.99、Availability 174 国（排除中国大陆）、审核联系人/备注、隐私政策/支持页上线。
 
 ## 4. 第一版已实现功能（可写进商店/审核）
 
@@ -67,7 +74,7 @@ cd /Users/work/game/loaf-line-wt-release-1.0.0
 /Applications/Godot.app/Contents/MacOS/Godot --headless --path . --export-release "iOS" ../loaf-line-ios-release/LoafLine.xcodeproj
 # 3) 生成 Xcode 工程后移除 Godot 模板写死的 CODE_SIGN_IDENTITY（否则自动签名报 conflicting provisioning settings）
 #    保留 CODE_SIGN_STYLE=Automatic、DEVELOPMENT_TEAM=ZHT99R3SEW
-# 4) 归档（不带 Issuer ID 时先用开发签名；分发/上传需执行 exportArchive + 认证参数）
+# 4) 归档（生成 Xcode 工程后要移除 pbxproj 里 Godot 写死的 CODE_SIGN_IDENTITY，否则自动签名报 conflicting provisioning settings）
 xcodebuild -project LoafLine.xcodeproj -scheme LoafLine -configuration Release \
   -destination 'generic/platform=iOS' -archivePath /Users/work/game/build/LoafLine-1.0.0.xcarchive \
   -derivedDataPath /Users/work/game/build/DerivedData -allowProvisioningUpdates archive

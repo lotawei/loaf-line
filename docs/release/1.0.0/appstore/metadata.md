@@ -1,6 +1,6 @@
-# App Store Connect 元数据 · 《趴趴战线 / Loaf Line》1.0.0
+# App Store Connect 元数据 · Floppy Frontline（趴趴战线 / Loaf Line）1.0.0
 
-> 主语言：简体中文（zh-Hans）；第二语言：English (U.S.)。
+> App Store 主语言：English (U.S.)（创建时选定）；已添加简体中文（zh-Hans）本地化。
 > 字符数已按 Apple 上限核对：名称 ≤30 / 副标题 ≤30 / 推广文本 ≤170 / 关键词 ≤100 / 描述 ≤4000。
 > 所有字段与 `asc_metadata.json` 同步。
 
@@ -8,8 +8,10 @@
 
 | 字段 | 值 |
 | --- | --- |
-| Bundle ID | `com.lotawei.loafline` |
-| SKU | `loafline-ios-1` |
+| Bundle ID | `com.lotawei.loaflinenet` |
+| SKU | `com.lotawei.loaflinenet` |
+| App Store ID | `6855150923` |
+| App Store 名称 | `Floppy Frontline`（en-US）；`Floppy Frontline 趴趴战线`（zh-Hans） |
 | 版本 | `1.0.0`（Build `1`） |
 | 团队 Team ID | `ZHT99R3SEW` |
 | 平台 | iOS，仅 iPhone（`UIDeviceFamily = [1]`），竖屏，最低 iOS 15.0 |
@@ -28,9 +30,9 @@
 
 ## 简体中文（zh-Hans）
 
-**名称（4 / 30）**
+**名称（zh-Hans 本地化，≤30）**
 ```
-趴趴战线
+Floppy Frontline 趴趴战线
 ```
 
 **副标题（13 / 30）**
@@ -50,13 +52,13 @@
 
 **描述**
 ```
-《趴趴战线》是一款软乎乎的竖屏单机自走棋：带着一群小动物，在午睡公园里摆好阵型，自动打完一场 6 回合的小冒险。
+《Floppy Frontline》（趴趴战线）是一款软乎乎的竖屏单机自走棋：带着一群小动物，在午睡公园里摆好阵型，自动打完一场 6 回合的小冒险。
 
 ■ 10 分钟一局，随时趴一会儿
 每局 6 回合、6 场胜利。开局 10 金，买棋、升星、上阵，然后按开始。通勤、午休、睡前都能完整打完一局；断点自动保存，下次接着趴。
 
 ■ 24 只小动物，每只都有脾气
-从爱摇尾巴的柯基、总在打哈欠的呼噜棉棉，到爱翻车的负鼠、缩成球的小刺猬——24 只小动物各有 1 个主动技能，升到 2★/3★ 还会解锁新的表现与强化。两只同名棋子合 1 次升星，攒齐 4 张就能养成 3★。
+从爱摇尾巴的柯基、总在打哈欠的呼噜棉棉，到爱翻车的负鼠、缩成球的小刺猬——24 只小动物各有 1 个主动技能，升到 2 星/3 星还会解锁新的表现与强化。两只同名棋子合 1 次升星，攒齐 4 张就能养成 3 星。
 
 ■ 一件就够，每件饰品都有代价
 12 件小东西，每只棋子只能戴 1 件：创可贴能让你倒下再爬起来，但要扣 1 点血；小鱼干让你更凶，也会让你更贪吃……变强的地方和要付的代价，都写在卡面上。
@@ -83,9 +85,9 @@
 
 ## English (U.S.)
 
-**Name (9 / 30)**
+**Name (17 / 30)**
 ```
-Loaf Line
+Floppy Frontline
 ```
 
 **Subtitle (24 / 30)**
@@ -105,13 +107,13 @@ auto chess,autobattler,roguelike,cute,animals,cozy,strategy,offline,idle,casual,
 
 **Description**
 ```
-Loaf Line is a soft, cozy, portrait single-player auto-battler: gather a team of little animals, set them out in the Nap Park, and watch a 6-round mini-adventure play out on its own.
+Floppy Frontline is a soft, cozy, portrait single-player auto-battler: gather a team of little animals, set them out in the Nap Park, and watch a 6-round mini-adventure play out on its own.
 
 ■ A run in 10 minutes
 Each run is 6 rounds and 6 wins. Start with 10 gold, buy units, fuse stars, place your team, then press start. Finish a whole run on the commute, at lunch, or before bed. Progress saves automatically so you can pick up where you left off.
 
 ■ 24 little animals, each with its own quirks
-From the tail-wagging Corgi and the forever-yawning Snore Cotton to the floppy Possum and the rolled-up little hedgehog — all 24 animals have an active skill, and reaching 2★/3★ unlocks new effects and upgrades. Combine two copies to fuse 1 star; four copies make a 3★ unit.
+From the tail-wagging Corgi and the forever-yawning Snore Cotton to the floppy Possum and the rolled-up little hedgehog — all 24 animals have an active skill, and reaching 2-star/3-star unlocks new effects and upgrades. Combine two copies to fuse 1 star; four copies make a 3-star unit.
 
 ■ One trinket is enough — and every trinket has a cost
 12 little trinkets, one per unit: a bandage gets you back up after falling, but costs 1 HP; a dried fish makes you fiercer, but also greedier... the upside and the price are both written on the card.
