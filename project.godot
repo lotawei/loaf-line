@@ -14,11 +14,11 @@ config/name="趴趴战线"
 config/name_localized={
 "en": "Loaf Line"
 }
-config/description="萌系像素小动物 · 单机 Roguelike 自走棋（iOS 优先、竖屏）"
-config/version="0.1.0"
+config/description="萌系扁平矢量小动物 · 竖屏单机 Roguelike-lite 自走棋"
+config/version="1.0.0"
 run/main_scene="res://view/app_shell.tscn"
 config/features=PackedStringArray("4.7", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://art/appstore/icon_1024.png"
 
 [display]
 

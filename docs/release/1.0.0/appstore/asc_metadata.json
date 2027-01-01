@@ -1,0 +1,54 @@
+{
+  "bundle_id": "com.lotawei.loafline",
+  "sku": "loafline-ios-1",
+  "team_id": "ZHT99R3SEW",
+  "version": "1.0.0",
+  "build": "1",
+  "primary_locale": "zh-Hans",
+  "locales": {
+    "zh-Hans": {
+      "name": "趴趴战线",
+      "subtitle": "萌宠自走棋，10 分钟一局",
+      "promotional_text": "24 只软乎乎的小动物，6 回合凑一套羁绊，10 分钟打完一局。单手、离线、无广告。",
+      "keywords": "自走棋,肉鸽,萌宠,小动物,单机,休闲,策略,放置,卡牌,roguelike,auto chess,cozy,offline",
+      "whats_new": "首个正式版本 1.0.0：24 只小动物、3 位带队人、两站旅程与加练场、9 条羁绊、12 件饰品、每日挑战、图鉴与 3 个摊位称号。离线单机，无广告、无内购；支持简体中文与 English。",
+      "support_url": "https://lotawei.github.io/loaf-line/support.html",
+      "privacy_policy_url": "https://lotawei.github.io/loaf-line/privacy.html",
+      "marketing_url": "https://lotawei.github.io/loaf-line/",
+      "copyright": "© 2027 Long Wei",
+      "description": "《趴趴战线》是一款软乎乎的竖屏单机自走棋：带着一群小动物，在午睡公园里摆好阵型，自动打完一场 6 回合的小冒险。\n\n■ 10 分钟一局，随时趴一会儿\n每局 6 回合、6 场胜利。开局 10 金，买棋、升星、上阵，然后按开始。通勤、午休、睡前都能完整打完一局；断点自动保存，下次接着趴。\n\n■ 24 只小动物，每只都有脾气\n从爱摇尾巴的柯基、总在打哈欠的呼噜棉棉，到爱翻车的负鼠、缩成球的小刺猬——24 只小动物各有 1 个主动技能，升到 2★/3★ 还会解锁新的表现与强化。两只同名棋子合 1 次升星，攒齐 4 张就能养成 3★。\n\n■ 一件就够，每件饰品都有代价\n12 件小东西，每只棋子只能戴 1 件：创可贴能让你倒下再爬起来，但要扣 1 点血；小鱼干让你更凶，也会让你更贪吃……变强的地方和要付的代价，都写在卡面上。\n\n■ 9 条羁绊，3 位带队人\n贪吃鬼、夜猫子、老油条、天命人、躺平学……不同的伙伴凑在一起会激活羁绊，凑齐还有升级效果。开局选一位带队人：暖垫店长保底零食、公园巡查员给后排先手、浴场救生员让水洼开局就转起来。\n\n■ 两站旅程 + 加练场\n在「午睡公园·第一站」学会规则，通关后去「夕照河堤·第二站」，或者回「加练场」挑战更凶的对手。通关能解锁新的图鉴手记与下一站。\n\n■ 每日挑战与图鉴\n每天同一套随机种子，和昨天的自己比成绩；图鉴收录 24 只棋子、12 件饰品、9 条羁绊与 5 篇手记；杂货摊可以用游戏金币换 3 个称号，佩戴后展示在首页与我的页。\n\n■ 完全离线，无广告，不收集数据\n不需要注册账号，不联网也能玩；没有广告、没有内购、没有第三方统计 SDK。存档只保存在本机。\n\n适合喜欢小动物、轻度策略和 Rogue 构筑的你。今天就趴着打一局吧。"
+    },
+    "en-US": {
+      "name": "Loaf Line",
+      "subtitle": "Cozy Animal Auto-Battler",
+      "promotional_text": "24 soft little animals. Build a team of 6, fuse to 3-star, and finish a cozy auto-battler run in 10 minutes.",
+      "keywords": "auto chess,autobattler,roguelike,cute,animals,cozy,strategy,offline,idle,casual,puzzle,pets",
+      "whats_new": "First public release 1.0.0: 24 little animals, 3 leaders, two stops plus a hard training ground, 9 bonds, 12 trinkets, Daily Challenge, Codex, and 3 stall titles. Fully offline, no ads, no IAP. Simplified Chinese and English.",
+      "support_url": "https://lotawei.github.io/loaf-line/support.html",
+      "privacy_policy_url": "https://lotawei.github.io/loaf-line/privacy.html",
+      "marketing_url": "https://lotawei.github.io/loaf-line/",
+      "copyright": "© 2027 Long Wei",
+      "description": "Loaf Line is a soft, cozy, portrait single-player auto-battler: gather a team of little animals, set them out in the Nap Park, and watch a 6-round mini-adventure play out on its own.\n\n■ A run in 10 minutes\nEach run is 6 rounds and 6 wins. Start with 10 gold, buy units, fuse stars, place your team, then press start. Finish a whole run on the commute, at lunch, or before bed. Progress saves automatically so you can pick up where you left off.\n\n■ 24 little animals, each with its own quirks\nFrom the tail-wagging Corgi and the forever-yawning Snore Cotton to the floppy Possum and the rolled-up little hedgehog — all 24 animals have an active skill, and reaching 2★/3★ unlocks new effects and upgrades. Combine two copies to fuse 1 star; four copies make a 3★ unit.\n\n■ One trinket is enough — and every trinket has a cost\n12 little trinkets, one per unit: a bandage gets you back up after falling, but costs 1 HP; a dried fish makes you fiercer, but also greedier... the upside and the price are both written on the card.\n\n■ 9 bonds and 3 leaders\nGlutton, Night Owl, Old-Timer, Chosen One, Lying Flat... different companions activate bonds when paired up, with stronger tiers when you complete them. Pick a leader at the start: the Warm Pad Keeper guarantees a snack, the Park Ranger gives backline units first beat, and the Bath Lifeguard gets the puddle rolling from round one.\n\n■ Two stops + a hard training ground\nLearn the ropes in Nap Park · Stop 1, then head to Sunset Riverbank · Stop 2, or go back to the Training Ground for tougher opponents. Clearing stages unlocks new codex notes and the next stop.\n\n■ Daily Challenge & Codex\nEveryone gets the same seed each day — compete with yesterday's self. The Codex holds 24 units, 12 trinkets, 9 bonds and 5 journal notes. Trade in-game coins for 3 titles at the stall and wear them on Home and Profile.\n\n■ Fully offline, no ads, no data collection\nNo account required, playable without a connection, no ads, no in-app purchases, no third-party analytics SDKs. Saves stay on this device.\n\nMade for animal lovers and light strategy / roguelike builders. Go lie down and play a run today."
+    }
+  },
+  "primary_category": "GAMES_STRATEGY",
+  "secondary_category": "GAMES_CASUAL",
+  "price_tier": "free",
+  "age_rating": "9+",
+  "app_privacy": "DATA_NOT_COLLECTED",
+  "uses_non_exempt_encryption": false,
+  "screenshots": {
+    "6.9": "1320x2868",
+    "6.5": "1284x2778",
+    "order": [
+      "01_home",
+      "02_leader",
+      "03_shop",
+      "04_battle",
+      "05_settle",
+      "06_collection",
+      "07_profile",
+      "08_stall"
+    ]
+  }
+}

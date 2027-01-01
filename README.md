@@ -2,14 +2,14 @@
 
 萌系扁平矢量小动物 · 竖屏单机 Roguelike-lite 自走棋。引擎：**Godot 4.7+**（当前 4.7.2），平台：**iOS 优先、竖屏 720×1560 逻辑画布**。项目标识符：`loaf-line`。
 
-> **状态（2026-12-16）**：M1 完整体验闭环已完成；M2 内容扩充进行中（商店池 **24 只** 已落地）。
+> **状态（2027-01-01）**：**1.0.0 上架准备中**（iOS 首发）；上架清单/商店文案/截图/隐私政策见 [`docs/release/1.0.0/README.md`](docs/release/1.0.0/README.md)。
 > 商业化路线见 [`docs/design/commercial-plan.md`](docs/design/commercial-plan.md)；24 只池子 / 关卡数据化 / 带队人阶段规划见 `docs/design/m2-roster-stages-leaders.md`；处世哲学技能线见 [`docs/design/philosophy-skills.md`](docs/design/philosophy-skills.md)。
 
 ## 怎么跑
 
 ```bash
 godot --path .                       # 主场景 view/app_shell.tscn（标题 → 带队人 → 一趟）
-./scripts/run_tests.sh               # GUT headless 全量（当前 695 条）
+./scripts/run_tests.sh               # GUT headless 全量（当前 2339 条）
 ./scripts/lint.sh                    # gdformat --check + gdlint
 ./scripts/visual_check.sh --check    # 6 屏 golden 视觉回归（需真渲染）
 ```
